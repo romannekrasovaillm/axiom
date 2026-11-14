@@ -1,49 +1,59 @@
 # Задача для кодового харнесса
 
-Реализовать детектор changepoint кривой loss по дельта-спеке changes/loss-changepoint-guard/DELTA.md (решение — docs/adr/ADR-060-loss-changepoint-detector.md). Правила C-058/C-059 уже добавлены в CONSTRAINTS.yaml — их менять нельзя, они ждут этот файл.
+Создать операционный скрипт ops/diag-45500.sh — диагностика сдвига loss на шаге 45 500 (ADR-060, поправка 2026-11-14).
 
-СОЗДАТЬ ДВА ФАЙЛА:
-1) tools/check_loss_changepoint.py — CLI, stdlib only (json, glob, argparse, statistics, math, random, pathlib, re). Без сетевых вызовов, без JAX, без numpy (детерминизм и запуск на любой машине). YAML-ledger: если PyYAML доступен — использовать; если нет — минимальный встроенный парсер нужного подмножества (список словарей с плоскими скалярами и блочными строками >-), иначе exit 2 с понятной ошибкой.
-2) tools/tests/test_check_loss_changepoint.py — pytest, импортирует функции из tools/check_loss_changepoint.py.
+НАЗНАЧЕНИЕ. Скрипт запускается вручную/через cron на стенде GB10 за ~18 ч до шага 45 500 и работает как сторож-триггер: дожидается шага, штатно останавливает обучение, делает forward-only оценку чекпоинта на двух фиксированных регионах потока W, пишет отчёт и ГАРАНТИРОВАННО поднимает обучение обратно.
 
-АЛГОРИТМ (точно, менять нельзя):
-- Вход: --metrics принимает один или несколько путей; каталог → все metrics-seg-*.jsonl в нём (сортировка по номеру сегмента, не лексикографически), файл → он сам. Строки схемы pretrain-metrics/v1, поля step (int) и loss (float).
-- Валидация: битая JSON-строка, нечисловой step, NaN/Inf loss, пустой набор строк → exit 2 с сообщением в stderr.
-- Сортировка по step; дубли шага схлопываются — остаётся последнее вхождение.
-- Блоки по B=25 шагов; значение блока — МЕДИАНА loss; хвост короче B отбрасывается.
-- Для каждого блока k (нужно >= N+G+M блоков истории): recent = медиана блоков [k-N+1 .. k] (N=6), reference = медиана блоков [k-N-G-M+1 .. k-N-G] (M=12, G=2).
-- sigma_b = 1.4826 * MAD по ВСЕМ блочным медианам (MAD — медиана |m - медиана(m)|).
-- delta = med(recent) - med(reference); z = delta / (sigma_b * sqrt(1/N + 1/M)); при sigma_b == 0 → exit 2 (вырожденный вход).
-- Событие: |delta| >= min_abs (0.10) И |z| >= z_threshold (3.5), удержание >= persist (3) блоков подряд. Step события = медианный step первого блока удержания. Поля события: step, direction (up|down), delta, z, blocks.
-- Слияние: события, отстоящие менее чем на 3 блока, сливаются (остаётся более раннее).
-- --ledger YAML: список changepoints с полями step, direction, owner, reason, ref, review_by. Подавление при |detected_step - step| <= tol (--tol, дефолт 400). Запись без owner/reason/ref/review_by НЕ подавляет (считать недействительной и сообщить). Отсутствие файла ledger при явном --ledger → exit 2.
-- Exit: 0 — нет неподавленных событий ИЛИ нет данных (status=neutral); 1 — есть неподавленные; 2 — некорректный вход.
-- --json: один JSON-объект в stdout (status, events, suppressed, params, rows, blocks), без прочих строк.
-- --quiet: только итоговая строка (или ничего при 0 в неинтерактивном режиме).
-- --selftest: встроенные детерминированные кейсы (random.Random с фиксированным seed), exit 0 только если все PASS. Обязательные кейсы: (a) стационарный шум sigma=0.25, 20000 шагов → 0 событий; (b) линейный тренд -0.3 за 20000 шагов + шум → 0 событий; (c) ступень +0.17 на шаге 10000 → обнаружена, |detected-10000| <= 150; (d) ступень -0.17 → direction=down; (e) тяжёлые хвосты t3 стационарно → 0 событий; (f) NaN → exit 2; (g) дубли шагов и разрыв → без ложного события и без падения; (h) сдвиг на некратном блоке 10013 → обнаружен в допуске; (i) с подавлением реестром → exit 0.
-- Производительность: 30k строк < 60 с.
+ТОЧНЫЕ КОНСТАНТЫ (не менять):
+- RUN=/home/roman/gb10-shared/runs/axiom-long-pretrain-20261023/long-jax2-ab14050
+- ORCH=/home/roman/axiom-run/overnight/long_jax2_ab_full.sh
+- DIAG=/home/roman/axiom-run/diag-45500
+- REPO=/home/roman/axiom; PY=/home/roman/venv-axiom-0112/bin/python
+- EVAL=$REPO/tools/eval_checkpoint.py
+- DOMAIN=/home/roman/gb10-shared/runs/axiom-demo-20261022/domain_eval_v3_clean_ids.npy
+- PRE=$DIAG/pre.bin (4 194 304 байта), POST=$DIAG/post.bin (4 194 304 байта) — уже существуют, скрипт их только проверяет.
+- TARGET_STEP=45500
+- PRE_THRESHOLD=4.365
 
-ПРИЁМКА НА РЕАЛЬНЫХ ДАННЫХ (обязательно выполнить и привести в отчёте):
-каталог ~/gb10-shared/runs/axiom-long-pretrain-20261023/long-jax2-ab14050/pretrain (590 файлов metrics-seg-*.jsonl, ~29170 строк). Ожидаемо ровно 3 события около шагов 14538, 28588, 42488 (допуск ±400 каждое), направление up. С реестром evidence/monitoring/changepoints.yaml → exit 0; без реестра → exit 1 и три строки. Если событий больше трёх — не подгонять пороги под ожидание молча: вывести фактические и объяснить расхождение в отчёте.
+АЛГОРИТМ:
+1. set -uo pipefail (не -e: ошибки обрабатываются явно), весь вывод в $DIAG/driver.log через exec >>.
+2. Режим --dry-run: печатать планируемые действия и выйти 0, ничего не трогая.
+3. Ждать, пока step из $RUN/pretrain/pinned/cursor.json >= TARGET_STEP (опрос 120 с; JSON читать питоном, при ошибке считать 0). Логировать каждые ~10 опросов.
+4. Создать STOP-файл $RUN/pretrain/STOP. Ждать до 30 мин, пока исчезнут процессы, матчащие "tools/pretrain_run.py" и "long_jax2_ab_full.sh" (pgrep -f, исключая сам скрипт/pgrep). Если через 30 мин живы — ERROR, ПЕРЕЙТИ к шагу 8 (перезапуск), exit 2.
+5. Найти чекпоинт: в $RUN/pretrain/pinned каталоги step-*, выбрать наименьший с номером >= TARGET_STEP; проверить наличие params/. Если нет — ERROR, шаг 8, exit 3.
+6. Сделать страховочную копию хардлинками: cp -al "$CKPT" /home/roman/gb10-shared/diag-ckpts/step-<номер> (если каталога ещё нет).
+7. Две оценки (последовательно, каждая с таймаутом 1800 с):
+   env XLA_PYTHON_CLIENT_PREALLOCATE=false XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 \
+     $PY $EVAL --ckpt step$N=$CKPT --domain-ids $DOMAIN --w-shard $PRE \
+     --seq 2048 --max-tokens 1048576 --chunk-size 32 --out $DIAG/pre.json
+   и то же с $POST --out $DIAG/post.json.
+   Затем вычислить решение: взять loss источника w_holdout из pre.json и post.json (схема axiom-eval-checkpoint/1: entries[].w_holdout.loss). Если pre_loss <= 4.365 — verdict "no_global_degradation"; иначе "degradation_suspect". Записать $DIAG/summary.json: {ckpt, pre_loss, post_loss, delta, verdict, threshold, ts}. Ошибку парсинга/отсутствие файла логировать как verdict "inconclusive", не падать.
+8. ГАРАНТИРОВАННЫЙ перезапуск: trap на EXIT/INT/TERM — удалить STOP-файл; если процессы обучения не найдены, запустить: cd /home/roman/axiom && setsid nohup env XLA_PYTHON_CLIENT_PREALLOCATE=false XLA_PYTHON_CLIENT_MEM_FRACTION=0.96 JAX_COMPILATION_CACHE_DIR=/home/roman/.cache/jax_cc_0112 TF_GPU_ALLOCATOR=cuda_malloc_async AXIOM_KDA_SOLVE=jax AXIOM_MLA_DENSE_FLASH=0 AXIOM_KDA_CC_IMPL=jax AXIOM_GRAD_CKPT_POLICY=per_layer_block AXIOM_MASTER_DTYPE=bf16 AXIOM_MASTER_COMP=kahan AXIOM_MLA_BWD_BF16=1 AXIOM_CE_BF16=1 AXIOM_COMPUTE_DTYPE=bf16 AXIOM_MLA_PERSIST=1 AXIOM_MTP_KDA_IMPL=campaign AXIOM_GEMM_FP8=1 AXIOM_MOE_BWD=fused XLA_FLAGS=--xla_gpu_autotune_level=1 bash "$ORCH" >> $DIAG/restart.log 2>&1 &. Проверить через 60 с, что процесс появился, и залогировать.
+9. Никаких rm -rf, никаких git-операций, никаких изменений в $REPO.
 
-ТЕСТЫ (pytest): границы блоков, дедуп шагов, NaN exit 2, пустой вход exit 2, sigma_b=0 exit 2, подавление/неподавление реестром, слияние событий, --json схема и детерминизм (два прогона дают идентичный stdout), парсинг YAML-ledger.
-
-ЗАПРЕТЫ: не менять CONSTRAINTS.yaml, docs/adr/**, evidence/monitoring/**, net/**, env/**, tools/pretrain_run.py, tools/prep_pretrain/**. Не трогать живой прогон на GB10 — только чтение метрик. Сетевых вызовов нет.
-
-ФИНАЛИЗАЦИЯ: финальный git-коммит обязателен (см. TASK.md, секция «Финализация»); в отчёте — коммит, результаты selftest, реального прогона, pytest и время выполнения.
+КРИТЕРИИ ПРИЁМКИ:
+- bash -n проходит; shellcheck -S warning без ошибок, если shellcheck доступен.
+- ./ops/diag-45500.sh --dry-run печатает план и не создаёт/не удаляет ни одного файла.
+- grep: нет "rm -rf", нет "git " (кроме комментариев), нет безусловного exit до перезапуска.
+- В скрипте есть trap на EXIT, INT, TERM с перезапуском.
+- Пути и константы совпадают с ТЗ.
+Добавить модульный тест tools/tests/test_diag_45500.py: проверка синтаксиса, наличия trap, отсутствия rm -rf, корректного парсинга summary при фикстурах pre/post (функция должна быть вынесена так, чтобы её можно было импортировать, либо тест проверяет скрипт текстово + запускает --dry-run в temp-каталоге).
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `tools/check_loss_changepoint.py`, `tools/tests/test_check_loss_changepoint.py`
-- **Нельзя писать (сильнее allow):** `CONSTRAINTS.yaml`, `docs/adr/**`, `evidence/monitoring/**`, `net/**`, `env/**`, `tools/pretrain_run.py`, `tools/prep_pretrain/**`, `model/`, `ARCHITECTURE-SPINE.md`
-- **Можно запускать:** `python3 tools/check_loss_changepoint.py`, `python3 -m pytest tools/tests/test_check_loss_changepoint.py`, `git status`, `git log`, `git diff`
+- **Можно писать:** `ops/**`, `tools/tests/test_diag_45500.py`
+- **Нельзя писать (сильнее allow):** `net/**`, `tools/pretrain_run.py`, `docs/**`, `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
+- **Можно запускать:** `ops/**`, `python3`, `bash`, `git status`, `git diff`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: git reset --hard d613e52b (baseline-коммит архитектурной части) — удаляет только два новых файла детектора. Правила C-058/C-059 и реестр остаются; в этом случае fitness_check даёт красный C-058 (файл отсутствует) — это ожидаемое состояние до повторной реализации, а не скрытый дефект. Живой прогон long-jax2-ab14050 не затрагивается (детектор офлайн, только чтение метрик). Владелец решения об откате — архитектор.
+Откат: `git reset --hard 4664d981` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
+Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
+Обратимость: полная — единая точка изменений, коммит исполнителя.
 
 ## Финализация (обязательно)
 
@@ -57,6 +67,15 @@ git status --short   # пусто, кроме .arch-handoff/
 
 - Коммитится код и тесты; служебный каталог `.arch-handoff/` в коммит не входит.
 - Работа без коммита считается невыполненной: оркестратор увидит её только через git log.
+
+### Самопроверка через MCP (маршрут Standard/Critical — обязательна)
+
+Перед финальным коммитом вызови через MCP-сервер `arch-spine` (подключён per-run, `.arch-handoff/mcp.json`) ровно эти проверки и добейся `passed=true`:
+
+- `fitness_check` — `{"repo": "<корень прогона>"}`;
+- `scope_check` — `{"repo": "<корень прогона>"}`.
+
+Их вызовы пишутся в MCP-журнал прогона (`.arch-handoff/mcp-journal.jsonl`) — это evidence «исполнитель проверял себя». Отсутствие записей = непроверенное, а не проверенное: на приёмке такой прогон не засчитывается (INCOMPLETE). `handoff_status` показывает обязательные проверки маршрута, `contract_validate` — пройдёт ли контракт результата.
 
 ## Контракт результата
 

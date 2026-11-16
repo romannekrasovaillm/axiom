@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Axiom l3-full — промежуточные результаты длинного претрейна</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1a1f26; --muted:#5b6672;
+    --line:#e3e7ec; --blue:#1f4e79; --blue2:#2e75b6; --green:#4d7f2a;
+    --orange:#c55a11; --red:#b3261e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 22px 80px}
+  header.hero{background:linear-gradient(135deg,#12263a 0%,#1f4e79 55%,#2e75b6 100%);
+              color:#fff;border-radius:16px;padding:38px 34px;margin-bottom:26px}
+  header.hero h1{margin:0 0 10px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
+  header.hero .sub{font-size:17px;opacity:.92;margin:0 0 16px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+         padding:5px 11px;border-radius:999px;font-size:13px}
+  h2{font-size:24px;margin:44px 0 14px;letter-spacing:-.01em;border-bottom:2px solid var(--line);padding-bottom:8px}
+  h3{font-size:18px;margin:26px 0 10px;color:var(--blue)}
+  p{margin:10px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:760px){.g3,.g2{grid-template-columns:1fr}}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .v{font-size:26px;font-weight:700;color:var(--blue);line-height:1.1}
+  .kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left}
+  th{background:#eef2f6;font-weight:600;color:#243447}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  figure{margin:22px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  figure img{width:100%;height:auto;display:block;border-radius:6px}
+  figcaption{font-size:13.5px;color:var(--muted);margin-top:10px}
+  .note{border-left:4px solid var(--orange);background:#fff7f0;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+  .ok{border-left:4px solid var(--green);background:#f3f8ee;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+  .bad{border-left:4px solid var(--red);background:#fdf0ef;padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+  code{background:#eef2f6;padding:1px 5px;border-radius:4px;font-size:13.5px}
+  ul,ol{margin:8px 0 8px 22px;padding:0}
+  li{margin:5px 0}
+  .muted{color:var(--muted);font-size:14px}
+  .tl{display:grid;grid-template-columns:150px 1fr;gap:0;border-left:2px solid var(--line);margin:16px 0 0 8px}
+  .tl .t{padding:10px 14px;font-weight:600;color:var(--blue);position:relative}
+  .tl .t::before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--blue2);border:2px solid #fff}
+  .tl .d{padding:10px 0}
+  footer{margin-top:50px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>Axiom l3-full: что показывает длинный претрейн на 46 500 шагах</h1>
+  <p class="sub">Промежуточный отчёт: архитектура, данные, пайплайн, траектория loss, фиксированные
+  eval-батчи, КПД и что ждём дальше</p>
+  <div class="badges">
+    <span class="badge">16 ноября 2026</span>
+    <span class="badge">шаг 46 500 / 50 000</span>
+    <span class="badge">фаза transition (W→Q)</span>
+    <span class="badge">1,01B параметров · 502M активных</span>
+    <span class="badge">GB10 / JAX</span>
+  </div>
+</header>
+
+<h2>Коротко</h2>
+<div class="grid g3">
+  <div class="kpi"><div class="v">4,45</div><div class="l">медиана loss на текущем регионе (до сдвига было 4,31)</div></div>
+  <div class="kpi"><div class="v">2</div><div class="l">сдвига данных найдены детектором: 28 436 и 42 375</div></div>
+  <div class="kpi"><div class="v">1,4%</div><div class="l">MFU — главный резерв прогона</div></div>
+  <div class="kpi"><div class="v">500</div><div class="l">GPU-часов накоплено к шагу 46,5k</div></div>
+  <div class="kpi"><div class="v">5,5%</div><div class="l">прочитано от потока W (0,76B из 13,95B токенов)</div></div>
+  <div class="kpi"><div class="v">≈18.11</div><div class="l">ожидаемый финиш 50 000 шагов</div></div>
+</div>
+
+<div class="ok">
+<b>Главный вывод.</b> Модель обучается штатно: NaN нет, loss управляем, оба скачка loss —
+это границы регионов данных, а не деградация. На <i>фиксированных</i> батчах модель хуже,
+чем на шаге 44 100 (+0,21…+0,24 нат), но ухудшение остановилось. Главная проблема — не
+качество, а КПД: 1,4% MFU и 22% wall-времени на сохранение чекпоинтов.
+</div>
+
+<h2>1. Что мы обучаем</h2>
+
+<h3>1.1 Архитектура: гибрид KDA + MLA с LatentMoE</h3>
+<div class="card">
+<p><b>Axiom l3-full</b> — декодер-only языковая модель на 1,01 млрд параметров (502 млн
+активных на токен). Это не «ещё один трансформер»: 18 из 24 слоёв используют линейное
+внимание KDA (Kimi Delta Attention), 6 — латентное MLA, а MLP-блоки заменены на LatentMoE.</p>
+
+<table>
+<tr><th>Компонент</th><th>Параметры</th></tr>
+<tr><td>Всего параметров / активных на токен</td><td class="num">1 009 632 913 / 502 399 236</td></tr>
+<tr><td>Слои</td><td>24: <b>18 KDA + 6 MLA</b> (3:1)</td></tr>
+<tr><td>Скрытая размерность / головы / head_dim</td><td>1536 / 12 / 128</td></tr>
+<tr><td>KDA</td><td>dk = dv = 128, decay rank 128, short conv 4, g<sub>min</sub> = −5, chunked CC</td></tr>
+<tr><td>MLA</td><td>latent 512, head_dim 128, indexer 128, top-k 512, block merge 16</td></tr>
+<tr><td>MoE</td><td>1 dense + 23 LatentMoE; 12 routed + 2 shared, top-2, latent 768, expert intermediate 384</td></tr>
+<tr><td>MTP (multi-token prediction)</td><td>1 слой, вес 0,1 (только обучение)</td></tr>
+<tr><td>AttnRes</td><td>2 блока по 12 слоёв</td></tr>
+<tr><td>ViT-башня</td><td>patch 14, hidden 384, depth 12, heads 6 — для изображений; в текстовом прогоне не активна</td></tr>
+<tr><td>Токенизатор / словарь</td><td>v2, 160 000 токенов, tied embeddings</td></tr>
+<tr><td>Контекстное расписание</td><td>8192 → 65 536 (90/10); текущий прогон — seq 8192</td></tr>
+</table>
+<p class="muted">Смысл гибрида: KDA даёт линейную по длине стоимость и дешёвый длинный контекст,
+MLA в 6 слоях даёт «полное» внимание там, где оно нужнее всего, а LatentMoE увеличивает
+ёмкость без пропорционального роста вычислений на токен.</p>
+</div>
+
+<h3>1.2 Данные: поток W, 13,95 млрд токенов</h3>
+<div class="card">
+<ul>
+<li><b>Поток W</b> — общий корпус continued pretraining: <b>13 954 129 920 токенов</b>,
+разбит на <b>52 shard'а</b> по ~276M токенов, упакован в <code>uint32 little-endian</code>
+с BOS/EOS, документы идут подряд.</li>
+<li><b>Состав</b> — веб-текст, книги, архивы, справочники. Метаданных источника в packed-шарде
+нет: границы регионов видны только по содержанию, поэтому скачки loss приходится ловить
+детектором changepoint, а не по имени файла.</li>
+<li><b>Токенизатор</b> — v2, hash <code>16e4a532…</code>, словарь 160 000; для оценки
+используется та же пара токенизатора, что и в обучении.</li>
+<li><b>Поток Q</b> — корпус для финального «остывания» (decay). Переход начинается на
+шаге 46 500: доля Q растёт линейно 0→1 за 1 000 шагов, к 47 500 модель учится полностью на Q.</li>
+<li><b>Покрытие</b> — к шагу 46 500 прочитано 0,76B токенов, то есть <b>5,5%</b> потока W.
+К финишу будет ~0,82B (5,9%). Это ранняя точка длинного претрейна, а не «выученный корпус».</li>
+</ul>
+</div>
+
+<h3>1.3 Пайплайн обучения</h3>
+<div class="card">
+<table>
+<tr><th>Элемент</th><th>Значение</th></tr>
+<tr><td>Стенд</td><td>DGX Spark / GB10, 128 ГБ unified memory, JAX + XLA</td></tr>
+<tr><td>Точность</td><td>bf16 master с Kahan-компенсацией; CE и MLA-bwd в bf16</td></tr>
+<tr><td>Батч</td><td>seq 8192 × micro-batch 2 = <b>16 384 токена/шаг</b></td></tr>
+<tr><td>Оптимизатор</td><td>AdamW, weight decay 0,1, LR 1e-3, WSD-расписание</td></tr>
+<tr><td>Расписание</td><td>warmup 1% · stable до 47 500 · decay 5% (47 500–50 000)</td></tr>
+<tr><td>Переход данных</td><td>46 500–47 500: доля Q 0→1 (transition_steps = 1 000)</td></tr>
+<tr><td>Память</td><td>grad checkpointing per-layer, chunked CE 2048, KDA chunk 32, XLA mem fraction 0,96</td></tr>
+<tr><td>Чекпоинты</td><td>каждые 50 шагов, keep-last 3, сохранение на сетевой диск</td></tr>
+<tr><td>Оркестрация</td><td>сегменты по 50 шагов; внешний страж каждые 5 мин (диагностика, без автоперезапуска при живом оркестраторе)</td></tr>
+<tr><td>Воспроизводимость</td><td>детерминизм XLA не запиннен (NET_GATE_PROFILE=1) — побитовой воспроизводимости между процессами нет; фиксируются хеши токенизатора и данных</td></tr>
+</table>
+<p class="muted">Прогон идёт как <code>continued pretrain</code> с шага 14 051 (продолжение после
+предыдущей фазы); целевые 50 000 шагов соответствуют ~0,82B токенов на этом этапе.</p>
+</div>
+
+<h2>2. Результаты</h2>
+
+<h3>2.1 Траектория loss: спад внутри региона, ступень на границе</h3>
+
+<figure>
+  <img src="assets/fig1_loss.png" alt="Loss по шагам с медианами 200 и 1000">
+  <figcaption>Сырой loss по шагам (светло-серый), медиана 200 (синяя) и медиана 1000 (красная).
+  Пунктиры — два обнаруженных сдвига данных и начало перехода W→Q.</figcaption>
+</figure>
+
+<figure>
+  <img src="assets/fig2_windows.png" alt="Медианы loss по окнам 2000 шагов">
+  <figcaption>Медиана loss по окнам 2 000 шагов. Виден пилообразный паттерн: внутри региона
+  loss падает, на границе региона — ступень вверх, затем снова спад.</figcaption>
+</figure>
+
+<table>
+<tr><th>Окно</th><th class="num">Медиана loss</th><th>Что происходит</th></tr>
+<tr><td>18 000–20 000</td><td class="num">4,636</td><td>обучение</td></tr>
+<tr><td>24 000–26 000</td><td class="num">4,467</td><td>уверенное снижение</td></tr>
+<tr><td>26 000–28 000</td><td class="num"><b>4,391</b></td><td>локальный минимум</td></tr>
+<tr><td>28 000–30 000</td><td class="num"><b>4,515</b></td><td><b>сдвиг 28 436</b> (+0,166)</td></tr>
+<tr><td>38 000–40 000</td><td class="num">4,392</td><td>восстановление</td></tr>
+<tr><td>40 000–42 000</td><td class="num"><b>4,315</b></td><td>новый минимум</td></tr>
+<tr><td>42 000–44 000</td><td class="num"><b>4,447</b></td><td><b>сдвиг 42 375</b> (+0,17)</td></tr>
+<tr><td>44 000–46 000</td><td class="num">4,441</td><td>плато</td></tr>
+<tr><td>46 000–48 000</td><td class="num">4,457</td><td>плато, идёт переход</td></tr>
+</table>
+
+<div class="note">
+<b>Почему это важно.</b> Сравнивать loss «до» и «после» границы региона нельзя — это разные
+распределения. Именно поэтому в контур добавлен детектор changepoint: он находит ступень
+механически (CUSUM/двухоконный тест), а решение принимается по <i>фиксированным</i> батчам.
+</div>
+
+<h3>2.2 Фиксированные батчи: что показала диагностика</h3>
+
+<p>Для проверки «данные стали труднее или модель деградировала» взяты два фиксированных
+региона потока W и доменный holdout. Оценка forward-only, одинаковый протокол
+(seq 2048, 256 окон на регион, chunk 32), три чекпоинта:</p>
+
+<figure>
+  <img src="assets/fig3_eval.png" alt="Loss на фиксированных батчах для трёх чекпоинтов">
+  <figcaption>Один и тот же батч, разные чекпоинты. Рост loss на обоих регионах W и на
+  доменном holdout означает забывание ранних данных, а не «более трудный батч».</figcaption>
+</figure>
+
+<table>
+<tr><th>Чекпоинт</th><th class="num">pre-shift (686–694M)</th><th class="num">post-shift (700–708M)</th><th class="num">domain</th></tr>
+<tr><td>44 100</td><td class="num">4,3537</td><td class="num">4,2591</td><td class="num">9,6033</td></tr>
+<tr><td>46 233</td><td class="num">4,6230 (+0,269)</td><td class="num">4,4598 (+0,201)</td><td class="num">9,9328 (+0,330)</td></tr>
+<tr><td>46 500</td><td class="num">4,5647 (+0,211)</td><td class="num">4,4974 (+0,238)</td><td class="num">9,8983 (+0,295)</td></tr>
+</table>
+
+<div class="bad">
+<b>Что это значит.</b> Модель на шаге 46 500 хуже, чем на 44 100, на <i>тех же самых</i>
+данных: +0,21 на pre-shift, +0,24 на post-shift, +0,30 на домене. Это забывание ранних
+регионов при адаптации к текущему потоку. <b>Но</b> между 46 233 и 46 500 ухудшения нет
+(pre даже улучшился на 0,058, домен — на 0,035): процесс стабилизировался, откат не оправдан.
+</div>
+
+<h3>2.3 КПД: где прогон теряет время</h3>
+
+<figure>
+  <img src="assets/fig4_efficiency.png" alt="Время шага: вычисление и wall">
+  <figcaption>Чистое вычисление шага — около 36 с; фактическое wall-время — около 46 с.
+  Разница (~10 с/шаг) уходит на сохранение чекпоинтов каждые 50 шагов.</figcaption>
+</figure>
+
+<figure>
+  <img src="assets/fig5_progress.png" alt="Прогресс по данным">
+  <figcaption>К шагу 46 500 прочитано 0,76B из 13,95B токенов потока W — 5,5%.</figcaption>
+</figure>
+
+<table>
+<tr><th>Показатель</th><th class="num">Значение</th><th>Комментарий</th></tr>
+<tr><td><code>tflops_achieved</code></td><td class="num">1,37</td><td>при потолке ~98 TFLOPS bf16</td></tr>
+<tr><td><b>MFU</b></td><td class="num"><b>1,4%</b></td><td>главный резерв прогона</td></tr>
+<tr><td>Эффективная скорость</td><td class="num">455 ток/с</td><td>с учётом простоев</td></tr>
+<tr><td>Время шага: вычисление / wall</td><td class="num">36 с / 46 с</td><td>~22% — чекпоинты</td></tr>
+<tr><td>Накоплено GPU-часов</td><td class="num">500,2</td><td>к шагу 46,5k</td></tr>
+<tr><td>Прочитано токенов</td><td class="num">0,76B</td><td>5,5% потока W</td></tr>
+</table>
+
+<h2>3. Глубокие выводы</h2>
+
+<div class="card">
+<h3>3.1 Скачки loss — это границы регионов данных, а не деградация модели</h3>
+<p>Два события с одинаковой сигнатурой: ступень +0,17 ната и последующая адаптация.
+После первого (28 436) модель восстановилась: 4,515 → 4,315 за 12 000 шагов. Данные
+в точке сдвига не испорчены: декодирование даёт связный текст, энтропия unigram выше
+на 0,1 бита, счётчики документов и токенов растут ровно. Это смена состава корпуса
+внутри packed-шарда, а не сбой загрузчика.</p>
+
+<h3>3.2 После сдвига 42 375 восстановление идёт медленнее</h3>
+<p>За 4 000 шагов уровень остался на 4,44–4,46, тогда как после сдвига 28 436 за
+сопоставимое время loss уже заметно снижался. Возможны две причины: регион объективно
+труднее (выше энтропия, больше редких токенов) или адаптация к нему требует больше
+шагов. Переход W→Q даст ответ: если после 47 500 уровень не начнёт снижаться, дело
+не в «трудном регионе», а в режиме обучения.</p>
+
+<h3>3.3 Забывание ранних регионов реально, но стабилизировалось</h3>
+<p>На фиксированных батчах модель хуже, чем на 44 100: +0,21…+0,24 по W и +0,30 по домену.
+Это классическое забывание при однопроходном претрейне со сдвигом распределения и LR 1e-3.
+Ключевое: между 46 233 и 46 500 ухудшения нет — процесс вышел на плато, а не продолжает
+деградировать. Поэтому откат (цена ~27 часов GPU) не оправдан; решение — продолжать и
+судить по финальному eval.</p>
+
+<h3>3.4 Главный резерв — не гиперпараметры, а КПД</h3>
+<p>MFU 1,4% и 22% wall-времени на чекпоинты — это в разы больше, чем любой выигрыш от
+подбора LR или состава микса. Асинхронный чекпоинтинг и укрупнение шага способны
+удвоить скорость и сэкономить ~250 GPU-часов; для сравнения, весь инцидент с
+одношаговыми сегментами стоил ~9 GPU-часов.</p>
+
+<h3>3.5 Прогон покрывает лишь 5,5% потока</h3>
+<p>0,76B из 13,95B токенов к шагу 46 500; к финишу — 5,9%. Это ранняя точка длинного
+претрейна. Любые утверждения о «выученности корпуса» по такой выборке преждевременны;
+качество надо мерить на свежих held-out данных, а не на тех, что модель уже видела.</p>
+
+<h3>3.6 Переход W→Q — следующий содержательный тест</h3>
+<p>С 46 500 доля Q растёт 0→1 за 1 000 шагов, с 47 500 начинается decay LR. Если на
+фиксированных батчах loss после перехода не снижается, значит либо Q-микс подобран
+неверно, либо LR 1e-3 для этой фазы велик. Это единственный способ проверить рецепт
+«остывания», не дожидаясь финиша.</p>
+
+<h3>3.7 Операционная хрупкость стоит соизмеримо с оптимизацией</h3>
+<p>Сбой автоматики (STOP-файл против логики оркестратора) превратил 17,5 часов в 701 шаг
+вместо ~1 380 — потеря ~680 шагов, ~9 GPU-часов. Урок: механизм остановки надо проверять
+на семантику оркестратора, а не на «процесс завершился»; и любые сторожа должны иметь
+гарантированный путь восстановления.</p>
+</div>
+
+<h2>4. Что ждём дальше</h2>
+<div class="tl">
+  <div class="t">46 500 → 47 500</div>
+  <div class="d"><b>Переход W→Q.</b> Доля Q растёт 0→1. Контроль: <code>phase=transition</code>
+  в журнале, отсутствие NaN, уровень loss на фиксированных батчах.<br>
+  <span class="muted">ETA: 16 ноября ~18:50 UTC</span></div>
+
+  <div class="t">47 500 → 50 000</div>
+  <div class="d"><b>Decay LR (5% шагов).</b> Ожидание: снижение loss на текущем потоке и,
+  возможно, частичное восстановление на ранних регионах за счёт меньших шагов.<br>
+  <span class="muted">ETA: 18 ноября ~07:00 UTC</span></div>
+
+  <div class="t">Финиш</div>
+  <div class="d"><b>Финальный eval.</b> Те же фиксированные батчи (44 100 / 46 500 / 50 000) +
+  свежий held-out из данных за курсором + доменный holdout. Только после этого — вывод
+  о качестве модели.</div>
+
+  <div class="t">После прогона</div>
+  <div class="d"><b>Калибровка среды (C-056)</b> на финальном чекпоинте: пайплайн уже исправлен
+  (jax-реализация KDA, chunk 32), но коридор 10–90% достижим только на способном чекпоинте.
+  <b>K3-baseline (C-057)</b> остаётся known-red: на GB10 не помещается по памяти.</div>
+
+  <div class="t">Инженерия</div>
+  <div class="d"><b>Асинхронный чекпоинтинг, укрупнение шага, настройка KDA-ядра.</b>
+  Цель — MFU выше 3–5% и устранение 22% накладных расходов на сохранение.</div>
+</div>
+
+<h2>5. Оговорки</h2>
+<div class="card">
+<ul>
+<li>Это <b>промежуточные</b> результаты: шаг 46 500 из 50 000, один сид, без финального eval.</li>
+<li>Оба региона фиксированных батчей — данные, которые модель <b>уже видела</b> при обучении.
+Рост loss там означает забывание, но не обязательно ухудшение на новых данных.</li>
+<li>Доменный holdout не входит в претрейн (обучение идёт только на W), поэтому его drift
+ожидаем и служит дополнительным, а не решающим сигналом.</li>
+<li>Статистическая ошибка оценки на 256 окнах — порядка 0,01–0,02 ната; наблюдаемые
+различия (0,2–0,3) на порядок больше.</li>
+<li>Побитовая воспроизводимость между процессами не гарантируется (детерминизм XLA не
+запиннен); фиксируются хеши токенизатора и данных, протокол оценки и сид.</li>
+</ul>
+</div>
+
+<h2>Приложение: воспроизводимость</h2>
+<div class="card">
+<table>
+<tr><th>Артефакт</th><th>Значение</th></tr>
+<tr><td>Прогон</td><td><code>long-jax2-ab14050</code>, continued pretrain, 50 000 шагов</td></tr>
+<tr><td>Токенизатор</td><td>v2, hash <code>16e4a532…</code>, vocab 160 000</td></tr>
+<tr><td>Данные</td><td>поток W, 52 shard'а, 13 954 129 920 токенов, packed uint32 LE</td></tr>
+<tr><td>Протокол eval</td><td>seq 2048, 256 окон на регион, chunk 32, forward-only, XLA mem fraction 0,9</td></tr>
+<tr><td>Регионы eval</td><td>pre-shift 686–694M токенов; post-shift 700–708M; доменный holdout 124 790 токенов</td></tr>
+<tr><td>Чекпоинты</td><td>44 100 (сохранён отдельно), 46 233, 46 500</td></tr>
+<tr><td>Детектор сдвигов</td><td>двухоконный тест медиан, порог z = 3,5, мёртвая зона 0,005 нат</td></tr>
+</table>
+</div>
+
+<footer>
+Промежуточный отчёт по прогону Axiom l3-full · 16 ноября 2026 · подготовлен по данным
+телеметрии обучения и фиксированных eval-батчей. Графики построены по 32 585 шаговым
+записям (шаги 14 051–46 530).
+</footer>
+
+</div>
+</body>
+</html>

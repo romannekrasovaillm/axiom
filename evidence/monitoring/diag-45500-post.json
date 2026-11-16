@@ -1,0 +1,49 @@
+{
+  "schema": "axiom-eval-checkpoint/1",
+  "seq": 2048,
+  "max_tokens": 524288,
+  "checkpoints": {
+    "c44100": {
+      "path": "/home/roman/gb10-shared/diag-ckpts/step-00044100",
+      "domain": {
+        "loss": 9.60328795115153,
+        "ppl": 14813.40734191032,
+        "windows": 60,
+        "pred_tokens": 122820
+      },
+      "w_holdout": {
+        "loss": 4.259066977538168,
+        "ppl": 70.74394696074826,
+        "windows": 256,
+        "pred_tokens": 524032
+      }
+    },
+    "c46233": {
+      "path": "/home/roman/gb10-shared/runs/axiom-long-pretrain-20261023/long-jax2-ab14050/pretrain/pinned/step-00046233",
+      "domain": {
+        "loss": 9.932836143175761,
+        "ppl": 20595.670096114583,
+        "windows": 60,
+        "pred_tokens": 122820
+      },
+      "w_holdout": {
+        "loss": 4.459787216968834,
+        "ppl": 86.46910797977802,
+        "windows": 256,
+        "pred_tokens": 524032
+      }
+    }
+  },
+  "meta": {
+    "w_shard": "post.bin",
+    "w_shard_bytes": 4194304,
+    "domain_ids_sha256": "5485e5e3b255570ddd23b096f511669ba55fc42703a6bff8ff53fe49cc3f90f1",
+    "git_sha": "e423c5253ad8799f40b8c8895d59d64faf2ac4e2",
+    "tokenizer_hash": "16e4a5325f38df9dd6f4f5de55dd40c96da04f08d3e20549ebb6e9009cc00fac",
+    "config_sha256": "4b378782e4b263492d70b3fbfe85d4edb7a245b2bd3afab8bb9f7a0f988e4fcc",
+    "domain_tokens": 124790,
+    "domain_tail_tokens": 1910,
+    "w_tokens": 524288,
+    "w_tail_tokens": 0
+  }
+}

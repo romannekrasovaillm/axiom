@@ -66,6 +66,7 @@
     <span class="badge">финал 17.11.2026, 20:49 UTC · lr = 0</span>
     <span class="badge">1,01B параметров · 502M активных</span>
     <span class="badge">GB10 / JAX</span>
+    <span class="badge">протестирована генерацией</span>
   </div>
 </header>
 
@@ -383,7 +384,62 @@ holdout. Поэтому «лучший чекпоинт» не один: <b>44 1
 и финальная специализация читались бы как «модель сломалась».</li>
 </ul>
 
-<h2>6. Оговорки</h2>
+<h2>6. Первые запуски модели: что она пишет</h2>
+
+<p>После завершения прогона чекпоинт загружен и проверен генерацией: params + tokenizer v2,
+ядро KDA в режиме <code>jax</code>, chunk 32 (как в обучении). Генерация без KV-кэша:
+каждый новый токен — полный forward, поэтому 32 токена после прогрева занимают ~100 с.</p>
+
+<h3>6.1 Короткие промпты: модель вне распределения</h3>
+<table>
+<tr><th>Промпт</th><th>Greedy-продолжение (50 000)</th></tr>
+<tr><td><code>The history of science shows that</code></td><td><code>that that that that that that…</code></td></tr>
+<tr><td><code>&lt;|code|&gt;def fibonacci(n):</code></td><td><code>):):):):):):…</code></td></tr>
+<tr><td><code>Искусственный интеллект в ближайшие годы</code></td><td><code>…годыloggerloggerlogger…</code></td></tr>
+</table>
+<p class="muted">Промпты длиной 6–9 токенов для модели, обученной на окнах 8 192, — вне
+распределения. Вывод по ним делать нельзя; они приведены как есть, без приукрашивания.</p>
+
+<h3>6.2 Реальный текст из W (120 токенов): здесь видна разница</h3>
+<p>Промпт — фрагмент реального документа потока W (про крючки и шляпы):
+<i>«…you can buy clear plastic hat hooks or covers… try using two hooks for each hat…»</i></p>
+
+<table>
+<tr><th></th><th>44 100</th><th>50 000</th></tr>
+<tr><td><b>top-1</b></td><td><code>hook</code>, p = 0,440</td><td><code>puzzle</code>, p = 0,063</td></tr>
+<tr><td><b>top-5</b></td><td>hook 0,440 · diagram 0,027 · hat 0,023 · stick 0,013 · equation 0,013</td>
+<td>puzzle 0,063 · equation 0,059 · coin 0,015 · road 0,013 · head 0,012</td></tr>
+<tr><td><b>greedy</b></td>
+<td><code>hook, you can use a hook to make a list of the things you want to do. A list of things you want to do: One way to</code></td>
+<td><code>puzzle, you can use a very different set of instructions. If you want to use a very different set of instructions, you can use a very different set</code></td></tr>
+<tr><td><b>sample</b><br><span class="muted">T=0,8 top_p=0,9</span></td>
+<td><code>hook, you might want to use a Индекс hook. But a او hook may be a good idea to use a shimmering hook. When using aipheral hook,</code></td>
+<td><code>proverbial hook. Put the right side of thePCR hook. Put the right side of the weapon. Put the right side of the projectile hook. Put the right</code></td></tr>
+</table>
+
+<div class="ok">
+<b>Что видно.</b> На реальном W-тексте <b>44 100 уверенно продолжает тему</b> (p=0,44 за
+<code>hook</code>, продолжение про крючки и списки дел), а <b>50 000 уходит в сторону</b>
+(top-1 <code>puzzle</code>, распределение плоское, p=0,063) и зацикливается на «a very
+different set of instructions». Это то же самое, что показали фиксированные батчи:
+44 100 лучше на W (4,26 против 4,67), 50 000 специализирован на Q.
+</div>
+
+<h3>6.3 Выводы по первым запускам</h3>
+<ul>
+<li><b>Модель рабочая, но недоученная.</b> 0,82B токенов на 1,01B параметров — ≈0,8 токена
+на параметр против ~20 по Chinchilla. Отсюда зацикливание и слабая длинная связность;
+PPL 70 на W и 56 на Q это подтверждают.</li>
+<li><b>Greedy усиливает повтор</b> — типично для слабой модели; сэмплирование добавляет
+разнообразия, но не связности.</li>
+<li><b>Разница чекпоинтов видна качественно, а не только в PPL:</b> 44 100 держит тему W,
+50 000 дрейфует к Q-подобным паттернам.</li>
+<li><b>Для инференса нужен KV-кэш</b>: сейчас 32 токена — ~100 с после прогрева, первый
+вызов — ~15 мин на JIT-компиляцию.</li>
+<li><b>Для ассистента нужен SFT/RL</b>: это base-чекпоинт, инструкции он не понимает.</li>
+</ul>
+
+<h2>7. Оговорки</h2>
 <div class="card">
 <ul>
 <li>Прогон завершён (50 000 шагов), но это один сид и один рецепт; выводы о превосходстве архитектуры требуют повторных прогонов.</li>

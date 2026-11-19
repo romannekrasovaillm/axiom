@@ -91,6 +91,20 @@ DEFAULT_OUT = "evidence/a4-run-wire/sft"
 #: Симлинк на выбранный набор по умолчанию (симлинки — C-032/C-033).
 DEFAULT_DATA = "data/datasets/sft_train_v12.jsonl"
 
+#: Канонический токенизатор v2 претрейн-корпуса (``tokenizers-json/v1``).
+#: Нужен стадии при старте с претрейн-чекпоинта: id обучающих токенов обязаны
+#: принадлежать тому же словарю, что у базы (160K), иначе SFT учил бы не те
+#: эмбеддинги.  Без ``--resume-from``/``--tokenizer`` поведение прежнее —
+#: синтетическая заглушка смоука (``canonical_tokenizer``).
+DEFAULT_V2_TOKENIZER = (
+    Path.home()
+    / "gb10-shared"
+    / "datasets"
+    / "axiom-pretrain-l3"
+    / "tokenizer-v2"
+    / "tokenizer.model"
+)
+
 #: Канонический сетевой диск (net/data.py:GB10_SHARED — та же переменная).
 SHARED_ROOT_ENV = "GB10_SHARED"
 
@@ -167,6 +181,11 @@ BLOCK_LICENSES: dict[str, tuple[str, str]] = {
     "v10_base": (
         "не установлена (в записи о сборке происхождение не объявлено)",
         "базовые примеры sft_train_v3, сохранённые build_sft_v10.py",
+    ),
+    "env_block_v1": (
+        "внутренняя генерация (reference-траектории env/sft_block.py; "
+        "внешняя лицензия не применима)",
+        "env/sft_block.py по SFT-STAGE.delta §8.5, реальные наблюдения §13",
     ),
 }
 
@@ -266,6 +285,25 @@ def repo_rel_link(path: Path, repo_root: Optional[Path]) -> str:
 def shared_root() -> Path:
     """Канонический сетевой диск (``GB10_SHARED`` или ``~/gb10-shared``)."""
     return Path(os.environ.get(SHARED_ROOT_ENV) or str(Path.home() / "gb10-shared"))
+
+
+def journal_rel(path: Path, repo_root: Optional[Path]) -> str:
+    """Путь для журнала: относительный или ``~/…``, без абсолютных путей.
+
+    :func:`repo_rel` для путей вне репозитория и вне ``$HOME`` отдаёт
+    абсолютный путь; журналу (ADR-014 п. 8) он не годится.  Здесь такой путь
+    переводится в относительный от корня прогона (``../…``) — адрес остаётся
+    однозначным, но абсолютной строки в артефакте нет.
+    """
+    text = repo_rel(path, repo_root)
+    if not text.startswith("/"):
+        return text
+    base = repo_root if repo_root is not None else CASE_DIR
+    try:
+        resolved = Path(path).resolve()
+        return Path(os.path.relpath(str(resolved), str(base))).as_posix()
+    except (OSError, ValueError):  # pragma: no cover — разные диски и т.п.
+        return text
 
 
 def _load_acceptance_conftest():
@@ -473,6 +511,57 @@ def canonical_tokenizer():
     return tok, tok.vocab_hash()
 
 
+def load_tokenizer_v2(path: Optional[str | Path] = None):
+    """Токенизатор v2 претрейн-корпуса (``tokenizers-json/v1``, stdlib).
+
+    Стадия SFT обязана кодировать сообщения тем же словарём, которым размечен
+    претрейн и с которым обучена база ``step-00044100`` (160 000 id).  Класс
+    живёт в ``tools/build_sft_mix.py`` — он без зависимостей (json/hashlib), и
+    тот же токенизатор считает токены микса, поэтому пропорция и обучение не
+    расходятся по словарю.
+    """
+    try:
+        import build_sft_mix
+    except ImportError as exc:  # pragma: no cover — запуск не из tools/
+        raise StageError(f"сборщик микса не импортируется: {exc}") from exc
+    tokenizer_path = case_path(
+        os.path.expanduser(str(path if path is not None else DEFAULT_V2_TOKENIZER))
+    )
+    if not tokenizer_path.is_file():
+        raise StageError(
+            f"токенизатор v2 не найден: {tokenizer_path} — старт с претрейн-"
+            "чекпоинта без него смешал бы id словаря (ADR-062)"
+        )
+    try:
+        return build_sft_mix.TokenizerV2(tokenizer_path)
+    except build_sft_mix.MixError as exc:
+        raise StageError(f"токенизатор v2 не читается: {exc}") from exc
+
+
+def tokenizer_special_ids(tokenizer) -> tuple[int, int, int]:
+    """``(pad, bos, eos)`` токенизатора: у v2 — свои, у заглушки — 0/1/2."""
+    return (
+        int(getattr(tokenizer, "pad_id", 0)),
+        int(getattr(tokenizer, "bos_id", 1)),
+        int(getattr(tokenizer, "eos_id", 2)),
+    )
+
+
+def tokenizer_model_vocab_size(tokenizer, *, v2: bool) -> int:
+    """Размер словаря модели под выбранный токенизатор.
+
+    v2: ровно объявленный vocab (160 000) — эмбеддинг базы обязан совпасть по
+    форме, иначе resume fail-closed.  Заглушка: прежняя формула смоука
+    (покрывает все испускаемые id) — поведение без ``--resume-from`` не
+    меняется.
+    """
+    if v2:
+        return int(tokenizer.vocab_size)
+    max_id = max(tokenizer._merge_id.values()) if tokenizer._merge_id else 0
+    max_emitted = max(3 + 256 - 1, max_id)
+    return 1 << max(10, int(max_emitted).bit_length())
+
+
 def config_tokenizer_pin(config_path: Optional[Path] = None) -> str:
     """Пин токенизатора из конфига прогона (по умолчанию ``net/config.json``).
 
@@ -514,6 +603,32 @@ def document_text(doc: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def _truncate_messages(messages: list[dict[str, Any]], doc_chars: int) -> list[dict[str, Any]]:
+    """Ограничить окно смоука по символам, не теряя структуру сообщений.
+
+    ``doc_chars`` — бюджет символов содержимого на документ (0 — без
+    ограничения).  Роль и ``assistant_mask`` сохраняются: урезается только
+    ``content``, чтобы токенизация по сообщениям оставалась валидной.
+    """
+    if not doc_chars:
+        return list(messages)
+    out: list[dict[str, Any]] = []
+    used = 0
+    for message in messages:
+        if used >= doc_chars:
+            break
+        content = message.get("content")
+        content = "" if content is None else str(content)
+        room = doc_chars - used
+        if len(content) > room:
+            message = dict(message)
+            message["content"] = content[:room]
+            content = content[:room]
+        out.append(message)
+        used += len(content)
+    return out
+
+
 def load_pool(
     path: Path,
     tokenizer,
@@ -522,20 +637,31 @@ def load_pool(
     seq_len: int,
     doc_chars: int,
 ) -> tuple[list, dict[str, Any]]:
-    """Пул упакованных 8K-последовательностей из головы набора.
+    """Пул упакованных последовательностей + маска ассистента (ADR-062 §3).
 
-    Смоук-окно ограничено ``--pool-docs`` документами: токенизация в
-    ``net/tokenizer.py`` — чистый Python, и полный проход по 44 949 документам
-    не помещается в смоук-бюджет.  Ограничение записывается в журнал вместе с
-    составом окна (какие блоки набора оно реально покрыло — спека §6.2:
-    траекторный блок либо покрыт, либо честно помечен как непокрытый).
+    Токенизация — по сообщениям (``net.data.message_token_mask``): разделитель
+    роли и system/user/tool маскированы, содержимое ассистента и завершающий
+    токен его хода — в лоссе.  Для env-блока сильнее роли поле
+    ``assistant_mask`` сообщения (скаляр 0/1), если оно есть.
+
+    Смоук-окно ограничено ``--pool-docs`` документами и ``--doc-chars``
+    символами: токенизация чистым Python BPE не должна читать весь набор.
+    Если бюджет срезал ассистента целиком (маска пуста), документ
+    перетокенизируется **без** бюджетного урезания: обучающий сигнал — цель
+    стадии, и «окно без ассистента» не должно молча выпадать.  Документ без
+    ассистента вообще пропускается со счётчиком (``skipped_no_assistant``).
     """
-    from net.data import pack_sequence
+    from net.data import message_token_mask, pack_sequence_masked
 
+    pad_id, bos_id, eos_id = tokenizer_special_ids(tokenizer)
     pool: list[Any] = []
     sources: dict[str, int] = {}
     trajectory_docs = 0
     read = 0
+    skipped_no_assistant = 0
+    fallback_full = 0
+    masked_tokens = 0
+    total_tokens = 0
     with open(path, encoding="utf-8") as handle:
         for line in handle:
             if read >= docs:
@@ -549,15 +675,38 @@ def load_pool(
             sources[source] = sources.get(source, 0) + 1
             if int(doc.get("n_tool_calls") or 0) >= 2 or "multiturn" in source:
                 trajectory_docs += 1
-            text = document_text(doc)[:doc_chars]
-            tokens = tokenizer.encode(text)
-            inputs, _labels = pack_sequence(tokens, seq_len)
-            pool.append(inputs)
+            messages = doc.get("messages") or []
+            if not isinstance(messages, list):
+                raise StageError(f"messages не список в документе {read}")
+            ids, mask = message_token_mask(
+                tokenizer, _truncate_messages(messages, doc_chars), eos_id=eos_id
+            )
+            if not any(mask):
+                # Бюджет срезал ассистента — берём документ целиком (см. docstring).
+                ids, mask = message_token_mask(tokenizer, messages, eos_id=eos_id)
+                fallback_full += 1
+            inputs, labels, seq_mask = pack_sequence_masked(
+                ids, mask, seq_len, pad_id=pad_id, bos_id=bos_id, eos_id=eos_id
+            )
+            supervised = int(seq_mask.sum())
+            if supervised == 0:
+                skipped_no_assistant += 1
+                continue
+            pool.append((inputs, labels, seq_mask))
+            masked_tokens += supervised
+            # Реальные (не паддинг) цели упаковки: document tokens + EOS хода.
+            total_tokens += int((labels != pad_id).sum())
     provenance = {
         "documents": read,
+        "documents_packed": len(pool),
+        "skipped_no_assistant": skipped_no_assistant,
+        "fallback_full_documents": fallback_full,
         "sources": dict(sorted(sources.items(), key=lambda kv: (-kv[1], kv[0]))),
         "trajectory_documents": trajectory_docs,
         "trajectory_block_covered": trajectory_docs > 0,
+        "masked_tokens": masked_tokens,
+        "total_tokens": total_tokens,
+        "mask_ratio": round(masked_tokens / total_tokens, 6) if total_tokens else 0.0,
     }
     return pool, provenance
 
@@ -869,8 +1018,25 @@ def run_training(
     warmup_ratio: float,
     qat_weights: bool,
     chunk_size: int = 64,
+    initial_params=None,
+    master_dtype: Optional[str] = None,
+    master_comp: Optional[str] = None,
 ):
     """N шагов SFT на скелете L3; возвращает (losses, steps_done, params, tree_hash).
+
+    Два формата пула:
+
+    * ``(inputs, labels, mask)`` — SFT-путь ADR-062: лосс
+      ``sum(CE * mask) / sum(mask)`` только по токенам ассистента
+      (``net.data.masked_cross_entropy``; при ``ce_chunk_tokens > 0`` —
+      та же свёртка внутри ``net.model._chunked_cross_entropy(loss_mask=…)``).
+      MTP/QB-слагаемые претрейна в эту формулу не входят: маскированный лосс
+      стадии — ровно объявленная свёртка, а не «претрейн плюс маска».
+    * массив ``inputs`` (прежняя форма) — путь без маски, побитово прежний:
+      на нём стоит parity-тест ``net/train_loop.py``.
+
+    ``initial_params`` — старт с претрейн-чекпоинта (``--resume-from``);
+    ``None`` — прежняя инициализация ``model.init_params`` от сида.
 
     QAT: при ``qat_weights`` веса fake-quant'ятся MXFP4 в прямом проходе
     (straight-through, ``net/quant.py``) — ADR-005 п. 7; мастер-веса остаются
@@ -882,27 +1048,80 @@ def run_training(
 
     from net import model, optimizer, quant
     from net import checkpoint as checkpoint_mod
+    from net.data import masked_cross_entropy, require_supervised_tokens
 
     if not pool:
         raise StageError("пул пуст: нечего обучать")
 
-    params = model.init_params(jr.PRNGKey(seed), cfg)
-    state = optimizer.init_state(params)
+    params = (
+        model.init_params(jr.PRNGKey(seed), cfg)
+        if initial_params is None
+        else initial_params
+    )
+    # Режим мастера — из meta.json базы (bf16/fp32): продолжение обязано идти
+    # в том же формате, в котором лежат загруженные веса; None — прежнее
+    # поведение (режим из окружения/дефолт).
+    state = optimizer.init_state(
+        params, master_dtype=master_dtype, master_comp=master_comp
+    )
     lr_at = optimizer.cosine_schedule(lr, steps, warmup_ratio)
-    step = optimizer.make_step(cfg)
+    step = optimizer.make_step(
+        cfg, master_dtype=master_dtype, master_comp=master_comp
+    )
 
-    def loss_fn(p, x):
-        qp = quant.apply_fake_quant_tree(p) if qat_weights else p
-        return model.compute_loss(qp, cfg, x, chunk_size=chunk_size)
+    masked_pool = isinstance(pool[0], tuple)
+    if masked_pool:
+        ce_chunk_tokens = int(cfg.ce_chunk_tokens)
 
-    grad_fn = jax.jit(jax.value_and_grad(loss_fn))
+        def loss_fn(p, x, labels, loss_mask):
+            qp = quant.apply_fake_quant_tree(p) if qat_weights else p
+            hidden = model.forward(
+                qp,
+                cfg,
+                x,
+                chunk_size=chunk_size,
+                return_hidden=True,
+                emit_logits=False,
+                grad_ckpt_policy=cfg.grad_ckpt_policy,
+            )
+            if ce_chunk_tokens > 0:
+                # Штатная чанкованная свёртка модели уже умеет loss_mask:
+                # sum(NLL * mask) / sum(mask), без материализации (B,T,vocab).
+                return model._chunked_cross_entropy(
+                    hidden, labels, qp.embedding, ce_chunk_tokens, loss_mask=loss_mask
+                )
+            # Наивный путь (ce_chunk_tokens=0 — смоук-конфиги): та же формула.
+            from net import compute_dtype
+
+            logits = compute_dtype.gemm(hidden, qp.embedding.T)
+            return masked_cross_entropy(logits, labels, loss_mask)
+
+        grad_fn = jax.jit(jax.value_and_grad(loss_fn))
+    else:
+
+        def loss_fn(p, x):
+            qp = quant.apply_fake_quant_tree(p) if qat_weights else p
+            return model.compute_loss(qp, cfg, x, chunk_size=chunk_size)
+
+        grad_fn = jax.jit(jax.value_and_grad(loss_fn))
 
     losses: list[float] = []
     step_seconds: list[float] = []
     for index in range(steps):
-        ids = jnp.asarray(pool[index % len(pool)])[None, :]
-        tick = time.time()
-        loss, grads = grad_fn(params, ids)
+        item = pool[index % len(pool)]
+        if masked_pool:
+            inputs, labels, loss_mask = item
+            # sum(mask)==0 — ошибка до шага, не тихий ноль (ADR-062).
+            require_supervised_tokens(loss_mask, context=f"шаг {index + 1}")
+            ids = jnp.asarray(inputs)[None, :]
+            targets = jnp.asarray(labels)[None, :]
+            weights = jnp.asarray(loss_mask)[None, :]
+            tick = time.time()
+            loss, grads = grad_fn(params, ids, targets, weights)
+        else:
+            ids = jnp.asarray(item)[None, :]
+            tick = time.time()
+            loss, grads = grad_fn(params, ids)
         params, state = step(params, grads, state, lr_at(index))
         losses.append(float(loss))
         step_seconds.append(time.time() - tick)
@@ -1025,6 +1244,138 @@ def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str
 
 
 # ---------------------------------------------------------------------------
+# 4b. Старт с претрейн-чекпоинта (ADR-062 §2)
+# ---------------------------------------------------------------------------
+
+
+def sha256_file(path: Path) -> str:
+    """Потоковый sha256 файла (манифесты рядом с чекпоинтом)."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def resume_params_dir(resume_from: Path) -> Path:
+    """Каталог Orbax-дерева параметров внутри ``--resume-from``.
+
+    Претрейн-раскладка ``CheckpointManager``: ``<step>/params/`` — отдельное
+    дерево (``net/train_loop.py``).  Принимается и прямой Orbax-каталог
+    (например, чекпойнт самой SFT-стадии, где ``params`` не выделен): признак —
+    служебные файлы Orbax на верхнем уровне.  Всё остальное — отказ, а не
+    догадка.
+    """
+    path = Path(resume_from)
+    if not path.is_dir():
+        raise StageError(f"resume: каталог не найден: {path}")
+    params = path / "params"
+    if params.is_dir():
+        return params
+    markers = ("_METADATA", "manifest.ocdbt", "_CHECKPOINT_METADATA", "commit_success.txt")
+    if any((path / marker).exists() for marker in markers):
+        return path
+    raise StageError(
+        "resume: в каталоге нет params/ и он не похож на Orbax-дерево "
+        f"(ожидались {', '.join(markers)}): {path}"
+    )
+
+
+def load_base_params(
+    resume_from: Path,
+    cfg,
+    *,
+    seed: int,
+    repo_root: Optional[Path] = None,
+):
+    """Загрузить претрейн-параметры в структуру ``init_params`` — fail-closed.
+
+    ``net.checkpoint.load_checkpoint(..., target=init_params)`` восстанавливает
+    дерево в формы скелета; затем **явно** сверяются структура (ключи/формы) и
+    хеш содержимого.  Несовпадение ключей, форм, либо ``meta.json:tree_hash``
+    с фактическим ``tree_hash`` загруженного дерева — :class:`StageError`:
+    стадия не стартует с чужой/битой базы.
+
+    Возврат — ``(params, info)``; ``info`` идёт в журнал:
+    ``base_checkpoint`` (относительный путь или ``~/…``), ``base_tree_hash``
+    (:func:`net.checkpoint.tree_hash`), ``base_checkpoint_manifest`` (sha256
+    ``commit_success.txt``/``manifest.json`` рядом — на уровне шага и в
+    ``params/``).  Абсолютных путей в журнале нет (ADR-014 п. 8).
+    """
+    import jax
+    import jax.random as jr
+
+    from net import checkpoint as checkpoint_mod
+    from net import model
+
+    repo_root = repo_root if repo_root is not None else detect_repo_root()
+    step_dir = Path(resume_from)
+    params_dir = resume_params_dir(step_dir)
+
+    target = model.init_params(jr.PRNGKey(int(seed)), cfg)
+    try:
+        restored = checkpoint_mod.load_checkpoint(params_dir, target=target)
+    except Exception as exc:  # noqa: BLE001 — любой отказ Orbax = fail-closed
+        raise StageError(
+            f"resume: Orbax не загрузил {repo_rel(params_dir, repo_root)}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+
+    restored_structure = jax.tree_util.tree_structure(restored)
+    target_structure = jax.tree_util.tree_structure(target)
+    if restored_structure != target_structure:
+        raise StageError(
+            "resume: структура чекпоинта не совпала с init_params "
+            "(fail-closed): дерево ключей различается"
+        )
+    restored_leaves = jax.tree_util.tree_leaves(restored)
+    target_leaves = jax.tree_util.tree_leaves(target)
+    for index, (loaded, expected) in enumerate(zip(restored_leaves, target_leaves)):
+        if tuple(loaded.shape) != tuple(expected.shape):
+            raise StageError(
+                "resume: структура чекпоинта не совпала с init_params "
+                f"(fail-closed): лист #{index} {tuple(loaded.shape)} != "
+                f"{tuple(expected.shape)}"
+            )
+
+    digest = checkpoint_mod.tree_hash(restored)
+
+    meta: dict[str, Any] = {}
+    meta_path = step_dir / "meta.json"
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise StageError(f"resume: meta.json не читается: {exc}") from exc
+        declared = str(meta.get("tree_hash") or "").strip()
+        if declared and declared != digest:
+            raise StageError(
+                "resume: tree_hash загруженного дерева не совпал с meta.json "
+                f"({digest} != {declared}) — база повреждена или подменена"
+            )
+
+    manifest: dict[str, str] = {}
+    locations = [(step_dir, "")]
+    if params_dir.resolve() != step_dir.resolve():
+        locations.append((params_dir, "params/"))
+    for base, prefix in locations:
+        for name in ("commit_success.txt", "manifest.json"):
+            candidate = base / name
+            if candidate.is_file():
+                manifest[prefix + name] = sha256_file(candidate)
+    info = {
+        "base_checkpoint": journal_rel(step_dir, repo_root),
+        "params_dir": journal_rel(params_dir, repo_root),
+        "tree_hash": digest,
+        "manifest": manifest,
+        "meta": meta or None,
+        "master_dtype": (meta.get("master_dtype") if meta else None),
+        "structure_verified": True,
+    }
+    return restored, info
+
+
+# ---------------------------------------------------------------------------
 # 5. Смета (AD-8 / C-041)
 # ---------------------------------------------------------------------------
 
@@ -1092,10 +1443,12 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser.add_argument("--warmup-ratio", type=float, default=0.01)
     parser.add_argument("--chunk-size", type=int, default=64)
     parser.add_argument("--model-preset", choices=SMOKE_PRESETS + (L3_FULL_PRESET,),
-                        default="small",
+                        default=None,
                         help="small/tiny — смоук-конфиги приёмки сети "
                              "(net/tests/conftest.py); l3-full — полный конфиг "
-                             "скелета L3 из net/config.json (AD-9/C-035)")
+                             "скелета L3 из net/config.json (AD-9/C-035). "
+                             "По умолчанию: small без --resume-from, l3-full "
+                             "с --resume-from (структура базы)")
     parser.add_argument("--config-path", type=Path, default=None,
                         help="явный путь конфига модели (ревизия VERIFICATION-LEG): "
                              "имеет приоритет над --model-preset; подмена "
@@ -1107,6 +1460,14 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser.add_argument("--no-qat-weights", dest="qat_weights", action="store_false")
     parser.add_argument("--ckpt-dir", default=None,
                         help="симлинк каталога чекпойнта (по умолчанию <out>/checkpoint)")
+    parser.add_argument("--resume-from", default=None,
+                        help="старт с претрейн-чекпоинта: каталог с params/ "
+                             "(например ~/gb10-shared/diag-ckpts/step-00044100); "
+                             "Orbax load_checkpoint + fail-closed сверка структуры")
+    parser.add_argument("--tokenizer", default=None,
+                        help="tokenizer.model v2 (tokenizers-json/v1); при "
+                             "--resume-from по умолчанию канонический v2 — id "
+                             "данных обязаны совпасть со словарём базы")
     parser.add_argument("--budget-limit-usd", type=float, default=None,
                         help="явный лимит смоука, если сметы evidence/budget/<run-ref>.json нет")
     parser.add_argument("--card-scan-lines", type=int, default=DEFAULT_CARD_SCAN_LINES)
@@ -1128,6 +1489,12 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     out_dir = case_path(args.out)
     data_path = case_path(args.data)
     ckpt_dir = case_path(args.ckpt_dir) if args.ckpt_dir else out_dir / "checkpoint"
+    resume_from = getattr(args, "resume_from", None)
+    # Пресет не задан явно: смоук с нуля — прежний small, старт с претрейн-
+    # чекпоинта — полный скелет L3 (другая структура заведомо fail-closed).
+    model_preset = args.model_preset or (
+        L3_FULL_PRESET if resume_from else "small"
+    )
 
     shared = shared_root()
     conftest = _load_acceptance_conftest()
@@ -1148,6 +1515,9 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             "Смоук-масштаб: доказательство провода стадии, не обучение модели "
             "(спека §5).",
             DATASET_CHOICE_NOTE,
+            "Лосс стадии — sum(CE*mask)/sum(mask) только по токенам ассистента "
+            "(ADR-062): system/user/tool и разделители маскированы, "
+            "sum(mask)==0 — ошибка, а не тихий ноль.",
         ],
     }
 
@@ -1181,22 +1551,59 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         return journal, False
 
     # --- 2. подготовка ---------------------------------------------------
-    tokenizer, tokenizer_hash = canonical_tokenizer()
-    max_id = max(tokenizer._merge_id.values()) if tokenizer._merge_id else 0
-    max_emitted = max(3 + 256 - 1, max_id)
-    vocab_size = 1 << max(10, int(max_emitted).bit_length())
-    journal["tokenizer"] = {
-        "hash": tokenizer_hash,
-        "source": "net/tokenizer.py canonical (net/config.json:tokenizer_hash)",
-        "vocab_size": tokenizer.vocab_size,
-        "merges": len(tokenizer.merges),
-        "max_emitted_id": int(max_emitted),
-        "model_vocab_size": int(vocab_size),
-        "note": (
-            "модельный vocab смоука покрывает все испускаемые id канонического "
-            "токенизатора; полный vocab 160K — масштаб вне смоука"
-        ),
-    }
+    tokenizer_arg = getattr(args, "tokenizer", None)
+    use_v2_tokenizer = tokenizer_arg is not None or resume_from is not None
+    if use_v2_tokenizer:
+        try:
+            tokenizer = load_tokenizer_v2(tokenizer_arg)
+        except StageError as exc:
+            journal["status"] = "absent"
+            journal["error"] = str(exc)
+            journal["wall_clock_s"] = round(time.time() - started, 3)
+            _write_journal(journal, out_dir)
+            print(f"[sft] ОТКАЗ токенизатора: {exc}", file=sys.stderr, flush=True)
+            return journal, False
+        tokenizer_hash = tokenizer.sha256
+        vocab_size = tokenizer_model_vocab_size(tokenizer, v2=True)
+        journal["tokenizer"] = {
+            "hash": tokenizer_hash,
+            "source": (
+                repo_rel(tokenizer.path, repo_root)
+                + " (tokenizers-json/v1, токенизатор v2 претрейн-корпуса)"
+            ),
+            "format": "tokenizers-json/v1",
+            "vocab_size": int(tokenizer.vocab_size),
+            "merges": len(tokenizer.merges),
+            "max_emitted_id": int(tokenizer.vocab_size) - 1,
+            "model_vocab_size": int(vocab_size),
+            "ids": {
+                "pad": tokenizer.pad_id,
+                "bos": tokenizer.bos_id,
+                "eos": tokenizer.eos_id,
+            },
+            "note": (
+                "старт с претрейн-чекпоинта: id SFT-данных обязаны принадлежать "
+                "словарю базы (ADR-062); токенизатор v2 — тот же, которым "
+                "размечен претрейн step-00044100"
+            ),
+        }
+    else:
+        tokenizer, tokenizer_hash = canonical_tokenizer()
+        vocab_size = tokenizer_model_vocab_size(tokenizer, v2=False)
+        max_id = max(tokenizer._merge_id.values()) if tokenizer._merge_id else 0
+        max_emitted = max(3 + 256 - 1, max_id)
+        journal["tokenizer"] = {
+            "hash": tokenizer_hash,
+            "source": "net/tokenizer.py canonical (net/config.json:tokenizer_hash)",
+            "vocab_size": tokenizer.vocab_size,
+            "merges": len(tokenizer.merges),
+            "max_emitted_id": int(max_emitted),
+            "model_vocab_size": int(vocab_size),
+            "note": (
+                "модельный vocab смоука покрывает все испускаемые id канонического "
+                "токенизатора; полный vocab 160K — масштаб вне смоука"
+            ),
+        }
     print(
         f"[sft] токенизатор: hash={tokenizer_hash[:16]}…, merges={len(tokenizer.merges)}, "
         f"модельный vocab={vocab_size}",
@@ -1209,22 +1616,31 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         docs=args.pool_docs, seq_len=args.seq_len, doc_chars=args.doc_chars,
     )
     pool = shuffle_pool(pool, args.seed)
-    tokens_in_pool = int(sum(int(seq.shape[0]) for seq in pool))
+    tokens_in_pool = int(sum(int(item[0].shape[0]) for item in pool))
     journal["pool"] = {
         "docs": pool_provenance["documents"],
+        "documents_packed": pool_provenance["documents_packed"],
+        "skipped_no_assistant": pool_provenance["skipped_no_assistant"],
+        "fallback_full_documents": pool_provenance["fallback_full_documents"],
         "sources": pool_provenance["sources"],
         "trajectory_documents": pool_provenance["trajectory_documents"],
         "trajectory_block_covered": pool_provenance["trajectory_block_covered"],
         "sequences": len(pool),
         "seq_len": args.seq_len,
+        "pool_docs": args.pool_docs,
+        "doc_chars": args.doc_chars,
         "tokens": tokens_in_pool,
         "tokens_per_step": args.seq_len - 1,
+        "masked_tokens": pool_provenance["masked_tokens"],
+        "total_tokens": pool_provenance["total_tokens"],
+        "mask_ratio": pool_provenance["mask_ratio"],
         "epochs_over_pool": round(args.steps / max(len(pool), 1), 3),
         "tokenize_seconds": round(time.time() - started_pool, 3),
         "shuffle_seed": args.seed,
         "note": (
             "смоук-окно: голова набора, ограничено --pool-docs/--doc-chars; "
-            "полный проход по набору не входит в смоук-бюджет (чистый Python BPE)"
+            "полный проход по набору не входит в смоук-бюджет (чистый Python BPE). "
+            "Лосс — sum(CE*mask)/sum(mask) только по токенам ассистента."
         ),
     }
     journal["notes"].append(
@@ -1263,10 +1679,10 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     # --- 3. цикл ---------------------------------------------------------
     config_path = getattr(args, "config_path", None)
     cfg = build_model_config(
-        vocab_size, args.model_preset, args.qat_weights, config_path=config_path
+        vocab_size, model_preset, args.qat_weights, config_path=config_path
     )
     journal["model_config"] = {
-        "preset": args.model_preset,
+        "preset": model_preset,
         "qat_enabled": bool(cfg.qat_enabled),
         "qat_kv_enabled": bool(cfg.qat_kv_enabled),
         "vocab_size": cfg.vocab_size,
@@ -1291,7 +1707,7 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         journal["model_config"]["config_sha256"] = report["sha256"]
         journal["model_config"]["note"] = (
             "конфиг модели задан явным --config-path (ревизия VERIFICATION-LEG): "
-            f"{report['path']}; пресет {args.model_preset} для выбора конфига не "
+            f"{report['path']}; пресет {model_preset} для выбора конфига не "
             "использован (замороженные пресеты small/tiny/l3-full не тронуты)"
         )
     # Пресет l3-full: полный конфиг из декларативного net/config.json + оценка
@@ -1299,7 +1715,7 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     # small/tiny этой ветки не касаются — их поведение заморожено.  Явный
     # --config-path эту ветку выключает: иначе она перезаписала бы источник
     # конфига ссылкой на net/config.json, по которому прогон НЕ шёл.
-    if args.model_preset == L3_FULL_PRESET and config_path is None:
+    if model_preset == L3_FULL_PRESET and config_path is None:
         report = l3_config_report()
         estimate = assess_l3_resources(cfg, report)
         journal["model_config"]["config_source"] = report["path"]
@@ -1346,18 +1762,58 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         "warmup_ratio": args.warmup_ratio,
         "source": "net/optimizer.py",
     }
+
+    # --- 3b. старт с претрейн-чекпоинта (ADR-062 §2) ---------------------
+    base_params = None
+    if resume_from:
+        resume_path = case_path(os.path.expanduser(str(resume_from)))
+        journal["base_checkpoint"] = journal_rel(resume_path, repo_root)
+        print(
+            f"[sft] resume: {journal['base_checkpoint']} "
+            "(Orbax load_checkpoint + сверка структуры)",
+            flush=True,
+        )
+        try:
+            base_params, base_info = load_base_params(
+                resume_path, cfg, seed=args.seed, repo_root=repo_root
+            )
+        except Exception as exc:  # noqa: BLE001 — журнал обязан быть записан честно
+            journal["status"] = "absent"
+            journal["error"] = f"{type(exc).__name__}: {exc}"
+            journal["wall_clock_s"] = round(time.time() - started, 3)
+            _write_journal(journal, out_dir)
+            print(f"[sft] ОТКАЗ resume: {exc}", file=sys.stderr, flush=True)
+            return journal, False
+        journal["base_checkpoint"] = base_info["base_checkpoint"]
+        journal["base_tree_hash"] = base_info["tree_hash"]
+        journal["base_checkpoint_manifest"] = base_info["manifest"]
+        journal["base_checkpoint_info"] = base_info
+        journal["notes"].append(
+            "Старт с претрейн-чекпоинта: base_tree_hash="
+            f"{base_info['tree_hash'][:16]}…, структура сверена с init_params "
+            "(fail-closed при расхождении)."
+        )
+        print(
+            f"[sft] resume ок: base_tree_hash={base_info['tree_hash'][:16]}…, "
+            f"manifest={base_info['manifest']}",
+            flush=True,
+        )
+
     print(
-        f"[sft] цикл: {args.steps} шагов, пресет {args.model_preset}, "
+        f"[sft] цикл: {args.steps} шагов, пресет {model_preset}, "
         f"QAT={journal['qat_weights']}, LR={args.lr}",
         flush=True,
     )
     started_train = time.time()
     try:
+        base_meta = (base_info.get("meta") or {}) if resume_from else {}
         losses, steps_done, params, tree_digest, timings = run_training(
             pool, cfg,
             steps=args.steps, seed=args.seed, lr=args.lr,
             warmup_ratio=args.warmup_ratio, qat_weights=args.qat_weights,
-            chunk_size=args.chunk_size,
+            chunk_size=args.chunk_size, initial_params=base_params,
+            master_dtype=base_meta.get("master_dtype"),
+            master_comp=base_meta.get("master_comp"),
         )
     except Exception as exc:  # noqa: BLE001 — журнал обязан быть записан честно
         journal["status"] = "absent"
@@ -1372,6 +1828,18 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     journal["loss_curve"] = [round(value, 6) for value in losses]
     journal["steps"] = steps_done
     journal["tokens_seen"] = steps_done * (args.seq_len - 1)
+    # Фактические токены обучающего окна: sum(mask) по шагам и все позиции
+    # предсказания (tokens_seen).  Отношение — доля обучаемого сигнала.
+    trained_masked_tokens = sum(
+        int(pool[index % len(pool)][2].sum()) for index in range(steps_done)
+    )
+    journal["masked_tokens"] = trained_masked_tokens
+    journal["total_tokens"] = journal["tokens_seen"]
+    journal["mask_ratio"] = (
+        round(trained_masked_tokens / journal["tokens_seen"], 6)
+        if journal["tokens_seen"]
+        else 0.0
+    )
     journal["loss_first"] = round(losses[0], 6)
     journal["loss_last"] = round(losses[-1], 6)
     journal["loss_fell"] = bool(losses[0] > losses[-1])

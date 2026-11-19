@@ -94,6 +94,142 @@ def pack_sequence(token_ids: list[int], context_len: int, pad_id: int = 0, bos_i
     return inputs, labels
 
 
+def message_token_mask(
+    tokenizer,
+    messages: list[dict],
+    *,
+    eos_id: int = 2,
+) -> tuple[list[int], list[int]]:
+    """Токенизировать ``messages`` и построить маску ассистента по токенам.
+
+    Формат хода: ``<|role|>`` (разделитель, маска 0) + содержимое сообщения +
+    завершающий токен хода ``eos_id``.  Маска = 1 для **содержимого
+    ассистента и завершающего токена его хода**, 0 для system/user/tool и
+    разделителей — стандартная SFT-семантика (SFT-STAGE.delta §8.3/§8.5).
+
+    Поле сообщения ``assistant_mask`` (env-блок §13) сильнее роли: скаляр
+    ``0/1`` применяется ко всему содержимому, список — построчно (длина
+    обязана совпадать с числом токенов содержимого).  Завершающий токен хода
+    получает ту же маску, что и содержимое: ход без обучающих токенов не
+    учит модель и его собственный конец.
+
+    ``pack_sequence_masked`` затем сдвигает маску вместе с labels, поэтому
+    здесь маска выровнена с ``token_ids`` (позиция токена), а не с входами.
+    """
+    ids: list[int] = []
+    mask: list[int] = []
+    for message in messages:
+        if not isinstance(message, dict):
+            raise ValueError(f"сообщение не объект: {type(message).__name__}")
+        role = str(message.get("role") or "?")
+        content = message.get("content")
+        if content is None:
+            content = ""
+        if not isinstance(content, str):
+            raise ValueError(
+                f"содержимое сообщения роли {role!r} не строка: "
+                f"{type(content).__name__}"
+            )
+        marker_ids = list(tokenizer.encode(f"<|{role}|>"))
+        ids.extend(marker_ids)
+        mask.extend([0] * len(marker_ids))
+
+        content_ids = list(tokenizer.encode(content))
+        declared = message.get("assistant_mask")
+        if declared is None:
+            effective = 1 if role == "assistant" else 0
+            content_mask = [effective] * len(content_ids)
+        elif isinstance(declared, (list, tuple)):
+            if len(declared) != len(content_ids):
+                raise ValueError(
+                    "assistant_mask сообщения не выровнен с его токенами: "
+                    f"{len(declared)} != {len(content_ids)}"
+                )
+            content_mask = [1 if int(bit) else 0 for bit in declared]
+            effective = 1 if any(content_mask) else 0
+        else:
+            effective = 1 if int(declared) else 0
+            content_mask = [effective] * len(content_ids)
+        ids.extend(content_ids)
+        mask.extend(content_mask)
+
+        ids.append(int(eos_id))
+        mask.append(int(effective))
+    return ids, mask
+
+
+def pack_sequence_masked(
+    token_ids: list[int],
+    mask: list[int],
+    context_len: int,
+    pad_id: int = 0,
+    bos_id: int = 1,
+    eos_id: int = 2,
+) -> tuple[jnp.ndarray, jnp.ndarray, jnp.ndarray]:
+    """Упаковать последовательность с маской лосса (SFT-стадия, ADR-062).
+
+    Упаковка дословно повторяет ``pack_sequence`` (она не меняется: на ней
+    держится претрейн): ``BOS + tokens[:T-2] + EOS`` с паддингом до ``T``.
+    Маска едет вместе с последовательностью и сдвигается **так же, как
+    labels**: ``out_mask[i]`` — маска токена ``labels[i] = seq[i+1]``, то есть
+    токена, который предсказывается со входа ``i``.  Искусственный EOS
+    упаковки и паддинг не обучаются никогда (маска 0); завершающий токен хода
+    ассистента входит в ``token_ids`` и получает 1 от вызывающего
+    (:func:`message_token_mask`).
+
+    Возврат — ``(inputs, labels, mask)``, все int32 длины ``context_len - 1``.
+    """
+    if context_len < 2:
+        raise ValueError(f"context_len={context_len}: нужно >= 2")
+    if len(token_ids) != len(mask):
+        raise ValueError(
+            "маска не выровнена с токенами: "
+            f"{len(mask)} != {len(token_ids)}"
+        )
+    limit = context_len - 2
+    tokens = [int(token) for token in token_ids[:limit]]
+    token_mask = [1 if int(bit) else 0 for bit in mask[:limit]]
+    seq = [int(bos_id)] + tokens + [int(eos_id)]
+    seq_mask = [0] + token_mask + [0]
+    pad = context_len - len(seq)
+    seq.extend([int(pad_id)] * pad)
+    seq_mask.extend([0] * pad)
+    inputs = jnp.asarray(seq[:-1], dtype=jnp.int32)
+    labels = jnp.asarray(seq[1:], dtype=jnp.int32)
+    out_mask = jnp.asarray(seq_mask[1:], dtype=jnp.int32)
+    return inputs, labels, out_mask
+
+
+def require_supervised_tokens(mask, *, context: str = "loss") -> int:
+    """Проверить, что маска содержит обучающие токены; 0 — ошибка, не ноль.
+
+    Свёртка ``sum(CE * mask) / sum(mask)`` при пустой маске даёт ``0/0`` —
+    тихий ``nan``/ноль, который выглядел бы как «лосс посчитан».  Стадия
+    обязана падать явно (ADR-062, маскирование ассистента), поэтому проверка
+    стоит **до** jit-шага, где маска ещё конкретна.
+    """
+    total = int(jnp.sum(jnp.asarray(mask)))
+    if total == 0:
+        raise ValueError(
+            f"{context}: sum(mask)==0 — в окне нет ни одного обучающего токена "
+            "(маскирование ассистента); тихий ноль запрещён"
+        )
+    return total
+
+
+def masked_cross_entropy(logits, labels, mask):
+    """``sum(CE * mask) / sum(mask)`` — SFT-лосс только по токенам ассистента.
+
+    Вызывающий обязан заранее проверить непустую маску
+    (:func:`require_supervised_tokens`): здесь свёртка ровно та, что объявлена
+    в ADR-062, без подмены нулём.
+    """
+    logp = jax.nn.log_softmax(logits, axis=-1)
+    nll = -jnp.take_along_axis(logp, labels[..., None], axis=-1)[..., 0]
+    weights = jnp.asarray(mask, dtype=nll.dtype)
+    return jnp.sum(nll * weights) / jnp.sum(weights)
+
+
 def synthetic_stream(key, batch_size: int, seq_len: int, vocab_size: int, steps: int):
     """Deterministic synthetic token stream for smoke tests (no corpus)."""
     def gen(step_key):

@@ -36,7 +36,6 @@ import json
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -71,6 +70,29 @@ MAX_DCE_NATS = 0.01
 #: Opt-in switch of the trained-checkpoint leg: path to the *step* directory
 #: (the one containing ``params/``).  Unset → the leg skips with a reason.
 CKPT_PARITY_ENV = "AXIOM_CKPT_PARITY"
+
+#: 256 реальных токенов W-потока (W/W-00002.bin, offset 531111424) — вход
+#: checkpoint-parity.  Случайные ids здесь непригодны: CE 13,17 на обученном
+#: чекпоинте — уровень случайного угадывания, распределение плоское, argmax
+#: неустойчив по природе, и тест мерил бы OOD-нестабильность, а не декод.
+PARITY_IDS_W = (
+    495, 3905, 871, 629, 36878, 1557, 12402, 1611, 17, 846, 2476, 420, 1907, 307, 3022, 629,
+    36878, 496, 4336, 53472, 15, 420, 495, 6644, 2414, 6270, 13526, 31856, 409, 9679, 357, 629,
+    31856, 17, 202, 16, 2538, 2083, 629, 36878, 496, 28877, 1065, 272, 16437, 15, 2057, 1352, 947,
+    31856, 357, 1200, 13526, 349, 619, 483, 272, 4273, 308, 688, 483, 272, 1404, 563, 834, 640, 733,
+    994, 10584, 272, 4470, 301, 629, 36878, 17, 202, 2510, 3584, 1714, 14632, 262, 39086, 300, 262,
+    26670, 34, 202, 77248, 420, 964, 1043, 7862, 367, 874, 307, 2509, 262, 16437, 300, 262, 13526,
+    29, 2911, 1315, 307, 662, 544, 337, 307, 866, 262, 73397, 16437, 17, 3009, 272, 5643, 2745, 301,
+    272, 7154, 10688, 420, 15, 9008, 272, 16437, 856, 272, 7154, 308, 1214, 8638, 272, 1358, 301,
+    272, 7646, 1020, 272, 10366, 17, 202, 14893, 15, 1631, 629, 18027, 308, 7646, 406, 1020, 272,
+    7084, 367, 272, 73397, 16437, 17, 11347, 15, 52140, 272, 24269, 481, 22251, 367, 1278, 9157,
+    301, 272, 7646, 17, 202, 7344, 3584, 6114, 14632, 57819, 133853, 367, 5984, 82869, 34, 202,
+    2776, 397, 262, 1878, 5248, 373, 936, 1710, 2509, 11718, 31856, 367, 598, 36878, 17, 3040, 936,
+    662, 406, 357, 17641, 26296, 7199, 15, 1393, 2396, 4088, 373, 406, 495, 994, 790, 9756, 3601,
+    17, 2911, 4065, 337, 373, 272, 31856, 994, 307, 2083, 272, 13526, 367, 629, 1845, 300, 58825,
+    2529, 17, 202, 7700, 8815, 337, 373, 617, 868, 382, 262, 5635, 301, 1523, 19396, 39361, 15,
+    7132, 272, 55690,
+)
 
 #: Device-independent configuration for the *mechanism* legs (CPU included):
 #: fp32 arithmetic, no FP8 leg, no GPU-only persistent MLA kernel.  The pinned
@@ -170,10 +192,37 @@ def _parity_metrics(params, cfg, ids, *, max_len: int, chunk_size: int = 64):
     }
 
 
-def _decode_timing(params, cfg, prompt_len: int, steps: int, *, max_len: int,
-                   chunk_size: int = 64, seed: int = 0) -> dict:
+#: Fresh-process timing leg.  The measurement must not share a process with
+#: the other legs: the trained-checkpoint parity leg leaves 5.7 GB of parameters
+#: plus allocator fragmentation behind, which inflated the 512-vs-4096 ratio to
+#: 1.31 in a combined run (isolated: 1.01).  The child imports the suite's
+#: ``conftest`` first — the single pinning point of backend selection, the CUDA
+#: preload and ``jax_default_matmul_precision`` (ADR-010) — then ``net.infer``,
+#: initialises the parameters, warms the jitted step and prints the metrics.
+_TIMING_CHILD = r'''
+import json
+import sys
+import time
+
+sys.path.insert(0, sys.argv[1])  # net/tests: import the suite's conftest
+import conftest  # noqa: F401,E402 — ADR-010 backend/preload/precision pins
+
+import jax  # noqa: E402
+import jax.numpy as jnp  # noqa: E402
+import jax.random as jr  # noqa: E402
+
+from net import infer, model  # noqa: E402
+from net.config import ModelConfig  # noqa: E402
+
+spec = json.loads(sys.argv[2])
+cfg = ModelConfig()
+params = model.init_params(jr.PRNGKey(0), cfg)
+
+
+def measure(prompt_len, steps, max_len):
     """Per-token decode time of the jitted step after prefill (compile warm)."""
-    ids = [int(t) for t in jr.randint(jr.PRNGKey(seed), (prompt_len,), 0, cfg.vocab_size)]
+    chunk_size = 64
+    ids = [int(t) for t in jr.randint(jr.PRNGKey(0), (prompt_len,), 0, cfg.vocab_size)]
     state = infer._init_decode_state(cfg, max_len=max_len)
     step, chunk = infer._get_step_fns(cfg, max_len=max_len, chunk_size=chunk_size)
     state, _ = infer._prefill(
@@ -190,6 +239,52 @@ def _decode_timing(params, cfg, prompt_len: int, steps: int, *, max_len: int,
     logits.block_until_ready()
     dt = time.perf_counter() - t0
     return {"seconds": dt, "per_token": dt / steps}
+
+
+print(json.dumps({
+    "kind": "timing",
+    "platforms": sorted({device.platform for device in jax.devices()}),
+    "devices": [repr(device) for device in jax.devices()],
+    "runs": [measure(n, spec["steps"], spec["max_len"]) for n in spec["prompt_lens"]],
+}))
+'''
+
+
+def _run_timing_child(prompt_lens: list[int], *, steps: int, max_len: int) -> list[dict]:
+    """Run the decode timing in a fresh process; one metrics dict per prompt.
+
+    The child inherits the parent's environment (same backend selection and env
+    gates) but pins the GB10 memory rule explicitly: a JAX process that did not
+    pin it is not a valid measurement (AD-7 / OOM 14.11.2026).  The parent only
+    starts the child and checks thresholds — nothing measured here depends on
+    what ran earlier in the pytest process.
+    """
+    env = dict(os.environ)
+    env["XLA_PYTHON_CLIENT_MEM_FRACTION"] = "0.3"
+    env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+    spec = json.dumps({"prompt_lens": prompt_lens, "steps": steps, "max_len": max_len})
+    proc = subprocess.run(
+        [sys.executable, "-c", _TIMING_CHILD,
+         str(Path(__file__).resolve().parent), spec],
+        cwd=str(Path(__file__).resolve().parents[2]),
+        env=env, capture_output=True, text=True, timeout=1800,
+    )
+    assert proc.returncode == 0, proc.stderr[-4000:]
+    for line in proc.stdout.splitlines():
+        if not line.startswith("{"):
+            continue
+        payload = json.loads(line)
+        if payload.get("kind") != "timing":
+            continue
+        assert "gpu" in payload["platforms"], (
+            "timing child did not get a CUDA device: "
+            f"platforms={payload['platforms']} devices={payload['devices']}"
+        )
+        assert len(payload["runs"]) == len(prompt_lens), payload
+        return payload["runs"]
+    raise AssertionError(
+        f"timing child produced no result: {proc.stdout[-2000:]}{proc.stderr[-2000:]}"
+    )
 
 
 # --------------------------------------------------------------------------
@@ -249,7 +344,10 @@ def test_logits_parity_trained_checkpoint_bf16_gpu():
     cfg = load_config(CONFIG_PATH)
     structure = model.init_params(jr.PRNGKey(0), cfg)
     params = checkpoint.load_checkpoint(params_dir, target=structure)
-    ids = [int(t) for t in jr.randint(jr.PRNGKey(1), (PARITY_SEQ_LEN,), 0, cfg.vocab_size)]
+    # Real W-stream tokens, not random ids: on a trained checkpoint random ids
+    # are OOD (CE ≈ 13.17, flat distribution) and their argmax is unstable by
+    # nature — the leg would measure that, not the decode.
+    ids = list(PARITY_IDS_W)
 
     with _env(CKPT_PARITY_ENV_MAP):
         m = _parity_metrics(params, cfg, ids, max_len=512)
@@ -331,11 +429,13 @@ def test_generate_fast_greedy_matches_old_generate_on_tiny_config():
 
 @requires_gpu
 def test_decode_speed_32_tokens():
-    """l3-full, batch 1: 32 decode steps <= 1.6 s after warm-up."""
+    """l3-full, batch 1: 32 decode steps <= 1.6 s after warm-up.
+
+    Measured in a fresh process (``_run_timing_child``), so the verdict does not
+    depend on which legs ran earlier in the pytest process.
+    """
     _assert_memory_pin()
-    cfg = conftest.FULL_CONFIG
-    params = model.init_params(jr.PRNGKey(0), cfg)
-    t = _decode_timing(params, cfg, prompt_len=128, steps=SPEED_TOKENS, max_len=8192)
+    t, = _run_timing_child([128], steps=SPEED_TOKENS, max_len=8192)
     print(f"decode: {t['per_token'] * 1e3:.1f} ms/token "
           f"({t['seconds']:.3f} s for {SPEED_TOKENS} tokens)")
     assert t["seconds"] <= SPEED_BUDGET_S, t
@@ -344,12 +444,14 @@ def test_decode_speed_32_tokens():
 
 @requires_gpu
 def test_decode_time_independent_of_context_length():
-    """Per-token decode time at T=512 vs T=4096: ratio <= 1.2 (criterion 4)."""
+    """Per-token decode time at T=512 vs T=4096: ratio <= 1.2 (criterion 4).
+
+    Both prompts are measured in one *fresh* process: a checkpoint leg that ran
+    earlier in the pytest process (5.7 GB of parameters + allocator
+    fragmentation) distorted the ratio, while the isolated measurement is 1.01.
+    """
     _assert_memory_pin()
-    cfg = conftest.FULL_CONFIG
-    params = model.init_params(jr.PRNGKey(0), cfg)
-    short = _decode_timing(params, cfg, prompt_len=512, steps=SPEED_TOKENS, max_len=8192)
-    long = _decode_timing(params, cfg, prompt_len=4096, steps=SPEED_TOKENS, max_len=8192)
+    short, long = _run_timing_child([512, 4096], steps=SPEED_TOKENS, max_len=8192)
     ratio = max(short["per_token"], long["per_token"]) / min(
         short["per_token"], long["per_token"]
     )

@@ -1,0 +1,5 @@
+{"ts":"2026-11-19T07:01:44.095469645+03:00","tool":"rules_for","verdict":"ok","duration_ms":1,"session_id":"dd24031cbe0b3edc","host":"claude-code"}
+{"ts":"2026-11-19T07:01:44.139000755+03:00","tool":"spine_status","verdict":"ok","duration_ms":42,"session_id":"dd24031cbe0b3edc","host":"claude-code"}
+{"ts":"2026-11-19T07:01:47.549265722+03:00","tool":"fitness_check","verdict":"fail","duration_ms":828,"rules":["ADR: обязательные секции (Alternatives) — решение без альтернатив не решение","ADR: отрицательные последствия описаны (иначе решение продано, а не проверено)"],"session_id":"dd24031cbe0b3edc","host":"claude-code"}
+{"ts":"2026-11-19T07:02:35.208315891+03:00","tool":"scope_check","verdict":"invalid","duration_ms":0,"session_id":"dd24031cbe0b3edc","host":"claude-code"}
+{"ts":"2026-11-19T07:02:35.214917302+03:00","tool":"handoff_status","verdict":"invalid","duration_ms":0,"session_id":"dd24031cbe0b3edc","host":"claude-code"}

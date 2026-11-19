@@ -22,6 +22,8 @@ from pathlib import Path
 import jax
 import jax.numpy as jnp
 
+from . import compute_dtype
+
 GB10_SHARED = Path(
     os.environ.get("GB10_SHARED") or str(Path.home() / "gb10-shared")
 )
@@ -220,6 +222,13 @@ def require_supervised_tokens(mask, *, context: str = "loss") -> int:
 def masked_cross_entropy(logits, labels, mask):
     """``sum(CE * mask) / sum(mask)`` — SFT-лосс только по токенам ассистента.
 
+    **Референс для тестов, не для тренировочного цикла:** принимает полные
+    логиты ``(B, T, vocab)`` и потому материализует тензор, из-за которого
+    SFT-шаг на 8K упирался в память.  Цикл считает ту же свёртку через
+    :func:`masked_chunked_cross_entropy`; здесь она остаётся, чтобы
+    эквивалентность чанкового пути проверялась против прямого определения
+    ADR-062.
+
     Вызывающий обязан заранее проверить непустую маску
     (:func:`require_supervised_tokens`): здесь свёртка ровно та, что объявлена
     в ADR-062, без подмены нулём.
@@ -228,6 +237,90 @@ def masked_cross_entropy(logits, labels, mask):
     nll = -jnp.take_along_axis(logp, labels[..., None], axis=-1)[..., 0]
     weights = jnp.asarray(mask, dtype=nll.dtype)
     return jnp.sum(nll * weights) / jnp.sum(weights)
+
+
+def masked_chunked_cross_entropy(hidden, labels, mask, embedding, chunk_tokens):
+    """``sum(CE * mask) / sum(mask)``; логиты материализуются чанком.
+
+    Вход — ``hidden (B, T, D)`` от
+    ``model.forward(..., emit_logits=False, return_hidden=True)``, ``labels``
+    и ``mask`` — ``(B, T)``, ``embedding`` — ``(vocab, D)``.  Тело чанка
+    дословно повторяет эталон ``model._chunked_cross_entropy``: проекция
+    ``f @ embedding.T`` (через ``compute_dtype.gemm``), ``log_softmax``,
+    gather NLL по цели, взвешивание маской; по чанкам копятся **глобальные**
+    сумма и счётчик, деление — в конце.  Это не среднее средних: хвостовой
+    чанк не должен весить как полный.
+
+    Каждый чанк обёрнут в ``jax.checkpoint``, поэтому backward пересчитывает
+    логиты одного чанка, а не хранит остатки всех: тензор ``(B, T, vocab)``
+    не появляется ни в forward, ни в backward — ровно то, что снимает OOM и
+    замедление SFT на ``seq-len 8192`` (ADR-062).
+
+    ``sum(mask)==0`` — ошибка, а не тихий ``0/0``.  Под ``jit`` маска —
+    трассер, поэтому проверка выполняется для конкретного значения; цикл
+    обязан вызвать :func:`require_supervised_tokens` до jit-шага (как и
+    раньше).  Ширина ``chunk_tokens`` статична и должна быть > 0.
+    """
+    hidden = jnp.asarray(hidden)
+    labels = jnp.asarray(labels)
+    weights = jnp.asarray(mask)
+    embedding = jnp.asarray(embedding)
+
+    if hidden.ndim != 3:
+        raise ValueError(f"hidden: ожидается (B, T, D), получено {hidden.shape}")
+    batch, total_rows, width = hidden.shape
+    if labels.shape != (batch, total_rows):
+        raise ValueError(
+            f"labels: ожидается {(batch, total_rows)}, получено {labels.shape}"
+        )
+    if weights.shape != labels.shape:
+        raise ValueError(
+            f"mask: ожидается {labels.shape}, получено {weights.shape}"
+        )
+    if embedding.ndim != 2 or embedding.shape[1] != width:
+        raise ValueError(
+            f"embedding: ожидается (vocab, {width}), получено {embedding.shape}"
+        )
+    chunk_tokens = int(chunk_tokens)
+    if chunk_tokens <= 0:
+        raise ValueError(
+            f"chunk_tokens={chunk_tokens}: нужно > 0 (чанковый путь SFT)"
+        )
+    if total_rows == 0:
+        raise ValueError(
+            "masked_chunked_cross_entropy: T=0 — нечего свёртывать"
+        )
+
+    total_mask = jnp.sum(weights)
+    if not isinstance(total_mask, jax.core.Tracer):
+        if int(total_mask) == 0:
+            raise ValueError(
+                "masked_chunked_cross_entropy: sum(mask)==0 — в окне нет ни "
+                "одного обучающего токена (маскирование ассистента); тихий "
+                "ноль запрещён"
+            )
+
+    def chunk_body(features, targets, emb, chunk_mask):
+        logits = compute_dtype.gemm(features, emb.T)
+        logp = jax.nn.log_softmax(logits, axis=-1)
+        nll = -jnp.take_along_axis(logp, targets[..., None], axis=-1)[..., 0]
+        chunk_weights = chunk_mask.astype(nll.dtype)
+        return jnp.sum(nll * chunk_weights), jnp.sum(chunk_weights)
+
+    run_chunk = jax.checkpoint(chunk_body)
+    total_sum = jnp.zeros(())
+    total_count = jnp.zeros(())
+    for start in range(0, total_rows, chunk_tokens):
+        end = min(start + chunk_tokens, total_rows)
+        part_sum, part_count = run_chunk(
+            hidden[:, start:end],
+            labels[:, start:end],
+            embedding,
+            weights[:, start:end],
+        )
+        total_sum = total_sum + part_sum
+        total_count = total_count + part_count
+    return total_sum / total_count
 
 
 def synthetic_stream(key, batch_size: int, seq_len: int, vocab_size: int, steps: int):

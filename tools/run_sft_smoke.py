@@ -141,6 +141,12 @@ STATE_BYTES_PER_PARAM = 16
 #: Гибибайт — единица оценок памяти в журнале.
 GIB = 1 << 30
 
+#: Ширина чанка masked CE для SFT-цикла, когда конфиг её не объявил (``0``).
+#: Совпадает с ``ce_chunk_tokens`` претрейна (``net/config.json``, 1024) и
+#: гарантирует, что цикл не материализует полные логиты ``(B, T, vocab)``:
+#: для SFT нулевая ширина — не выключатель, а отсутствие объявления (ADR-062).
+DEFAULT_SFT_CE_CHUNK_TOKENS = 1024
+
 #: Лицензии блоков по ``source`` (ADR-004: лицензия каждого блока).
 #: Объявлены владельцем данных; источник сведений — ``~/gb10-shared/datasets/
 #: OXALPHA_HANDOFF.md`` (24.08.2026) и ``~/gb10-shared/build_sft_v*.py``.
@@ -1028,8 +1034,8 @@ def run_training(
 
     * ``(inputs, labels, mask)`` — SFT-путь ADR-062: лосс
       ``sum(CE * mask) / sum(mask)`` только по токенам ассистента
-      (``net.data.masked_cross_entropy``; при ``ce_chunk_tokens > 0`` —
-      та же свёртка внутри ``net.model._chunked_cross_entropy(loss_mask=…)``).
+      (``net.data.masked_chunked_cross_entropy``: логиты строятся чанком
+      ``ce_chunk_tokens`` и полный тензор ``(B, T, vocab)`` не появляется).
       MTP/QB-слагаемые претрейна в эту формулу не входят: маскированный лосс
       стадии — ровно объявленная свёртка, а не «претрейн плюс маска».
     * массив ``inputs`` (прежняя форма) — путь без маски, побитово прежний:
@@ -1048,7 +1054,7 @@ def run_training(
 
     from net import model, optimizer, quant
     from net import checkpoint as checkpoint_mod
-    from net.data import masked_cross_entropy, require_supervised_tokens
+    from net.data import masked_chunked_cross_entropy, require_supervised_tokens
 
     if not pool:
         raise StageError("пул пуст: нечего обучать")
@@ -1071,7 +1077,12 @@ def run_training(
 
     masked_pool = isinstance(pool[0], tuple)
     if masked_pool:
-        ce_chunk_tokens = int(cfg.ce_chunk_tokens)
+        # Ширина объявлена конфигом (AD-9/C-035); ``0`` у смоук-пресетов — это
+        # отсутствие объявления, а не разрешение материализовать полные
+        # логиты: SFT-цикл всегда идёт чанковым путём (ADR-062).
+        ce_chunk_tokens = (
+            int(cfg.ce_chunk_tokens) or DEFAULT_SFT_CE_CHUNK_TOKENS
+        )
 
         def loss_fn(p, x, labels, loss_mask):
             qp = quant.apply_fake_quant_tree(p) if qat_weights else p
@@ -1084,17 +1095,11 @@ def run_training(
                 emit_logits=False,
                 grad_ckpt_policy=cfg.grad_ckpt_policy,
             )
-            if ce_chunk_tokens > 0:
-                # Штатная чанкованная свёртка модели уже умеет loss_mask:
-                # sum(NLL * mask) / sum(mask), без материализации (B,T,vocab).
-                return model._chunked_cross_entropy(
-                    hidden, labels, qp.embedding, ce_chunk_tokens, loss_mask=loss_mask
-                )
-            # Наивный путь (ce_chunk_tokens=0 — смоук-конфиги): та же формула.
-            from net import compute_dtype
-
-            logits = compute_dtype.gemm(hidden, qp.embedding.T)
-            return masked_cross_entropy(logits, labels, loss_mask)
+            # Полных логитов (B, T, vocab) здесь нет ни в forward, ни в
+            # backward: свёртка идёт по чанкам, логиты живут только чанком.
+            return masked_chunked_cross_entropy(
+                hidden, labels, loss_mask, qp.embedding, ce_chunk_tokens
+            )
 
         grad_fn = jax.jit(jax.value_and_grad(loss_fn))
     else:

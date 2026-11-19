@@ -33,13 +33,25 @@
    состояния до старта обучения.
 5. **Чекпойнт.** Orbax (``net/checkpoint.py``) + ``tree_hash``; канонически —
    на ``~/gb10-shared`` (C-032), в рабочем каталоге симлинк; round-trip
-   проверяется сразу (хеш после восстановления совпадает).
+   проверяется сразу (хеш после восстановления совпадает).  С ``--save-every N``
+   дополнительно каждые N шагов (и на последнем) пишется **stage-чекпойнт**
+   ``sft_step_<step>/``: params + состояние оптимизатора + ``cursor.json``
+   (``{step, tree_hash, seed, steps_total}`` + позиция LR), ретенция
+   ``keep_last=3``.  Без флага периодических каталогов нет — поведение прежнее.
 6. **След стадии.** ``evidence/a4-run-wire/sft/stage-journal.json``: пути ТОЛЬКО
    относительные от корня репозитория (ADR-014 п. 8) либо в форме ``~/…`` для
    канонического диска — абсолютных путей в артефакте нет.
 7. **Стоимость.** Печать фактических GPU-часов и сравнение со сметой
    (AD-8/C-041), если смета ``evidence/budget/<run-ref>.json`` есть; её
    отсутствие для смоука фиксируется как факт, а не замалчивается.
+8. **Возобновление.** ``--resume-from`` принимает претрейн-чекпоинт (только
+   params → старт с шага 0, как прежде) и stage-чекпоинт (params + оптимизатор
+   + ``cursor.json`` → продолжение с сохранённого шага).  ``--steps`` при
+   продолжении — **целевой суммарный** номер шага, а не «сколько ещё».
+   Fail-closed: несовпадение структуры, ``cursor.json`` нет при наличии
+   ``optimizer/``, ``step > steps``, другой сид (порядок пула зависит от сида),
+   позиция LR не совпала с сохранённой.  Журнал несёт ``resumed_from_step``,
+   ``optimizer_state_restored``, ``base_tree_hash`` и ``resume_source``.
 
 Запуск (гейтовый профиль, GPU обязателен; см. net/README.md):
 
@@ -60,10 +72,12 @@ import dataclasses
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import platform
 import random
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -113,6 +127,31 @@ CHECKPOINT_SUBDIR = "checkpoints"
 
 #: Префикс каталога чекпойнта стадии SFT в общем корне.
 CHECKPOINT_PREFIX = "sft-"
+
+#: Интервал периодических чекпойнтов по умолчанию: ``0`` — только финальный
+#: (поведение стадии до ADR-062-дельты, тесты приёмки на него опираются).
+DEFAULT_SAVE_EVERY = 0
+
+#: Ретенция stage-чекпойнтов: сколько последних шагов хранить.  Финальный шаг
+#: прогона защищён отдельно (TASK.md §1).
+KEEP_LAST_STEP_CHECKPOINTS = 3
+
+#: Префикс каталога периодического чекпойнта шага: ``sft_step_<step>``.
+STEP_CHECKPOINT_PREFIX = "sft_step_"
+
+#: Имя манифеста-курсора stage-чекпоинта (внутри каталога шага).
+STAGE_CURSOR_NAME = "cursor.json"
+
+#: Подкаталог состояния оптимизатора в stage-чекпойнте.  Претрейн-раскладка
+#: (``net/train_loop.CheckpointManager``) зовёт его ``opt_state`` — разные
+#: имена не дают спутать стадии при ``--resume-from``.
+STAGE_OPTIMIZER_DIR = "optimizer"
+
+#: Схема ``cursor.json`` stage-чекпойнта.
+STAGE_CHECKPOINT_FORMAT = "sft-stage-step/v1"
+
+#: Каталог шага: ``sft_step_<step>``; номер — целое без ведущих нулей.
+_STEP_DIR_RE = re.compile(r"^sft_step_(\d+)$")
 
 #: Символы вне ``[A-Za-z0-9._-]`` недопустимы в slug'е run/out-каталога.
 _CHECKPOINT_SLUG_INVALID = re.compile(r"[^A-Za-z0-9._-]+")
@@ -1027,6 +1066,11 @@ def run_training(
     initial_params=None,
     master_dtype: Optional[str] = None,
     master_comp: Optional[str] = None,
+    initial_state=None,
+    start_step: int = 0,
+    schedule_steps: Optional[int] = None,
+    save_every: int = DEFAULT_SAVE_EVERY,
+    on_step_checkpoint=None,
 ):
     """N шагов SFT на скелете L3; возвращает (losses, steps_done, params, tree_hash).
 
@@ -1043,6 +1087,17 @@ def run_training(
 
     ``initial_params`` — старт с претрейн-чекпоинта (``--resume-from``);
     ``None`` — прежняя инициализация ``model.init_params`` от сида.
+    ``initial_state``/``start_step`` — продолжение со stage-чекпоинта
+    (``--resume-from`` с ``cursor.json``): состояние оптимизатора и число уже
+    пройденных шагов; без состояния при ``start_step > 0`` — ошибка, а не
+    молчаливый старт с нулевым моментом.
+    ``schedule_steps`` — длина расписания LR (по умолчанию ``steps``); при
+    продолжении берётся из курсора, чтобы позиция LR не «пересчиталась» по
+    новому целевому шагу.
+    ``save_every``/``on_step_checkpoint`` — периодический чекпойнт: callback
+    зовётся после завершённого шага, кратного ``save_every``, и после последнего
+    шага ``steps`` (TASK.md §1).  ``save_every=0`` — прежнее поведение (только
+    финальный чекпойнт снаружи).
 
     QAT: при ``qat_weights`` веса fake-quant'ятся MXFP4 в прямом проходе
     (straight-through, ``net/quant.py``) — ADR-005 п. 7; мастер-веса остаются
@@ -1059,6 +1114,26 @@ def run_training(
     if not pool:
         raise StageError("пул пуст: нечего обучать")
 
+    start_step = int(start_step)
+    if start_step < 0:
+        raise StageError(f"стартовый шаг не может быть отрицательным: {start_step}")
+    if start_step > steps:
+        raise StageError(
+            f"стартовый шаг {start_step} больше целевого --steps {steps}: "
+            "продолжать некуда (fail-closed)"
+        )
+    if start_step and initial_state is None:
+        raise StageError(
+            "resume: start_step > 0 без initial_state — состояние оптимизатора "
+            "не восстановлено (fail-closed)"
+        )
+    schedule_total = int(schedule_steps) if schedule_steps is not None else int(steps)
+    if schedule_total < 1:
+        raise StageError(f"длина расписания LR обязана быть >= 1: {schedule_total}")
+    save_every = int(save_every)
+    if save_every < 0:
+        raise StageError(f"интервал периодического чекпойнта < 0: {save_every}")
+
     params = (
         model.init_params(jr.PRNGKey(seed), cfg)
         if initial_params is None
@@ -1067,10 +1142,14 @@ def run_training(
     # Режим мастера — из meta.json базы (bf16/fp32): продолжение обязано идти
     # в том же формате, в котором лежат загруженные веса; None — прежнее
     # поведение (режим из окружения/дефолт).
-    state = optimizer.init_state(
-        params, master_dtype=master_dtype, master_comp=master_comp
+    state = (
+        optimizer.init_state(
+            params, master_dtype=master_dtype, master_comp=master_comp
+        )
+        if initial_state is None
+        else initial_state
     )
-    lr_at = optimizer.cosine_schedule(lr, steps, warmup_ratio)
+    lr_at = optimizer.cosine_schedule(lr, schedule_total, warmup_ratio)
     step = optimizer.make_step(
         cfg, master_dtype=master_dtype, master_comp=master_comp
     )
@@ -1112,7 +1191,7 @@ def run_training(
 
     losses: list[float] = []
     step_seconds: list[float] = []
-    for index in range(steps):
+    for index in range(start_step, steps):
         item = pool[index % len(pool)]
         if masked_pool:
             inputs, labels, loss_mask = item
@@ -1130,18 +1209,33 @@ def run_training(
         params, state = step(params, grads, state, lr_at(index))
         losses.append(float(loss))
         step_seconds.append(time.time() - tick)
-        if index == 0 or (index + 1) % 50 == 0 or index + 1 == steps:
+        completed = index + 1
+        if index == start_step or completed % 50 == 0 or completed == steps:
             print(
-                f"[sft] шаг {index + 1}/{steps}: loss={losses[-1]:.4f} "
+                f"[sft] шаг {completed}/{steps}: loss={losses[-1]:.4f} "
                 f"lr={float(lr_at(index)):.3e} {step_seconds[-1]:.2f} с/шаг",
                 flush=True,
             )
-    timings = {
-        "first_step_seconds": round(step_seconds[0], 3),
-        "step_seconds_mean_tail": round(
-            sum(step_seconds[1:]) / max(len(step_seconds) - 1, 1), 4
-        ),
-    }
+        # Периодический чекпойнт: каждые save_every шагов и на последнем шаге
+        # (TASK.md §1).  Пишется ПОСЛЕ шага оптимизатора — состояние, которое
+        # восстановит resume, ровно то, что ушло бы дальше без обрыва.
+        if (
+            save_every > 0
+            and on_step_checkpoint is not None
+            and (completed % save_every == 0 or completed == steps)
+        ):
+            on_step_checkpoint(completed, params, state, float(lr_at(index)))
+    if step_seconds:
+        timings = {
+            "first_step_seconds": round(step_seconds[0], 3),
+            "step_seconds_mean_tail": round(
+                sum(step_seconds[1:]) / max(len(step_seconds) - 1, 1), 4
+            ),
+        }
+    else:
+        # Возобновление на уже достигнутом целевом шаге: шагов нет, тайминги
+        # не выдумываются (None = «не измерено»).
+        timings = {"first_step_seconds": None, "step_seconds_mean_tail": None}
     return losses, len(losses), params, checkpoint_mod.tree_hash(params), timings
 
 
@@ -1194,19 +1288,21 @@ def canonical_checkpoint_dir(shared: Path, ckpt_dir: Path) -> Path:
     )
 
 
-def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str):
-    """Orbax-чекпойнт: канонически на сетевом диске, в репозитории — симлинк.
+def prepare_checkpoint_dir(ckpt_dir: Path, shared: Path) -> Path:
+    """Смонтировать ``ckpt_dir`` симлинком на канонический диск (C-032).
 
     Копия весов в рабочем каталоге запрещена (C-032), поэтому запись идёт в
     канонический каталог на ``~/gb10-shared``, а ``ckpt_dir`` — симлинк на него
     (не наоборот: orbax при ``force=True`` сам очищает целевой каталог, а
-    ``shutil.rmtree`` отказывается работать с симлинком).  Канонический
-    каталог — :func:`canonical_checkpoint_dir`, то есть свой для каждого
-    run/out: фиксированный ``checkpoints/sft-smoke`` больше не общий.  Round-trip
-    проверяется здесь же.  Возвращает описание чекпойнта для журнала.
-    """
-    from net import checkpoint as checkpoint_mod
+    ``shutil.rmtree`` отказывается работать с симлинком).  Идемпотентна:
+    повторный вызов с уже смонтированным симлинком перевешивает его на
+    вычисленную цель, только если схема каталога сменилась.  Возвращает
+    канонический каталог.
 
+    Вызывается и до обучения (``--save-every``: периодические чекпойнты обязаны
+    лежать на каноническом диске с самого первого шага), и финальным
+    сохранением — поэтому вынесена отдельно.
+    """
     shared = Path(shared)
     ckpt_dir = Path(ckpt_dir)
     canonical = canonical_checkpoint_dir(shared, ckpt_dir)
@@ -1229,8 +1325,54 @@ def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str
     else:
         ckpt_dir.parent.mkdir(parents=True, exist_ok=True)
         ckpt_dir.symlink_to(canonical)
+    return canonical
 
-    digest = checkpoint_mod.save_checkpoint(params, canonical)
+
+def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str):
+    """Orbax-чекпойнт: канонически на сетевом диске, в репозитории — симлинк.
+
+    Канонический каталог — :func:`canonical_checkpoint_dir`, то есть свой для
+    каждого run/out: фиксированный ``checkpoints/sft-smoke`` больше не общий.
+    Монтирование симлинка — :func:`prepare_checkpoint_dir`; round-trip
+    проверяется здесь же.  Возвращает описание чекпойнта для журнала.
+    """
+    from net import checkpoint as checkpoint_mod
+
+    ckpt_dir = Path(ckpt_dir)
+    canonical = prepare_checkpoint_dir(ckpt_dir, shared)
+
+    if list_step_checkpoints(canonical):
+        # Orbax с ``force=True`` ОЧИЩАЕТ целевой каталог: прямая запись
+        # финального чекпойнта в корень удалила бы ``sft_step_*`` — страховку
+        # длинного прогона (падение на 30-м часу).  Поэтому финальный
+        # чекпойнт пишется во временный каталог, а в корень переносятся
+        # только его артефакты; каталоги шагов остаются на месте.  Временный
+        # каталог — рядом с корнем (тот же FS: перенос — rename, не копия).
+        staging = Path(os.path.abspath(str(canonical.parent))) / (
+            f".{canonical.name}.final-tmp"
+        )
+        if staging.exists():
+            shutil.rmtree(staging)
+        try:
+            digest = checkpoint_mod.save_checkpoint(params, staging)
+            for entry in list(canonical.iterdir()):
+                if (
+                    _STEP_DIR_RE.match(entry.name)
+                    and entry.is_dir()
+                    and not entry.is_symlink()
+                ):
+                    continue
+                if entry.is_dir() and not entry.is_symlink():
+                    shutil.rmtree(entry)
+                else:
+                    entry.unlink()
+            for entry in list(staging.iterdir()):
+                os.replace(entry, Path(canonical) / entry.name)
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
+    else:
+        digest = checkpoint_mod.save_checkpoint(params, canonical)
     if digest != tree_digest:
         raise StageError(
             f"tree_hash до сохранения {tree_digest} != после {digest}"
@@ -1245,6 +1387,248 @@ def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str
         "format": "orbax",
         "tree_hash": digest,
         "roundtrip_ok": True,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4a. Периодические stage-чекпоинты (ADR-062: --save-every / ретенция)
+# ---------------------------------------------------------------------------
+
+
+def step_checkpoint_dir_name(step: int) -> str:
+    """Имя каталога периодического чекпойнта шага (``sft_step_<step>``)."""
+    return f"{STEP_CHECKPOINT_PREFIX}{int(step)}"
+
+
+def is_stage_checkpoint(path) -> bool:
+    """Признак stage-чекпоинта SFT: ``cursor.json`` или ``optimizer/``.
+
+    Претрейн-раскладка (``net/train_loop.CheckpointManager``) держит курсор в
+    КОРНЕ менеджера, а в каталоге шага — ``params/`` и ``opt_state/``; такой
+    каталог сюда не попадает и продолжает идти путём ``load_base_params``
+    (старт с шага 0, поведение прежнее).
+    """
+    path = Path(path)
+    return (path / STAGE_CURSOR_NAME).is_file() or (path / STAGE_OPTIMIZER_DIR).is_dir()
+
+
+def read_stage_cursor(resume_from) -> Optional[dict[str, Any]]:
+    """Прочитать ``cursor.json`` stage-чекпоинта до загрузки данных.
+
+    Токенизатор и модель продолжающегося прогона обязаны совпасть с исходными:
+    курсор несёт их идентичность.  Здесь — только дешёвое чтение для выбора
+    токенизатора; полная валидация курсора остаётся в
+    :func:`load_stage_checkpoint` (битый курсор даёт точный отказ там, а не
+    здесь).
+    """
+    if not resume_from:
+        return None
+    path = case_path(os.path.expanduser(str(resume_from)))
+    if not is_stage_checkpoint(path):
+        return None
+    cursor_path = path / STAGE_CURSOR_NAME
+    if not cursor_path.is_file():
+        return None
+    try:
+        payload = json.loads(cursor_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _path_from_journal(relative: str, repo_root: Optional[Path]) -> Path:
+    """Обратный перевод пути журнала (``~/…`` | относительный) в ``Path``.
+
+    Артефакты стадии не носят абсолютных путей (ADR-014 п. 8), поэтому
+    сохранённый в курсоре путь токенизатора читается: ``~/…`` — от домашнего
+    каталога, иначе — от корня репозитория (``repo_root``), как и остальные
+    пути стадии.
+    """
+    text = str(relative)
+    if text.startswith("~/"):
+        return Path(os.path.expanduser(text))
+    path = Path(text)
+    if path.is_absolute():
+        return path
+    base = repo_root if repo_root is not None else CASE_DIR
+    return Path(base) / path
+
+
+def list_step_checkpoints(canonical) -> list[tuple[int, Path]]:
+    """Наличные ``sft_step_<step>`` по возрастанию шага (каталоги, не симлинки)."""
+    canonical = Path(canonical)
+    if not canonical.is_dir():
+        return []
+    found: list[tuple[int, Path]] = []
+    for path in canonical.iterdir():
+        match = _STEP_DIR_RE.match(path.name)
+        if match and path.is_dir() and not path.is_symlink():
+            found.append((int(match.group(1)), path))
+    return sorted(found)
+
+
+def apply_step_retention(
+    canonical,
+    *,
+    keep_last: int = KEEP_LAST_STEP_CHECKPOINTS,
+    final_step: Optional[int] = None,
+) -> list[int]:
+    """Оставить ``keep_last`` последних stage-чекпойнтов; вернуть удалённые шаги.
+
+    Финальный шаг прогона (``final_step``) защищён отдельно: ретенция не имеет
+    права удалить то, с чего resume продолжит до целевого шага, даже если рядом
+    остались чужие более поздние каталоги.  Удаляются только настоящие
+    каталоги ``sft_step_<int>`` внутри канонического каталога (симлинки не
+    разыменовываются и не трогаются).
+    """
+    keep_last = int(keep_last)
+    if keep_last < 0:
+        raise ValueError(f"keep_last обязан быть >= 0: {keep_last}")
+    entries = list_step_checkpoints(canonical)
+    keep = {step for step, _ in entries[-keep_last:]} if keep_last else set()
+    if final_step is not None:
+        keep.add(int(final_step))
+    deleted: list[int] = []
+    for step, path in entries:
+        if step in keep:
+            continue
+        shutil.rmtree(path)
+        deleted.append(step)
+    return deleted
+
+
+def _cleanup_stale_step_tmp(canonical: Path) -> None:
+    """Убрать недописанные ``.sft_step_<step>.tmp.<pid>`` прерванных процессов.
+
+    Чистятся все шаги, а не только текущий: процесс, убитый на сохранении шага
+    N, оставил бы мусор навсегда, потому что шаг N больше не сохраняется.
+    """
+    for stale in Path(canonical).glob(f".{STEP_CHECKPOINT_PREFIX}*.tmp.*"):
+        if stale.is_dir():
+            shutil.rmtree(stale, ignore_errors=True)
+        else:
+            try:
+                stale.unlink()
+            except OSError:  # pragma: no cover — гонка с удалением
+                pass
+
+
+def save_step_checkpoint(
+    canonical,
+    *,
+    step: int,
+    params,
+    optimizer_state,
+    seed: int,
+    steps_total: int,
+    lr_value: float,
+    target_steps: Optional[int] = None,
+    master_dtype: Optional[str] = None,
+    master_comp: Optional[str] = None,
+    tokenizer_info: Optional[dict[str, Any]] = None,
+    model_info: Optional[dict[str, Any]] = None,
+    keep_last: int = KEEP_LAST_STEP_CHECKPOINTS,
+    repo_root: Optional[Path] = None,
+) -> dict[str, Any]:
+    """Записать stage-чекпоинт шага: params + оптимизатор + ``cursor.json``.
+
+    Каталог публикуется **атомарно**: всё пишется в ``.<name>.tmp.<pid>`` и
+    переименовывается в ``sft_step_<step>`` только целиком.  Прерванный
+    процесс оставляет либо прежний полный чекпойнт, либо ничего — «получекпойнт»
+    (params без оптимизатора или без курсора) не публикуется, поэтому resume не
+    примет его за валидный.
+
+    ``cursor.json`` несёт обязательные ``{step, tree_hash, seed, steps_total}``
+    (TASK.md §1) плюс позицию LR (``lr``), текущий целевой шаг (``target_steps``
+    — ``--steps`` этого процесса) и режим мастера: без них продолжение
+    пересчитало бы расписание LR или раскладку состояния.  ``tree_hash``
+    сверяется с хешем записанного дерева сразу — курсор не может разойтись с
+    весами.  Ретенция (``keep_last``, финальный шаг защищён) применяется здесь
+    же и возвращает удалённые шаги в описании.
+    """
+    from net import checkpoint as checkpoint_mod
+
+    canonical = Path(canonical)
+    canonical.mkdir(parents=True, exist_ok=True)
+    name = step_checkpoint_dir_name(step)
+    target = canonical / name
+    tmp = canonical / f".{name}.tmp.{os.getpid()}"
+    _cleanup_stale_step_tmp(canonical)
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    try:
+        # save_checkpoint возвращает tree_hash записанного дерева (та же
+        # функция, что и хеш стадии) — повторно его не считаем: на l3-full это
+        # лишний проход по ~1B параметров на каждом чекпойнте.
+        digest = checkpoint_mod.save_checkpoint(params, tmp / "params")
+        state_digest = checkpoint_mod.save_checkpoint(
+            optimizer_state, tmp / STAGE_OPTIMIZER_DIR
+        )
+        cursor = {
+            "schema": STAGE_CHECKPOINT_FORMAT,
+            "step": int(step),
+            "tree_hash": digest,
+            "optimizer_state_hash": state_digest,
+            "seed": int(seed),
+            "steps_total": int(steps_total),
+            "target_steps": int(
+                target_steps if target_steps is not None else steps_total
+            ),
+            "lr": float(lr_value),
+            "master_dtype": str(master_dtype or "fp32"),
+            "master_comp": str(master_comp or "none"),
+            "saved_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if tokenizer_info:
+            # Тождество токенизатора: продолжение обязано кодировать данные тем
+            # же словарём, иначе id разойдутся с базой (ADR-062), а структура
+            # модели (vocab) — с params.
+            cursor["tokenizer"] = dict(tokenizer_info)
+        if model_info:
+            # Источник конфигурации (пресет/явный --config-path и его sha256):
+            # продолжение без явных флагов обязано собрать ту же структуру, а
+            # не пресет по умолчанию.
+            cursor["model"] = dict(model_info)
+        (tmp / STAGE_CURSOR_NAME).write_text(
+            json.dumps(cursor, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8",
+        )
+        # meta.json — та же форма, что у шага претрейна (совместимость
+        # читателей, которые не знают про cursor.json).
+        (tmp / "meta.json").write_text(
+            json.dumps(
+                {
+                    "step": int(step),
+                    "tree_hash": digest,
+                    "optimizer_state_hash": state_digest,
+                    "format": "orbax",
+                    "master_dtype": cursor["master_dtype"],
+                    "master_comp": cursor["master_comp"],
+                },
+                ensure_ascii=False,
+                indent=1,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        if target.exists():
+            shutil.rmtree(target)
+        os.replace(tmp, target)
+    finally:
+        if tmp.exists():
+            shutil.rmtree(tmp, ignore_errors=True)
+    deleted = apply_step_retention(
+        canonical, keep_last=keep_last, final_step=steps_total
+    )
+    return {
+        "step": int(step),
+        "path": (
+            journal_rel(target, repo_root) if repo_root is not None else str(target)
+        ),
+        "tree_hash": digest,
+        "optimizer_state_hash": state_digest,
+        "cursor": cursor,
+        "deleted_steps": deleted,
     }
 
 
@@ -1381,6 +1765,245 @@ def load_base_params(
 
 
 # ---------------------------------------------------------------------------
+# 4c. Resume со stage-чекпоинта: params + оптимизатор + шаг (ADR-062-дельта)
+# ---------------------------------------------------------------------------
+
+
+def _short_exc(exc: BaseException, limit: int = 400) -> str:
+    """Текст исключения для журнала: тип + сообщение, обрезанное до ``limit``.
+
+    Orbax на расхождении структур печатает деревья с массивами целиком; в
+    журнал стадии такой текст не помещается и не нужен — важен факт отказа и
+    его класс, а не содержимое листьев.
+    """
+    text = f"{type(exc).__name__}: {exc}"
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def load_stage_checkpoint(
+    resume_from,
+    cfg,
+    *,
+    seed: int,
+    target_steps: int,
+    lr: float,
+    warmup_ratio: float,
+    repo_root: Optional[Path] = None,
+):
+    """Восстановить params, состояние оптимизатора и шаг — fail-closed.
+
+    Принимает каталог ``sft_step_<step>`` (раскладка :func:`save_step_checkpoint`).
+    Порядок проверок — от дешёвых к дорогим, чтобы отказ не зависел от Orbax:
+
+    1. ``cursor.json`` есть и читается; обязательные поля
+       ``{step, tree_hash, seed, steps_total}`` на месте (TASK.md §1);
+    2. ``step <= steps_total`` и ``step <= target_steps`` — уже пройденный шаг
+       не «продолжается»;
+    3. ``seed`` курсора равен ``--seed``: порядок пула зависит от сида, с другим
+       сидом это не та же траектория;
+    4. ``optimizer/`` и ``params/`` на месте (иначе «получекпойнт»);
+    5. структура params совпадает с ``init_params`` (ключи, формы), хеш
+       совпадает с ``cursor.json:tree_hash``;
+    6. позиция LR в курсоре совпадает с расписанием ``--lr``/``--warmup-ratio``
+       и ``steps_total`` (иначе продолжение поехало бы по другой кривой);
+    7. структура состояния оптимизатора совпадает с ``init_state`` в режиме
+       мастера из курсора.
+
+    Возврат — ``(params, optimizer_state, info)``; ``info`` идёт в журнал
+    (``resumed_from_step``, ``optimizer_state_restored``, ``base_tree_hash``,
+    ``resume_source``) и не содержит абсолютных путей.
+    """
+    import jax
+    import jax.random as jr
+
+    from net import checkpoint as checkpoint_mod
+    from net import model, optimizer
+
+    repo_root = repo_root if repo_root is not None else detect_repo_root()
+    step_dir = Path(resume_from)
+    if not step_dir.is_dir():
+        raise StageError(f"resume: каталог не найден: {repo_rel(step_dir, repo_root)}")
+
+    cursor_path = step_dir / STAGE_CURSOR_NAME
+    if not cursor_path.is_file():
+        raise StageError(
+            "resume: stage-чекпоинт без cursor.json при наличии optimizer/ — "
+            "нечем восстановить шаг, позицию LR и steps_total (fail-closed): "
+            f"{journal_rel(step_dir, repo_root)}"
+        )
+    try:
+        cursor = json.loads(cursor_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise StageError(f"resume: cursor.json не читается: {exc}") from exc
+    if not isinstance(cursor, dict):
+        raise StageError("resume: cursor.json — не объект (fail-closed)")
+    missing = [
+        name for name in ("step", "tree_hash", "seed", "steps_total")
+        if name not in cursor
+    ]
+    if missing:
+        raise StageError(
+            "resume: cursor.json без обязательных полей stage-курсора: "
+            + ", ".join(missing)
+            + " (fail-closed; если это претрейн-менеджер "
+            "net/train_loop.CheckpointManager, укажите каталог шага "
+            "step-<NNNNNNNN>)"
+        )
+    try:
+        step = int(cursor["step"])
+        steps_total = int(cursor["steps_total"])
+        cursor_seed = int(cursor["seed"])
+    except (TypeError, ValueError) as exc:
+        raise StageError(
+            f"resume: cursor.json: нечисловые step/seed/steps_total: {exc}"
+        ) from exc
+    if step < 1 or steps_total < 1:
+        raise StageError(
+            f"resume: cursor.json: недопустимые step={step}, "
+            f"steps_total={steps_total} (оба обязаны быть >= 1)"
+        )
+    if step > steps_total:
+        raise StageError(
+            f"resume: сохранённый шаг {step} больше steps_total={steps_total} "
+            "в cursor.json — курсор повреждён (fail-closed)"
+        )
+    if step > int(target_steps):
+        raise StageError(
+            f"resume: сохранённый шаг {step} больше целевого --steps "
+            f"{target_steps}: шаг уже пройден, продолжать некуда (fail-closed)"
+        )
+    if cursor_seed != int(seed):
+        raise StageError(
+            f"resume: сид курсора {cursor_seed} != --seed {seed}: порядок пула "
+            "зависит от сида, с другим сидом это не та же траектория "
+            "(fail-closed)"
+        )
+
+    optimizer_dir = step_dir / STAGE_OPTIMIZER_DIR
+    if not optimizer_dir.is_dir():
+        raise StageError(
+            "resume: cursor.json есть, а optimizer/ нет — состояние "
+            "оптимизатора не восстановить (fail-closed)"
+        )
+    params_dir = step_dir / "params"
+    if not params_dir.is_dir():
+        raise StageError(
+            "resume: в stage-чекпоинте нет params/ (fail-closed)"
+        )
+
+    target = model.init_params(jr.PRNGKey(int(seed)), cfg)
+    try:
+        restored = checkpoint_mod.load_checkpoint(params_dir, target=target)
+    except Exception as exc:  # noqa: BLE001 — любой отказ Orbax = fail-closed
+        raise StageError(
+            "resume: структура params stage-чекпоинта не совпала с init_params "
+            f"(fail-closed): Orbax не загрузил дерево: {_short_exc(exc)}"
+        ) from exc
+    _require_same_structure(restored, target, what="params")
+    digest = checkpoint_mod.tree_hash(restored)
+    declared = str(cursor["tree_hash"] or "").strip()
+    if not declared:
+        raise StageError("resume: cursor.json: пустой tree_hash (fail-closed)")
+    if digest != declared:
+        raise StageError(
+            "resume: tree_hash загруженных params не совпал с cursor.json "
+            f"({digest} != {declared}) — чекпойнт повреждён или подменён"
+        )
+
+    schedule = optimizer.cosine_schedule(lr, steps_total, warmup_ratio)
+    expected_lr = float(schedule(step - 1))
+    saved_lr = cursor.get("lr")
+    if saved_lr is not None:
+        try:
+            saved_lr = float(saved_lr)
+        except (TypeError, ValueError) as exc:
+            raise StageError(f"resume: cursor.json: нечисловой lr: {exc}") from exc
+        if not math.isclose(saved_lr, expected_lr, rel_tol=1e-6, abs_tol=1e-12):
+            raise StageError(
+                "resume: позиция LR не совпала: в курсоре "
+                f"{saved_lr!r}, по расписанию --lr/--warmup-ratio "
+                f"(steps_total={steps_total}) {expected_lr!r} — передайте те же "
+                "--lr и --warmup-ratio, что у прерванного прогона"
+            )
+
+    master_dtype = str(cursor.get("master_dtype") or "fp32")
+    master_comp = str(cursor.get("master_comp") or "none")
+    state_target = optimizer.init_state(
+        target, master_dtype=master_dtype, master_comp=master_comp
+    )
+    try:
+        restored_state = checkpoint_mod.load_checkpoint(
+            optimizer_dir, target=state_target
+        )
+    except Exception as exc:  # noqa: BLE001 — любой отказ Orbax = fail-closed
+        raise StageError(
+            "resume: структура состояния оптимизатора не совпала с init_state "
+            f"(fail-closed): Orbax не загрузил дерево: {_short_exc(exc)}"
+        ) from exc
+    _require_same_structure(restored_state, state_target, what="optimizer")
+
+    manifest: dict[str, str] = {}
+    for relative in (
+        STAGE_CURSOR_NAME,
+        "meta.json",
+        "params/manifest.json",
+        f"{STAGE_OPTIMIZER_DIR}/manifest.json",
+    ):
+        candidate = step_dir / relative
+        if candidate.is_file():
+            manifest[relative] = sha256_file(candidate)
+    info = {
+        "kind": "stage",
+        "base_checkpoint": journal_rel(step_dir, repo_root),
+        "params_dir": journal_rel(params_dir, repo_root),
+        "optimizer_dir": journal_rel(optimizer_dir, repo_root),
+        "tree_hash": digest,
+        "step": step,
+        "steps_total": steps_total,
+        "target_steps": int(target_steps),
+        "seed": cursor_seed,
+        "lr": saved_lr,
+        "master_dtype": master_dtype,
+        "master_comp": master_comp,
+        "optimizer_state_restored": True,
+        "cursor": cursor,
+        "manifest": manifest,
+        "structure_verified": True,
+    }
+    return restored, restored_state, info
+
+
+def _require_same_structure(restored, target, *, what: str) -> None:
+    """Сверка дерева (ключи + формы листьев); ``None``-слоты сравниваются как есть.
+
+    Состояние оптимизатора в bf16-режиме с плечом ``none`` держит ``None``-слоты
+    компенсации — это валидные листья pytree, у них нет ``shape``.
+    """
+    import jax
+
+    if jax.tree_util.tree_structure(restored) != jax.tree_util.tree_structure(target):
+        raise StageError(
+            f"resume: структура {what} не совпала с ожидаемой (fail-closed): "
+            "дерево ключей различается"
+        )
+    for index, (loaded, expected) in enumerate(
+        zip(jax.tree_util.tree_leaves(restored), jax.tree_util.tree_leaves(target))
+    ):
+        if loaded is None or expected is None:
+            if loaded is not expected:
+                raise StageError(
+                    f"resume: структура {what}: лист #{index} "
+                    f"{loaded!r} != {expected!r} (fail-closed)"
+                )
+            continue
+        if tuple(loaded.shape) != tuple(expected.shape):
+            raise StageError(
+                f"resume: структура {what} не совпала с ожидаемой (fail-closed): "
+                f"лист #{index} {tuple(loaded.shape)} != {tuple(expected.shape)}"
+            )
+
+
+# ---------------------------------------------------------------------------
 # 5. Смета (AD-8 / C-041)
 # ---------------------------------------------------------------------------
 
@@ -1429,6 +2052,26 @@ def budget_report(run_ref: str, gpu_hours_actual: float, explicit_limit: Optiona
 # ---------------------------------------------------------------------------
 
 
+def _non_negative_int(value: str) -> int:
+    """argparse-тип ``--save-every``: целое ``>= 0`` (отрицательное — ошибка).
+
+    Ноль — легальное значение (прежнее поведение «только финальный
+    чекпойнт»), отрицательное — не «ноль по умолчанию», а отказ разбора:
+    опечатка не должна тихо выключать периодические чекпойнты.
+    """
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(
+            f"ожидается целое >= 0, получено {value!r}"
+        ) from exc
+    if number < 0:
+        raise argparse.ArgumentTypeError(
+            f"интервал сохранения обязан быть >= 0, получено {number}"
+        )
+    return number
+
+
 def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Стадия sft конвейера A4: смоук-цикл SFT + журнал стадии",
@@ -1465,10 +2108,20 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser.add_argument("--no-qat-weights", dest="qat_weights", action="store_false")
     parser.add_argument("--ckpt-dir", default=None,
                         help="симлинк каталога чекпойнта (по умолчанию <out>/checkpoint)")
+    parser.add_argument("--save-every", type=_non_negative_int,
+                        default=DEFAULT_SAVE_EVERY,
+                        help="периодический stage-чекпойнт каждые N шагов "
+                             "(0 — только финальный, поведение прежнее); "
+                             "последний шаг сохраняется всегда, ретенция "
+                             "keep_last=3 (ADR-062)")
     parser.add_argument("--resume-from", default=None,
-                        help="старт с претрейн-чекпоинта: каталог с params/ "
-                             "(например ~/gb10-shared/diag-ckpts/step-00044100); "
-                             "Orbax load_checkpoint + fail-closed сверка структуры")
+                        help="старт с чекпойнта: претрейн-каталог с params/ "
+                             "(например ~/gb10-shared/diag-ckpts/step-00044100) "
+                             "→ шаг 0; stage-каталог sft_step_<step> с "
+                             "cursor.json и optimizer/ → продолжение с "
+                             "сохранённого шага до --steps (целевой суммарный "
+                             "шаг). Orbax load_checkpoint + fail-closed сверка "
+                             "структуры/хеша/сида/позиции LR")
     parser.add_argument("--tokenizer", default=None,
                         help="tokenizer.model v2 (tokenizers-json/v1); при "
                              "--resume-from по умолчанию канонический v2 — id "
@@ -1495,11 +2148,35 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     data_path = case_path(args.data)
     ckpt_dir = case_path(args.ckpt_dir) if args.ckpt_dir else out_dir / "checkpoint"
     resume_from = getattr(args, "resume_from", None)
-    # Пресет не задан явно: смоук с нуля — прежний small, старт с претрейн-
-    # чекпоинта — полный скелет L3 (другая структура заведомо fail-closed).
-    model_preset = args.model_preset or (
-        L3_FULL_PRESET if resume_from else "small"
+    resume_cursor = read_stage_cursor(resume_from)
+    saved_model = (
+        resume_cursor.get("model") if resume_cursor is not None else None
     )
+    if not isinstance(saved_model, dict):
+        saved_model = None
+    # Конфиг и пресет источника — из курсора stage-чекпоинта: продолжение без
+    # явных флагов обязано собрать ту же структуру.  Явный --config-path
+    # сильнее; явный --model-preset сильнее сохранённого пресета.
+    config_path = getattr(args, "config_path", None)
+    config_path_restored = False
+    if config_path is None and saved_model is not None:
+        saved_config = str(saved_model.get("config_path") or "").strip()
+        if saved_config:
+            config_path = _path_from_journal(saved_config, repo_root)
+            config_path_restored = True
+    if args.model_preset:
+        model_preset = args.model_preset
+    elif saved_model is not None and saved_model.get("preset") in (
+        *SMOKE_PRESETS, L3_FULL_PRESET
+    ):
+        model_preset = saved_model["preset"]
+    elif resume_from and resume_cursor is None:
+        # Прежнее поведение: старт с претрейн-чекпоинта — полный скелет L3.
+        model_preset = L3_FULL_PRESET
+    else:
+        # Смоук с нуля и продолжение без данных о модели — прежний small
+        # (структура сверяется fail-closed при загрузке).
+        model_preset = "small"
 
     shared = shared_root()
     conftest = _load_acceptance_conftest()
@@ -1557,10 +2234,31 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
 
     # --- 2. подготовка ---------------------------------------------------
     tokenizer_arg = getattr(args, "tokenizer", None)
-    use_v2_tokenizer = tokenizer_arg is not None or resume_from is not None
+    # Продолжение стадии обязано кодировать данные тем же словарём, что исходный
+    # прогон: иначе id разойдутся с params, и model_vocab_size не совпадёт со
+    # структурой базы.  Тождество токенизатора лежит в cursor.json; явный
+    # --tokenizer сильнее, но его хеш сверяется с сохранённым.
+    resume_cursor = read_stage_cursor(resume_from)
+    saved_tokenizer = (
+        resume_cursor.get("tokenizer") if resume_cursor is not None else None
+    )
+    if not isinstance(saved_tokenizer, dict):
+        saved_tokenizer = None
+    if tokenizer_arg is not None:
+        use_v2_tokenizer = True
+    elif saved_tokenizer is not None:
+        use_v2_tokenizer = str(saved_tokenizer.get("kind") or "") == "v2"
+    else:
+        # Прежнее поведение: претрейн-чекпоинт требует словарь базы (v2).
+        use_v2_tokenizer = resume_from is not None
     if use_v2_tokenizer:
+        tokenizer_path = tokenizer_arg
+        if tokenizer_path is None and saved_tokenizer is not None:
+            saved_path = str(saved_tokenizer.get("path") or "").strip()
+            if saved_path:
+                tokenizer_path = _path_from_journal(saved_path, repo_root)
         try:
-            tokenizer = load_tokenizer_v2(tokenizer_arg)
+            tokenizer = load_tokenizer_v2(tokenizer_path)
         except StageError as exc:
             journal["status"] = "absent"
             journal["error"] = str(exc)
@@ -1587,11 +2285,16 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 "eos": tokenizer.eos_id,
             },
             "note": (
-                "старт с претрейн-чекпоинта: id SFT-данных обязаны принадлежать "
-                "словарю базы (ADR-062); токенизатор v2 — тот же, которым "
-                "размечен претрейн step-00044100"
+                "продолжение стадии: токенизатор восстановлен по cursor.json "
+                "(тот же словарь, что у params, ADR-062)"
+                if saved_tokenizer is not None
+                else "старт с претрейн-чекпоинта: id SFT-данных обязаны "
+                "принадлежать словарю базы (ADR-062); токенизатор v2 — тот же, "
+                "которым размечен претрейн step-00044100"
             ),
         }
+        if saved_tokenizer is not None:
+            journal["tokenizer"]["restored_from"] = "cursor.json"
     else:
         tokenizer, tokenizer_hash = canonical_tokenizer()
         vocab_size = tokenizer_model_vocab_size(tokenizer, v2=False)
@@ -1607,8 +2310,34 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             "note": (
                 "модельный vocab смоука покрывает все испускаемые id канонического "
                 "токенизатора; полный vocab 160K — масштаб вне смоука"
+                + (
+                    "; продолжение стадии — токенизатор из cursor.json"
+                    if saved_tokenizer is not None
+                    else ""
+                )
             ),
         }
+        if saved_tokenizer is not None:
+            journal["tokenizer"]["restored_from"] = "cursor.json"
+    saved_tokenizer_hash = str((saved_tokenizer or {}).get("hash") or "").strip()
+    if saved_tokenizer_hash and tokenizer_hash != saved_tokenizer_hash:
+        journal["status"] = "absent"
+        journal["error"] = (
+            "resume: токенизатор не совпал с cursor.json "
+            f"({tokenizer_hash} != {saved_tokenizer_hash}) — id данных разошлись "
+            "бы с params/словарём базы (fail-closed)"
+        )
+        journal["wall_clock_s"] = round(time.time() - started, 3)
+        _write_journal(journal, out_dir)
+        print(f"[sft] ОТКАЗ токенизатора: {journal['error']}", file=sys.stderr, flush=True)
+        return journal, False
+    tokenizer_info = {
+        "kind": "v2" if use_v2_tokenizer else "canonical",
+        "hash": tokenizer_hash,
+        "model_vocab_size": int(vocab_size),
+    }
+    if use_v2_tokenizer:
+        tokenizer_info["path"] = journal_rel(Path(tokenizer.path), repo_root)
     print(
         f"[sft] токенизатор: hash={tokenizer_hash[:16]}…, merges={len(tokenizer.merges)}, "
         f"модельный vocab={vocab_size}",
@@ -1682,7 +2411,8 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         return journal, False
 
     # --- 3. цикл ---------------------------------------------------------
-    config_path = getattr(args, "config_path", None)
+    # config_path уже разрешён выше: явный флаг или сохранённый в курсоре
+    # источник конфигурации продолжающегося прогона.
     cfg = build_model_config(
         vocab_size, model_preset, args.qat_weights, config_path=config_path
     )
@@ -1711,8 +2441,14 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         journal["model_config"]["config_source"] = report["path"]
         journal["model_config"]["config_sha256"] = report["sha256"]
         journal["model_config"]["note"] = (
-            "конфиг модели задан явным --config-path (ревизия VERIFICATION-LEG): "
-            f"{report['path']}; пресет {model_preset} для выбора конфига не "
+            (
+                "конфиг модели восстановлен из cursor.json продолжающегося "
+                "прогона (--config-path не передан): "
+                if config_path_restored
+                else "конфиг модели задан явным --config-path "
+                "(ревизия VERIFICATION-LEG): "
+            )
+            + f"{report['path']}; пресет {model_preset} для выбора конфига не "
             "использован (замороженные пресеты small/tiny/l3-full не тронуты)"
         )
     # Пресет l3-full: полный конфиг из декларативного net/config.json + оценка
@@ -1760,6 +2496,53 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 f"[sft] WARN ({L3_FULL_PRESET}): {estimate['note']}",
                 file=sys.stderr, flush=True,
             )
+    # Идентичность конфигурации модели для cursor.json: продолжение без явных
+    # флагов обязано собрать ту же структуру (пресет/файл и его sha256).
+    model_info: dict[str, Any] = {
+        "preset": model_preset,
+        "vocab_size": int(cfg.vocab_size),
+    }
+    if config_path is not None:
+        report = config_path_report(config_path)
+        model_info["config_path"] = report["path"]
+        model_info["config_sha256"] = report["sha256"]
+    elif model_preset == L3_FULL_PRESET:
+        model_info["config_sha256"] = l3_config_report()["sha256"]
+    if saved_model is not None:
+        saved_vocab = saved_model.get("vocab_size")
+        if isinstance(saved_vocab, int) and saved_vocab != int(cfg.vocab_size):
+            journal["status"] = "absent"
+            journal["error"] = (
+                "resume: vocab модели не совпал с cursor.json "
+                f"({cfg.vocab_size} != {saved_vocab}) — продолжение собрало бы "
+                "другую структуру (fail-closed)"
+            )
+            journal["wall_clock_s"] = round(time.time() - started, 3)
+            _write_journal(journal, out_dir)
+            print(f"[sft] ОТКАЗ конфигурации: {journal['error']}",
+                  file=sys.stderr, flush=True)
+            return journal, False
+        saved_sha = str(saved_model.get("config_sha256") or "").strip()
+        actual_sha = str(model_info.get("config_sha256") or "").strip()
+        if saved_sha != actual_sha:
+            journal["status"] = "absent"
+            journal["error"] = (
+                "resume: источник конфигурации модели не совпал с cursor.json "
+                f"(sha256 {actual_sha or 'нет'} != {saved_sha or 'нет'}) — "
+                "продолжение пошло бы по другой архитектуре (fail-closed)"
+            )
+            journal["wall_clock_s"] = round(time.time() - started, 3)
+            _write_journal(journal, out_dir)
+            print(f"[sft] ОТКАЗ конфигурации: {journal['error']}",
+                  file=sys.stderr, flush=True)
+            return journal, False
+
+    if saved_model is not None and not args.model_preset:
+        journal["notes"].append(
+            f"Пресет модели восстановлен из cursor.json: {model_preset} "
+            f"(vocab {cfg.vocab_size}); явный --model-preset не передан."
+        )
+
     journal["optimizer"] = {
         "name": "per-head-muon+adamw",
         "lr": args.lr,
@@ -1768,20 +2551,83 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         "source": "net/optimizer.py",
     }
 
-    # --- 3b. старт с претрейн-чекпоинта (ADR-062 §2) ---------------------
+    # --- 3b. старт с чекпойнта (ADR-062 §2) ------------------------------
+    # Претрейн-чекпоинт (только params) — старт с шага 0, как прежде;
+    # stage-чекпоинт (cursor.json + optimizer/) — продолжение с сохранённого
+    # шага.  Классификация — по раскладке каталога, не по догадке.
     base_params = None
+    base_state = None
+    start_step = 0
+    schedule_steps = None
+    resume_master_dtype = None
+    resume_master_comp = None
     if resume_from:
         resume_path = case_path(os.path.expanduser(str(resume_from)))
         journal["base_checkpoint"] = journal_rel(resume_path, repo_root)
+        stage_resume = is_stage_checkpoint(resume_path)
         print(
             f"[sft] resume: {journal['base_checkpoint']} "
-            "(Orbax load_checkpoint + сверка структуры)",
+            + (
+                "(stage-чекпоинт: params + optimizer + cursor.json)"
+                if stage_resume
+                else "(претрейн-чекпоинт: params, старт с шага 0)"
+            ),
             flush=True,
         )
         try:
-            base_params, base_info = load_base_params(
-                resume_path, cfg, seed=args.seed, repo_root=repo_root
-            )
+            if stage_resume:
+                base_params, base_state, base_info = load_stage_checkpoint(
+                    resume_path, cfg, seed=args.seed, target_steps=args.steps,
+                    lr=args.lr, warmup_ratio=args.warmup_ratio,
+                    repo_root=repo_root,
+                )
+                start_step = int(base_info["step"])
+                schedule_steps = int(base_info["steps_total"])
+                resume_master_dtype = base_info["master_dtype"]
+                resume_master_comp = base_info["master_comp"]
+                journal["base_checkpoint"] = base_info["base_checkpoint"]
+                journal["base_tree_hash"] = base_info["tree_hash"]
+                journal["base_checkpoint_manifest"] = base_info["manifest"]
+                journal["base_checkpoint_info"] = base_info
+                journal["resumed_from_step"] = start_step
+                journal["optimizer_state_restored"] = True
+                journal["resume_source"] = base_info["base_checkpoint"]
+                journal["notes"].append(
+                    "Продолжение со stage-чекпоинта: resumed_from_step="
+                    f"{start_step}, base_tree_hash={base_info['tree_hash'][:16]}…, "
+                    "оптимизатор восстановлен; расписание LR продолжается по "
+                    f"steps_total={schedule_steps} из курсора."
+                )
+                print(
+                    f"[sft] resume ок (stage): шаг {start_step} -> {args.steps}, "
+                    f"base_tree_hash={base_info['tree_hash'][:16]}…, "
+                    "оптимизатор восстановлен",
+                    flush=True,
+                )
+            else:
+                base_params, base_info = load_base_params(
+                    resume_path, cfg, seed=args.seed, repo_root=repo_root
+                )
+                meta = base_info.get("meta") or {}
+                resume_master_dtype = meta.get("master_dtype")
+                resume_master_comp = meta.get("master_comp")
+                journal["base_checkpoint"] = base_info["base_checkpoint"]
+                journal["base_tree_hash"] = base_info["tree_hash"]
+                journal["base_checkpoint_manifest"] = base_info["manifest"]
+                journal["base_checkpoint_info"] = base_info
+                journal["resumed_from_step"] = 0
+                journal["optimizer_state_restored"] = False
+                journal["resume_source"] = base_info["base_checkpoint"]
+                journal["notes"].append(
+                    "Старт с претрейн-чекпоинта: base_tree_hash="
+                    f"{base_info['tree_hash'][:16]}…, структура сверена с "
+                    "init_params (fail-closed при расхождении); шаг SFT — 0."
+                )
+                print(
+                    f"[sft] resume ок: base_tree_hash={base_info['tree_hash'][:16]}…, "
+                    f"manifest={base_info['manifest']}",
+                    flush=True,
+                )
         except Exception as exc:  # noqa: BLE001 — журнал обязан быть записан честно
             journal["status"] = "absent"
             journal["error"] = f"{type(exc).__name__}: {exc}"
@@ -1789,36 +2635,96 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             _write_journal(journal, out_dir)
             print(f"[sft] ОТКАЗ resume: {exc}", file=sys.stderr, flush=True)
             return journal, False
-        journal["base_checkpoint"] = base_info["base_checkpoint"]
-        journal["base_tree_hash"] = base_info["tree_hash"]
-        journal["base_checkpoint_manifest"] = base_info["manifest"]
-        journal["base_checkpoint_info"] = base_info
-        journal["notes"].append(
-            "Старт с претрейн-чекпоинта: base_tree_hash="
-            f"{base_info['tree_hash'][:16]}…, структура сверена с init_params "
-            "(fail-closed при расхождении)."
+
+    # Режим мастера — эффективное значение (строка): при продолжении он берётся
+    # из cursor.json/base meta, иначе из окружения/дефолта.  Эффективное
+    # значение уезжает в cursor.json, чтобы resume не зависел от окружения
+    # новой сессии.
+    from net import master_dtype as master_dtype_mod
+
+    master_dtype = master_dtype_mod.master_dtype_mode(resume_master_dtype)
+    master_comp = master_dtype_mod.master_comp_mode(
+        resume_master_comp, master_dtype=master_dtype
+    )
+    journal["optimizer"]["master_dtype"] = master_dtype
+    journal["optimizer"]["master_comp"] = master_comp
+
+    save_every = int(getattr(args, "save_every", DEFAULT_SAVE_EVERY) or 0)
+    on_step_checkpoint = None
+    if save_every:
+        # Симлинк монтируется ДО обучения: периодические чекпойнты обязаны
+        # лежать на каноническом диске с первого шага, а не появиться только
+        # вместе с финальным сохранением (C-032).
+        try:
+            canonical = prepare_checkpoint_dir(ckpt_dir, shared)
+        except Exception as exc:  # noqa: BLE001 — журнал обязан быть записан честно
+            journal["status"] = "failed"
+            journal["error"] = f"{type(exc).__name__}: {exc}"
+            journal["wall_clock_s"] = round(time.time() - started, 3)
+            _write_journal(journal, out_dir)
+            print(
+                f"[sft] ОТКАЗ периодического чекпойнта: {exc}",
+                file=sys.stderr, flush=True,
+            )
+            return journal, False
+        periodic: dict[str, Any] = {
+            "save_every": save_every,
+            "keep_last": KEEP_LAST_STEP_CHECKPOINTS,
+            "canonical": journal_rel(canonical, repo_root),
+            "saved_steps": [],
+            "deleted_steps": [],
+        }
+        journal["periodic_checkpoints"] = periodic
+        # Длина расписания LR: при продолжении — из курсора (иначе новый
+        # целевой --steps сдвинул бы кривую для уже пройденных шагов).
+        cursor_steps_total = (
+            int(schedule_steps) if schedule_steps else int(args.steps)
         )
-        print(
-            f"[sft] resume ок: base_tree_hash={base_info['tree_hash'][:16]}…, "
-            f"manifest={base_info['manifest']}",
-            flush=True,
-        )
+
+        def on_step_checkpoint(step_number, current_params, current_state, lr_value):
+            saved = save_step_checkpoint(
+                canonical,
+                step=step_number,
+                params=current_params,
+                optimizer_state=current_state,
+                seed=args.seed,
+                steps_total=cursor_steps_total,
+                target_steps=args.steps,
+                lr_value=lr_value,
+                master_dtype=master_dtype,
+                master_comp=master_comp,
+                tokenizer_info=tokenizer_info,
+                model_info=model_info,
+                keep_last=KEEP_LAST_STEP_CHECKPOINTS,
+                repo_root=repo_root,
+            )
+            periodic["saved_steps"].append(int(step_number))
+            periodic["deleted_steps"].extend(
+                int(value) for value in saved["deleted_steps"]
+            )
+            print(
+                f"[sft] чекпойнт шага {step_number}: {saved['path']} "
+                f"(tree_hash={saved['tree_hash'][:16]}…, оптимизатор сохранён)",
+                flush=True,
+            )
 
     print(
         f"[sft] цикл: {args.steps} шагов, пресет {model_preset}, "
-        f"QAT={journal['qat_weights']}, LR={args.lr}",
+        f"QAT={journal['qat_weights']}, LR={args.lr}"
+        + (f", старт с шага {start_step}" if start_step else ""),
         flush=True,
     )
     started_train = time.time()
     try:
-        base_meta = (base_info.get("meta") or {}) if resume_from else {}
         losses, steps_done, params, tree_digest, timings = run_training(
             pool, cfg,
             steps=args.steps, seed=args.seed, lr=args.lr,
             warmup_ratio=args.warmup_ratio, qat_weights=args.qat_weights,
             chunk_size=args.chunk_size, initial_params=base_params,
-            master_dtype=base_meta.get("master_dtype"),
-            master_comp=base_meta.get("master_comp"),
+            master_dtype=master_dtype, master_comp=master_comp,
+            initial_state=base_state, start_step=start_step,
+            schedule_steps=schedule_steps, save_every=save_every,
+            on_step_checkpoint=on_step_checkpoint,
         )
     except Exception as exc:  # noqa: BLE001 — журнал обязан быть записан честно
         journal["status"] = "absent"
@@ -1831,12 +2737,18 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     journal["train_seconds"] = round(train_seconds, 3)
     journal["timing"] = timings
     journal["loss_curve"] = [round(value, 6) for value in losses]
-    journal["steps"] = steps_done
-    journal["tokens_seen"] = steps_done * (args.seq_len - 1)
+    # ``steps`` — суммарный пройденный шаг (при продолжении это цель, а не
+    # «сколько ещё»); шаги этого процесса — отдельным полем, чтобы журнал не
+    # выдавал сегмент за весь прогон.
+    total_step = start_step + steps_done
+    journal["steps"] = total_step
+    journal["steps_this_run"] = steps_done
+    journal["tokens_seen"] = total_step * (args.seq_len - 1)
     # Фактические токены обучающего окна: sum(mask) по шагам и все позиции
     # предсказания (tokens_seen).  Отношение — доля обучаемого сигнала.
     trained_masked_tokens = sum(
-        int(pool[index % len(pool)][2].sum()) for index in range(steps_done)
+        int(pool[index % len(pool)][2].sum())
+        for index in range(start_step, total_step)
     )
     journal["masked_tokens"] = trained_masked_tokens
     journal["total_tokens"] = journal["tokens_seen"]
@@ -1845,14 +2757,28 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         if journal["tokens_seen"]
         else 0.0
     )
-    journal["loss_first"] = round(losses[0], 6)
-    journal["loss_last"] = round(losses[-1], 6)
-    journal["loss_fell"] = bool(losses[0] > losses[-1])
-    print(
-        f"[sft] лосс: первый {losses[0]:.4f} -> последний {losses[-1]:.4f} "
-        f"({'падает' if journal['loss_fell'] else 'НЕ падает'})",
-        flush=True,
-    )
+    if losses:
+        journal["loss_first"] = round(losses[0], 6)
+        journal["loss_last"] = round(losses[-1], 6)
+        journal["loss_fell"] = bool(losses[0] > losses[-1])
+        print(
+            f"[sft] лосс: первый {losses[0]:.4f} -> последний {losses[-1]:.4f} "
+            f"({'падает' if journal['loss_fell'] else 'НЕ падает'})",
+            flush=True,
+        )
+    else:
+        # Возобновление на уже достигнутом целевом шаге: падение лосса не
+        # применимо (шагов нет), но это не провал стадии — цель достигнута.
+        journal["loss_fell"] = None
+        journal["notes"].append(
+            "Возобновление на целевом шаге: шагов не осталось, обучение не "
+            "требовалось; финальный чекпойнт переписан из восстановленных весов."
+        )
+        print(
+            f"[sft] возобновление: шаг {total_step} уже достигнут — "
+            "обучение не требуется",
+            flush=True,
+        )
 
     # --- 4. чекпойнт -----------------------------------------------------
     try:
@@ -1881,8 +2807,11 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         wall_clock / 3600.0,
         args.budget_limit_usd,
     )
-    journal["status"] = "executed" if journal["loss_fell"] else "failed"
-    if not journal["loss_fell"]:
+    # ``loss_fell is None`` — возобновление на уже достигнутом целевом шаге:
+    # шагов не было, критерий «лосс упал» неприменим (это не провал стадии).
+    executed = True if journal["loss_fell"] is None else bool(journal["loss_fell"])
+    journal["status"] = "executed" if executed else "failed"
+    if not executed:
         journal["error"] = (
             "лосс не упал на смоук-окне (loss_first <= loss_last) — "
             "честная фиксация, подгонка запрещена (спека §4.2)"
@@ -1891,7 +2820,8 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     _write_journal(journal, out_dir)
 
     print(
-        f"[sft] стадия: {journal['status']}; {steps_done} шагов, "
+        f"[sft] стадия: {journal['status']}; шаг {total_step} "
+        f"({steps_done} в этом процессе), "
         f"{journal['tokens_seen']} токенов, {wall_clock:.1f} с "
         f"({journal['gpu_hours_actual']:.6f} GPU-ч) — СМОУК",
         flush=True,

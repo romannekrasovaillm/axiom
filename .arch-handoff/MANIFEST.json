@@ -1,20 +1,21 @@
 {
-  "created_at": "2026-11-19T14:05:12.530513155+00:00",
-  "task": "# SFT: чанковый маскированный CE (устранить 3× замедление и OOM)\n\n## Измерено на GB10 (19.11.2026)\n\n20 шагов SFT от `step-00044100`, `seq-len 8192`, grad-checkpointing:\n\n| seq | с/шаг | мс/токен |\n|---|---:|---:|\n| 8 192 | 61,3 | **7,5** |\n| 16 384 | 129,9 | **7,9** |\n| претрейн (для сравнения) | 46,3 при 16K | **2,8** |\n\nПри `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3` шаг падает с OOM при попытке выделить\n**29,39 ГиБ**. Причина одна: `net/data.masked_cross_entropy` принимает **полные логиты**\n`(B, T, vocab)` — при T=8192 и vocab=160 000 это ~5,2 ГБ fp32 на шаг плюс backward.\nПретрейн этого не делает: `model.compute_loss` идёт через `_chunked_cross_entropy`\nпо `ce_chunk_tokens` (1024), материализуя логиты только чанком.\n\n## Что сделать\n\n1. `net/data.py`: новая функция\n\n```python\ndef masked_chunked_cross_entropy(hidden, labels, mask, embedding, chunk_tokens):\n    \"\"\"sum(CE*mask)/sum(mask), логиты материализуются чанком по chunk_tokens.\"\"\"\n```\n\n- вход — `hidden (B,T,D)` от `model.forward(..., emit_logits=False, return_hidden=True)`;\n- внутри — те же операции, что у `model._chunked_cross_entropy` (эталон: `net/model.py`),\n  плюс взвешивание маской; никаких `(B,T,vocab)` целиком;\n- свёртка ровно `sum(CE*mask)/sum(mask)` (ADR-062), `sum(mask)==0` — ошибка.\n\n2. `tools/run_sft_smoke.py`: лосс считать этим путём —\n   `forward(..., emit_logits=False, return_hidden=True)` + `masked_chunked_cross_entropy`\n   с `ce_chunk_tokens` из конфига (по умолчанию 1024). Полные логиты в SFT-цикле\n   не материализовать вообще.\n\n3. `masked_cross_entropy` **оставить** (референс для тестов), пометив, что она не\n   для цикла: на ней держится эквивалентность.\n\n4. Тест эквивалентности: на tiny-конфиге и фиксированном батче\n   `masked_chunked_cross_entropy(...)` и `masked_cross_entropy(full_logits, ...)`\n   совпадают с точностью ≤1e-6 (fp32); при двух разных `chunk_tokens` результат\n   не зависит от размера чанка.\n\n## Инварианты\n\n- `model.py`, `train_loop.py`, `kda/mla/moe/config` — read-only.\n- Значение лосса не меняется по смыслу: та же свёртка, только без материализации.\n- Зависимости не добавлять.\n\n## Критерий готовности\n\n- CPU-тесты (эквивалентность + существующие 30) зелёные.\n- На GB10: 20 шагов при `seq-len 8192` — **≤35 с/шаг (≤4,3 мс/токен)** и без OOM\n  при `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`; журнал несёт `loss_first/loss_last`,\n  `mask_ratio`, `base_tree_hash`.\n- Финальный `git commit` с `ADR-062`.",
+  "created_at": "2026-11-19T16:48:21.788775708+00:00",
+  "task": "# SFT: периодические чекпоинты и resume по шагу (иначе 36-часовой прогон — недопустимый риск)\n\n## Проблема (проверено по коду)\n\n`tools/run_sft_smoke.py` сохраняет чекпоинт **только в конце** (`save_stage_checkpoint`\nпосле цикла). Данные детерминированы по индексу (`item = pool[index % len(pool)]`),\nно состояние оптимизатора между процессами не переносится. Планируемый прогон —\n~36 GPU-часов; падение на 30-м часу теряет всё. Претрейн такие прогоны переживает\nза счёт сегментов и курсора (`net/train_loop.py`), у SFT этого нет.\n\n## Что сделать\n\n### 1. Периодический чекпоинт\n\n`--save-every N` (по умолчанию 0 — только финальный, поведение прежнее):\n- каждые N шагов и на последнем шаге сохранять **params + состояние оптимизатора +\n  номер шага + позицию LR + seed + `tree_hash`** в каталог прогона\n  (`sft_step_<step>/`), плюс `cursor.json` с `{step, tree_hash, seed, steps_total}`;\n- ретенция `keep_last=3` (старые удалять, финальный — оставлять);\n- путь — на каноническом диске (`~/gb10-shared/checkpoints/...`), в рабочем дереве\n  только симлинк (C-032).\n\n### 2. Resume\n\n`--resume-from` принимает:\n- **претрейн-чекпоинт** (как сейчас: только params → старт с шага 0);\n- **stage-чекпоинт** с `cursor.json` и сохранённым оптимизатором → восстановить\n  params, оптимизатор и `step`, продолжить до `--steps` (трактуется как **целевой\n  суммарный** номер шага, а не «сколько ещё»).\n\nFail-closed при: несовпадении структуры, отсутствии `cursor.json` при наличии\nоптимизатора, `step > steps`. В журнал: `resumed_from_step`,\n`optimizer_state_restored`, `base_tree_hash`, `resume_source`.\n\n### 3. Инвариант возобновления (главный тест)\n\nНа tiny-конфиге (CPU, детерминированный пул):\n1. прогон 8 шагов без сохранений → последовательность лоссов `L` и финальный\n   `tree_hash H`;\n2. прогон 4 шага с `--save-every 2`, затем новый процесс с `--resume-from <stage>`\n   и `--steps 8` → лоссы шагов 5–8 совпадают с `L[4:]` (допуск 1e-6), финальный\n   `tree_hash` равен `H`.\n\nЕсли инвариант не держится — resume не считать готовым (не «примерно совпало»).\n\n### 4. Прочее\n\n- `net/optimizer.py` / `net/checkpoint.py` — только если нужен сериализуемый\n  round-trip состояния оптимизатора; структура params не меняется.\n- Существующий финальный чекпоинт и журнал не ломать: без `--save-every` поведение\n  прежнее.\n- Зависимости не добавлять.\n\n## Критерий готовности\n\n- `pytest tools/tests/test_sft_checkpointing.py -q` — зелёный (включая инвариант\n  возобновления); прежние тесты SFT не регрессируют.\n- `python -m py_compile` изменённых файлов — OK.\n- Финальный `git commit` с `ADR-062` в сообщении.\n\nПриёмку на GB10 (6 шагов, `--save-every 2`, resume до 6) выполнит архитектор.",
   "model": "deepseek",
   "sources": [
-    "/home/roman/.arch-ml/worktrees/sft-stage-engineering-7bee1019b90298ee/claude-code-20261119115729/docs/adr/ADR-062-sft-stadiya-dlya-zakrytiya-c-056-dannye-baza-byudzhet.md"
+    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-checkpointing/docs/adr/ADR-062-sft-stadiya-dlya-zakrytiya-c-056-dannye-baza-byudzhet.md",
+    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-checkpointing/docs/specs/SFT-STAGE.delta.md"
   ],
-  "epic_context_chars": 5084,
-  "epic_context_tokens": 1271,
+  "epic_context_chars": 6000,
+  "epic_context_tokens": 1500,
   "route": "Standard",
   "recommended_timeout_secs": 3600,
-  "baseline_commit": "4cef042b",
+  "baseline_commit": "eb584ed4",
   "scope": {
     "write_allow": [
-      "net/data.py",
       "tools/run_sft_smoke.py",
-      "net/tests/**",
+      "net/optimizer.py",
+      "net/checkpoint.py",
       "tools/tests/**"
     ],
     "write_deny": [
@@ -29,8 +30,8 @@
     ],
     "net": "none"
   },
-  "scope_hash": "e38d1024b49e3f67ca1178dbbe9f85f82b6173dcd891067cddecc718fb030660",
-  "rollback_plan": "Откат: `git reset --hard 4cef042b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "scope_hash": "200fd7e601ef73690d82a9aafd8d6791df035e84102981598d15eef13d488f56",
+  "rollback_plan": "Откат: `git reset --hard eb584ed4` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
   "warnings": [
     "spec_stale"
   ]

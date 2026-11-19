@@ -1,99 +1,76 @@
 # Задача для кодового харнесса
 
-# SFT-стадия: микс данных, старт с претрейн-чекпоинта, маскирование ассистента
+# SFT: чанковый маскированный CE (устранить 3× замедление и OOM)
 
-Реализация трёх инженерных дельт ADR-062. Данные и база уже решены:
-- микс **90/10 по токенам**: `sft_train_v12-normalized.jsonl` + env-блок §13;
-- база — **`step-00044100`** (Orbax), симлинк на `~/gb10-shared`.
+## Измерено на GB10 (19.11.2026)
 
-## 1. `tools/build_sft_mix.py` (новый)
+20 шагов SFT от `step-00044100`, `seq-len 8192`, grad-checkpointing:
 
-Детерминированный сборщик микса:
+| seq | с/шаг | мс/токен |
+|---|---:|---:|
+| 8 192 | 61,3 | **7,5** |
+| 16 384 | 129,9 | **7,9** |
+| претрейн (для сравнения) | 46,3 при 16K | **2,8** |
 
+При `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3` шаг падает с OOM при попытке выделить
+**29,39 ГиБ**. Причина одна: `net/data.masked_cross_entropy` принимает **полные логиты**
+`(B, T, vocab)` — при T=8192 и vocab=160 000 это ~5,2 ГБ fp32 на шаг плюс backward.
+Претрейн этого не делает: `model.compute_loss` идёт через `_chunked_cross_entropy`
+по `ce_chunk_tokens` (1024), материализуя логиты только чанком.
+
+## Что сделать
+
+1. `net/data.py`: новая функция
+
+```python
+def masked_chunked_cross_entropy(hidden, labels, mask, embedding, chunk_tokens):
+    """sum(CE*mask)/sum(mask), логиты материализуются чанком по chunk_tokens."""
 ```
-python3 tools/build_sft_mix.py \
-  --v12 ~/gb10-shared/datasets/sft_train_v12-normalized.jsonl \
-  --env-block ~/gb10-shared/datasets/sft_env_block_v1.jsonl \
-  --ratio 0.9 --seed 1337 \
-  --out ~/gb10-shared/datasets/sft_mix_v1.jsonl \
-  --card ~/gb10-shared/datasets/sft_mix_v1-card.json
-```
 
-Требования:
-- **пропорция по токенам**, а не по строкам: токенизатор v2
-  (`~/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model`), подсчёт
-  по сообщениям; отклонение от `--ratio` ≤ 0,5%;
-- детерминированный отбор и порядок при одном `--seed` (повторная сборка → тот же
-  `sha256` выхода);
-- **карточка** (ADR-004): имя, sha256 выхода, записи/токены по каждому блоку,
-  лицензии блоков, `source` траекторий env-блока, дата, seed, версия токенизатора;
-- выход и карточка — **на сетевом диске**; в репозитории допускается только симлинк
-  (C-032/C-033); копирование данных в рабочее дерево — отказ;
-- потоковое чтение (файл 486 МБ не грузится целиком).
+- вход — `hidden (B,T,D)` от `model.forward(..., emit_logits=False, return_hidden=True)`;
+- внутри — те же операции, что у `model._chunked_cross_entropy` (эталон: `net/model.py`),
+  плюс взвешивание маской; никаких `(B,T,vocab)` целиком;
+- свёртка ровно `sum(CE*mask)/sum(mask)` (ADR-062), `sum(mask)==0` — ошибка.
 
-## 2. Старт с претрейн-чекпоинта
+2. `tools/run_sft_smoke.py`: лосс считать этим путём —
+   `forward(..., emit_logits=False, return_hidden=True)` + `masked_chunked_cross_entropy`
+   с `ce_chunk_tokens` из конфига (по умолчанию 1024). Полные логиты в SFT-цикле
+   не материализовать вообще.
 
-В `tools/run_sft_smoke.py`:
+3. `masked_cross_entropy` **оставить** (референс для тестов), пометив, что она не
+   для цикла: на ней держится эквивалентность.
 
-- `--resume-from <каталог с params/>` — загрузка Orbax (`net.checkpoint.load_checkpoint`)
-  в структуру `init_params`; при несовпадении структуры — **fail-closed**;
-- в журнал стадии: `base_checkpoint` (относительный путь или `~/…`), `base_tree_hash`
-  (`net.checkpoint.tree_hash` загруженного дерева), `base_checkpoint_manifest`
-  (если рядом есть `commit_success.txt`/`manifest.json` — их sha256);
-- без `--resume-from` поведение прежнее (смоук с нуля) — существующие тесты не ломать.
-
-## 3. Маскирование ассистента
-
-- `net/data.py`: **новая** функция
-  `pack_sequence_masked(token_ids, mask, context_len, pad_id, bos_id, eos_id) -> (inputs, labels, mask)`;
-  `mask` выровнен с `labels` (shift на 1: маска применяется к предсказываемому токену);
-  `pack_sequence` не менять (на нём держится претрейн).
-- `run_sft_smoke.py`: токенизация по сообщениям, маска = 1 для **содержимого
-  ассистента и завершающего токена хода**, 0 для system/user/tool и разделителей;
-  для env-блока использовать `assistant_mask` сообщения, если поле есть.
-- Лосс: `sum(CE * mask) / sum(mask)`; при `sum(mask)==0` — ошибка, не тихий ноль.
-- Журнал: `masked_tokens`, `total_tokens`, `mask_ratio`.
-
-## 4. Тесты
-
-- **микс**: детерминизм (два прогона → одинаковый sha256), отклонение доли ≤0,5%,
-  поля карточки, отказ при копии вместо симлинка;
-- **маскирование**: изменение содержимого system/user-сообщения **не меняет** лосс
-  (инвариантность), изменение assistant-сообщения — меняет; выравнивание маски с
-  labels (сдвиг);
-- **resume**: round-trip `tree_hash`; подмена структуры → fail-closed; поле
-  `base_tree_hash` в журнале;
-- **бюджет**: шаги останавливаются по `--steps`; журнал несёт фактическое время.
+4. Тест эквивалентности: на tiny-конфиге и фиксированном батче
+   `masked_chunked_cross_entropy(...)` и `masked_cross_entropy(full_logits, ...)`
+   совпадают с точностью ≤1e-6 (fp32); при двух разных `chunk_tokens` результат
+   не зависит от размера чанка.
 
 ## Инварианты
 
-- Претрейн-путь не трогать: `net/train_loop.py`, `net/model.py`, `net/kda.py`,
-  `net/mla.py`, `net/moe.py`, `net/config.json` — read-only; `pack_sequence` — как есть.
-- Данные только симлинками (C-032/C-033), без копий в рабочем дереве.
+- `model.py`, `train_loop.py`, `kda/mla/moe/config` — read-only.
+- Значение лосса не меняется по смыслу: та же свёртка, только без материализации.
 - Зависимости не добавлять.
-- Сеть не использовать.
 
 ## Критерий готовности
 
-`pytest tools/tests/test_build_sft_mix.py net/tests/test_sft_masking.py -q` — зелёный
-на CPU; `python -m py_compile` изменённых файлов — OK; финальный `git commit` с
-`ADR-062` в сообщении.
-
-Приёмку на GB10 (20 шагов SFT от `step-00044100` с маскированным лоссом и записью
-`base_tree_hash`) выполнит архитектор.
+- CPU-тесты (эквивалентность + существующие 30) зелёные.
+- На GB10: 20 шагов при `seq-len 8192` — **≤35 с/шаг (≤4,3 мс/токен)** и без OOM
+  при `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`; журнал несёт `loss_first/loss_last`,
+  `mask_ratio`, `base_tree_hash`.
+- Финальный `git commit` с `ADR-062`.
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `tools/build_sft_mix.py`, `tools/run_sft_smoke.py`, `net/data.py`, `tools/tests/**`, `net/tests/**`
+- **Можно писать:** `net/data.py`, `tools/run_sft_smoke.py`, `net/tests/**`, `tools/tests/**`
 - **Нельзя писать (сильнее allow):** `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
 - **Можно запускать:** `python`, `python3`, `pytest`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: `git reset --hard b4d21e0e` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Откат: `git reset --hard 4cef042b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
 Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
 Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
 Обратимость: полная — единая точка изменений, коммит исполнителя.

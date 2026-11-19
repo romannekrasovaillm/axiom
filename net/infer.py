@@ -32,7 +32,7 @@ from __future__ import annotations
 import functools
 import os
 from pathlib import Path
-from typing import NamedTuple
+from typing import Callable, Iterable, NamedTuple
 
 import jax
 import jax.numpy as jnp
@@ -396,6 +396,28 @@ def _enable_compilation_cache(directory) -> None:
     jax.config.update("jax_persistent_cache_min_compile_time_secs", 0)
 
 
+def _mask_banned_logits(
+    logits: jnp.ndarray, banned_ids: Iterable[int], vocab_size: int
+) -> jnp.ndarray:
+    """Mask ``banned_ids`` in ``logits`` before token selection (ADR-061 hook).
+
+    ``-inf`` makes a token both unreachable for ``argmax`` and zero-probability
+    for sampling (``softmax`` maps it to exactly 0), which is the rule the
+    adapter's legacy no-repeat loop applied.  Ids outside ``[0, vocab_size)``
+    are ignored — the same silent bound ``_banned_next_tokens`` applies; an
+    empty ban set returns ``logits`` untouched, so ``ban_fn=None`` (or an empty
+    result) adds no op and no copy.
+    """
+    ids = sorted({t for t in (int(x) for x in banned_ids) if 0 <= t < vocab_size})
+    if not ids:
+        return logits
+    if len(ids) >= vocab_size:
+        raise ValueError(
+            f"ban_fn banned every token of the vocabulary ({vocab_size} ids)"
+        )
+    return logits.at[jnp.asarray(ids, dtype=jnp.int32)].set(-jnp.inf)
+
+
 def generate_fast(
     params: model_mod.ModelParams,
     cfg: ModelConfig,
@@ -409,6 +431,7 @@ def generate_fast(
     chunk_size: int = 64,
     max_len: int = 8192,
     compile_cache_dir: str | os.PathLike | None = "~/.cache/axiom-jax",
+    ban_fn: Callable[[list[int]], Iterable[int]] | None = None,
 ) -> list[int]:
     """Stateful autoregressive generation (ADR-061 stage A).
 
@@ -424,6 +447,13 @@ def generate_fast(
       step never recompiles with context length;
     * ``compile_cache_dir`` enables the persistent XLA cache (``None``
       disables it) — a second process with the same graph compiles from disk.
+
+    ``ban_fn`` — optional token-ban hook, called on every step with the current
+    prefix (prompt + already generated ids).  The returned ids are masked in
+    the logits *before* selection (``-inf``: zero probability for sampling and
+    never the argmax), i.e. the same rule the adapter's no-repeat generation
+    used to apply in its own forward loop.  ``ban_fn=None`` (the default) is
+    the previous path bit-for-bit: no mask, no extra dispatch.
 
     Supported configuration: the dense oracle (``attn_dense_reference=True``)
     — the sparse indexer / SWA / candidate pool are not part of the decode
@@ -464,10 +494,16 @@ def generate_fast(
     out: list[int] = []
     for i in range(max_new_tokens):
         key, sub = jax.random.split(key)
-        nxt = int(_sample_token(logits, float(temperature), float(top_p), sub))
+        step_logits = logits
+        if ban_fn is not None:
+            step_logits = _mask_banned_logits(
+                logits, ban_fn(list(ids)), int(cfg.vocab_size)
+            )
+        nxt = int(_sample_token(step_logits, float(temperature), float(top_p), sub))
         if nxt == eos_token_id:
             break
         out.append(nxt)
+        ids.append(nxt)
         if i == max_new_tokens - 1:
             break  # the last token needs no further forward
         state, logits = step(params, state, jnp.asarray(nxt, dtype=jnp.int32))

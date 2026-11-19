@@ -5,7 +5,7 @@
     generate(messages, seed, max_tokens) -> {text, token_ids, behavior_logprobs}
 
 Это **тонкая обёртка** над уже существующей генерацией сети (:mod:`net.infer`,
-:func:`net.infer.generate` / :func:`net.infer.generate_text`): прибор не
+:func:`net.infer.generate_fast` / :func:`net.infer.generate_text`): прибор не
 дублирует ни forward, ни цикл генерации — он переводит формат сообщений v12
 (§13) в промпт, зовёт генерацию сети и возвращает результат в форме интерфейса.
 
@@ -20,10 +20,16 @@
 :class:`JaxUnavailableError`, а не ImportError из недр импорта.
 
 Режим декодирования (§8.6 SFT-STAGE): штатные пробы — greedy + запрет повтора
-4-грамм (``no_repeat_ngram=4``) + eos на конце хода. ``net.infer.generate`` не
-принимает запрещённый набор, поэтому при ``no_repeat_ngram >= 2`` адаптер
-применяет тонкий слой выбора токена поверх того же forward сети (модель не
-переписывается, меняется только правило выбора следующего токена).
+4-грамм (``no_repeat_ngram=4``) + eos на конце хода. Генерация идёт через
+stateful-декод :func:`net.infer.generate_fast` (ADR-061 стадии A/A2): правило
+no-repeat передаётся хуком ``ban_fn`` и маскируется в логитах до выбора
+токена, а не дублируется отдельным forward-циклом.
+
+Быстрый путь пиннится на non-FP8 (``compute_dtype.decode_no_fp8``, ADR-061):
+политика роллаута больше не зависит от ``AXIOM_GEMM_FP8``.  Это осознанное
+изменение численного режима генерации, поэтому режим назван суффиксом
+``-nofp8`` в ``policy_version`` адаптера — отчёт калибровки называет предмет
+замера, а не унаследованный флаг окружения.
 """
 
 from __future__ import annotations
@@ -107,6 +113,10 @@ def render_messages(messages: Sequence[dict[str, str]]) -> str:
 
 class _Backend:
     """Интерфейс бэкенда адаптера (позволяет тестировать §13 без jax)."""
+
+    #: Режим декода для ``policy_version`` ("" — режим не назван).  Реальный
+    #: бэкенд объявляет ``-nofp8`` (ADR-061); подменяемые — не притворяются.
+    decode_mode_suffix: str = ""
 
     def encode(self, text: str) -> list[int]:  # pragma: no cover - протокол
         raise NotImplementedError
@@ -430,6 +440,11 @@ def checkpoint_sha256(directory: str | Path) -> str:
 class _NetBackend(_Backend):
     """Реальный бэкенд: ленивая загрузка ``jax``, ``net.infer``, ``net.checkpoint``."""
 
+    #: ADR-061: ``generate_fast`` пиннится на non-FP8
+    #: (``compute_dtype.decode_no_fp8``) — режим декода не зависит от
+    #: ``AXIOM_GEMM_FP8``.  Имя режима уходит в ``policy_version``.
+    decode_mode_suffix = "-nofp8"
+
     def __init__(
         self,
         checkpoint: str | Path,
@@ -537,22 +552,42 @@ class _NetBackend(_Backend):
         top_p: float,
         no_repeat_ngram: int,
     ) -> list[int]:
+        """Один ход ассистента через stateful-декод ``generate_fast`` (ADR-061).
+
+        Кэш k/v фиксированной формы: ``max_len = len(prompt) + max_new_tokens``
+        (последнему сгенерированному токену forward не нужен, поэтому строка
+        под него не пишется).  Правило no-repeat передаётся хуком ``ban_fn``;
+        без него хук не передаётся вовсе (``ban_fn=None`` — прежний путь
+        побитово).  ``compile_cache_dir`` не задаётся: действует дефолт
+        ``net.infer.generate_fast`` (persistent XLA cache).
+        """
         self._load()
+        ids = [int(t) for t in prompt_ids]
+        max_new = int(max_new_tokens)
+        max_len = len(ids) + max_new
         if no_repeat_ngram and no_repeat_ngram >= 2:
             return self._generate_no_repeat(
-                prompt_ids, max_new_tokens, seed, temperature, top_p, no_repeat_ngram
+                ids,
+                max_new,
+                seed,
+                temperature,
+                top_p,
+                int(no_repeat_ngram),
+                max_len=max_len,
             )
         return [
             int(t)
-            for t in self._infer.generate(
+            for t in self._infer.generate_fast(
                 self._params,
                 self._cfg,
-                [int(t) for t in prompt_ids],
-                int(max_new_tokens),
+                ids,
+                max_new,
                 float(temperature),
                 int(seed),
                 top_p=float(top_p),
                 chunk_size=self._chunk_size,
+                max_len=max_len,
+                ban_fn=None,
             )
         ]
 
@@ -564,52 +599,44 @@ class _NetBackend(_Backend):
         temperature: float,
         top_p: float,
         n: int,
+        *,
+        max_len: int | None = None,
     ) -> list[int]:
-        """Greedy + запрет повтора ``n``-грамм (§8.6), поверх forward сети.
+        """Запрет повтора ``n``-грамм (§8.6) через тот же ``generate_fast``.
 
-        Модель не дублируется: logits берутся тем же ``forward``, которым
-        пользуется ``net.infer.generate``; отличается только правило выбора
-        токена — из логитов вычитается запрещённый набор, затем argmax.
+        Тонкая обёртка: дублирующего forward-цикла больше нет — правило живёт
+        в одном месте (:func:`_banned_next_tokens`) и применяется stateful-
+        декодером до выбора токена (``-inf`` в логитах).  Семантика прежняя:
+        ``temperature=0`` — argmax, ``>0`` — сэмплирование (с top-p), EOS
+        завершает ход.  Быстрый путь пиннится на non-FP8 (ADR-061), поэтому
+        последовательность не зависит от ``AXIOM_GEMM_FP8``.
         """
-        import jax
-        import jax.numpy as jnp
-        from net.infer import EOS_ID
-
-        infer = self._infer
+        self._load()
         ids = [int(t) for t in prompt_ids]
-        out: list[int] = []
-        seed_key = jax.random.PRNGKey(int(seed))
-        for _ in range(int(max_new_tokens)):
-            x = jnp.asarray(ids, dtype=jnp.int32)[None, :]
-            logits = infer.model_mod.forward(
-                self._params, self._cfg, x, chunk_size=self._chunk_size
-            )[0, -1]
-            banned = _banned_next_tokens(ids, n, int(self._cfg.vocab_size))
-            if temperature > 0.0:
-                scaled = logits / float(temperature)
-                probs = jax.nn.softmax(scaled)
-                if banned:
-                    mask = jnp.ones_like(probs)
-                    mask = mask.at[jnp.asarray(sorted(banned), dtype=jnp.int32)].set(0.0)
-                    probs = probs * mask
-                    total = probs.sum()
-                    probs = probs / jnp.where(total > 0, total, 1.0)
-                seed_key, sub = jax.random.split(seed_key)
-                nxt = int(jax.random.choice(sub, probs.shape[0], shape=(), p=probs))
-            else:
-                masked = logits
-                if banned:
-                    mask = jnp.ones_like(logits)
-                    mask = mask.at[jnp.asarray(sorted(banned), dtype=jnp.int32)].set(
-                        -jnp.inf
-                    )
-                    masked = logits + mask
-                nxt = int(jnp.argmax(masked))
-            if nxt == EOS_ID:
-                break
-            out.append(nxt)
-            ids.append(nxt)
-        return out
+        max_new = int(max_new_tokens)
+        if max_len is None:
+            max_len = len(ids) + max_new
+        n = int(n)
+        vocab_size = int(self._cfg.vocab_size)
+
+        def ban_fn(prefix: list[int]) -> set[int]:
+            return _banned_next_tokens(prefix, n, vocab_size)
+
+        return [
+            int(t)
+            for t in self._infer.generate_fast(
+                self._params,
+                self._cfg,
+                ids,
+                max_new,
+                float(temperature),
+                int(seed),
+                top_p=float(top_p),
+                chunk_size=self._chunk_size,
+                max_len=max_len,
+                ban_fn=ban_fn,
+            )
+        ]
 
     # -- behavior-logprobs --------------------------------------------------
 
@@ -762,12 +789,15 @@ class JaxLMAdapter:
 
     @property
     def policy_version(self) -> str:
-        """Имя предмета замера: хеш чекпойнта + (если пиннут) хеш токенизатора.
+        """Имя предмета замера: хеш чекпойнта (+токенизатор) + режим декода.
 
-        Формат ``jax-<ckpt12>`` сохраняется, когда токенизатор не пиннут
-        (подменяемый бэкенд): журнал роллаута не приписывает токенизатор, о
-        котором ничего не знает.  Реальный стенд добавляет ``+<артефакт>@<хеш12>``
-        — тогда строка называет и словарь, которым кодировался роллаут.
+        Формат ``jax-<ckpt12>`` сохраняется, когда токенизатор не пиннут и
+        бэкенд не объявляет режим (подменяемый бэкенд): журнал роллаута не
+        приписывает то, о чём ничего не знает.  Реальный стенд добавляет
+        ``+<артефакт>@<хеш12>`` (словарь, которым кодировался роллаут) и
+        суффикс ``-nofp8`` — быстрый путь пиннится на non-FP8 (ADR-061),
+        и отчёт калибровки называет предмет замера.  Явно заданный
+        ``policy_version`` побеждает целиком.
         """
         if self._policy_version != "jax-pending":
             return self._policy_version
@@ -776,7 +806,8 @@ class JaxLMAdapter:
             return "jax-pending"
         base = f"jax-{sha[:12]}"
         identity = self.tokenizer_identity
-        return f"{base}+{identity}" if identity else base
+        version = f"{base}+{identity}" if identity else base
+        return f"{version}{getattr(self._backend, 'decode_mode_suffix', '') or ''}"
 
     def encode(self, text: str) -> list[int]:
         """Детерминированное кодирование промпта/наблюдения (§13)."""

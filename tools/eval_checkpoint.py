@@ -49,10 +49,17 @@
     ``init_params`` даёт структуру для ``load_checkpoint(<ckpt>/params)``;
     окна идут последовательно, JIT — один раз на форму.
 
-JSON-контракт (schema ``axiom-eval-checkpoint/1``)::
+JSON-контракт (schema ``axiom-eval-checkpoint/2``)::
 
-    {"schema": "axiom-eval-checkpoint/1", "seq": 2048, "max_tokens": 131072,
-     "checkpoints": {"<name>": {"path": "...",
+    {"schema": "axiom-eval-checkpoint/2", "mode": "report",
+     "seq": 2048, "max_tokens": 131072,
+     "protocol": {
+        "quantization": {"gemm_fp8": "...|null", ...},
+        "determinism": {"gate_profile": true, "xla_flags": "...|null"},
+        "device": {"platform": "...|null", "kind": "...|null",
+                   "jax_version": "...|null"},
+        "decode": {"chunk_size": 32, "ce_chunk_tokens": 2048}},
+     "checkpoints": {"<name>": {"path": "...", "params_sha256": "<64 hex|null>",
         "domain":    {"loss": ..., "ppl": ..., "windows": N, "pred_tokens": M},
         "w_holdout": {"loss": ..., "ppl": ..., "windows": N, "pred_tokens": M}}},
      "meta": {"w_shard": "<basename|none>", "w_shard_bytes": N,
@@ -60,6 +67,13 @@ JSON-контракт (schema ``axiom-eval-checkpoint/1``)::
               "tokenizer_hash": "...", "config_sha256": "...",
               "domain_tokens": N, "domain_tail_tokens": T,
               "w_tokens": N, "w_tail_tokens": T}}
+
+``protocol`` фиксирует фактическое окружение процесса на момент запуска
+(AD-11): режим квантизации, детерминизм, устройство и параметры декодирования.
+Чего в окружении нет — ``null``, а не догадка.  В ``--plan-only`` jax не
+импортируется, поэтому ``protocol.device`` — null-поля, а ``params_sha256``
+чекпоинтов — ``null``: личность весов доступна только после загрузки дерева
+(``net.checkpoint.tree_hash``).
 
 ``meta`` заполняется только из доступных артефактов: ``tokenizer_hash`` — пин
 ``net/config.json``, ``config_sha256`` — sha256 файла конфига,
@@ -96,7 +110,34 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 #: Схема отчёта (контракт JSON).
-REPORT_SCHEMA = "axiom-eval-checkpoint/1"
+REPORT_SCHEMA = "axiom-eval-checkpoint/2"
+
+#: Режим документа: отчёт с метриками (у плана — ``"plan"``).
+REPORT_MODE = "report"
+
+#: Переменные окружения режима квантизации: поле протокола → переменная.
+#: Значения читаются из фактического окружения процесса на момент запуска;
+#: отсутствующая/пустая переменная даёт ``null``, а не догадку (AD-11).
+QUANTIZATION_ENV: tuple[tuple[str, str], ...] = (
+    ("gemm_fp8", "AXIOM_GEMM_FP8"),
+    ("compute_dtype", "AXIOM_COMPUTE_DTYPE"),
+    ("master_dtype", "AXIOM_MASTER_DTYPE"),
+    ("master_comp", "AXIOM_MASTER_COMP"),
+    ("ce_bf16", "AXIOM_CE_BF16"),
+    ("mla_persist", "AXIOM_MLA_PERSIST"),
+    ("mla_dense_flash", "AXIOM_MLA_DENSE_FLASH"),
+    ("kda_cc_impl", "AXIOM_KDA_CC_IMPL"),
+    ("moe_bwd", "AXIOM_MOE_BWD"),
+)
+
+#: Маркер гейтового профиля (ADR-010); семантика — как в ``net/tests/conftest``:
+#: пустое значение — локальный прогон, явные local-маркеры — тоже, любое иное
+#: непустое — гейт (опечатка делает прогон строже, а не мягче).
+GATE_PROFILE_ENV = "NET_GATE_PROFILE"
+_GATE_LOCAL_VALUES = frozenset({"0", "false", "no", "off", "local"})
+
+#: Переменная флагов XLA: декларация режима детерминизма в отчёте.
+XLA_FLAGS_ENV = "XLA_FLAGS"
 
 #: Корень репозитория: конфиг и ``net/`` читаются от него, а не от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -250,20 +291,128 @@ def summarize(window_losses: Sequence[float], pred_tokens: Sequence[int]) -> dic
     }
 
 
+def _env_value(name: str) -> str | None:
+    """Значение переменной окружения; отсутствие/пустое — ``null``.
+
+    Пустое значение семантически равно «не задано»: объявлять пустой режим
+    квантизации значило бы выдать догадку за факт.
+    """
+    value = os.environ.get(name)
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
+
+
+def gate_profile_enabled() -> bool:
+    """``NET_GATE_PROFILE`` как bool — семантика ``net/tests/conftest``.
+
+    Fail-safe: любое непустое значение, кроме явного local-маркера, считается
+    гейтовым профилем (опечатка делает прогон строже, а не мягче).
+    """
+    raw = os.environ.get(GATE_PROFILE_ENV)
+    if raw is None or not raw.strip():
+        return False
+    return raw.strip().lower() not in _GATE_LOCAL_VALUES
+
+
+def null_device() -> dict[str, str | None]:
+    """Неизвестное устройство: все поля ``null``, без догадок.
+
+    Используется в ``--plan-only``: jax там не импортируется, а платформу,
+    модель устройства и версию jax знать неоткуда.
+    """
+    return {"platform": None, "kind": None, "jax_version": None}
+
+
+def build_device_info() -> dict[str, str | None]:
+    """Идентичность устройства из ``jax.devices()[0]`` (ленивый импорт jax).
+
+    Вызывается только после того, как jax уже импортирован путём оценки;
+    в plan-only не вызывается вовсе.  Любая недоступность (нет jax/устройств,
+    исключение драйвера) даёт ``null``-поля, а не выдуманную платформу.
+    """
+    device = null_device()
+    try:
+        import jax
+    except Exception:  # noqa: BLE001 — метаданные не должны ронять вердикт
+        return device
+    version = getattr(jax, "__version__", None)
+    if isinstance(version, str):
+        device["jax_version"] = version
+    try:
+        devices = jax.devices()
+    except Exception:  # noqa: BLE001 — нет драйвера/устройства: честный null
+        return device
+    if not devices:
+        return device
+    first = devices[0]
+    platform = getattr(first, "platform", None)
+    kind = getattr(first, "device_kind", None)
+    if isinstance(platform, str):
+        device["platform"] = platform
+    if isinstance(kind, str):
+        device["kind"] = kind
+    return device
+
+
+def build_protocol(
+    *,
+    chunk_size: int,
+    ce_chunk_tokens: int,
+    device: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Блок ``protocol``: фактическое окружение процесса на момент запуска.
+
+    ``quantization`` — значения переменных ``AXIOM_*`` (нет — ``null``),
+    ``determinism`` — гейтовый профиль и ``XLA_FLAGS``, ``device`` — из
+    переданной идентичности (в plan-only — null-поля), ``decode`` — параметры,
+    с которыми считается loss.  Без этих полей вердикт зависит от
+    необъявленного окружения (AD-11).
+    """
+    device_doc = null_device()
+    if device is not None:
+        device_doc.update(device)
+    return {
+        "quantization": {
+            field: _env_value(env_name) for field, env_name in QUANTIZATION_ENV
+        },
+        "determinism": {
+            "gate_profile": gate_profile_enabled(),
+            "xla_flags": _env_value(XLA_FLAGS_ENV),
+        },
+        "device": device_doc,
+        "decode": {
+            "chunk_size": int(chunk_size),
+            "ce_chunk_tokens": int(ce_chunk_tokens),
+        },
+    }
+
+
 def build_report(
     seq: int,
     max_tokens: int,
     checkpoints: Mapping[str, Mapping[str, Any]],
     meta: Mapping[str, Any],
+    protocol: Mapping[str, Any],
 ) -> dict[str, Any]:
-    """Собрать документ ровно по контракту ``axiom-eval-checkpoint/1``."""
+    """Собрать документ ровно по контракту ``axiom-eval-checkpoint/2``.
+
+    ``protocol`` сохраняется как передан (его собрал вызывающий из окружения
+    процесса); ``mode="report"`` отличает отчёт от плана с той же схемой.
+    ``params_sha256`` записи чекпоинта — личность загруженного дерева
+    (``net.checkpoint.tree_hash``); нет её — ``null``.
+    """
     return {
         "schema": REPORT_SCHEMA,
+        "mode": REPORT_MODE,
         "seq": int(seq),
         "max_tokens": int(max_tokens),
+        "protocol": dict(protocol),
         "checkpoints": {
             str(name): {
                 "path": str(entry["path"]),
+                "params_sha256": entry.get("params_sha256"),
                 "domain": dict(entry["domain"]),
                 "w_holdout": (
                     None if entry.get("w_holdout") is None else dict(entry["w_holdout"])
@@ -487,24 +636,29 @@ def build_plan(
     w_shard_path: str | Path | None,
     w_counts: Mapping[str, int] | None,
     meta: Mapping[str, Any],
+    protocol: Mapping[str, Any],
 ) -> dict[str, Any]:
     """JSON-план ``--plan-only``: те же верхнеуровневые ключи, без метрик.
 
     План не притворяется отчётом: ``mode="plan"``, у чекпоинтов есть только
     пути, а счётчики окон лежат в ``datasets``.  Схема та же
-    (``axiom-eval-checkpoint/1``), чтобы потребитель мог отличить план от
-    результата по ``mode``, не заводя второй контракт.
+    (``axiom-eval-checkpoint/2``), чтобы потребитель мог отличить план от
+    результата по ``mode``, не заводя второй контракт.  ``protocol`` уже
+    объявляет окружение, но ``device`` — null-поля (jax не импортирован), а
+    ``params_sha256`` — ``null`` (веса не загружены).
     """
     return {
         "schema": REPORT_SCHEMA,
         "mode": "plan",
         "seq": int(seq),
         "max_tokens": int(max_tokens),
+        "protocol": dict(protocol),
         "checkpoints": {
             str(name): {
                 "path": str(entry["path"]),
                 "params": str(entry["params"]),
                 "params_present": bool(entry.get("params_present", True)),
+                "params_sha256": None,
             }
             for name, entry in checkpoints.items()
         },
@@ -603,7 +757,7 @@ def evaluate_checkpoints(
     import jax.numpy as jnp
 
     from net import model
-    from net.checkpoint import load_checkpoint
+    from net.checkpoint import load_checkpoint, tree_hash
     from net.config import load_config
 
     cfg = load_config(CONFIG_PATH)
@@ -660,6 +814,9 @@ def evaluate_checkpoints(
         if not params_dir.is_dir():
             raise InputError(f"чекпоинт {name!r}: нет каталога params: {params_dir}")
         params = load_checkpoint(params_dir, target=structure)
+        # Личность весов (AD-4): тот же путь может указывать на другое дерево,
+        # поэтому отчёт несёт хеш фактически загруженных параметров.
+        params_sha256 = tree_hash(params)
         domain_stats = _evaluate_windows(
             window_loss, params, domain_windows, f"{name}/domain"
         )
@@ -670,6 +827,7 @@ def evaluate_checkpoints(
         )
         results[name] = {
             "path": str(path),
+            "params_sha256": params_sha256,
             "domain": domain_stats,
             "w_holdout": w_stats,
         }
@@ -686,7 +844,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "ADR-055: NTP-PPL оценка чекпоинтов Axiom на доменном holdout "
-            "и неиспользованном W-shard (схема axiom-eval-checkpoint/1)."
+            "и неиспользованном W-shard (схема axiom-eval-checkpoint/2; "
+            "protocol фиксирует режим квантизации и детерминизма)."
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -759,6 +918,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         _validate_numbers(args)
+        # Окружение фиксируется до ленивого импорта jax: протокол описывает
+        # процесс на момент запуска, а не состояние после инициализации.
+        protocol = build_protocol(
+            chunk_size=args.chunk_size,
+            ce_chunk_tokens=args.ce_chunk_tokens,
+        )
         if args.domain_ids is None:
             raise InputError("--domain-ids обязателен (чистый доменный holdout)")
         specs = parse_ckpt_spec(args.ckpt)
@@ -822,6 +987,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 w_shard_path=args.w_shard,
                 w_counts=w_counts,
                 meta=meta,
+                protocol=protocol,
             )
         else:
             if args.w_shard is not None:
@@ -840,11 +1006,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 ce_chunk_tokens=args.ce_chunk_tokens,
                 chunk_size=args.chunk_size,
             )
+            # jax уже импортирован путём оценки — идентичность устройства
+            # читается из фактического процесса, а не из конфигурации.
+            protocol["device"] = build_device_info()
             document = build_report(
                 seq=args.seq,
                 max_tokens=args.max_tokens,
                 checkpoints=results,
                 meta=meta,
+                protocol=protocol,
             )
 
         _emit(document, args.out)

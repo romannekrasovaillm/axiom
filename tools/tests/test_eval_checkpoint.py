@@ -9,7 +9,9 @@ Pinned properties:
   ``plan_stream_counts``) behave as the contract says — full windows only,
   token-weighted mean (not mean of means), unique ``NAME=PATH``;
 * every malformed input is fail-closed (exit 2), never a silent empty result;
-* the report document has exactly schema ``axiom-eval-checkpoint/1``.
+* the report document has exactly schema ``axiom-eval-checkpoint/2`` and declares
+  the protocol (quantization/determinism/device/decode) plus the checkpoint
+  identity (``params_sha256``) — AD-11.
 
 The tests do not load a checkpoint and do not run the model: the mandatory
 acceptance route is the CPU plan + pure functions.
@@ -42,6 +44,21 @@ import eval_checkpoint as ec  # noqa: E402
 
 TOOL = TOOLS_DIR / "eval_checkpoint.py"
 SEQ = 16
+
+#: Переменные, которые protocol объявляет как режим прогона (AD-11).
+_PROTOCOL_ENV_NAMES = (
+    "AXIOM_GEMM_FP8",
+    "AXIOM_COMPUTE_DTYPE",
+    "AXIOM_MASTER_DTYPE",
+    "AXIOM_MASTER_COMP",
+    "AXIOM_CE_BF16",
+    "AXIOM_MLA_PERSIST",
+    "AXIOM_MLA_DENSE_FLASH",
+    "AXIOM_KDA_CC_IMPL",
+    "AXIOM_MOE_BWD",
+    "NET_GATE_PROFILE",
+    "XLA_FLAGS",
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -184,6 +201,7 @@ def test_plan_only_cli_prints_valid_json_and_writes_out(ws, tmp_path):
         "mode",
         "seq",
         "max_tokens",
+        "protocol",
         "checkpoints",
         "datasets",
         "meta",
@@ -192,6 +210,7 @@ def test_plan_only_cli_prints_valid_json_and_writes_out(ws, tmp_path):
     assert doc["checkpoints"]["a"]["path"] == str(ws["ckpt"])
     assert doc["checkpoints"]["a"]["params"] == str(ws["ckpt"] / "params")
     assert doc["checkpoints"]["a"]["params_present"] is True
+    assert doc["checkpoints"]["a"]["params_sha256"] is None
 
     domain = doc["datasets"]["domain"]
     assert domain["tokens"] == 50  # max_tokens режет 53 -> 50
@@ -245,6 +264,38 @@ def test_plan_only_without_w_shard_reports_none(ws, tmp_path):
     assert doc["meta"]["w_shard_bytes"] == 0
     assert doc["meta"]["w_tokens"] == 0
     assert doc["meta"]["w_tail_tokens"] == 0
+
+
+def test_plan_declares_protocol_device_null_and_null_params_hash(ws, capsys, monkeypatch):
+    """План объявляет protocol; device и личность весов — null (jax не импортирован)."""
+    for name in _PROTOCOL_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    assert ec.main(_base_args(ws)) == ec.EXIT_OK
+    doc = json.loads(capsys.readouterr().out)
+
+    assert doc["schema"] == "axiom-eval-checkpoint/2"
+    assert doc["mode"] == "plan"
+    protocol = doc["protocol"]
+    assert set(protocol["quantization"]) == {
+        "gemm_fp8",
+        "compute_dtype",
+        "master_dtype",
+        "master_comp",
+        "ce_bf16",
+        "mla_persist",
+        "mla_dense_flash",
+        "kda_cc_impl",
+        "moe_bwd",
+    }
+    assert all(value is None for value in protocol["quantization"].values())
+    assert protocol["determinism"] == {"gate_profile": False, "xla_flags": None}
+    assert protocol["device"] == {
+        "platform": None,
+        "kind": None,
+        "jax_version": None,
+    }
+    assert protocol["decode"] == {"chunk_size": 32, "ce_chunk_tokens": 2048}
+    assert doc["checkpoints"]["a"]["params_sha256"] is None
 
 
 # --------------------------------------------------------------------------- #
@@ -468,6 +519,33 @@ def _stat(loss: float, pred_tokens: int) -> dict[str, object]:
     }
 
 
+def _protocol() -> dict[str, object]:
+    """Синтетический блок ``protocol`` — полная форма схемы /2."""
+    return {
+        "quantization": {
+            "gemm_fp8": "1",
+            "compute_dtype": "bf16",
+            "master_dtype": "fp32",
+            "master_comp": "fp32",
+            "ce_bf16": None,
+            "mla_persist": "1",
+            "mla_dense_flash": None,
+            "kda_cc_impl": "jax",
+            "moe_bwd": None,
+        },
+        "determinism": {
+            "gate_profile": True,
+            "xla_flags": "--xla_gpu_deterministic_ops",
+        },
+        "device": {
+            "platform": "gpu",
+            "kind": "NVIDIA GB10",
+            "jax_version": "0.11.2",
+        },
+        "decode": {"chunk_size": 32, "ce_chunk_tokens": 2048},
+    }
+
+
 def test_report_schema_keys_and_types():
     meta = {
         "w_shard": "W-00001.bin",
@@ -481,26 +559,39 @@ def test_report_schema_keys_and_types():
         "w_tokens": 35,
         "w_tail_tokens": 3,
     }
+    protocol = _protocol()
     doc = ec.build_report(
         seq=16,
         max_tokens=50,
         checkpoints={
             "a": {
                 "path": "/checkpoints/a",
+                "params_sha256": "e" * 64,
                 "domain": _stat(1.5, 30),
                 "w_holdout": _stat(2.5, 20),
             }
         },
         meta=meta,
+        protocol=protocol,
     )
 
-    assert doc["schema"] == "axiom-eval-checkpoint/1"
-    assert set(doc) == {"schema", "seq", "max_tokens", "checkpoints", "meta"}
+    assert doc["schema"] == "axiom-eval-checkpoint/2"
+    assert set(doc) == {
+        "schema",
+        "mode",
+        "seq",
+        "max_tokens",
+        "protocol",
+        "checkpoints",
+        "meta",
+    }
+    assert doc["mode"] == "report"
     assert isinstance(doc["seq"], int) and doc["seq"] == 16
     assert isinstance(doc["max_tokens"], int) and doc["max_tokens"] == 50
     assert set(doc["checkpoints"]) == {"a"}
     entry = doc["checkpoints"]["a"]
     assert entry["path"] == "/checkpoints/a"
+    assert entry["params_sha256"] == "e" * 64
     for stream in ("domain", "w_holdout"):
         stat = entry[stream]
         assert set(stat) == {"loss", "ppl", "windows", "pred_tokens"}
@@ -509,6 +600,32 @@ def test_report_schema_keys_and_types():
         assert isinstance(stat["windows"], int)
         assert isinstance(stat["pred_tokens"], int)
     assert doc["meta"] == meta
+
+
+def test_build_report_preserves_protocol_and_marks_report_mode():
+    """Синтетический ``protocol`` доходит до документа без изменений (AD-11)."""
+    protocol = _protocol()
+    doc = ec.build_report(
+        seq=16,
+        max_tokens=50,
+        checkpoints={
+            "a": {
+                "path": "/a",
+                "params_sha256": "f" * 64,
+                "domain": _stat(1.0, 15),
+                "w_holdout": None,
+            }
+        },
+        meta={},
+        protocol=protocol,
+    )
+    assert doc["mode"] == "report"
+    assert doc["protocol"] == protocol
+    assert doc["protocol"]["device"] == {
+        "platform": "gpu",
+        "kind": "NVIDIA GB10",
+        "jax_version": "0.11.2",
+    }
 
 
 def test_report_allows_w_holdout_null():
@@ -523,8 +640,48 @@ def test_report_allows_w_holdout_null():
             }
         },
         meta={},
+        protocol=_protocol(),
     )
     assert doc["checkpoints"]["a"]["w_holdout"] is None
+    assert doc["checkpoints"]["a"]["params_sha256"] is None
+
+
+def test_protocol_quantization_reads_actual_environment(monkeypatch):
+    """Значения protocol — из окружения процесса; не задано — null (AD-11)."""
+    for name in _PROTOCOL_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+
+    protocol = ec.build_protocol(chunk_size=32, ce_chunk_tokens=2048)
+    assert protocol["quantization"]["gemm_fp8"] is None
+
+    monkeypatch.setenv("AXIOM_GEMM_FP8", "1")
+    monkeypatch.setenv("AXIOM_COMPUTE_DTYPE", "bf16")
+    protocol = ec.build_protocol(chunk_size=64, ce_chunk_tokens=512)
+    assert protocol["quantization"]["gemm_fp8"] == "1"
+    assert protocol["quantization"]["compute_dtype"] == "bf16"
+    assert protocol["quantization"]["master_dtype"] is None
+    assert protocol["decode"] == {"chunk_size": 64, "ce_chunk_tokens": 512}
+
+
+def test_protocol_determinism_reads_gate_profile_and_xla_flags(monkeypatch):
+    """``gate_profile`` — bool от NET_GATE_PROFILE, флаги XLA — как в окружении."""
+    for name in _PROTOCOL_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+    protocol = ec.build_protocol(chunk_size=32, ce_chunk_tokens=2048)
+    assert protocol["determinism"] == {"gate_profile": False, "xla_flags": None}
+
+    monkeypatch.setenv("NET_GATE_PROFILE", "1")
+    monkeypatch.setenv("XLA_FLAGS", "--xla_gpu_deterministic_ops")
+    protocol = ec.build_protocol(chunk_size=32, ce_chunk_tokens=2048)
+    assert protocol["determinism"] == {
+        "gate_profile": True,
+        "xla_flags": "--xla_gpu_deterministic_ops",
+    }
+
+    # Явный local-маркер — не гейтовый профиль (семантика conftest).
+    monkeypatch.setenv("NET_GATE_PROFILE", "0")
+    protocol = ec.build_protocol(chunk_size=32, ce_chunk_tokens=2048)
+    assert protocol["determinism"]["gate_profile"] is False
 
 
 def test_build_meta_does_not_invent_absent_artifacts(tmp_path):

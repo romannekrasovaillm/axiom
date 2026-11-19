@@ -1,38 +1,37 @@
 {
-  "created_at": "2026-11-16T05:22:51.067771357+00:00",
-  "task": "Создать ops/diag-transition-46500.sh — оценка на переходе W→Q (шаг 46 500) по решению владельца (вариант 2).\n\nКОНТЕКСТ. Предыдущая диагностика (44 100 vs 46 233) дала рост loss на обоих регионах W (+0,27 pre, +0,20 post), вердикт degradation_suspect. Нужна вторая точка на переходе 46 500, чтобы решить по тренду. Прежний сторож использовал STOP+ожидание выхода оркестратора — это дало цикл 1-шаговых сегментов (оркестратор считает 1 шаг прогрессом). Здесь механизм другой: STOP ставится, чтобы (а) тренер завершил шаг и (б) страж (cron guard-ab.sh, */5) НЕ перезапускал обучение во время оценки; затем оркестратор убивается TERM, и STOP держится до конца оценки.\n\nКОНСТАНТЫ:\n- RUN=/home/roman/gb10-shared/runs/axiom-long-pretrain-20261023/long-jax2-ab14050\n- ORCH=/home/roman/axiom-run/overnight/long_jax2_ab_full.sh\n- DIAG=/home/roman/axiom-run/diag-transition-46500\n- REPO=/home/roman/axiom; PY=/home/roman/venv-axiom-0112/bin/python\n- EVAL=$REPO/tools/eval_checkpoint.py\n- DOMAIN=/home/roman/gb10-shared/runs/axiom-demo-20261022/domain_eval_v3_clean_ids.npy\n- PRE=/home/roman/axiom-run/diag-45500/pre.bin, POST=/home/roman/axiom-run/diag-45500/post.bin (существуют, 4 194 304 байта)\n- BASE_CKPT=/home/roman/gb10-shared/diag-ckpts/step-00044100\n- TARGET_STEP=46500\n- Порог тренда: если pre_loss(46500) − pre_loss(44100) > 0.32 → \"degrades_further\"; 0.22..0.32 → \"stable\"; < 0.22 → \"improving\" (базовый дельта 0.269 из diag-45500-result.md).\n\nАЛГОРИТМ (set -uo pipefail, exec >> $DIAG/driver.log):\n1. --dry-run: напечатать план, выйти 0, ничего не трогать.\n2. Ждать, пока step из $RUN/pretrain/pinned/cursor.json >= 46500 (опрос 120 с); затем найти в $RUN/pretrain/pinned каталог step-* с номером в [46500, 46600] и params/. Ждать до появления (тот же цикл).\n3. Создать $RUN/pretrain/STOP. Ждать до 300 с, пока исчезнут процессы \"^/home/roman/venv-axiom-0112/bin/python tools/pretrain_run.py\".\n4. pkill -TERM -f \"^bash /home/roman/axiom-run/overnight/long_jax2_ab_full[.]sh\"; ждать до 120 с, пока не останется процессов long_jax2_ab_full.sh и pretrain_run.py. STOP НЕ удалять.\n5. Проверить, что GPU свободен: nvidia-smi --query-compute-apps=pid --format=csv,noheader пуст (до 120 с, опрос 5 с). Если занят — залогировать WARN и продолжить (не блокировать оценку навсегда).\n6. Страховочная копия чекпоинта: cp -al в /home/roman/gb10-shared/diag-ckpts/step-<номер>, если каталога нет.\n7. Две оценки, каждая timeout 1500 с, последовательно:\n   env XLA_PYTHON_CLIENT_PREALLOCATE=false XLA_PYTHON_CLIENT_MEM_FRACTION=0.9 \\\n     $PY $EVAL --ckpt c44100=$BASE_CKPT --ckpt c$N=$CKPT --domain-ids $DOMAIN \\\n     --w-shard $PRE --seq 2048 --max-tokens 524288 --chunk-size 32 --out $DIAG/pre.json\n   и то же с $POST --out $DIAG/post.json.\n   Важно: запускать с </dev/null и не держать лишних наследников (прошлый прогон подвисал после записи JSON); после каждого вызова — залогировать rc и наличие файла.\n8. summary.json: {ckpt, pre_base, pre_new, delta_pre, post_base, post_new, delta_post, verdict, ts}; разбор — helper ops/diag_45500_summary.py (переиспользовать, поддержать оба имени чекпоинтов). verdict по delta_pre: >0.32 degrades_further, 0.22..0.32 stable, <0.22 improving; ошибка разбора — inconclusive.\n9. ГАРАНТИРОВАННЫЙ перезапуск в trap EXIT/INT/TERM (идемпотентно): удалить STOP; если процессы обучения не найдены — setsid nohup bash \"$ORCH\" >> $DIAG/restart.log 2>&1 </dev/null &; через 60 с проверить наличие процесса и залогировать.\n10. В конце (после перезапуска) создать $DIAG/done. Никаких rm -rf, git-операций и изменений в $REPO.\n\nКРИТЕРИИ ПРИЁМКИ:\n- bash -n OK; tests: tools/tests/test_diag_transition.py (синтаксис, наличие trap, отсутствие rm -rf/git, STOP держится во время eval — проверить текстово, что rm STOP есть только в trap, порядок шагов, разбор summary на фикстурах).\n- --dry-run ничего не создаёт.\n- pkill-шаблоны с якорем ^ и [.] (не убить собственный shell).\n- Скрипт не удаляет STOP до завершения обеих оценок.",
+  "created_at": "2026-11-19T03:24:20.934696381+00:00",
+  "task": "# Задача: stateful-декод Axiom l3-full (стадия A ADR-061)\n\n## Цель\n\nУскорить `generate` с ~3 с/токен до ≤50 мс/токен (цель ~10-20 мс), убрав повторную\nтрассировку и линейный рост стоимости декода. **Порт в vLLM не делать** — решением\nвладельца выбран native JAX fast path (ADR-061, стадия A).\n\n## Что именно сделать\n\n1. В `net/infer.py` добавить **новую** функцию\n   `generate_fast(params, cfg, token_ids, max_new_tokens, temperature, seed, *,\n   top_p=1.0, eos_token_id=EOS_ID, chunk_size=64, max_len=8192) -> list[int]`.\n   Существующую `generate` **не менять** — она остаётся эталоном для parity-теста.\n\n2. Декод на существующих примитивах (не писать новые ядра):\n   - KDA: `net/kda.py:recurrent_step` + `net/kda.py:init_state`;\n     состояние `KDAState` (S + буферы ShortConv) переносится между шагами.\n   - MLA: добавить в `net/mla.py` потоковый шаг. **Кэшируется только латент**\n     `c_t = W_c x_t` (размерность 512) — так записано в docstring `net/mla.py:7`;\n     k/v восстанавливаются из латента на каждом шаге. NoPE — позиционного\n     кодирования нет. Активен плотный путь (`attn_dense_reference=true`),\n     поэтому indexer/SWA/pool в декоде не участвуют: реализовывать их не нужно.\n   - MoE: обычный вызов слоя на одном токене (T=1).\n   - AttnRes: работает по **глубине**, не по времени. Внутри одного шага\n     собираются дельты всех 24 слоёв этого токена — отдельного переносимого\n     состояния не требуется.\n\n3. `jax.jit` на шаг декода:\n   - кэш MLA фиксированной формы `(max_len, mla_latent_dim)` на слой, запись по\n     динамической позиции через `.at[pos].set(...)` — форма статична, рекомпиляции нет;\n   - состояние (KDA + кэши + позиция) — carry, `donate_argnums` для carry;\n   - префилл делать тем же шагом через `jax.lax.scan` по токенам промпта\n     (одна компиляция, без отдельного префикс-пути).\n\n4. Persistent compilation cache (прецедент уже есть — `tools/profile_step.py:1228-1229`):\n   `jax.config.update(\"jax_compilation_cache_dir\", <каталог>)` и\n   `jax.config.update(\"jax_persistent_cache_min_compile_time_secs\", 0)`.\n   Каталог кэша — параметр функции (по умолчанию `~/.cache/axiom-jax`), не глобальная константа.\n\n5. Тесты в `net/tests/test_61_stateful_decode.py`:\n   - **parity**: логиты `generate_fast` против `model.forward` на одной и той же\n     последовательности (256 токенов): доля совпавших argmax ≥ 99%, максимальное\n     |Δlogit| ≤ 0.05, Δcross-entropy ≤ 0.01 ната;\n   - **скорость**: 32 токена, batch=1 → ≤1.6 с (≤50 мс/токен);\n   - **независимость от длины**: время на токен при T=512 и T=4096 различается ≤1.2×;\n   - **кэш компиляции**: второй прогон в новом процессе — компиляция ≤5 с.\n   Тесты, требующие GPU, помечать `pytest.mark.skipif` при отсутствии устройства.\n\n## Инварианты (нарушение = провал задачи)\n\n- **Численность не меняется**: dtype-политика, Kahan-мастер, FP8-GEMM, порядок\n  операций не трогаются. Parity проверяется в том же env, что обучение:\n  `AXIOM_KDA_SOLVE=jax AXIOM_KDA_CC_IMPL=jax AXIOM_MLA_DENSE_FLASH=0\n  AXIOM_MASTER_DTYPE=bf16 AXIOM_MASTER_COMP=kahan AXIOM_MLA_BWD_BF16=1\n  AXIOM_CE_BF16=1 AXIOM_COMPUTE_DTYPE=bf16 AXIOM_MLA_PERSIST=1\n  AXIOM_GEMM_FP8=1 AXIOM_MOE_BWD=fused XLA_FLAGS=--xla_gpu_autotune_level=1`.\n- **Обучающий путь не трогать**: `net/train_loop.py`, `net/model.py`, разметка\n  параметров, `net/config.json` — read-only.\n- **AD-7 (spine)**: на GPU — одна нагрузка. Перед прогоном тестов проверить\n  `nvidia-smi --query-compute-apps`; если чужой процесс занимает устройство —\n  остановиться и сообщить, не запускать параллельно.\n- **Память GB10**: любой JAX-процесс — с явным `XLA_PYTHON_CLIENT_MEM_FRACTION`\n  (0.3) и `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Дефолтные 75% запрещены\n  (инцидент OOM 14.11.2026).\n- **Зависимости не добавлять** (никакого `fla`, `vllm`, `torch`).\n- Старый `generate` обязан остаться работоспособным и нетронутым — на нём держится\n  сравнение.\n\n## Критерий готовности\n\nВсе 5 fitness-критериев ADR-061 выполнены, тесты зелёные, старый путь не изменён,\nфинальный `git commit` с сообщением, содержащим `ADR-061`.\n\n## План отката\n\nОткат на baseline-коммит: `git revert <commit>` (изменения локальны для\n`net/infer.py` и `net/mla.py`, схема хранения параметров не меняется). Признак\nотката — parity-тест не проходит или скорость хуже статус-кво.",
   "model": "deepseek",
   "sources": [
-    "/home/roman/axiom/evidence/monitoring/diag-45500-result.md",
-    "/home/roman/axiom/evidence/monitoring/loss-shift-42375-decision.md"
+    "/home/roman/axiom/ARCHITECTURE-SPINE.md",
+    "/home/roman/axiom/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md"
   ],
-  "epic_context_chars": 5445,
-  "epic_context_tokens": 1361,
-  "route": "Standard",
-  "recommended_timeout_secs": 3600,
-  "baseline_commit": "b5855e18",
+  "epic_context_chars": 6000,
+  "epic_context_tokens": 1500,
+  "route": "Critical",
+  "recommended_timeout_secs": 7200,
+  "baseline_commit": "ba4111b5",
   "scope": {
     "write_allow": [
-      "ops/**",
-      "tools/tests/test_diag_transition.py"
+      "net/infer.py",
+      "net/mla.py",
+      "net/tests/**"
     ],
     "write_deny": [
-      "net/**",
-      "tools/pretrain_run.py",
-      "docs/**",
       "model/",
       "ARCHITECTURE-SPINE.md",
       "CONSTRAINTS.yaml"
     ],
     "exec_allow": [
-      "ops/**",
+      "python",
       "python3",
-      "bash"
+      "pytest",
+      "nvidia-smi"
     ],
     "net": "none"
   },
-  "scope_hash": "520d92a2d1346503d4c2d39a3d6691b387cdac04b7b5c549dd8e31f56d25585a",
-  "rollback_plan": "Откат: `git reset --hard b5855e18` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "scope_hash": "9a3e36398f59cd7c27c3189ab0e07b06f18d1875925125fbafee21f7312cc954",
+  "rollback_plan": "Откат: `git reset --hard ba4111b5` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
   "warnings": [
     "spec_stale"
   ]

@@ -3,7 +3,10 @@
 Acceptance criteria of ADR-061 / of the stage-A task:
 
 * **parity** — the streaming logits (latent cache + carried KDA state) against
-  ``model.forward`` over the same sequence;
+  ``model.forward`` over the same sequence, in the gate profile (ADR-013
+  deterministic ops) and over distribution metrics rather than argmax:
+  ΔCE <= 0.01 nat (main criterion), top-5 overlap >= 0.95, argmax >= 0.98
+  (sanitary), max|Δlogit| <= 1.0 on bf16 (1e-3 on the fp32 mechanism leg);
 * **speed** — 32 generated tokens at batch 1 in <= 1.6 s (<= 50 ms/token);
 * **length independence** — per-token decode time at context 512 vs 4096
   differs by <= 1.2x;
@@ -56,7 +59,15 @@ SPEED_BUDGET_S = MS_PER_TOKEN_BUDGET * SPEED_TOKENS  # 1.6 s
 LENGTH_RATIO_BUDGET = 1.2
 COMPILE_BUDGET_S = 5.0
 PARITY_SEQ_LEN = 256
-ARGMATCH_MIN = 0.99
+#: Sanitary argmax agreement (ADR-061, criterion 3).  Not the contract: on the
+#: 160k vocabulary a disagreement is a near-tie (top1–top2 gap 0.004 / 0.007 /
+#: 0.018 in the reference), so a 0.99 bound measured tie stability rather than
+#: decoder correctness.  The distribution metrics below are the criterion.
+ARGMATCH_MIN = 0.98
+#: Mean overlap of the reference and streaming top-5 sets (ADR-061, 3):
+#: the share of the five leading tokens the two graphs agree on, averaged over
+#: positions.  Measured 0.9945 on the trained checkpoint, gate profile.
+TOP5_MIN = 0.95
 #: fp32 mechanism parity is strict: the decoder and ``model.forward`` run the
 #: same precision, so only the reduction order may differ (CPU small config:
 #: max|Δlogit| ≈ 9e-7; the GB10 full-config leg holds the same bound).  The
@@ -178,6 +189,17 @@ def _parity_metrics(params, cfg, ids, *, max_len: int, chunk_size: int = 64):
     ref = jnp.asarray(ref)
 
     same_argmax = jnp.mean(jnp.argmax(stream, axis=-1) == jnp.argmax(ref, axis=-1))
+    # Top-5 overlap: ``argsort`` ascending, so ``[:, -5:]`` holds the five
+    # leaders.  For each streaming top-5 token, check whether it appears
+    # anywhere in the reference top-5 (set intersection, order-insensitive:
+    # a swap of two tokens inside the top-5 does not lower the score), then
+    # average over the five slots and over positions.
+    top5_stream = jnp.argsort(stream, axis=-1)[:, -5:]
+    top5_ref = jnp.argsort(ref, axis=-1)[:, -5:]
+    in_ref_top5 = jnp.any(
+        top5_stream[:, :, None] == top5_ref[:, None, :], axis=-1
+    )
+    top5 = jnp.mean(in_ref_top5.astype(jnp.float32))
     max_dlogit = jnp.max(jnp.abs(stream - ref))
     # Teacher-forced cross-entropy: position t predicts token t+1.
     targets = jnp.asarray(ids[1:], dtype=jnp.int32)
@@ -187,10 +209,25 @@ def _parity_metrics(params, cfg, ids, *, max_len: int, chunk_size: int = 64):
     dce = jnp.abs(_ce(stream) - _ce(ref))
     return {
         "argmax": float(same_argmax),
+        "top5": float(top5),
         "max_dlogit": float(max_dlogit),
         "dce": float(dce),
     }
 
+
+def _assert_parity_contract(m: dict, *, max_dlogit: float) -> None:
+    """ADR-061 criterion 3: distribution metrics first, argmax sanitary."""
+    assert m["dce"] <= MAX_DCE_NATS, m
+    assert m["top5"] >= TOP5_MIN, m
+    assert m["argmax"] >= ARGMATCH_MIN, m
+    assert m["max_dlogit"] <= max_dlogit, m
+
+
+#: Repeats per context length.  The median over three runs absorbs a single
+#: noisy sample, and both lengths are measured in the *same* child: the ratio is
+#: a comparison of two GPU measurements, so cross-process state (5.7 GB of
+#: checkpoint parameters, allocator fragmentation) drifted it up to 1.33.
+TIMING_REPEATS = 3
 
 #: Fresh-process timing leg.  The measurement must not share a process with
 #: the other legs: the trained-checkpoint parity leg leaves 5.7 GB of parameters
@@ -198,9 +235,11 @@ def _parity_metrics(params, cfg, ids, *, max_len: int, chunk_size: int = 64):
 #: 1.31 in a combined run (isolated: 1.01).  The child imports the suite's
 #: ``conftest`` first — the single pinning point of backend selection, the CUDA
 #: preload and ``jax_default_matmul_precision`` (ADR-010) — then ``net.infer``,
-#: initialises the parameters, warms the jitted step and prints the metrics.
+#: initialises the parameters, warms the jitted step and prints the median of
+#: ``repeats`` timed runs (the first run is the warm-up and is not counted).
 _TIMING_CHILD = r'''
 import json
+import statistics
 import sys
 import time
 
@@ -219,50 +258,80 @@ cfg = ModelConfig()
 params = model.init_params(jr.PRNGKey(0), cfg)
 
 
-def measure(prompt_len, steps, max_len):
-    """Per-token decode time of the jitted step after prefill (compile warm)."""
+def measure(prompt_len, steps, max_len, repeats):
+    """Median decode time over ``repeats`` runs after one warm-up run.
+
+    The prompt is prefilled once; every run (the discarded warm-up included)
+    starts from a *copy* of that state (``step`` donates its state buffers), so
+    all samples start at the same position.  Re-prefilling per run would add
+    minutes on the 4096-token leg without changing what is measured.
+    """
     chunk_size = 64
     ids = [int(t) for t in jr.randint(jr.PRNGKey(0), (prompt_len,), 0, cfg.vocab_size)]
-    state = infer._init_decode_state(cfg, max_len=max_len)
     step, chunk = infer._get_step_fns(cfg, max_len=max_len, chunk_size=chunk_size)
-    state, _ = infer._prefill(
-        params, cfg, state, ids, chunk_size=chunk_size, step=step, chunk=chunk
-    )
     token = jnp.asarray(ids[-1], dtype=jnp.int32)
-    # Warm the single-token program too (prefill may have used only chunks).
-    state, logits = step(params, state, token)
-    logits.block_until_ready()
-
-    t0 = time.perf_counter()
-    for _ in range(steps):
+    prefilled, _ = infer._prefill(
+        params, cfg, infer._init_decode_state(cfg, max_len=max_len), ids,
+        chunk_size=chunk_size, step=step, chunk=chunk,
+    )
+    samples = []
+    for run in range(repeats + 1):
+        state = jax.tree_util.tree_map(jnp.copy, prefilled)
+        # Warm the single-token program too (prefill may have used only chunks).
         state, logits = step(params, state, token)
-    logits.block_until_ready()
-    dt = time.perf_counter() - t0
-    return {"seconds": dt, "per_token": dt / steps}
+        logits.block_until_ready()
+
+        t0 = time.perf_counter()
+        for _ in range(steps):
+            state, logits = step(params, state, token)
+        logits.block_until_ready()
+        if run:  # run 0 is the warm-up
+            samples.append(time.perf_counter() - t0)
+    per_token = [dt / steps for dt in samples]
+    return {
+        "prompt_len": prompt_len,
+        "seconds": statistics.median(samples),
+        "per_token": statistics.median(per_token),
+        "seconds_samples": samples,
+        "per_token_samples": per_token,
+    }
 
 
+runs = [
+    measure(n, spec["steps"], spec["max_len"], spec["repeats"])
+    for n in spec["prompt_lens"]
+]
+medians = [run["per_token"] for run in runs]
 print(json.dumps({
     "kind": "timing",
     "platforms": sorted({device.platform for device in jax.devices()}),
     "devices": [repr(device) for device in jax.devices()],
-    "runs": [measure(n, spec["steps"], spec["max_len"]) for n in spec["prompt_lens"]],
+    "repeats": spec["repeats"],
+    "runs": runs,
+    "ratio": max(medians) / min(medians),
 }))
 '''
 
 
-def _run_timing_child(prompt_lens: list[int], *, steps: int, max_len: int) -> list[dict]:
-    """Run the decode timing in a fresh process; one metrics dict per prompt.
+def _run_timing_child(prompt_lens: list[int], *, steps: int, max_len: int) -> dict:
+    """Run the decode timing in one fresh process; return medians and ratio.
 
     The child inherits the parent's environment (same backend selection and env
     gates) but pins the GB10 memory rule explicitly: a JAX process that did not
-    pin it is not a valid measurement (AD-7 / OOM 14.11.2026).  The parent only
-    starts the child and checks thresholds — nothing measured here depends on
-    what ran earlier in the pytest process.
+    pin it is not a valid measurement (AD-7 / OOM 14.11.2026).  All requested
+    lengths are measured in this single child (warm-up + ``TIMING_REPEATS``
+    timed runs each) — the parent only starts the child and checks thresholds,
+    so nothing measured here depends on what ran earlier in the pytest process.
     """
     env = dict(os.environ)
     env["XLA_PYTHON_CLIENT_MEM_FRACTION"] = "0.3"
     env["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
-    spec = json.dumps({"prompt_lens": prompt_lens, "steps": steps, "max_len": max_len})
+    spec = json.dumps({
+        "prompt_lens": prompt_lens,
+        "steps": steps,
+        "max_len": max_len,
+        "repeats": TIMING_REPEATS,
+    })
     proc = subprocess.run(
         [sys.executable, "-c", _TIMING_CHILD,
          str(Path(__file__).resolve().parent), spec],
@@ -280,8 +349,9 @@ def _run_timing_child(prompt_lens: list[int], *, steps: int, max_len: int) -> li
             "timing child did not get a CUDA device: "
             f"platforms={payload['platforms']} devices={payload['devices']}"
         )
-        assert len(payload["runs"]) == len(prompt_lens), payload
-        return payload["runs"]
+        assert [run["prompt_len"] for run in payload["runs"]] == list(prompt_lens), payload
+        assert payload["repeats"] == TIMING_REPEATS, payload
+        return payload
     raise AssertionError(
         f"timing child produced no result: {proc.stdout[-2000:]}{proc.stderr[-2000:]}"
     )
@@ -309,9 +379,7 @@ def test_logits_parity_full_config_fp32_gpu():
 
     with _env(MECHANISM_ENV):
         m = _parity_metrics(params, cfg, ids, max_len=512)
-    assert m["argmax"] >= ARGMATCH_MIN, m
-    assert m["max_dlogit"] <= MAX_DLOGIT_FP32, m
-    assert m["dce"] <= MAX_DCE_NATS, m
+    _assert_parity_contract(m, max_dlogit=MAX_DLOGIT_FP32)
 
 
 @requires_gpu
@@ -352,9 +420,7 @@ def test_logits_parity_trained_checkpoint_bf16_gpu():
     with _env(CKPT_PARITY_ENV_MAP):
         m = _parity_metrics(params, cfg, ids, max_len=512)
     print(f"checkpoint parity ({ckpt_root.name}): {m}")
-    assert m["argmax"] >= ARGMATCH_MIN, m
-    assert m["max_dlogit"] <= MAX_DLOGIT_BF16_CKPT, m
-    assert m["dce"] <= MAX_DCE_NATS, m
+    _assert_parity_contract(m, max_dlogit=MAX_DLOGIT_BF16_CKPT)
 
 
 def test_logits_parity_small_config_cpu():
@@ -365,9 +431,7 @@ def test_logits_parity_small_config_cpu():
 
     with _env(MECHANISM_ENV):
         m = _parity_metrics(params, cfg, ids, max_len=PARITY_SEQ_LEN)
-    assert m["argmax"] >= ARGMATCH_MIN, m
-    assert m["max_dlogit"] <= MAX_DLOGIT_FP32, m
-    assert m["dce"] <= MAX_DCE_NATS, m
+    _assert_parity_contract(m, max_dlogit=MAX_DLOGIT_FP32)
 
 
 def test_decode_logits_invariant_to_fp8_gate():
@@ -431,13 +495,17 @@ def test_generate_fast_greedy_matches_old_generate_on_tiny_config():
 def test_decode_speed_32_tokens():
     """l3-full, batch 1: 32 decode steps <= 1.6 s after warm-up.
 
-    Measured in a fresh process (``_run_timing_child``), so the verdict does not
-    depend on which legs ran earlier in the pytest process.
+    Measured in one fresh process (``_run_timing_child``), median of
+    ``TIMING_REPEATS`` runs after the warm-up run, so the verdict depends
+    neither on which legs ran earlier in the pytest process nor on a single
+    noisy sample.
     """
     _assert_memory_pin()
-    t, = _run_timing_child([128], steps=SPEED_TOKENS, max_len=8192)
-    print(f"decode: {t['per_token'] * 1e3:.1f} ms/token "
-          f"({t['seconds']:.3f} s for {SPEED_TOKENS} tokens)")
+    payload = _run_timing_child([128], steps=SPEED_TOKENS, max_len=8192)
+    t, = payload["runs"]
+    print(f"decode: {t['per_token'] * 1e3:.1f} ms/token median "
+          f"({t['seconds']:.3f} s for {SPEED_TOKENS} tokens; "
+          f"{TIMING_REPEATS} runs: {[round(s, 4) for s in t['seconds_samples']]})")
     assert t["seconds"] <= SPEED_BUDGET_S, t
     assert t["per_token"] <= MS_PER_TOKEN_BUDGET, t
 
@@ -446,17 +514,20 @@ def test_decode_speed_32_tokens():
 def test_decode_time_independent_of_context_length():
     """Per-token decode time at T=512 vs T=4096: ratio <= 1.2 (criterion 4).
 
-    Both prompts are measured in one *fresh* process: a checkpoint leg that ran
-    earlier in the pytest process (5.7 GB of parameters + allocator
-    fragmentation) distorted the ratio, while the isolated measurement is 1.01.
+    Both lengths are measured in one *fresh* process — warm-up plus a median of
+    ``TIMING_REPEATS`` runs each.  The ratio compares two GPU measurements, so
+    cross-process state (a checkpoint leg that ran earlier leaves 5.7 GB of
+    parameters + allocator fragmentation) distorted it up to 1.33; the gate
+    profile measures 1.017.
     """
     _assert_memory_pin()
-    short, long = _run_timing_child([512, 4096], steps=SPEED_TOKENS, max_len=8192)
-    ratio = max(short["per_token"], long["per_token"]) / min(
-        short["per_token"], long["per_token"]
-    )
+    payload = _run_timing_child([512, 4096], steps=SPEED_TOKENS, max_len=8192)
+    runs = {run["prompt_len"]: run for run in payload["runs"]}
+    short, long = runs[512], runs[4096]
+    ratio = payload["ratio"]
     print(f"context 512: {short['per_token'] * 1e3:.1f} ms/token; "
-          f"context 4096: {long['per_token'] * 1e3:.1f} ms/token; ratio {ratio:.2f}")
+          f"context 4096: {long['per_token'] * 1e3:.1f} ms/token; "
+          f"ratio {ratio:.3f} ({TIMING_REPEATS} runs each)")
     assert ratio <= LENGTH_RATIO_BUDGET, (short, long, ratio)
 
 

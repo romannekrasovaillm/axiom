@@ -368,7 +368,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Сводка диагностик ADR-060: diag-45500 (абсолютный порог) и "
             "diag-transition-46500 (тренд W→Q) по pre.json/post.json "
-            "(axiom-eval-checkpoint/1)."
+            "(axiom-eval-checkpoint/2; поля /1 сохранены)."
         ),
     )
     parser.add_argument(

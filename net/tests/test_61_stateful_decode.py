@@ -8,6 +8,14 @@ Acceptance criteria of ADR-061 / of the stage-A task:
   ΔCE <= 0.01 nat (main criterion), top-5 overlap >= 0.95, argmax >= 0.98
   (sanitary), max|Δlogit| <= 1.0 on bf16 (1e-3 on the fp32 mechanism leg);
 * **speed** — 32 generated tokens at batch 1 in <= 1.6 s (<= 50 ms/token);
+  stage A2 (k/v cache instead of the latent rebuild) tightens the per-token
+  goal to <= 20 ms under the same methodology.  Both speed legs time the
+  decode on the *deployed* weight storage: the parameters come from
+  ``model.init_params`` (fp32) and are cast to ``cfg.pretrain_dtype`` (bf16
+  for l3-full) before the measurement, because trained checkpoints are
+  stored in that dtype and the decode is memory-bound on the weights — an
+  fp32 store doubles the weight-read traffic and reports a false budget
+  breach (25.3 vs 14.5 ms/token on the same A2 step, 19.11.2026);
 * **length independence** — per-token decode time at context 512 vs 4096
   differs by <= 1.2x;
 * **compilation cache** — a second process with the same graph compiles in
@@ -54,6 +62,11 @@ from net.config import CONFIG_PATH, load_config
 
 #: The measured contracts of the task (ADR-061 stage A).
 MS_PER_TOKEN_BUDGET = 0.050
+#: Stage A2 (k/v cache): the per-step rebuild of k/v over the whole prefix
+#: (~155 GFLOP/token over the 6 MLA layers) disappears, so the decode is
+#: memory-bound on the weights — the new goal is <= 20 ms/token at the same
+#: methodology (ADR-061, stage A2 criterion).
+MS_PER_TOKEN_BUDGET_A2 = 0.020
 SPEED_TOKENS = 32
 SPEED_BUDGET_S = MS_PER_TOKEN_BUDGET * SPEED_TOKENS  # 1.6 s
 LENGTH_RATIO_BUDGET = 1.2
@@ -238,6 +251,15 @@ TIMING_REPEATS = 3
 #: initialises the parameters, warms the jitted step and prints the median of
 #: ``repeats`` timed runs (the first run is the warm-up and is not counted).
 _TIMING_CHILD = r'''
+"""Decode timing on the *deployed* weight storage.
+
+``model.init_params`` returns fp32, while trained checkpoints are stored in
+``cfg.pretrain_dtype`` (bf16 for l3-full).  The batch-1 decode is memory-bound
+on the weights, so an fp32 store doubles the weight-read traffic and reports a
+false budget breach (25.3 vs 14.5 ms/token on the same A2 step, 19.11.2026).
+The parameters are therefore cast to the checkpoint dtype before the
+measurement: the decode reads the same bytes the deployed checkpoint does.
+"""
 import json
 import statistics
 import sys
@@ -250,12 +272,22 @@ import jax  # noqa: E402
 import jax.numpy as jnp  # noqa: E402
 import jax.random as jr  # noqa: E402
 
-from net import infer, model  # noqa: E402
+from net import checkpoint, infer, model  # noqa: E402
 from net.config import ModelConfig  # noqa: E402
 
 spec = json.loads(sys.argv[2])
 cfg = ModelConfig()
 params = model.init_params(jr.PRNGKey(0), cfg)
+# Deployed storage dtype (see the docstring above): a trained checkpoint is an
+# Orbax restore of these dtypes, not an fp32 init tree.  ``checkpoint.dtype_of``
+# is the repo's canonical storage converter (``bf16`` -> ``jnp.bfloat16``); the
+# literal ``jnp.dtype("bf16")`` is not understood by numpy/ml_dtypes.  Cast only
+# the floating leaves — the tree stays structurally identical for the decode.
+dtype = checkpoint.dtype_of(cfg.pretrain_dtype)  # bf16 for l3-full
+params = jax.tree_util.tree_map(
+    lambda a: a.astype(dtype) if jnp.issubdtype(a.dtype, jnp.floating) else a,
+    params,
+)
 
 
 def measure(prompt_len, steps, max_len, repeats):
@@ -318,10 +350,14 @@ def _run_timing_child(prompt_lens: list[int], *, steps: int, max_len: int) -> di
 
     The child inherits the parent's environment (same backend selection and env
     gates) but pins the GB10 memory rule explicitly: a JAX process that did not
-    pin it is not a valid measurement (AD-7 / OOM 14.11.2026).  All requested
-    lengths are measured in this single child (warm-up + ``TIMING_REPEATS``
-    timed runs each) — the parent only starts the child and checks thresholds,
-    so nothing measured here depends on what ran earlier in the pytest process.
+    pin it is not a valid measurement (AD-7 / OOM 14.11.2026).  The child also
+    casts the ``init_params`` tree to ``cfg.pretrain_dtype`` (bf16 for l3-full),
+    the storage dtype of trained checkpoints: timing fp32 weights would measure
+    a storage artefact — the doubled weight-read traffic — rather than the
+    deployed decode.  All requested lengths are measured in this single child
+    (warm-up + ``TIMING_REPEATS`` timed runs each) — the parent only starts the
+    child and checks thresholds, so nothing measured here depends on what ran
+    earlier in the pytest process.
     """
     env = dict(os.environ)
     env["XLA_PYTHON_CLIENT_MEM_FRACTION"] = "0.3"
@@ -498,7 +534,8 @@ def test_decode_speed_32_tokens():
     Measured in one fresh process (``_run_timing_child``), median of
     ``TIMING_REPEATS`` runs after the warm-up run, so the verdict depends
     neither on which legs ran earlier in the pytest process nor on a single
-    noisy sample.
+    noisy sample.  The weights are the deployed storage dtype
+    (``cfg.pretrain_dtype``, bf16), not the fp32 ``init_params`` tree.
     """
     _assert_memory_pin()
     payload = _run_timing_child([128], steps=SPEED_TOKENS, max_len=8192)
@@ -528,6 +565,36 @@ def test_decode_time_independent_of_context_length():
     print(f"context 512: {short['per_token'] * 1e3:.1f} ms/token; "
           f"context 4096: {long['per_token'] * 1e3:.1f} ms/token; "
           f"ratio {ratio:.3f} ({TIMING_REPEATS} runs each)")
+    assert ratio <= LENGTH_RATIO_BUDGET, (short, long, ratio)
+
+
+@requires_gpu
+def test_decode_speed_stage_a2():
+    """ADR-061 stage A2 (k/v cache): <= 20 ms/token at every measured context.
+
+    Same methodology as the stage-A speed legs — one fresh process, one warm-up
+    plus the median of ``TIMING_REPEATS`` runs, 32 decode steps at batch 1 — but
+    with the stage-A2 budget: the MLA layer no longer rebuilds k/v over the
+    whole ``max_len`` cache on every step (that rebuild was ~155 GFLOP/token
+    over the 6 MLA layers, more than reading every weight once), so the step is
+    memory-bound on the weights.  The reference context 128 is measured together
+    with the length pair 512/4096; the 512-vs-4096 ratio must stay <= 1.2.
+    The weights are the deployed storage dtype (``cfg.pretrain_dtype``, bf16),
+    not the fp32 ``init_params`` tree: the fp32 leg measured 25.3 ms/token on
+    the same A2 step and breached the budget on storage dtype alone.
+    """
+    _assert_memory_pin()
+    payload = _run_timing_child([128, 512, 4096], steps=SPEED_TOKENS,
+                                max_len=8192)
+    runs = {run["prompt_len"]: run for run in payload["runs"]}
+    short, long = runs[512], runs[4096]
+    ratio = long["per_token"] / short["per_token"]
+    print(f"stage A2 decode: 128 -> {runs[128]['per_token'] * 1e3:.1f} ms/token; "
+          f"512 -> {short['per_token'] * 1e3:.1f} ms/token; "
+          f"4096 -> {long['per_token'] * 1e3:.1f} ms/token; ratio {ratio:.3f} "
+          f"({TIMING_REPEATS} runs each)")
+    for run in payload["runs"]:
+        assert run["per_token"] <= MS_PER_TOKEN_BUDGET_A2, run
     assert ratio <= LENGTH_RATIO_BUDGET, (short, long, ratio)
 
 

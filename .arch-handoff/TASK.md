@@ -1,127 +1,105 @@
 # Задача для кодового харнесса
 
-# Eval: закрыть пробелы AD-11 — объявлять режим квантизации, детерминизм и личность чекпоинта
+# Быстрый декод в RL-адаптере: generate_fast вместо forward-на-токен
 
-## Контекст (измерено 19.11.2026)
+## Зачем (измерено)
 
-`tools/eval_checkpoint.py` не записывает в отчёт режим квантизации и детерминизма.
-Проверено на `step-00044100`, один и тот же W-срез:
+`env/jaxlm_adapter.py` генерирует через `net.infer.generate` и `_generate_no_repeat`
+— оба на каждом токене прогоняют полный `model.forward` по выросшей последовательности
+(~3 с/токен). Эпизод RL допускает до **16 384** токенов
+(`tools/rollout_harness.py:56`, `DEFAULT_MAX_ROLLOUT_TOKENS`) и до 256 ходов: одна
+задача — часы. Калибровка среды (C-056) на 20 публичных задачах по этой причине
+невыполнима по времени.
 
-| режим | окно 2048 | срез 256 |
-|---|---:|---:|
-| `AXIOM_GEMM_FP8=0` | 4,3651 | 4,3714 |
-| `AXIOM_GEMM_FP8=1` | **4,2299** | **6,2992** |
-
-Эффект FP8 зависит от длины окна и меняет loss на 0,13 (T=2048) и 1,93 (T=256).
-Отчёт не позволяет узнать, в каком режиме получено число — вердикт зависит от
-необъявленного окружения (нарушение **AD-11**). Кроме того, в отчёте нет личности
-весов (только путь), хотя AD-4 требует пиннинга.
+В main уже есть stateful-декод `net.infer.generate_fast` (ADR-061 стадии A/A2):
+14,4 мс/токен на GB10, ~200× быстрее. Нужно провести адаптер через него.
 
 ## Что сделать
 
-### 1. Схема отчёта → `axiom-eval-checkpoint/2`
+### 1. `net/infer.py` — хук запрета токенов в быстром пути
 
-Добавить обязательный блок `protocol` (и в отчёт, и в план):
+Добавить в `generate_fast` необязательный параметр:
 
-```json
-"protocol": {
-  "quantization": {
-    "gemm_fp8": "<значение AXIOM_GEMM_FP8 или null>",
-    "compute_dtype": "<AXIOM_COMPUTE_DTYPE или null>",
-    "master_dtype": "<AXIOM_MASTER_DTYPE или null>",
-    "master_comp": "<AXIOM_MASTER_COMP или null>",
-    "ce_bf16": "<AXIOM_CE_BF16 или null>",
-    "mla_persist": "<AXIOM_MLA_PERSIST или null>",
-    "mla_dense_flash": "<AXIOM_MLA_DENSE_FLASH или null>",
-    "kda_cc_impl": "<AXIOM_KDA_CC_IMPL или null>",
-    "moe_bwd": "<AXIOM_MOE_BWD или null>"
-  },
-  "determinism": {
-    "gate_profile": true,
-    "xla_flags": "<XLA_FLAGS или null>"
-  },
-  "device": {
-    "platform": "gpu",
-    "kind": "NVIDIA GB10",
-    "jax_version": "0.11.2"
-  },
-  "decode": {
-    "chunk_size": 32,
-    "ce_chunk_tokens": 2048
-  }
-}
+```python
+ban_fn: Callable[[list[int]], Iterable[int]] | None = None
 ```
 
-Правила заполнения:
-- значения читаются из фактического окружения процесса **на момент запуска**;
-- чего нет — `null`, а не догадка (конвенция файла уже такая);
-- `device` — из `jax.devices()[0]` после ленивого импорта jax; в `--plan-only`
-  (jax не импортируется) — `{"platform": null, "kind": null, "jax_version": null}`;
-- `gate_profile` — bool от `NET_GATE_PROFILE`.
+- вызывается на каждом шаге с текущим префиксом `ids` (промпт + уже сгенерированное);
+- возвращённые id маскируются в логитах **до** выбора токена: `-inf` для greedy,
+  обнуление вероятности для сэмплирования (как в `env/jaxlm_adapter._generate_no_repeat`);
+- `ban_fn=None` — поведение побитово прежнее (это критично: на нём держатся
+  существующие тесты).
 
-### 2. Личность чекпоинта
+### 2. `env/jaxlm_adapter.py` — быстрый путь
 
-В запись каждого чекпоинта отчёта добавить `params_sha256` — `net.checkpoint.tree_hash`
-загруженного дерева параметров (64 hex). В `--plan-only` и при отсутствии `params/` —
-`null`. Импорт `net.checkpoint` — строго внутри ленивой секции после импорта jax
-(модульный уровень не должен тянуть jax: это проверяется тестом).
+`generate_ids` (и `_generate_no_repeat`) перевести на `generate_fast`:
 
-### 3. Режим документа
+- при `no_repeat_ngram >= 2` передавать `ban_fn = lambda ids: _banned_next_tokens(ids, n, vocab)`;
+- при `no_repeat_ngram == 0` — `ban_fn=None`;
+- `max_len = len(prompt_ids) + max_new_tokens` (кэш k/v фиксированной формы);
+- `compile_cache_dir` — тот же дефолт, что у `generate_fast`;
+- семантика seed/EOS/жадности сохраняется: `temperature=0` → argmax, `>0` → сэмплирование
+  с top-p, EOS завершает генерацию.
 
-Добавить верхнеуровневое `"mode": "report"` в отчёт (`"plan"` в плане уже есть).
-Схема — `/2` в обоих.
+`_generate_no_repeat` оставить как тонкую обёртку над тем же `generate_fast`
+(дублирующий forward-цикл удалить или пометить legacy), чтобы правило no-repeat
+жило в одном месте.
 
-### 4. Тесты (`tools/tests/test_eval_checkpoint.py`)
+**Объявить в docstring:** быстрый путь пиннится на non-FP8 (`decode_no_fp8`, ADR-061),
+поэтому политика роллаута больше не зависит от `AXIOM_GEMM_FP8`. Это осознанное
+изменение численного режима генерации; логируется в `policy_version` адаптера
+(добавить суффикс режима, например `...-nofp8`), чтобы отчёт калибровки называл
+предмет замера.
 
-- обновить ожидания схемы на `/2`;
-- новый тест: в плане присутствует `protocol`, `device` — с null-полями,
-  `params_sha256` у чекпоинтов — null;
-- новый тест: `build_report` с синтетическим `protocol` сохраняет его без изменений
-  и содержит `mode="report"`;
-- новый тест: значения `protocol.quantization` берутся из окружения
-  (`monkeypatch.setenv("AXIOM_GEMM_FP8", "1")` → `"1"`; не задано → `null`);
-- сохранить существующий тест «модуль не импортирует jax на верхнем уровне».
+### 3. Тесты
 
-### 5. Потребители
+`env/tests/test_jaxlm_adapter.py` (и/или новый файл):
 
-Обновить упоминание схемы `/1` в `ops/diag_45500_summary.py` (описание) и везде,
-где найден литерал `axiom-eval-checkpoint/1` (поиск по репозиторию). Если потребитель
-жёстко проверяет `/1` — он должен принимать `/2` (поля старые сохранены).
-
-### 6. Fitness-правило (CONSTRAINTS.yaml)
-
-Добавить правило `command_succeeds`: прогон `python3 -m pytest tools/tests/test_eval_checkpoint.py -q`
-(имя — по конвенции файла, id следующим свободным C-0NN). Правило должно быть
-зелёным сразу после дельты; если тесты требуют сети/GPU — правило не добавлять,
-а сообщить.
+- **эквивалентность без запрета**: на tiny-конфиге, CPU fp32, greedy —
+  `generate_fast` и `net.infer.generate` дают **токен-в-токен** одинаковую
+  последовательность;
+- **эквивалентность с no-repeat**: `generate_fast(ban_fn=_banned_next_tokens)` и
+  прежний `_generate_no_repeat` — токен-в-токен на tiny-конфиге;
+- **поведение при `ban_fn=None`**: совпадает с `generate_fast` без хука (побитово);
+- **скорость (GPU-нога, `skipif`)**: 256 токенов на l3-full — не медленнее
+  `0,05 с/токен` и не менее чем в 20× быстрее старого пути на том же прогоне.
 
 ## Инварианты
 
-- `--plan-only` по-прежнему **не импортирует jax** (проверяется тестом).
-- Коды возврата не меняются: 0 / 1 / 2.
-- Существующие поля не удалять и не переименовывать (только добавление).
-- `net/**` — read-only; `tools/check_eval_leak.py` — read-only.
-- Сеть не использовать.
+- `generate` (медленный) не трогать — он остаётся эталоном.
+- Обучающий путь (`net/model.py`, `net/train_loop.py`, `net/kda.py`, `net/mla.py`,
+  `net/moe.py`, `net/config.json`) — read-only.
+- Детерминизм: один и тот же `(params, prompt, seed, temperature, top_p, ban_fn)`
+  даёт одну и ту же последовательность.
+- Зависимости не добавлять.
+- Память GB10: тесты — с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,
+  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU остановиться.
+- На узле харнесса CUDA нет: GPU-ноги пропустятся, приёмку на GB10 выполнит архитектор.
 
 ## Критерий готовности
 
-- `pytest tools/tests/test_eval_checkpoint.py -q` — зелёный на CPU.
-- `python3 tools/eval_checkpoint.py --plan-only ...` выдаёт `schema=/2`, `mode=plan`,
-  `protocol` с null-полями, не импортируя jax.
-- Финальный `git commit` с `ADR-061` и `AD-11` в сообщении.
+- CPU-тесты `env/tests/test_jaxlm_adapter.py` зелёные; существующие тесты адаптера
+  не регрессируют.
+- `python -m py_compile net/infer.py env/jaxlm_adapter.py` — OK.
+- Финальный `git commit` с `ADR-061` в сообщении.
+
+## План отката
+
+`git revert <commit>`: изменения локальны (`generate_fast` — новый необязательный
+параметр, адаптер — выбор пути); обучение и структура весов не затрагиваются.
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `tools/eval_checkpoint.py`, `tools/tests/test_eval_checkpoint.py`, `ops/diag_45500_summary.py`, `CONSTRAINTS.yaml`
+- **Можно писать:** `net/infer.py`, `env/jaxlm_adapter.py`, `env/tests/**`, `net/tests/**`
 - **Нельзя писать (сильнее allow):** `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
-- **Можно запускать:** `python`, `python3`, `pytest`
+- **Можно запускать:** `python`, `python3`, `pytest`, `nvidia-smi`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: `git reset --hard 7fd6420b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Откат: `git reset --hard c0541aed` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
 Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
 Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
 Обратимость: полная — единая точка изменений, коммит исполнителя.

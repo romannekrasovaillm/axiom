@@ -580,6 +580,93 @@ def _dense_apply(params: MLAParams, cfg: ModelConfig, x: jnp.ndarray, mask: jnp.
     )
 
 
+# ---------------------------------------------------------------------------
+# Streaming (decode) form — ADR-061 stage A
+# ---------------------------------------------------------------------------
+
+
+def stream_step(
+    params: MLAParams,
+    cfg: ModelConfig,
+    cache: jnp.ndarray,
+    pos: jnp.ndarray,
+    x: jnp.ndarray,
+) -> tuple[jnp.ndarray, jnp.ndarray]:
+    """One-token MLA decode step over a fixed-shape latent cache.
+
+    The module docstring fixes *what* is cached: only the latent
+    ``c_t = W_c x_t`` (dimension ``mla_latent_dim``); the keys and values are
+    reconstructed from it through ``W_k_up``/``W_v_up`` at attention time.
+    ``cache`` is that latent store, shape ``(max_len, mla_latent_dim)``: row
+    ``i`` holds position ``i``.  This step
+
+    1. projects the current (pre-normed) hidden state into ``c_t`` and writes
+       it at the dynamic position ``pos`` — ``.at[pos].set(...)`` on a
+       fixed-shape buffer, so a ``jax.jit``-ed step never recompiles;
+    2. reconstructs ``k``/``v`` of the whole cache and runs the dense causal
+       attention of :func:`_dense_apply` with one query row against the prefix
+       ``[0 .. pos]`` — rows past ``pos`` (zero, or stale from an earlier
+       sequence) are masked out;
+    3. applies the same full-rank gate and ``W_o``.
+
+    NoPE (module docstring): there is no positional encoding, so the
+    reconstructed k/v need no position offset — the streaming numbers are the
+    dense path's numbers at the same positions.  The projections go through
+    the same ``compute_dtype`` boundaries as ``_dense_apply`` (FP8 leg
+    included) with one row instead of a batch, which is what keeps the
+    dtype policy of training untouched.
+
+    Args:
+        params: the layer's parameters.
+        cfg: model config (``num_heads``/``mla_head_dim``/``mla_latent_dim``).
+        cache: ``(max_len, mla_latent_dim)`` fp32 latent cache.
+        pos: int32 scalar — the current token's position.
+        x: ``(hidden,)`` pre-normed input of the current token.
+
+    Returns:
+        ``(cache_new, out)`` — the cache with row ``pos`` overwritten and the
+        ``(hidden,)`` layer output.
+    """
+    H, dq = cfg.num_heads, cfg.mla_head_dim
+    S = cache.shape[0]
+    x32 = x.astype(jnp.float32)
+    # One row, not a flat vector: ``compute_dtype.gemm`` sends ``fp8=True``
+    # callsites to the FP8 leg only for >= 2-D operands, and the dense path
+    # feeds it (B, T, hidden) — a 1-D call would silently take the other leg.
+    c_t = compute_dtype.gemm(
+        x32[None, :], params.W_c.astype(jnp.float32), fp8=True
+    )[0]  # (d_c,)
+    cache = cache.at[pos].set(c_t)
+    q = compute_dtype.gemm(
+        x32[None, :], params.W_q.astype(jnp.float32), fp8=True
+    )[0].reshape(H, dq)
+    k = compute_dtype.gemm(
+        cache, params.W_k_up.astype(jnp.float32), fp8=True
+    ).reshape(S, H, dq)
+    v = compute_dtype.gemm(
+        cache, params.W_v_up.astype(jnp.float32), fp8=True
+    ).reshape(S, H, dq)
+
+    # Exactly the dense path's contractions (``_dense_apply``) with T = 1.
+    scale = 1.0 / jnp.sqrt(dq)
+    scores = compute_dtype.gemm_einsum(
+        "bthd,bshd->bhts", q[None, None], k[None]
+    ) * scale  # (1, H, 1, S)
+    valid = jnp.arange(S, dtype=jnp.int32) <= pos  # causal prefix [0 .. pos]
+    scores = jnp.where(valid[None, None, None, :], scores, jnp.finfo(jnp.float32).min)
+    attn = jax.nn.softmax(scores, axis=-1)
+    o = compute_dtype.gemm_einsum("bhts,bshd->bthd", attn, v[None])  # (1,1,H,dq)
+    o = o.reshape(H * dq)
+
+    gate = jax.nn.sigmoid(
+        compute_dtype.gemm(x32[None, :], params.W_g.astype(jnp.float32), fp8=True)[0]
+    )
+    out = compute_dtype.gemm(
+        (gate * o)[None, :], params.W_o.astype(jnp.float32), fp8=True
+    )[0]
+    return cache, out
+
+
 def layer_mode(cfg: ModelConfig, ordinal: int) -> str:
     """Selection mode of MLA layer ``ordinal`` (ADR-012, declared in the config).
 

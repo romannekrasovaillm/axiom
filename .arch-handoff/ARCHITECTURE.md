@@ -1,12 +1,12 @@
 # Архитектурный контекст (epic-context)
 
-Собран: 2026-11-19T05:24:51.475163427+00:00
+Собран: 2026-11-19T06:19:53.007163946+00:00
 
 Источники:
-- /home/roman/.arch-ml/worktrees/claude-code-20261119032449-a78889a1fb243aa1/claude-code-20261119044449/ARCHITECTURE-SPINE.md
-- /home/roman/.arch-ml/worktrees/claude-code-20261119032449-a78889a1fb243aa1/claude-code-20261119044449/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md
+- /home/roman/.arch-ml/worktrees/claude-code-20261119044449-ef4a3aadbf0af002/claude-code-20261119052507/ARCHITECTURE-SPINE.md
+- /home/roman/.arch-ml/worktrees/claude-code-20261119044449-ef4a3aadbf0af002/claude-code-20261119052507/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md
 
-<!-- источник: /home/roman/.arch-ml/worktrees/claude-code-20261119032449-a78889a1fb243aa1/claude-code-20261119044449/ARCHITECTURE-SPINE.md -->
+<!-- источник: /home/roman/.arch-ml/worktrees/claude-code-20261119044449-ef4a3aadbf0af002/claude-code-20261119052507/ARCHITECTURE-SPINE.md -->
 
 # ARCHITECTURE-SPINE — кейс «axiom» (модель с нуля против Kimi K3)
 

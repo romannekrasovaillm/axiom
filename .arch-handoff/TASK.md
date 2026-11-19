@@ -1,81 +1,68 @@
 # Задача для кодового харнесса
 
-# Стадия A2 ADR-061: кэш k/v вместо латента — цель ≤20 мс/токен
+# Микро-дельта: timing-тесты должны мерить развёрнутый dtype (bf16), а не fp32
 
-## Что сделать
+## Контекст (измерено на GB10 19.11.2026)
 
-Заменить в потоковом декоде MLA латентный кэш на кэш **k и v**, вычисляемых один раз
-в момент записи токена. Решение и обоснование — в ADR-061, раздел «Стадия A2».
+`model.init_params` возвращает **float32**, а обученные чекпоинты хранятся в **bf16**
+(`cfg.pretrain_dtype`). Timing-ноги строят параметры через `init_params`, поэтому
+измеряют декод на fp32-весах: чтение весов вдвое дороже.
 
-Сейчас `net/mla.py:stream_step` на каждом шаге пересобирает k/v по всему кэшу
-`(max_len, 512)`: `2 × 8192 × 512 × 1536 × 2 ≈ 25,8 ГФЛОП` на слой, 6 слоёв
-≈ 155 ГФЛОП/токен. Это больше, чем чтение всех весов модели.
+Замер на одном и том же шаге A2, gate-профиль:
 
-### Изменения
+| веса | мс/токен |
+|---|---:|
+| чекпоинт 44 100 (bf16) | **14,5** |
+| `init_params` (fp32) | 22,6 |
+| `init_params` (fp32), как в тесте | 25,3 |
 
-1. `net/mla.py`:
-   - новый `NamedTuple MlaCache` с полями `k: (max_len, H*dq)` и `v: (max_len, H*dq)`,
-     dtype **fp32** (не bf16 — parity важнее памяти);
-   - `stream_step(params, cfg, cache: MlaCache, pos, x) -> (MlaCache, out)`:
-     1) `c_t = W_c x` (одна строка, как сейчас, `fp8=True` — но внутри
-        `decode_no_fp8` FP8 не выберется);
-     2) `k_t = c_t @ W_k_up`, `v_t = c_t @ W_v_up` — по одной строке;
-     3) запись `cache.k.at[pos].set(k_t)`, `cache.v.at[pos].set(v_t)`;
-     4) `q = x @ W_q`; скоры `q·k_cache` по всем `max_len` с маской `arange<=pos`;
-     5) softmax, взвешенная сумма по `v_cache`, тот же gate и `W_o`.
-   - Численные границы (`compute_dtype.gemm` / `gemm_einsum`) — те же, что в
-     `_dense_apply`; dtype-политика не меняется.
-   - Docstring обновить: кэшируются k/v, а не латент; указать цену памяти
-     (~604 МБ на модель при max_len=8192) и причину (ADR-061 A2).
-2. `net/infer.py`:
-   - `_init_decode_state` создаёт `MlaCache` с нулевыми `k`/`v` вместо латентного
-     массива; `DecodeState.mla` — tuple `MlaCache`;
-   - `_decode_step` передаёт `MlaCache` в `stream_step`; `decode_no_fp8` scope
-     сохраняется.
-3. `net/tests/test_61_stateful_decode.py`: пороги и методика **не меняются**
-   (ΔCE ≤0,01; top-5 ≥0,95; argmax ≥0,98; max|Δlogit| ≤1,0; gate-профиль;
-   256 реальных токенов).
-   **Добавить** один тест: `test_decode_speed_stage_a2` — медиана 3 повторов
-   в дочернем процессе, **≤20 мс/токен** (новая цель A2), ratio T=512/T=4096 ≤1,2.
+То есть тест `test_decode_speed_stage_a2` падает (25,3 > 20) не из-за декода, а
+из-за dtype хранилища.
+
+## Что сделать (только `net/tests/test_61_stateful_decode.py`)
+
+В дочерних процессах замера (`_TIMING_CHILD` и блок stage-A2) после
+`model.init_params(...)` привести параметры к развёрнутому dtype:
+
+```python
+dtype = jnp.dtype(cfg.pretrain_dtype)   # bf16 у l3-full
+params = jax.tree_util.tree_map(
+    lambda a: a.astype(dtype) if jnp.issubdtype(a.dtype, jnp.floating) else a,
+    params,
+)
+```
+
+Кратко задокументировать в docstring: чекпоинты хранятся в `pretrain_dtype`;
+fp32-хранилище удваивает трафик чтения весов и даёт ложное превышение бюджета.
+
+Пороги не менять: A1 ≤50 мс/токен, A2 ≤20 мс/токен, ratio T=512/T=4096 ≤1,2.
 
 ## Инварианты
 
-- Parity обязан остаться в прежних порогах: k/v, посчитанные по одной строке,
-  должны совпасть с прежними значениями (тот же GEMM по строке).
-- `generate` (старый) и обучающий путь (`net/model.py`, `net/kda.py`, `net/moe.py`,
-  `net/config.json`) — read-only.
-- `decode_no_fp8` scope не снимать: FP8 в декоде запрещён (ADR-061).
+- Продуктовый код (`net/infer.py`, `net/mla.py`, `net/compute_dtype.py`) — read-only.
+- Parity-ноги не трогать: fp32-механизм остаётся fp32, checkpoint-нога грузит чекпоинт.
 - Зависимости не добавлять.
-- Память GB10: тесты запускать с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,
-  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU — остановиться.
-- На узле харнесса CUDA нет: GPU-ноги пропустятся, это ожидаемо. Приёмку на GB10
-  выполнит архитектор (`~/venv-axiom-0112/bin/python`, gate-профиль,
-  `AXIOM_CKPT_PARITY=/home/roman/gb10-shared/diag-ckpts/step-00044100`).
 
 ## Критерий готовности
 
-- CPU: все не-GPU тесты зелёные.
-- Новый тест скорости A2 присутствует и на CPU пропускается как GPU-нога.
-- Код компилируется (`python -m py_compile net/mla.py net/infer.py`).
+- На GB10 (`~/venv-axiom-0112/bin/python`, `NET_GATE_PROFILE=1`, mem-pin,
+  `AXIOM_CKPT_PARITY=.../step-00044100`) обе timing-ноги зелёные в одном прогоне;
+  напечатанные значения — около 14–15 мс/токен для A2.
+- CPU-ноги не регрессируют.
 - Финальный `git commit` с `ADR-061` в сообщении.
-
-## План отката
-
-`git revert <commit>`: изменения локальны для `net/mla.py` и `net/infer.py`;
-структура параметров не меняется.
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `net/mla.py`, `net/infer.py`, `net/tests/**`
+- **Можно писать:** `net/tests/**`
 - **Нельзя писать (сильнее allow):** `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
-- **Можно запускать:** `python`, `python3`, `pytest`, `nvidia-smi`
+- **Можно запускать:** `python`, `python3`, `pytest`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: `git reset --hard 7fd6420b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Откат: `git reset --hard d5e704d2` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
 Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
 Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
 Обратимость: полная — единая точка изменений, коммит исполнителя.
@@ -92,15 +79,6 @@ git status --short   # пусто, кроме .arch-handoff/
 
 - Коммитится код и тесты; служебный каталог `.arch-handoff/` в коммит не входит.
 - Работа без коммита считается невыполненной: оркестратор увидит её только через git log.
-
-### Самопроверка через MCP (маршрут Standard/Critical — обязательна)
-
-Перед финальным коммитом вызови через MCP-сервер `arch-spine` (подключён per-run, `.arch-handoff/mcp.json`) ровно эти проверки и добейся `passed=true`:
-
-- `fitness_check` — `{"repo": "<корень прогона>"}`;
-- `scope_check` — `{"repo": "<корень прогона>"}`.
-
-Их вызовы пишутся в MCP-журнал прогона (`.arch-handoff/mcp-journal.jsonl`) — это evidence «исполнитель проверял себя». Отсутствие записей = непроверенное, а не проверенное: на приёмке такой прогон не засчитывается (INCOMPLETE). `handoff_status` показывает обязательные проверки маршрута, `contract_validate` — пройдёт ли контракт результата.
 
 ## Контракт результата
 

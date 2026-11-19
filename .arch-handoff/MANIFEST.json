@@ -1,20 +1,17 @@
 {
-  "created_at": "2026-11-19T07:44:10.325086898+00:00",
-  "task": "# Стадия A2 ADR-061: кэш k/v вместо латента — цель ≤20 мс/токен\n\n## Что сделать\n\nЗаменить в потоковом декоде MLA латентный кэш на кэш **k и v**, вычисляемых один раз\nв момент записи токена. Решение и обоснование — в ADR-061, раздел «Стадия A2».\n\nСейчас `net/mla.py:stream_step` на каждом шаге пересобирает k/v по всему кэшу\n`(max_len, 512)`: `2 × 8192 × 512 × 1536 × 2 ≈ 25,8 ГФЛОП` на слой, 6 слоёв\n≈ 155 ГФЛОП/токен. Это больше, чем чтение всех весов модели.\n\n### Изменения\n\n1. `net/mla.py`:\n   - новый `NamedTuple MlaCache` с полями `k: (max_len, H*dq)` и `v: (max_len, H*dq)`,\n     dtype **fp32** (не bf16 — parity важнее памяти);\n   - `stream_step(params, cfg, cache: MlaCache, pos, x) -> (MlaCache, out)`:\n     1) `c_t = W_c x` (одна строка, как сейчас, `fp8=True` — но внутри\n        `decode_no_fp8` FP8 не выберется);\n     2) `k_t = c_t @ W_k_up`, `v_t = c_t @ W_v_up` — по одной строке;\n     3) запись `cache.k.at[pos].set(k_t)`, `cache.v.at[pos].set(v_t)`;\n     4) `q = x @ W_q`; скоры `q·k_cache` по всем `max_len` с маской `arange<=pos`;\n     5) softmax, взвешенная сумма по `v_cache`, тот же gate и `W_o`.\n   - Численные границы (`compute_dtype.gemm` / `gemm_einsum`) — те же, что в\n     `_dense_apply`; dtype-политика не меняется.\n   - Docstring обновить: кэшируются k/v, а не латент; указать цену памяти\n     (~604 МБ на модель при max_len=8192) и причину (ADR-061 A2).\n2. `net/infer.py`:\n   - `_init_decode_state` создаёт `MlaCache` с нулевыми `k`/`v` вместо латентного\n     массива; `DecodeState.mla` — tuple `MlaCache`;\n   - `_decode_step` передаёт `MlaCache` в `stream_step`; `decode_no_fp8` scope\n     сохраняется.\n3. `net/tests/test_61_stateful_decode.py`: пороги и методика **не меняются**\n   (ΔCE ≤0,01; top-5 ≥0,95; argmax ≥0,98; max|Δlogit| ≤1,0; gate-профиль;\n   256 реальных токенов).\n   **Добавить** один тест: `test_decode_speed_stage_a2` — медиана 3 повторов\n   в дочернем процессе, **≤20 мс/токен** (новая цель A2), ratio T=512/T=4096 ≤1,2.\n\n## Инварианты\n\n- Parity обязан остаться в прежних порогах: k/v, посчитанные по одной строке,\n  должны совпасть с прежними значениями (тот же GEMM по строке).\n- `generate` (старый) и обучающий путь (`net/model.py`, `net/kda.py`, `net/moe.py`,\n  `net/config.json`) — read-only.\n- `decode_no_fp8` scope не снимать: FP8 в декоде запрещён (ADR-061).\n- Зависимости не добавлять.\n- Память GB10: тесты запускать с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,\n  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU — остановиться.\n- На узле харнесса CUDA нет: GPU-ноги пропустятся, это ожидаемо. Приёмку на GB10\n  выполнит архитектор (`~/venv-axiom-0112/bin/python`, gate-профиль,\n  `AXIOM_CKPT_PARITY=/home/roman/gb10-shared/diag-ckpts/step-00044100`).\n\n## Критерий готовности\n\n- CPU: все не-GPU тесты зелёные.\n- Новый тест скорости A2 присутствует и на CPU пропускается как GPU-нога.\n- Код компилируется (`python -m py_compile net/mla.py net/infer.py`).\n- Финальный `git commit` с `ADR-061` в сообщении.\n\n## План отката\n\n`git revert <commit>`: изменения локальны для `net/mla.py` и `net/infer.py`;\nструктура параметров не меняется.",
+  "created_at": "2026-11-19T08:40:18.128518477+00:00",
+  "task": "# Микро-дельта: timing-тесты должны мерить развёрнутый dtype (bf16), а не fp32\n\n## Контекст (измерено на GB10 19.11.2026)\n\n`model.init_params` возвращает **float32**, а обученные чекпоинты хранятся в **bf16**\n(`cfg.pretrain_dtype`). Timing-ноги строят параметры через `init_params`, поэтому\nизмеряют декод на fp32-весах: чтение весов вдвое дороже.\n\nЗамер на одном и том же шаге A2, gate-профиль:\n\n| веса | мс/токен |\n|---|---:|\n| чекпоинт 44 100 (bf16) | **14,5** |\n| `init_params` (fp32) | 22,6 |\n| `init_params` (fp32), как в тесте | 25,3 |\n\nТо есть тест `test_decode_speed_stage_a2` падает (25,3 > 20) не из-за декода, а\nиз-за dtype хранилища.\n\n## Что сделать (только `net/tests/test_61_stateful_decode.py`)\n\nВ дочерних процессах замера (`_TIMING_CHILD` и блок stage-A2) после\n`model.init_params(...)` привести параметры к развёрнутому dtype:\n\n```python\ndtype = jnp.dtype(cfg.pretrain_dtype)   # bf16 у l3-full\nparams = jax.tree_util.tree_map(\n    lambda a: a.astype(dtype) if jnp.issubdtype(a.dtype, jnp.floating) else a,\n    params,\n)\n```\n\nКратко задокументировать в docstring: чекпоинты хранятся в `pretrain_dtype`;\nfp32-хранилище удваивает трафик чтения весов и даёт ложное превышение бюджета.\n\nПороги не менять: A1 ≤50 мс/токен, A2 ≤20 мс/токен, ratio T=512/T=4096 ≤1,2.\n\n## Инварианты\n\n- Продуктовый код (`net/infer.py`, `net/mla.py`, `net/compute_dtype.py`) — read-only.\n- Parity-ноги не трогать: fp32-механизм остаётся fp32, checkpoint-нога грузит чекпоинт.\n- Зависимости не добавлять.\n\n## Критерий готовности\n\n- На GB10 (`~/venv-axiom-0112/bin/python`, `NET_GATE_PROFILE=1`, mem-pin,\n  `AXIOM_CKPT_PARITY=.../step-00044100`) обе timing-ноги зелёные в одном прогоне;\n  напечатанные значения — около 14–15 мс/токен для A2.\n- CPU-ноги не регрессируют.\n- Финальный `git commit` с `ADR-061` в сообщении.",
   "model": "deepseek",
   "sources": [
-    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/decode-kv-cache/ARCHITECTURE-SPINE.md",
-    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/decode-kv-cache/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md"
+    "/home/roman/.arch-ml/worktrees/decode-kv-cache-beeaca965bf56a73/claude-code-20261119074438/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md"
   ],
   "epic_context_chars": 6000,
   "epic_context_tokens": 1500,
-  "route": "Standard",
-  "recommended_timeout_secs": 3600,
-  "baseline_commit": "7fd6420b",
+  "route": "Fast",
+  "recommended_timeout_secs": 1800,
+  "baseline_commit": "d5e704d2",
   "scope": {
     "write_allow": [
-      "net/mla.py",
-      "net/infer.py",
       "net/tests/**"
     ],
     "write_deny": [
@@ -25,13 +22,12 @@
     "exec_allow": [
       "python",
       "python3",
-      "pytest",
-      "nvidia-smi"
+      "pytest"
     ],
     "net": "none"
   },
-  "scope_hash": "9a3e36398f59cd7c27c3189ab0e07b06f18d1875925125fbafee21f7312cc954",
-  "rollback_plan": "Откат: `git reset --hard 7fd6420b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "scope_hash": "f082db755270b97aa2c5cd41723a2ca8e64781a934d1b8545804fa3a944dd3ad",
+  "rollback_plan": "Откат: `git reset --hard d5e704d2` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
   "warnings": [
     "spec_stale"
   ]

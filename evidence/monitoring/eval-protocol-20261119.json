@@ -1,0 +1,78 @@
+{
+  "schema": "axiom-eval-checkpoint/2",
+  "mode": "report",
+  "seq": 2048,
+  "max_tokens": 524288,
+  "protocol": {
+    "quantization": {
+      "gemm_fp8": "0",
+      "compute_dtype": "bf16",
+      "master_dtype": "bf16",
+      "master_comp": "kahan",
+      "ce_bf16": "1",
+      "mla_persist": "1",
+      "mla_dense_flash": "0",
+      "kda_cc_impl": "jax",
+      "moe_bwd": "fused"
+    },
+    "determinism": {
+      "gate_profile": true,
+      "xla_flags": "--xla_gpu_autotune_level=1"
+    },
+    "device": {
+      "platform": "gpu",
+      "kind": "NVIDIA GB10",
+      "jax_version": "0.11.2"
+    },
+    "decode": {
+      "chunk_size": 32,
+      "ce_chunk_tokens": 2048
+    }
+  },
+  "checkpoints": {
+    "c44100": {
+      "path": "/home/roman/gb10-shared/diag-ckpts/step-00044100",
+      "params_sha256": "c4badbe29912c296ba18a1b858d6299528957d40eb515f6c2c31d3c6e145e000",
+      "domain": {
+        "loss": 9.603469634056092,
+        "ppl": 14816.098929282945,
+        "windows": 60,
+        "pred_tokens": 122820
+      },
+      "w_holdout": {
+        "loss": 4.430635458789766,
+        "ppl": 83.98476881655553,
+        "windows": 256,
+        "pred_tokens": 524032
+      }
+    },
+    "c50000": {
+      "path": "/home/roman/gb10-shared/runs/axiom-long-pretrain-20261023/long-jax2-ab14050/pretrain/pinned/step-00050000",
+      "params_sha256": "52d46eb07683ff66ec7e5ed5fc9bee9faffeb858f4683de2bef73b8bb462ec18",
+      "domain": {
+        "loss": 11.052491736412048,
+        "ppl": 63100.98991316589,
+        "windows": 60,
+        "pred_tokens": 122820
+      },
+      "w_holdout": {
+        "loss": 4.577830141410232,
+        "ppl": 97.30303115805128,
+        "windows": 256,
+        "pred_tokens": 524032
+      }
+    }
+  },
+  "meta": {
+    "w_shard": "W-00002.bin",
+    "w_shard_bytes": 1106083840,
+    "domain_ids_sha256": "5485e5e3b255570ddd23b096f511669ba55fc42703a6bff8ff53fe49cc3f90f1",
+    "git_sha": null,
+    "tokenizer_hash": "16e4a5325f38df9dd6f4f5de55dd40c96da04f08d3e20549ebb6e9009cc00fac",
+    "config_sha256": "4b378782e4b263492d70b3fbfe85d4edb7a245b2bd3afab8bb9f7a0f988e4fcc",
+    "domain_tokens": 124790,
+    "domain_tail_tokens": 1910,
+    "w_tokens": 524288,
+    "w_tail_tokens": 0
+  }
+}

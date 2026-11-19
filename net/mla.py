@@ -4,9 +4,12 @@
 NoPE: no positional encoding is applied to queries or keys (:353-357).  The
 key/value representations are compressed into a low-dimensional latent
 ``c_t = W_c x_t`` and reconstructed through up-projections at attention time,
-so only the latent is cached (:348-351).  The attention output is kept in FP32
-during training to correct biased flash-attention rounding (:367-370) — the
-skeleton computes attention in FP32 always.
+so only the latent is cached (:348-351) in the training path.  The streaming
+decode (ADR-061 stage A2) caches the up-projected ``k``/``v`` instead — see
+:class:`MlaCache` and :func:`stream_step` — trading ~604 MB of state for the
+removal of the per-step k/v rebuild over the whole prefix.  The attention
+output is kept in FP32 during training to correct biased flash-attention
+rounding (:367-370) — the skeleton computes attention in FP32 always.
 
 Delta v1.5 (ADR-009, D1/D2/D3), all behind ``config.attn_dense_reference``:
 
@@ -581,54 +584,78 @@ def _dense_apply(params: MLAParams, cfg: ModelConfig, x: jnp.ndarray, mask: jnp.
 
 
 # ---------------------------------------------------------------------------
-# Streaming (decode) form — ADR-061 stage A
+# Streaming (decode) form — ADR-061 stages A and A2
 # ---------------------------------------------------------------------------
+
+
+class MlaCache(NamedTuple):
+    """Streaming-decode cache: up-projected keys and values (ADR-061 A2).
+
+    ``k``/``v`` are ``(max_len, num_heads * mla_head_dim)`` fp32; row ``i``
+    holds position ``i``.  The up-projections ``c_t @ W_k_up`` and
+    ``c_t @ W_v_up`` are computed **once**, when the token is written, instead
+    of being rebuilt from the latent cache on every step.
+
+    Stage A cached the latent ``c_t`` alone (``(max_len, mla_latent_dim)``) and
+    rebuilt k/v over the whole prefix each step: ``2 * max_len * d_c * H*dq *
+    2`` ≈ 25.8 GFLOP per layer (≈ 155 GFLOP/token over the 6 MLA layers) — more
+    than reading every weight of the model once.  The price of the k/v cache is
+    ``2 * max_len * H*dq * 4`` bytes ≈ 604 MB per model at ``max_len=8192``
+    (ADR-061 stage A2; GB10 has 128 GB).  The dtype is **fp32**, not bf16: the
+    ADR rejects the halved-memory bf16 cache because parity with the dense
+    path matters more than memory at that budget.
+    """
+
+    k: jnp.ndarray
+    v: jnp.ndarray
 
 
 def stream_step(
     params: MLAParams,
     cfg: ModelConfig,
-    cache: jnp.ndarray,
+    cache: MlaCache,
     pos: jnp.ndarray,
     x: jnp.ndarray,
-) -> tuple[jnp.ndarray, jnp.ndarray]:
-    """One-token MLA decode step over a fixed-shape latent cache.
+) -> tuple[MlaCache, jnp.ndarray]:
+    """One-token MLA decode step over a fixed-shape k/v cache.
 
-    The module docstring fixes *what* is cached: only the latent
-    ``c_t = W_c x_t`` (dimension ``mla_latent_dim``); the keys and values are
-    reconstructed from it through ``W_k_up``/``W_v_up`` at attention time.
-    ``cache`` is that latent store, shape ``(max_len, mla_latent_dim)``: row
-    ``i`` holds position ``i``.  This step
+    ADR-061 stage A2 fixes *what* is cached: the up-projected keys and values
+    ``k_t = c_t @ W_k_up`` / ``v_t = c_t @ W_v_up`` (see :class:`MlaCache`),
+    computed once at write time.  ``cache.k``/``cache.v`` are
+    ``(max_len, num_heads * mla_head_dim)`` fp32 stores: row ``i`` holds
+    position ``i``.  This step
 
-    1. projects the current (pre-normed) hidden state into ``c_t`` and writes
-       it at the dynamic position ``pos`` — ``.at[pos].set(...)`` on a
-       fixed-shape buffer, so a ``jax.jit``-ed step never recompiles;
-    2. reconstructs ``k``/``v`` of the whole cache and runs the dense causal
-       attention of :func:`_dense_apply` with one query row against the prefix
-       ``[0 .. pos]`` — rows past ``pos`` (zero, or stale from an earlier
-       sequence) are masked out;
-    3. applies the same full-rank gate and ``W_o``.
+    1. projects the current (pre-normed) hidden state into ``c_t`` — one row,
+       through the same ``compute_dtype`` boundary as ``_dense_apply``;
+    2. up-projects that row into ``k_t``/``v_t`` and writes both at the dynamic
+       position ``pos`` — ``.at[pos].set(...)`` on fixed-shape buffers, so a
+       ``jax.jit``-ed step never recompiles;
+    3. runs the dense causal attention of :func:`_dense_apply` with one query
+       row ``q = W_q x`` against the cached prefix ``[0 .. pos]`` — rows past
+       ``pos`` (zero, or stale from an earlier sequence) are masked out;
+    4. applies the same full-rank gate and ``W_o``.
 
-    NoPE (module docstring): there is no positional encoding, so the
-    reconstructed k/v need no position offset — the streaming numbers are the
-    dense path's numbers at the same positions.  The projections go through
-    the same ``compute_dtype`` boundaries as ``_dense_apply`` (FP8 leg
-    included) with one row instead of a batch, which is what keeps the
-    dtype policy of training untouched.
+    NoPE (module docstring): there is no positional encoding, so the cached
+    k/v need no position offset — the streaming numbers are the dense path's
+    numbers at the same positions.  The projections go through the same
+    ``compute_dtype`` boundaries as ``_dense_apply`` (FP8 leg included; inside
+    :func:`net.compute_dtype.decode_no_fp8` the FP8 leg is not selected) with
+    one row instead of a batch, which is what keeps the dtype policy of
+    training untouched.
 
     Args:
         params: the layer's parameters.
         cfg: model config (``num_heads``/``mla_head_dim``/``mla_latent_dim``).
-        cache: ``(max_len, mla_latent_dim)`` fp32 latent cache.
+        cache: :class:`MlaCache` — fp32 ``k``/``v`` of ``(max_len, H*dq)``.
         pos: int32 scalar — the current token's position.
         x: ``(hidden,)`` pre-normed input of the current token.
 
     Returns:
-        ``(cache_new, out)`` — the cache with row ``pos`` overwritten and the
-        ``(hidden,)`` layer output.
+        ``(cache_new, out)`` — the cache with row ``pos`` overwritten in both
+        ``k`` and ``v``, and the ``(hidden,)`` layer output.
     """
     H, dq = cfg.num_heads, cfg.mla_head_dim
-    S = cache.shape[0]
+    S = cache.k.shape[0]
     x32 = x.astype(jnp.float32)
     # One row, not a flat vector: ``compute_dtype.gemm`` sends ``fp8=True``
     # callsites to the FP8 leg only for >= 2-D operands, and the dense path
@@ -636,16 +663,24 @@ def stream_step(
     c_t = compute_dtype.gemm(
         x32[None, :], params.W_c.astype(jnp.float32), fp8=True
     )[0]  # (d_c,)
-    cache = cache.at[pos].set(c_t)
+    # ADR-061 stage A2: the up-projections run once, on the current row, and
+    # their outputs are what the cache stores — the whole-prefix rebuild of the
+    # latent design is gone.
+    k_t = compute_dtype.gemm(
+        c_t[None, :], params.W_k_up.astype(jnp.float32), fp8=True
+    )[0]  # (H*dq,)
+    v_t = compute_dtype.gemm(
+        c_t[None, :], params.W_v_up.astype(jnp.float32), fp8=True
+    )[0]
+    cache = MlaCache(
+        k=cache.k.at[pos].set(k_t),
+        v=cache.v.at[pos].set(v_t),
+    )
     q = compute_dtype.gemm(
         x32[None, :], params.W_q.astype(jnp.float32), fp8=True
     )[0].reshape(H, dq)
-    k = compute_dtype.gemm(
-        cache, params.W_k_up.astype(jnp.float32), fp8=True
-    ).reshape(S, H, dq)
-    v = compute_dtype.gemm(
-        cache, params.W_v_up.astype(jnp.float32), fp8=True
-    ).reshape(S, H, dq)
+    k = cache.k.reshape(S, H, dq)
+    v = cache.v.reshape(S, H, dq)
 
     # Exactly the dense path's contractions (``_dense_apply``) with T = 1.
     scale = 1.0 / jnp.sqrt(dq)

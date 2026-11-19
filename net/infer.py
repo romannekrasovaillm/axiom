@@ -17,14 +17,14 @@ is seed-pinned by ``cfg.routing_seed`` and sampling by ``seed``.  No KV
 cache at skeleton scale: each step re-runs the forward over the grown
 sequence.
 
-``generate_fast(...)`` (ADR-061 stage A) is the stateful decode path added
+``generate_fast(...)`` (ADR-061 stages A/A2) is the stateful decode path added
 next to the reference ``generate``: KDA carries its ``KDAState`` (recurrent
 state + ShortConv buffers) between steps, MLA keeps a fixed-shape cache of the
-latent ``c_t = W_c x_t`` per layer (``net/mla.py:stream_step``), and the whole
-one-token step is ``jax.jit``-ed with the state as the donated carry.  Prefill
-runs the *same* step through ``jax.lax.scan`` over prompt chunks, so there is
-no second forward path.  ``generate`` itself is untouched — it is the parity
-reference.
+up-projected keys/values per layer (``net/mla.py:MlaCache``/``stream_step``,
+stage A2), and the whole one-token step is ``jax.jit``-ed with the state as the
+donated carry.  Prefill runs the *same* step through ``jax.lax.scan`` over
+prompt chunks, so there is no second forward path.  ``generate`` itself is
+untouched — it is the parity reference.
 """
 
 from __future__ import annotations
@@ -152,9 +152,11 @@ def generate_text(
 # state instead:
 #
 # * KDA — ``KDAState`` (S + ShortConv buffers) via ``kda.recurrent_step``;
-# * MLA — a fixed-shape ``(max_len, mla_latent_dim)`` latent cache per layer,
-#   written at the dynamic position (``mla.stream_step``); k/v are rebuilt
-#   from the latent on every step (NoPE — no positional encoding);
+# * MLA — a fixed-shape ``(max_len, num_heads * mla_head_dim)`` fp32 cache of
+#   the up-projected k/v per layer, written at the dynamic position
+#   (``mla.stream_step``); k/v are computed once, at write time (ADR-061
+#   stage A2), instead of being rebuilt from the latent on every step
+#   (NoPE — no positional encoding);
 # * MoE / dense MLP — the ordinary layer call on one token (T = 1);
 # * AttnRes — depth attention over the deltas of *this* token, so it needs no
 #   carried state beyond the 24 deltas collected inside one step.
@@ -189,8 +191,9 @@ class DecodeState(NamedTuple):
     """Carried state of the stateful decoder.
 
     ``kda`` — one :class:`net.kda.KDAState` per KDA layer, in depth order;
-    ``mla`` — one ``(max_len, mla_latent_dim)`` fp32 latent cache per MLA
-    layer, in depth order;
+    ``mla`` — one :class:`net.mla.MlaCache` per MLA layer, in depth order: the
+    fp32 ``k``/``v`` of ``(max_len, num_heads * mla_head_dim)`` (ADR-061
+    stage A2);
     ``pos`` — int32 scalar, the position of the current token (the row the
     MLA caches are written at).
     """
@@ -206,16 +209,21 @@ def _env_gates() -> tuple[str, ...]:
 
 
 def _init_decode_state(cfg: ModelConfig, *, max_len: int) -> DecodeState:
-    """Zero decode state for ``cfg``: KDA states, latent caches, position 0."""
+    """Zero decode state for ``cfg``: KDA states, k/v caches, position 0."""
     if max_len < 1:
         raise ValueError(f"max_len must be >= 1, got {max_len}")
     kinds = tuple(model_mod.layer_kind(cfg, i) for i in range(cfg.num_layers))
     kda_states = tuple(kda_mod.init_state(cfg) for kind in kinds if kind == "kda")
     # ``dense-standard`` (the diagnostic VERIFICATION-LEG block) reads its
     # MLAParams through the same dense oracle as ``mla``, so it shares the
-    # streaming step and gets a latent cache too.
+    # streaming step and gets the same k/v cache (ADR-061 stage A2: fp32,
+    # ``(max_len, num_heads * mla_head_dim)`` per layer).
+    width = cfg.num_heads * cfg.mla_head_dim
     caches = tuple(
-        jnp.zeros((max_len, cfg.mla_latent_dim), dtype=jnp.float32)
+        mla_mod.MlaCache(
+            k=jnp.zeros((max_len, width), dtype=jnp.float32),
+            v=jnp.zeros((max_len, width), dtype=jnp.float32),
+        )
         for kind in kinds
         if kind != "kda"
     )
@@ -411,9 +419,9 @@ def generate_fast(
 
     * ``jax.jit`` on the one-token step, state donated (no D2D copies);
     * the prompt is prefilled by the *same* step through ``lax.scan``;
-    * MLA caches the latent ``c_t`` in a fixed ``(max_len, mla_latent_dim)``
-      buffer per layer, so the shapes never change and the step never
-      recompiles with context length;
+    * MLA caches the up-projected k/v in fixed ``(max_len, H*dq)`` fp32
+      buffers per layer (ADR-061 stage A2), so the shapes never change and the
+      step never recompiles with context length;
     * ``compile_cache_dir`` enables the persistent XLA cache (``None``
       disables it) — a second process with the same graph compiles from disk.
 

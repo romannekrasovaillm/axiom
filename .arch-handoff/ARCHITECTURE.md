@@ -1,13 +1,13 @@
 # Архитектурный контекст (epic-context)
 
-Собран: 2026-11-19T09:25:19.710352041+00:00
+Собран: 2026-11-19T11:57:11.747828622+00:00
 
 Источники:
-- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/ARCHITECTURE-SPINE.md
-- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md
-- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/docs/adr/ADR-027-rl-dve-metodologii-vetki-laguna-i-frognano.md
+- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-stage-engineering/ARCHITECTURE-SPINE.md
+- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-stage-engineering/docs/adr/ADR-062-sft-stadiya-dlya-zakrytiya-c-056-dannye-baza-byudzhet.md
+- /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-stage-engineering/docs/specs/SFT-STAGE.delta.md
 
-<!-- источник: /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/ARCHITECTURE-SPINE.md -->
+<!-- источник: /home/roman/.arch-ml/worktrees/axiom-43e236d789188868/sft-stage-engineering/ARCHITECTURE-SPINE.md -->
 
 # ARCHITECTURE-SPINE — кейс «axiom» (модель с нуля против Kimi K3)
 
@@ -49,6 +49,6 @@
 
 - **Binds**: все прогоны ↔ реестр версий (веса, датасет, среда и верификаторы v1, техотчёт-база) ↔ `evidence/a4-skeleton-run-manifest.json`
 - **Prevents**: «обогнали не тот снапшот»; невоспроизводимость результата через месяц; зелёный гейт при отсутствующем манифесте прогона (состояние 13.09.2026: AD-4 объявлен, `evidence/` содержал только README и снимок гейтов, страж C-019 проверял слово «хеш» в прозе); **зелёный гейт при частичном покрытии конвейера** — манифест есть, хеши непустые, а стадии `sft`/`rl_base_scheme`/`spark_inference` не исполнены (схема v1 такие манифесты принимала, ADR-014)
-- **Rule**: каждый прогон ссылается на хеш/дату весов модели, хеш датасета, версию среды (`environment v1`) и версию архитектурной базы. Прогон без пиннинга не считается доказательством. Манифест несёт состав исполненных стадий конвейера (схема `v2`, `stage_set v1`: `pretrain_checkpoint`, `spark_inference`, `rl_environment`, `sft`, `rl_base_scheme`) и **вычисляемое** поле `pipeline_complete`; пути в манифесте — **относительные от корня репозитория**, абс
+- **Rule**: каждый прогон ссылается на хеш/дату весов модели, хеш датасета, версию среды (`environment v1`) и версию архитектурной базы. Прогон без пиннинга не считается доказательством. Манифест несёт состав исполненных стадий конвейера (схема `v2`, `stage_set v1`: `pretrain_checkpoint`, `spark_inference`, `rl_environment`, `sft`, `rl_base_scheme`) и **вычисляемое** поле `pipeline_complete`; пути в манифесте — **относительные от корня репозитория**, абсолютные запрещены (K11–
 
 > **Контекст усечён** до 6000 символов; полные тексты — в файлах-источниках (см. MANIFEST.json).

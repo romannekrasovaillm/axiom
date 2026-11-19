@@ -1,105 +1,99 @@
 # Задача для кодового харнесса
 
-# Быстрый декод в RL-адаптере: generate_fast вместо forward-на-токен
+# SFT-стадия: микс данных, старт с претрейн-чекпоинта, маскирование ассистента
 
-## Зачем (измерено)
+Реализация трёх инженерных дельт ADR-062. Данные и база уже решены:
+- микс **90/10 по токенам**: `sft_train_v12-normalized.jsonl` + env-блок §13;
+- база — **`step-00044100`** (Orbax), симлинк на `~/gb10-shared`.
 
-`env/jaxlm_adapter.py` генерирует через `net.infer.generate` и `_generate_no_repeat`
-— оба на каждом токене прогоняют полный `model.forward` по выросшей последовательности
-(~3 с/токен). Эпизод RL допускает до **16 384** токенов
-(`tools/rollout_harness.py:56`, `DEFAULT_MAX_ROLLOUT_TOKENS`) и до 256 ходов: одна
-задача — часы. Калибровка среды (C-056) на 20 публичных задачах по этой причине
-невыполнима по времени.
+## 1. `tools/build_sft_mix.py` (новый)
 
-В main уже есть stateful-декод `net.infer.generate_fast` (ADR-061 стадии A/A2):
-14,4 мс/токен на GB10, ~200× быстрее. Нужно провести адаптер через него.
+Детерминированный сборщик микса:
 
-## Что сделать
-
-### 1. `net/infer.py` — хук запрета токенов в быстром пути
-
-Добавить в `generate_fast` необязательный параметр:
-
-```python
-ban_fn: Callable[[list[int]], Iterable[int]] | None = None
+```
+python3 tools/build_sft_mix.py \
+  --v12 ~/gb10-shared/datasets/sft_train_v12-normalized.jsonl \
+  --env-block ~/gb10-shared/datasets/sft_env_block_v1.jsonl \
+  --ratio 0.9 --seed 1337 \
+  --out ~/gb10-shared/datasets/sft_mix_v1.jsonl \
+  --card ~/gb10-shared/datasets/sft_mix_v1-card.json
 ```
 
-- вызывается на каждом шаге с текущим префиксом `ids` (промпт + уже сгенерированное);
-- возвращённые id маскируются в логитах **до** выбора токена: `-inf` для greedy,
-  обнуление вероятности для сэмплирования (как в `env/jaxlm_adapter._generate_no_repeat`);
-- `ban_fn=None` — поведение побитово прежнее (это критично: на нём держатся
-  существующие тесты).
+Требования:
+- **пропорция по токенам**, а не по строкам: токенизатор v2
+  (`~/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model`), подсчёт
+  по сообщениям; отклонение от `--ratio` ≤ 0,5%;
+- детерминированный отбор и порядок при одном `--seed` (повторная сборка → тот же
+  `sha256` выхода);
+- **карточка** (ADR-004): имя, sha256 выхода, записи/токены по каждому блоку,
+  лицензии блоков, `source` траекторий env-блока, дата, seed, версия токенизатора;
+- выход и карточка — **на сетевом диске**; в репозитории допускается только симлинк
+  (C-032/C-033); копирование данных в рабочее дерево — отказ;
+- потоковое чтение (файл 486 МБ не грузится целиком).
 
-### 2. `env/jaxlm_adapter.py` — быстрый путь
+## 2. Старт с претрейн-чекпоинта
 
-`generate_ids` (и `_generate_no_repeat`) перевести на `generate_fast`:
+В `tools/run_sft_smoke.py`:
 
-- при `no_repeat_ngram >= 2` передавать `ban_fn = lambda ids: _banned_next_tokens(ids, n, vocab)`;
-- при `no_repeat_ngram == 0` — `ban_fn=None`;
-- `max_len = len(prompt_ids) + max_new_tokens` (кэш k/v фиксированной формы);
-- `compile_cache_dir` — тот же дефолт, что у `generate_fast`;
-- семантика seed/EOS/жадности сохраняется: `temperature=0` → argmax, `>0` → сэмплирование
-  с top-p, EOS завершает генерацию.
+- `--resume-from <каталог с params/>` — загрузка Orbax (`net.checkpoint.load_checkpoint`)
+  в структуру `init_params`; при несовпадении структуры — **fail-closed**;
+- в журнал стадии: `base_checkpoint` (относительный путь или `~/…`), `base_tree_hash`
+  (`net.checkpoint.tree_hash` загруженного дерева), `base_checkpoint_manifest`
+  (если рядом есть `commit_success.txt`/`manifest.json` — их sha256);
+- без `--resume-from` поведение прежнее (смоук с нуля) — существующие тесты не ломать.
 
-`_generate_no_repeat` оставить как тонкую обёртку над тем же `generate_fast`
-(дублирующий forward-цикл удалить или пометить legacy), чтобы правило no-repeat
-жило в одном месте.
+## 3. Маскирование ассистента
 
-**Объявить в docstring:** быстрый путь пиннится на non-FP8 (`decode_no_fp8`, ADR-061),
-поэтому политика роллаута больше не зависит от `AXIOM_GEMM_FP8`. Это осознанное
-изменение численного режима генерации; логируется в `policy_version` адаптера
-(добавить суффикс режима, например `...-nofp8`), чтобы отчёт калибровки называл
-предмет замера.
+- `net/data.py`: **новая** функция
+  `pack_sequence_masked(token_ids, mask, context_len, pad_id, bos_id, eos_id) -> (inputs, labels, mask)`;
+  `mask` выровнен с `labels` (shift на 1: маска применяется к предсказываемому токену);
+  `pack_sequence` не менять (на нём держится претрейн).
+- `run_sft_smoke.py`: токенизация по сообщениям, маска = 1 для **содержимого
+  ассистента и завершающего токена хода**, 0 для system/user/tool и разделителей;
+  для env-блока использовать `assistant_mask` сообщения, если поле есть.
+- Лосс: `sum(CE * mask) / sum(mask)`; при `sum(mask)==0` — ошибка, не тихий ноль.
+- Журнал: `masked_tokens`, `total_tokens`, `mask_ratio`.
 
-### 3. Тесты
+## 4. Тесты
 
-`env/tests/test_jaxlm_adapter.py` (и/или новый файл):
-
-- **эквивалентность без запрета**: на tiny-конфиге, CPU fp32, greedy —
-  `generate_fast` и `net.infer.generate` дают **токен-в-токен** одинаковую
-  последовательность;
-- **эквивалентность с no-repeat**: `generate_fast(ban_fn=_banned_next_tokens)` и
-  прежний `_generate_no_repeat` — токен-в-токен на tiny-конфиге;
-- **поведение при `ban_fn=None`**: совпадает с `generate_fast` без хука (побитово);
-- **скорость (GPU-нога, `skipif`)**: 256 токенов на l3-full — не медленнее
-  `0,05 с/токен` и не менее чем в 20× быстрее старого пути на том же прогоне.
+- **микс**: детерминизм (два прогона → одинаковый sha256), отклонение доли ≤0,5%,
+  поля карточки, отказ при копии вместо симлинка;
+- **маскирование**: изменение содержимого system/user-сообщения **не меняет** лосс
+  (инвариантность), изменение assistant-сообщения — меняет; выравнивание маски с
+  labels (сдвиг);
+- **resume**: round-trip `tree_hash`; подмена структуры → fail-closed; поле
+  `base_tree_hash` в журнале;
+- **бюджет**: шаги останавливаются по `--steps`; журнал несёт фактическое время.
 
 ## Инварианты
 
-- `generate` (медленный) не трогать — он остаётся эталоном.
-- Обучающий путь (`net/model.py`, `net/train_loop.py`, `net/kda.py`, `net/mla.py`,
-  `net/moe.py`, `net/config.json`) — read-only.
-- Детерминизм: один и тот же `(params, prompt, seed, temperature, top_p, ban_fn)`
-  даёт одну и ту же последовательность.
+- Претрейн-путь не трогать: `net/train_loop.py`, `net/model.py`, `net/kda.py`,
+  `net/mla.py`, `net/moe.py`, `net/config.json` — read-only; `pack_sequence` — как есть.
+- Данные только симлинками (C-032/C-033), без копий в рабочем дереве.
 - Зависимости не добавлять.
-- Память GB10: тесты — с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,
-  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU остановиться.
-- На узле харнесса CUDA нет: GPU-ноги пропустятся, приёмку на GB10 выполнит архитектор.
+- Сеть не использовать.
 
 ## Критерий готовности
 
-- CPU-тесты `env/tests/test_jaxlm_adapter.py` зелёные; существующие тесты адаптера
-  не регрессируют.
-- `python -m py_compile net/infer.py env/jaxlm_adapter.py` — OK.
-- Финальный `git commit` с `ADR-061` в сообщении.
+`pytest tools/tests/test_build_sft_mix.py net/tests/test_sft_masking.py -q` — зелёный
+на CPU; `python -m py_compile` изменённых файлов — OK; финальный `git commit` с
+`ADR-062` в сообщении.
 
-## План отката
-
-`git revert <commit>`: изменения локальны (`generate_fast` — новый необязательный
-параметр, адаптер — выбор пути); обучение и структура весов не затрагиваются.
+Приёмку на GB10 (20 шагов SFT от `step-00044100` с маскированным лоссом и записью
+`base_tree_hash`) выполнит архитектор.
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `net/infer.py`, `env/jaxlm_adapter.py`, `env/tests/**`, `net/tests/**`
+- **Можно писать:** `tools/build_sft_mix.py`, `tools/run_sft_smoke.py`, `net/data.py`, `tools/tests/**`, `net/tests/**`
 - **Нельзя писать (сильнее allow):** `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
-- **Можно запускать:** `python`, `python3`, `pytest`, `nvidia-smi`
+- **Можно запускать:** `python`, `python3`, `pytest`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: `git reset --hard c0541aed` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Откат: `git reset --hard b4d21e0e` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
 Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
 Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
 Обратимость: полная — единая точка изменений, коммит исполнителя.

@@ -6,6 +6,3 @@
 {"ts":"2026-11-19T07:48:06.184279678+03:00","tool":"rules_for","verdict":"ok","duration_ms":1,"session_id":"c8a6125caf7bd97e","host":"claude-code"}
 {"ts":"2026-11-19T07:54:17.288580899+03:00","tool":"scope_check","verdict":"invalid","duration_ms":0,"session_id":"c8a6125caf7bd97e","host":"claude-code"}
 {"ts":"2026-11-19T07:54:17.297325445+03:00","tool":"handoff_status","verdict":"invalid","duration_ms":0,"session_id":"c8a6125caf7bd97e","host":"claude-code"}
-{"ts":"2026-11-19T10:50:26.128644165+03:00","tool":"spine_status","verdict":"ok","duration_ms":48,"session_id":"d2f67c895a6216ea","host":"claude-code"}
-{"ts":"2026-11-19T10:55:40.347452614+03:00","tool":"rules_for","verdict":"ok","duration_ms":1,"session_id":"d2f67c895a6216ea","host":"claude-code"}
-{"ts":"2026-11-19T10:55:40.350661043+03:00","tool":"mode_status","verdict":"ok","duration_ms":2,"session_id":"d2f67c895a6216ea","host":"claude-code"}

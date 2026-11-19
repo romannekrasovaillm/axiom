@@ -90,6 +90,8 @@ Fail-closed на каждом трейсе (цикл-28 кампании MFU-55,
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import os
 
 import jax
@@ -447,6 +449,54 @@ def _gemm_fp8_bwd(res, g):
 gemm_fp8.defvjp(_gemm_fp8_fwd, _gemm_fp8_bwd)
 
 
+# --------------------------------------------------------------------------- #
+# Пиннинг декода на путь без FP8 (ADR-061 стадия A; дельта к ADR-054 Am.45).
+#
+# Per-tensor скейл :func:`_gemm_fp8_forward` зависит от формы операнда: в
+# декоде первый операнд ``(1, hidden)``, в обучении ``(B·T, hidden)`` на тысячи
+# токенов.  Масштаб ``max|a|/448`` поэтому разный, и batch=1 не воспроизводит
+# батчевую квантизацию **по построению** (измерено на step-00044100: ΔCE 1,283
+# при равных прочих).  Скорости FP8 декоду не даёт (шаг memory-bound), поэтому
+# граф декода строится без FP8-ноги.
+#
+# Контекст — ``contextvars``, не глобальный флаг: значение видит только тот
+# контекст (поток/трейс), который вошёл в scope.  Обучение, параллельные трейсы
+# и любой вызов вне scope идут прежним путём побитово.  Скомпилированный граф
+# от переменной не зависит: ветвление разрешается один раз, при трейсе
+# (``jax.jit`` исполняет Python-тело только на трейсе).
+# --------------------------------------------------------------------------- #
+
+#: True внутри :func:`decode_no_fp8` (контекстно-локальный, не глобальный).
+_DECODE_NO_FP8: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "axiom_decode_no_fp8", default=False
+)
+
+
+@contextlib.contextmanager
+def decode_no_fp8():
+    """Построить ``gemm(..., fp8=True)`` внутри scope обычным путём (ADR-061).
+
+    Заставляет :func:`gemm` игнорировать включённую FP8-ногу на время трейса:
+    декод читает по одному токену, его первый операнд ``(1, hidden)``, и
+    per-tensor скейл FP8-границы не совпадает с батчевым по построению.
+    Значение хранится в :class:`contextvars.ContextVar`, поэтому scope
+    действует только на текущий контекст: обучающие вызовы ``gemm`` и
+    параллельные трейсы не затронуты.  Вне scope поведение ``gemm`` прежнее
+    побитово; fail-closed валидация FP8-гейтов (Am.49) внутри scope
+    сохраняется — scope меняет только выбор ветки, не проверку значений.
+    """
+    token = _DECODE_NO_FP8.set(True)
+    try:
+        yield
+    finally:
+        _DECODE_NO_FP8.reset(token)
+
+
+def decode_no_fp8_mode() -> bool:
+    """True, когда активен :func:`decode_no_fp8` (ветвление :func:`gemm`)."""
+    return _DECODE_NO_FP8.get()
+
+
 def gemm(a: jnp.ndarray, b: jnp.ndarray, *, fp8: bool = False) -> jnp.ndarray:
     """Dense matmul with the gate's boundary cast.
 
@@ -458,6 +508,10 @@ def gemm(a: jnp.ndarray, b: jnp.ndarray, *, fp8: bool = False) -> jnp.ndarray:
     ``AXIOM_GEMM_FP8=1`` и float-операндах с 2-D ``b`` направляет вызов в
     :func:`gemm_fp8`; при гейте off — прежний путь побитово.  Дефолт
     ``fp8=False`` оставляет CE/lm_head, MoE и oracle-пути нетронутыми.
+    Внутри :func:`decode_no_fp8` (декод по одному токену) FP8-нога не
+    выбирается независимо от ``AXIOM_GEMM_FP8``: per-tensor скейл границы
+    зависит от формы операнда и batch=1 не воспроизводит батчевую квантизацию
+    (ADR-061 стадия A).  Вне scope поведение прежнее побитово.
     """
     # Fail-closed (Am.49): все FP8-гейты проверяются на каждом трейсе, даже
     # когда fp8-путь не выбран и backward-нога дормантна.
@@ -465,6 +519,7 @@ def gemm(a: jnp.ndarray, b: jnp.ndarray, *, fp8: bool = False) -> jnp.ndarray:
     if (
         fp8
         and enabled
+        and not decode_no_fp8_mode()
         and b.ndim == 2
         and a.ndim >= 2
         and jnp.issubdtype(a.dtype, jnp.floating)

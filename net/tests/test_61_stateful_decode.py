@@ -10,6 +10,13 @@ Acceptance criteria of ADR-061 / of the stage-A task:
 * **compilation cache** — a second process with the same graph compiles in
   <= 5 s (persistent XLA cache).
 
+The delta to stage A (ADR-061) pins the decode to the non-FP8 path
+(``compute_dtype.decode_no_fp8``): the FP8 leg's per-tensor scale depends on
+the operand shape, so batch 1 cannot reproduce the training quantisation.
+The tests below guard that mechanically (``AXIOM_GEMM_FP8=0`` and ``=1`` must
+produce bit-identical decode logits) and add a bf16 parity leg on a trained
+checkpoint, enabled by ``AXIOM_CKPT_PARITY=<step dir>``.
+
 The speed/parity-on-the-pinned-env legs need a CUDA device and are skipped
 without one (``pytest.mark.skipif``); the mechanism itself is additionally
 pinned on CPU with the small acceptance config, so the streaming path is never
@@ -40,7 +47,8 @@ import jax.random as jr
 
 import conftest
 
-from net import infer, model
+from net import checkpoint, infer, model
+from net.config import CONFIG_PATH, load_config
 
 #: The measured contracts of the task (ADR-061 stage A).
 MS_PER_TOKEN_BUDGET = 0.050
@@ -50,8 +58,19 @@ LENGTH_RATIO_BUDGET = 1.2
 COMPILE_BUDGET_S = 5.0
 PARITY_SEQ_LEN = 256
 ARGMATCH_MIN = 0.99
-MAX_DLOGIT = 0.05
+#: fp32 mechanism parity is strict: the decoder and ``model.forward`` run the
+#: same precision, so only the reduction order may differ (CPU small config:
+#: max|Δlogit| ≈ 9e-7; the GB10 full-config leg holds the same bound).  The
+#: former 0.05 threshold was a bf16/FP8 tolerance, not this leg's contract.
+MAX_DLOGIT_FP32 = 1e-3
+#: bf16 parity on a *trained* checkpoint (different quantisation paths: the
+#: decode is pinned to non-FP8, ``forward`` is called with ``AXIOM_GEMM_FP8=0``
+#: for the same reason; bf16 rounding still separates the two graphs).
+MAX_DLOGIT_BF16_CKPT = 1.0
 MAX_DCE_NATS = 0.01
+#: Opt-in switch of the trained-checkpoint leg: path to the *step* directory
+#: (the one containing ``params/``).  Unset → the leg skips with a reason.
+CKPT_PARITY_ENV = "AXIOM_CKPT_PARITY"
 
 #: Device-independent configuration for the *mechanism* legs (CPU included):
 #: fp32 arithmetic, no FP8 leg, no GPU-only persistent MLA kernel.  The pinned
@@ -80,6 +99,11 @@ TRAINING_ENV = {
     "AXIOM_MOE_BWD": "fused",
     "XLA_FLAGS": "--xla_gpu_autotune_level=1",
 }
+
+#: Trained-checkpoint leg: the training environment with the FP8 leg off, so
+#: ``model.forward`` uses the same (non-FP8) quantisation mode the decode is
+#: pinned to internally.  Any other training gate stays as measured.
+CKPT_PARITY_ENV_MAP = {**TRAINING_ENV, "AXIOM_GEMM_FP8": "0"}
 
 GPU_DEVICES = [d for d in jax.devices() if d.platform == "gpu"]
 requires_gpu = pytest.mark.skipif(
@@ -174,17 +198,64 @@ def _decode_timing(params, cfg, prompt_len: int, steps: int, *, max_len: int,
 
 
 @requires_gpu
-def test_logits_parity_against_forward_l3_full():
-    """l3-full, 256 tokens, the pinned training env (criterion 3)."""
+def test_logits_parity_full_config_fp32_gpu():
+    """l3-full, 256 tokens, fp32 without the FP8 leg (strict mechanism leg).
+
+    The old full-config leg compared the decode against an FP8 reference on a
+    *randomly initialised* model: its logits are flat (std ≈ 0.78), so argmax
+    agreement measured instability of the argmax, not correctness.  This leg
+    keeps the strict fp32 thresholds and removes the FP8/trained-checkpoint
+    confound from the mechanism check.
+    """
     _assert_memory_pin()
     cfg = conftest.FULL_CONFIG
     params = model.init_params(jr.PRNGKey(0), cfg)
     ids = [int(t) for t in jr.randint(jr.PRNGKey(1), (PARITY_SEQ_LEN,), 0, cfg.vocab_size)]
 
-    with _env(TRAINING_ENV):
+    with _env(MECHANISM_ENV):
         m = _parity_metrics(params, cfg, ids, max_len=512)
     assert m["argmax"] >= ARGMATCH_MIN, m
-    assert m["max_dlogit"] <= MAX_DLOGIT, m
+    assert m["max_dlogit"] <= MAX_DLOGIT_FP32, m
+    assert m["dce"] <= MAX_DCE_NATS, m
+
+
+@requires_gpu
+def test_logits_parity_trained_checkpoint_bf16_gpu():
+    """bf16 parity on a trained checkpoint (enabled by ``AXIOM_CKPT_PARITY``).
+
+    The mechanism leg above runs fp32; this one measures the path the decoder
+    is actually used on: bf16 with the training gates, a *trained* checkpoint,
+    256 teacher-forced positions.  The decode is pinned to non-FP8 internally,
+    so ``model.forward`` is called under ``AXIOM_GEMM_FP8=0`` — a matched
+    quantisation mode.  Without the checkpoint path the leg skips: random
+    initialisation cannot carry this criterion (flat logits), and a checkpoint
+    is not part of the repository.
+    """
+    ckpt_root = os.environ.get(CKPT_PARITY_ENV)
+    if not ckpt_root:
+        pytest.skip(
+            f"{CKPT_PARITY_ENV} не задан: укажите каталог чекпойнта "
+            "(шаг, содержащий params/), например "
+            "/home/roman/gb10-shared/diag-ckpts/step-00044100"
+        )
+    _assert_memory_pin()
+    ckpt_root = Path(ckpt_root)
+    params_dir = ckpt_root / "params"
+    if not params_dir.is_dir():
+        pytest.fail(
+            f"{CKPT_PARITY_ENV}={ckpt_root}: нет каталога params/",
+            pytrace=False,
+        )
+    cfg = load_config(CONFIG_PATH)
+    structure = model.init_params(jr.PRNGKey(0), cfg)
+    params = checkpoint.load_checkpoint(params_dir, target=structure)
+    ids = [int(t) for t in jr.randint(jr.PRNGKey(1), (PARITY_SEQ_LEN,), 0, cfg.vocab_size)]
+
+    with _env(CKPT_PARITY_ENV_MAP):
+        m = _parity_metrics(params, cfg, ids, max_len=512)
+    print(f"checkpoint parity ({ckpt_root.name}): {m}")
+    assert m["argmax"] >= ARGMATCH_MIN, m
+    assert m["max_dlogit"] <= MAX_DLOGIT_BF16_CKPT, m
     assert m["dce"] <= MAX_DCE_NATS, m
 
 
@@ -197,8 +268,40 @@ def test_logits_parity_small_config_cpu():
     with _env(MECHANISM_ENV):
         m = _parity_metrics(params, cfg, ids, max_len=PARITY_SEQ_LEN)
     assert m["argmax"] >= ARGMATCH_MIN, m
-    assert m["max_dlogit"] <= MAX_DLOGIT, m
+    assert m["max_dlogit"] <= MAX_DLOGIT_FP32, m
     assert m["dce"] <= MAX_DCE_NATS, m
+
+
+def test_decode_logits_invariant_to_fp8_gate():
+    """The decode step is pinned to non-FP8: ``AXIOM_GEMM_FP8`` changes no bit.
+
+    Mechanical guard for ``compute_dtype.decode_no_fp8`` (ADR-061 stage A).
+    ``_stream_logits`` traces the whole step inside the scope, so the two
+    traces — one with the FP8 leg off, one with it on — must produce identical
+    graphs and therefore bit-identical logits.  If the pinning is removed, the
+    ``=1`` leg takes ``_gemm_fp8_forward`` and the assertion fails (on CPU the
+    fp8 dot does not even lower, so the trace errors instead of silently
+    passing).  Runs on any backend; the small config keeps it cheap.
+    """
+    cfg = conftest.small_config()
+    params = model.init_params(jr.PRNGKey(0), cfg)
+    ids = [int(t) for t in jr.randint(jr.PRNGKey(1), (16,), 0, cfg.vocab_size)]
+
+    with _env({**MECHANISM_ENV, "AXIOM_GEMM_FP8": "0"}):
+        off = infer._stream_logits(
+            params, cfg, ids, max_len=32, compile_cache_dir=None
+        )
+    with _env({**MECHANISM_ENV, "AXIOM_GEMM_FP8": "1"}):
+        on = infer._stream_logits(
+            params, cfg, ids, max_len=32, compile_cache_dir=None
+        )
+    off = jnp.asarray(off)
+    on = jnp.asarray(on)
+    max_d = float(jnp.max(jnp.abs(off - on)))
+    assert jnp.array_equal(off, on), (
+        "декод не пиннится на non-FP8: логиты при AXIOM_GEMM_FP8=0 и =1 "
+        f"разошлись, max|Δ|={max_d}"
+    )
 
 
 @pytest.mark.skipif(

@@ -228,54 +228,67 @@ def _decode_step(
     state: DecodeState,
     token: jnp.ndarray,
 ) -> tuple[DecodeState, jnp.ndarray]:
-    """One token through the whole backbone: (state, logits of that token)."""
-    h = params.embedding[token]  # (hidden,)
-    embed_src = h
-    deltas: list[jnp.ndarray] = []
-    next_kda: list = []
-    next_mla: list = []
-    kda_i = 0
-    mla_i = 0
-    pos = state.pos
-    for i, block in enumerate(params.layers):
-        kind = model_mod.layer_kind(cfg, i)
-        hn = rms_norm(h, block.norm_attn)
-        if kind == "kda":
-            kda_state, attn_out = kda_mod.recurrent_step(
-                block.attn, cfg, state.kda[kda_i], hn
-            )
-            next_kda.append(kda_state)
-            kda_i += 1
-        else:
-            cache, attn_out = mla_mod.stream_step(
-                block.attn, cfg, state.mla[mla_i], pos, hn
-            )
-            next_mla.append(cache)
-            mla_i += 1
-        h1 = h + attn_out
-        mlp_in = rms_norm(h1, block.norm_mlp)
-        if isinstance(block.mlp, moe_mod.LatentMoEParams):
-            mlp_out = moe_mod.apply(block.mlp, cfg, mlp_in)
-        else:
-            mlp_out = mlp_mod.apply(block.mlp, cfg, mlp_in)
-        delta = attn_out + mlp_out
-        if i > 0:
-            # AttnRes is depth attention over this token's embedding and prior
-            # layer deltas — no per-time state is involved.
-            sources = jnp.stack([embed_src, *deltas], axis=0)  # (N, hidden)
-            corr = attnres_mod.apply_layer(
-                params.attnres.w[i], sources[:, None, None, :]
-            )[0, 0]
-        else:
-            corr = 0.0
-        deltas.append(delta)
-        h = h + delta + corr
-    h = rms_norm(h, params.norm_final)
-    logits = compute_dtype.gemm(h[None, :], params.embedding.T)[0]  # (vocab,)
-    new_state = DecodeState(
-        kda=tuple(next_kda), mla=tuple(next_mla), pos=pos + jnp.asarray(1, jnp.int32)
-    )
-    return new_state, logits
+    """One token through the whole backbone: (state, logits of that token).
+
+    The body is traced inside :func:`net.compute_dtype.decode_no_fp8`
+    (ADR-061 stage A): the FP8 leg quantises its operands with a per-tensor
+    scale, and at batch 1 the first operand is ``(1, hidden)`` while in
+    training it is ``(B·T, hidden)`` — the decode would not reproduce the
+    batched quantisation by construction, and FP8 buys no decode speed
+    (memory-bound step).  The scope is a ``contextvars`` token local to this
+    trace, so training and any other trace are untouched; the compiled graph
+    carries the branch it was traced with, not an env read.
+    """
+    with compute_dtype.decode_no_fp8():
+        h = params.embedding[token]  # (hidden,)
+        embed_src = h
+        deltas: list[jnp.ndarray] = []
+        next_kda: list = []
+        next_mla: list = []
+        kda_i = 0
+        mla_i = 0
+        pos = state.pos
+        for i, block in enumerate(params.layers):
+            kind = model_mod.layer_kind(cfg, i)
+            hn = rms_norm(h, block.norm_attn)
+            if kind == "kda":
+                kda_state, attn_out = kda_mod.recurrent_step(
+                    block.attn, cfg, state.kda[kda_i], hn
+                )
+                next_kda.append(kda_state)
+                kda_i += 1
+            else:
+                cache, attn_out = mla_mod.stream_step(
+                    block.attn, cfg, state.mla[mla_i], pos, hn
+                )
+                next_mla.append(cache)
+                mla_i += 1
+            h1 = h + attn_out
+            mlp_in = rms_norm(h1, block.norm_mlp)
+            if isinstance(block.mlp, moe_mod.LatentMoEParams):
+                mlp_out = moe_mod.apply(block.mlp, cfg, mlp_in)
+            else:
+                mlp_out = mlp_mod.apply(block.mlp, cfg, mlp_in)
+            delta = attn_out + mlp_out
+            if i > 0:
+                # AttnRes is depth attention over this token's embedding and
+                # prior layer deltas — no per-time state is involved.
+                sources = jnp.stack([embed_src, *deltas], axis=0)  # (N, hidden)
+                corr = attnres_mod.apply_layer(
+                    params.attnres.w[i], sources[:, None, None, :]
+                )[0, 0]
+            else:
+                corr = 0.0
+            deltas.append(delta)
+            h = h + delta + corr
+        h = rms_norm(h, params.norm_final)
+        logits = compute_dtype.gemm(h[None, :], params.embedding.T)[0]  # (vocab,)
+        new_state = DecodeState(
+            kda=tuple(next_kda),
+            mla=tuple(next_mla),
+            pos=pos + jnp.asarray(1, jnp.int32),
+        )
+        return new_state, logits
 
 
 def _build_step_fns(

@@ -822,3 +822,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0
+
+  - id: C-060
+    name: "AD-11: eval-отчёт объявляет режим квантизации, детерминизм и личность чекпоинта (schema axiom-eval-checkpoint/2)"
+    type: command_succeeds
+    command: 'python3 -m pytest tools/tests/test_eval_checkpoint.py -q'
+    timeout_secs: 300
+    severity: high
+    scope: case
+    kind: behavioural
+    adr: ADR-011
+    evidence: "tools/tests/test_eval_checkpoint.py → отчёт axiom-eval-checkpoint/2 несёт обязательный блок protocol (quantization по фактическим AXIOM_*, determinism с NET_GATE_PROFILE/XLA_FLAGS, device, decode), mode=report и params_sha256 (net.checkpoint.tree_hash); plan-only protocol отдаёт с null-полями device/params_sha256 и не импортирует jax. Причина: без объявленного режима вердикт зависит от окружения — один чекпоинт step-00044100 на одном W-срезе даёт 4,2299 при AXIOM_GEMM_FP8=1 и 4,3651 при 0 (измерено 19.11.2026)"
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 2.0

@@ -1,105 +1,76 @@
 # Задача для кодового харнесса
 
-# Быстрый декод в RL-адаптере: generate_fast вместо forward-на-токен
+# SFT: чанковый маскированный CE (устранить 3× замедление и OOM)
 
-## Зачем (измерено)
+## Измерено на GB10 (19.11.2026)
 
-`env/jaxlm_adapter.py` генерирует через `net.infer.generate` и `_generate_no_repeat`
-— оба на каждом токене прогоняют полный `model.forward` по выросшей последовательности
-(~3 с/токен). Эпизод RL допускает до **16 384** токенов
-(`tools/rollout_harness.py:56`, `DEFAULT_MAX_ROLLOUT_TOKENS`) и до 256 ходов: одна
-задача — часы. Калибровка среды (C-056) на 20 публичных задачах по этой причине
-невыполнима по времени.
+20 шагов SFT от `step-00044100`, `seq-len 8192`, grad-checkpointing:
 
-В main уже есть stateful-декод `net.infer.generate_fast` (ADR-061 стадии A/A2):
-14,4 мс/токен на GB10, ~200× быстрее. Нужно провести адаптер через него.
+| seq | с/шаг | мс/токен |
+|---|---:|---:|
+| 8 192 | 61,3 | **7,5** |
+| 16 384 | 129,9 | **7,9** |
+| претрейн (для сравнения) | 46,3 при 16K | **2,8** |
+
+При `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3` шаг падает с OOM при попытке выделить
+**29,39 ГиБ**. Причина одна: `net/data.masked_cross_entropy` принимает **полные логиты**
+`(B, T, vocab)` — при T=8192 и vocab=160 000 это ~5,2 ГБ fp32 на шаг плюс backward.
+Претрейн этого не делает: `model.compute_loss` идёт через `_chunked_cross_entropy`
+по `ce_chunk_tokens` (1024), материализуя логиты только чанком.
 
 ## Что сделать
 
-### 1. `net/infer.py` — хук запрета токенов в быстром пути
-
-Добавить в `generate_fast` необязательный параметр:
+1. `net/data.py`: новая функция
 
 ```python
-ban_fn: Callable[[list[int]], Iterable[int]] | None = None
+def masked_chunked_cross_entropy(hidden, labels, mask, embedding, chunk_tokens):
+    """sum(CE*mask)/sum(mask), логиты материализуются чанком по chunk_tokens."""
 ```
 
-- вызывается на каждом шаге с текущим префиксом `ids` (промпт + уже сгенерированное);
-- возвращённые id маскируются в логитах **до** выбора токена: `-inf` для greedy,
-  обнуление вероятности для сэмплирования (как в `env/jaxlm_adapter._generate_no_repeat`);
-- `ban_fn=None` — поведение побитово прежнее (это критично: на нём держатся
-  существующие тесты).
+- вход — `hidden (B,T,D)` от `model.forward(..., emit_logits=False, return_hidden=True)`;
+- внутри — те же операции, что у `model._chunked_cross_entropy` (эталон: `net/model.py`),
+  плюс взвешивание маской; никаких `(B,T,vocab)` целиком;
+- свёртка ровно `sum(CE*mask)/sum(mask)` (ADR-062), `sum(mask)==0` — ошибка.
 
-### 2. `env/jaxlm_adapter.py` — быстрый путь
+2. `tools/run_sft_smoke.py`: лосс считать этим путём —
+   `forward(..., emit_logits=False, return_hidden=True)` + `masked_chunked_cross_entropy`
+   с `ce_chunk_tokens` из конфига (по умолчанию 1024). Полные логиты в SFT-цикле
+   не материализовать вообще.
 
-`generate_ids` (и `_generate_no_repeat`) перевести на `generate_fast`:
+3. `masked_cross_entropy` **оставить** (референс для тестов), пометив, что она не
+   для цикла: на ней держится эквивалентность.
 
-- при `no_repeat_ngram >= 2` передавать `ban_fn = lambda ids: _banned_next_tokens(ids, n, vocab)`;
-- при `no_repeat_ngram == 0` — `ban_fn=None`;
-- `max_len = len(prompt_ids) + max_new_tokens` (кэш k/v фиксированной формы);
-- `compile_cache_dir` — тот же дефолт, что у `generate_fast`;
-- семантика seed/EOS/жадности сохраняется: `temperature=0` → argmax, `>0` → сэмплирование
-  с top-p, EOS завершает генерацию.
-
-`_generate_no_repeat` оставить как тонкую обёртку над тем же `generate_fast`
-(дублирующий forward-цикл удалить или пометить legacy), чтобы правило no-repeat
-жило в одном месте.
-
-**Объявить в docstring:** быстрый путь пиннится на non-FP8 (`decode_no_fp8`, ADR-061),
-поэтому политика роллаута больше не зависит от `AXIOM_GEMM_FP8`. Это осознанное
-изменение численного режима генерации; логируется в `policy_version` адаптера
-(добавить суффикс режима, например `...-nofp8`), чтобы отчёт калибровки называл
-предмет замера.
-
-### 3. Тесты
-
-`env/tests/test_jaxlm_adapter.py` (и/или новый файл):
-
-- **эквивалентность без запрета**: на tiny-конфиге, CPU fp32, greedy —
-  `generate_fast` и `net.infer.generate` дают **токен-в-токен** одинаковую
-  последовательность;
-- **эквивалентность с no-repeat**: `generate_fast(ban_fn=_banned_next_tokens)` и
-  прежний `_generate_no_repeat` — токен-в-токен на tiny-конфиге;
-- **поведение при `ban_fn=None`**: совпадает с `generate_fast` без хука (побитово);
-- **скорость (GPU-нога, `skipif`)**: 256 токенов на l3-full — не медленнее
-  `0,05 с/токен` и не менее чем в 20× быстрее старого пути на том же прогоне.
+4. Тест эквивалентности: на tiny-конфиге и фиксированном батче
+   `masked_chunked_cross_entropy(...)` и `masked_cross_entropy(full_logits, ...)`
+   совпадают с точностью ≤1e-6 (fp32); при двух разных `chunk_tokens` результат
+   не зависит от размера чанка.
 
 ## Инварианты
 
-- `generate` (медленный) не трогать — он остаётся эталоном.
-- Обучающий путь (`net/model.py`, `net/train_loop.py`, `net/kda.py`, `net/mla.py`,
-  `net/moe.py`, `net/config.json`) — read-only.
-- Детерминизм: один и тот же `(params, prompt, seed, temperature, top_p, ban_fn)`
-  даёт одну и ту же последовательность.
+- `model.py`, `train_loop.py`, `kda/mla/moe/config` — read-only.
+- Значение лосса не меняется по смыслу: та же свёртка, только без материализации.
 - Зависимости не добавлять.
-- Память GB10: тесты — с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,
-  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU остановиться.
-- На узле харнесса CUDA нет: GPU-ноги пропустятся, приёмку на GB10 выполнит архитектор.
 
 ## Критерий готовности
 
-- CPU-тесты `env/tests/test_jaxlm_adapter.py` зелёные; существующие тесты адаптера
-  не регрессируют.
-- `python -m py_compile net/infer.py env/jaxlm_adapter.py` — OK.
-- Финальный `git commit` с `ADR-061` в сообщении.
-
-## План отката
-
-`git revert <commit>`: изменения локальны (`generate_fast` — новый необязательный
-параметр, адаптер — выбор пути); обучение и структура весов не затрагиваются.
+- CPU-тесты (эквивалентность + существующие 30) зелёные.
+- На GB10: 20 шагов при `seq-len 8192` — **≤35 с/шаг (≤4,3 мс/токен)** и без OOM
+  при `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`; журнал несёт `loss_first/loss_last`,
+  `mask_ratio`, `base_tree_hash`.
+- Финальный `git commit` с `ADR-062`.
 
 ## Границы (scope)
 
 Машинный контракт границ — `MANIFEST.json.scope` (хэш `scope_hash`); изменение вне границ ловится гейтом, а не обсуждается постфактум.
 
-- **Можно писать:** `net/infer.py`, `env/jaxlm_adapter.py`, `env/tests/**`, `net/tests/**`
+- **Можно писать:** `net/data.py`, `tools/run_sft_smoke.py`, `net/tests/**`, `tools/tests/**`
 - **Нельзя писать (сильнее allow):** `model/`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`
-- **Можно запускать:** `python`, `python3`, `pytest`, `nvidia-smi`
+- **Можно запускать:** `python`, `python3`, `pytest`
 - **Сеть:** сети нет (детерминированный узел)
 
 ## План отката
 
-Откат: `git reset --hard c0541aed` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
+Откат: `git reset --hard 4cef042b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).
 Сигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.
 Владелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.
 Обратимость: полная — единая точка изменений, коммит исполнителя.

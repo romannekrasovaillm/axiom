@@ -1,23 +1,21 @@
 {
-  "created_at": "2026-11-19T09:25:29.909484842+00:00",
-  "task": "# Быстрый декод в RL-адаптере: generate_fast вместо forward-на-токен\n\n## Зачем (измерено)\n\n`env/jaxlm_adapter.py` генерирует через `net.infer.generate` и `_generate_no_repeat`\n— оба на каждом токене прогоняют полный `model.forward` по выросшей последовательности\n(~3 с/токен). Эпизод RL допускает до **16 384** токенов\n(`tools/rollout_harness.py:56`, `DEFAULT_MAX_ROLLOUT_TOKENS`) и до 256 ходов: одна\nзадача — часы. Калибровка среды (C-056) на 20 публичных задачах по этой причине\nневыполнима по времени.\n\nВ main уже есть stateful-декод `net.infer.generate_fast` (ADR-061 стадии A/A2):\n14,4 мс/токен на GB10, ~200× быстрее. Нужно провести адаптер через него.\n\n## Что сделать\n\n### 1. `net/infer.py` — хук запрета токенов в быстром пути\n\nДобавить в `generate_fast` необязательный параметр:\n\n```python\nban_fn: Callable[[list[int]], Iterable[int]] | None = None\n```\n\n- вызывается на каждом шаге с текущим префиксом `ids` (промпт + уже сгенерированное);\n- возвращённые id маскируются в логитах **до** выбора токена: `-inf` для greedy,\n  обнуление вероятности для сэмплирования (как в `env/jaxlm_adapter._generate_no_repeat`);\n- `ban_fn=None` — поведение побитово прежнее (это критично: на нём держатся\n  существующие тесты).\n\n### 2. `env/jaxlm_adapter.py` — быстрый путь\n\n`generate_ids` (и `_generate_no_repeat`) перевести на `generate_fast`:\n\n- при `no_repeat_ngram >= 2` передавать `ban_fn = lambda ids: _banned_next_tokens(ids, n, vocab)`;\n- при `no_repeat_ngram == 0` — `ban_fn=None`;\n- `max_len = len(prompt_ids) + max_new_tokens` (кэш k/v фиксированной формы);\n- `compile_cache_dir` — тот же дефолт, что у `generate_fast`;\n- семантика seed/EOS/жадности сохраняется: `temperature=0` → argmax, `>0` → сэмплирование\n  с top-p, EOS завершает генерацию.\n\n`_generate_no_repeat` оставить как тонкую обёртку над тем же `generate_fast`\n(дублирующий forward-цикл удалить или пометить legacy), чтобы правило no-repeat\nжило в одном месте.\n\n**Объявить в docstring:** быстрый путь пиннится на non-FP8 (`decode_no_fp8`, ADR-061),\nпоэтому политика роллаута больше не зависит от `AXIOM_GEMM_FP8`. Это осознанное\nизменение численного режима генерации; логируется в `policy_version` адаптера\n(добавить суффикс режима, например `...-nofp8`), чтобы отчёт калибровки называл\nпредмет замера.\n\n### 3. Тесты\n\n`env/tests/test_jaxlm_adapter.py` (и/или новый файл):\n\n- **эквивалентность без запрета**: на tiny-конфиге, CPU fp32, greedy —\n  `generate_fast` и `net.infer.generate` дают **токен-в-токен** одинаковую\n  последовательность;\n- **эквивалентность с no-repeat**: `generate_fast(ban_fn=_banned_next_tokens)` и\n  прежний `_generate_no_repeat` — токен-в-токен на tiny-конфиге;\n- **поведение при `ban_fn=None`**: совпадает с `generate_fast` без хука (побитово);\n- **скорость (GPU-нога, `skipif`)**: 256 токенов на l3-full — не медленнее\n  `0,05 с/токен` и не менее чем в 20× быстрее старого пути на том же прогоне.\n\n## Инварианты\n\n- `generate` (медленный) не трогать — он остаётся эталоном.\n- Обучающий путь (`net/model.py`, `net/train_loop.py`, `net/kda.py`, `net/mla.py`,\n  `net/moe.py`, `net/config.json`) — read-only.\n- Детерминизм: один и тот же `(params, prompt, seed, temperature, top_p, ban_fn)`\n  даёт одну и ту же последовательность.\n- Зависимости не добавлять.\n- Память GB10: тесты — с `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`,\n  `XLA_PYTHON_CLIENT_PREALLOCATE=false`; при занятом GPU остановиться.\n- На узле харнесса CUDA нет: GPU-ноги пропустятся, приёмку на GB10 выполнит архитектор.\n\n## Критерий готовности\n\n- CPU-тесты `env/tests/test_jaxlm_adapter.py` зелёные; существующие тесты адаптера\n  не регрессируют.\n- `python -m py_compile net/infer.py env/jaxlm_adapter.py` — OK.\n- Финальный `git commit` с `ADR-061` в сообщении.\n\n## План отката\n\n`git revert <commit>`: изменения локальны (`generate_fast` — новый необязательный\nпараметр, адаптер — выбор пути); обучение и структура весов не затрагиваются.",
+  "created_at": "2026-11-19T14:05:12.530513155+00:00",
+  "task": "# SFT: чанковый маскированный CE (устранить 3× замедление и OOM)\n\n## Измерено на GB10 (19.11.2026)\n\n20 шагов SFT от `step-00044100`, `seq-len 8192`, grad-checkpointing:\n\n| seq | с/шаг | мс/токен |\n|---|---:|---:|\n| 8 192 | 61,3 | **7,5** |\n| 16 384 | 129,9 | **7,9** |\n| претрейн (для сравнения) | 46,3 при 16K | **2,8** |\n\nПри `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3` шаг падает с OOM при попытке выделить\n**29,39 ГиБ**. Причина одна: `net/data.masked_cross_entropy` принимает **полные логиты**\n`(B, T, vocab)` — при T=8192 и vocab=160 000 это ~5,2 ГБ fp32 на шаг плюс backward.\nПретрейн этого не делает: `model.compute_loss` идёт через `_chunked_cross_entropy`\nпо `ce_chunk_tokens` (1024), материализуя логиты только чанком.\n\n## Что сделать\n\n1. `net/data.py`: новая функция\n\n```python\ndef masked_chunked_cross_entropy(hidden, labels, mask, embedding, chunk_tokens):\n    \"\"\"sum(CE*mask)/sum(mask), логиты материализуются чанком по chunk_tokens.\"\"\"\n```\n\n- вход — `hidden (B,T,D)` от `model.forward(..., emit_logits=False, return_hidden=True)`;\n- внутри — те же операции, что у `model._chunked_cross_entropy` (эталон: `net/model.py`),\n  плюс взвешивание маской; никаких `(B,T,vocab)` целиком;\n- свёртка ровно `sum(CE*mask)/sum(mask)` (ADR-062), `sum(mask)==0` — ошибка.\n\n2. `tools/run_sft_smoke.py`: лосс считать этим путём —\n   `forward(..., emit_logits=False, return_hidden=True)` + `masked_chunked_cross_entropy`\n   с `ce_chunk_tokens` из конфига (по умолчанию 1024). Полные логиты в SFT-цикле\n   не материализовать вообще.\n\n3. `masked_cross_entropy` **оставить** (референс для тестов), пометив, что она не\n   для цикла: на ней держится эквивалентность.\n\n4. Тест эквивалентности: на tiny-конфиге и фиксированном батче\n   `masked_chunked_cross_entropy(...)` и `masked_cross_entropy(full_logits, ...)`\n   совпадают с точностью ≤1e-6 (fp32); при двух разных `chunk_tokens` результат\n   не зависит от размера чанка.\n\n## Инварианты\n\n- `model.py`, `train_loop.py`, `kda/mla/moe/config` — read-only.\n- Значение лосса не меняется по смыслу: та же свёртка, только без материализации.\n- Зависимости не добавлять.\n\n## Критерий готовности\n\n- CPU-тесты (эквивалентность + существующие 30) зелёные.\n- На GB10: 20 шагов при `seq-len 8192` — **≤35 с/шаг (≤4,3 мс/токен)** и без OOM\n  при `XLA_PYTHON_CLIENT_MEM_FRACTION=0.3`; журнал несёт `loss_first/loss_last`,\n  `mask_ratio`, `base_tree_hash`.\n- Финальный `git commit` с `ADR-062`.",
   "model": "deepseek",
   "sources": [
-    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/ARCHITECTURE-SPINE.md",
-    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/docs/adr/ADR-061-inference-runtime-jax-fast-path-vs-vllm.md",
-    "/home/roman/.arch-ml/worktrees/axiom-43e236d789188868/rl-adapter-fast-decode/docs/adr/ADR-027-rl-dve-metodologii-vetki-laguna-i-frognano.md"
+    "/home/roman/.arch-ml/worktrees/sft-stage-engineering-7bee1019b90298ee/claude-code-20261119115729/docs/adr/ADR-062-sft-stadiya-dlya-zakrytiya-c-056-dannye-baza-byudzhet.md"
   ],
-  "epic_context_chars": 6000,
-  "epic_context_tokens": 1500,
+  "epic_context_chars": 5084,
+  "epic_context_tokens": 1271,
   "route": "Standard",
   "recommended_timeout_secs": 3600,
-  "baseline_commit": "c0541aed",
+  "baseline_commit": "4cef042b",
   "scope": {
     "write_allow": [
-      "net/infer.py",
-      "env/jaxlm_adapter.py",
-      "env/tests/**",
-      "net/tests/**"
+      "net/data.py",
+      "tools/run_sft_smoke.py",
+      "net/tests/**",
+      "tools/tests/**"
     ],
     "write_deny": [
       "model/",
@@ -27,13 +25,12 @@
     "exec_allow": [
       "python",
       "python3",
-      "pytest",
-      "nvidia-smi"
+      "pytest"
     ],
     "net": "none"
   },
-  "scope_hash": "25836028e698f8e65d016ca591afe73bc4377e124eb00c1dd99adba7e5441fe2",
-  "rollback_plan": "Откат: `git reset --hard c0541aed` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "scope_hash": "e38d1024b49e3f67ca1178dbbe9f85f82b6173dcd891067cddecc718fb030660",
+  "rollback_plan": "Откат: `git reset --hard 4cef042b` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
   "warnings": [
     "spec_stale"
   ]

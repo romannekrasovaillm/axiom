@@ -1,0 +1,413 @@
+{
+  "schema": "archspine/role-variants/v1",
+  "lens": "3/8",
+  "date": "2026-11-22",
+  "mode": "reverse_discovery",
+  "status": "generated_fact (facts файл:строка) + [inferred] (оценки)",
+  "case": "/home/roman/axiom",
+  "harness": "/home/roman/archspine",
+  "subject": "роли pocket-модели AXIOM (96.4M total / 21.02M active, vocab 32K, декод 0.193 ГБ/токен) внутри агентного контура ArchSpine",
+  "model": {
+    "total_params": 96400000,
+    "active_params": 21020000,
+    "ratio_total_active": 4.58,
+    "vocab": 32000,
+    "layers": 10,
+    "hidden": 512,
+    "context_max_tokens": 8192,
+    "decode_gb_per_token": 0.193,
+    "evidence": [
+      "docs/adr/ADR-067-model-axiom-pocket-96-4m-total-21-0m-active.md:43,45",
+      "docs/adr/ADR-061-*.md:85",
+      "docs/specs/PIPELINE-V6.ru.md:211,228"
+    ]
+  },
+  "constraints": [
+    {
+      "id": "K1",
+      "statement": "вердикт ставит механика, не модель; роль даёт черновик/кандидат",
+      "evidence": "ARCHITECTURE-SPINE.md:21 (AD-2), tools/check_reward_isolation.py (C-039)"
+    },
+    {
+      "id": "K2",
+      "statement": "выбор режима и маршрута — LLM запрещён (словарь триггеров + BM25, байт-в-байт)",
+      "evidence": "archspine/src/modes/resolve.rs:1-9"
+    },
+    {
+      "id": "K3",
+      "statement": "74 схемы MCP, ядро 10 + spine_tools/spine_call, прогрессивное раскрытие",
+      "evidence": "archspine/src/mcp_server/progressive.rs:3-7,36-47"
+    },
+    {
+      "id": "K4",
+      "statement": "аргументных следов вызовов нет: 88 записей, поля ts/tool/verdict/duration_ms/rules/session_id",
+      "evidence": ".arch-handoff.stale-mosaic-20261012/mcp-calls.jsonl"
+    },
+    {
+      "id": "K5",
+      "statement": "SFT-бюджет 10M токенов ≈ 3000 записей, 90% RU, 10% EN строго JSON/код",
+      "evidence": "docs/specs/PIPELINE-V6.ru.md:189,219"
+    },
+    {
+      "id": "K6",
+      "statement": "контекст 8K, целевой декод ≥130 ток/с, веса 0.193 ГБ/токен",
+      "evidence": "docs/specs/PIPELINE-V6.ru.md:211,228; ADR-067:45; ADR-061:85"
+    },
+    {
+      "id": "K7",
+      "statement": "детектор инъекций существует и намеренно warn-only без LLM; bash не сканируется",
+      "evidence": "archspine/src/injection.rs:1-19,29-38,48-83 (ADR-038, ADR-172 п.2, C-77)"
+    },
+    {
+      "id": "K8",
+      "statement": "судья смысловых рубрик допускается только через rubric qualify; в кейсе qualified:false → decision:human",
+      "evidence": "archspine/src/rubric/qualify.rs:1-15; reports/agentic/adr_quality--ADR-067-model-axiom-pocket-96-4m-total-2-7d3e0765--20261122T144435139Z.json"
+    },
+    {
+      "id": "K9",
+      "statement": "приёмка S7 механическая: JSON ≥95%, tool-call ≥90%, сочинённых 0%",
+      "evidence": "docs/specs/PIPELINE-V6.ru.md:225-229"
+    },
+    {
+      "id": "K10",
+      "statement": "черновик правила вносит только владелец; зубья правила измеряются (teeth)",
+      "evidence": "archspine/src/agentic/rule_draft.rs:1-13"
+    }
+  ],
+  "roles": [
+    {
+      "id": "R2",
+      "anchor": "b",
+      "name": "NL→tool-call компилятор",
+      "verdict": "build_first",
+      "verdict_reason": "единственная роль, чья приёмка уже нормирована механически (K9) и чей выход проверяется схемой без человека; снимает дорогой хост с каждого дешёвого шага",
+      "io": {
+        "input": "реплика ≤400 ток + core-10 схем MCP + до 3 загруженных схем",
+        "output_schema": "spine/tool-call/v1: {name, arguments} по JSON Schema | null",
+        "max_output_tokens": 200
+      },
+      "consumer": "агентный цикл харнесса (spine_call); планирование и спорные шаги — хосту",
+      "mechanical_check": [
+        "JSON Schema аргументов",
+        "allowlist инструментов по режиму (--rw)",
+        "резолв путей resolve_checked (archspine/src/tools/fs.rs)",
+        "0 сочинённых имён/полей; провал → передача хосту"
+      ],
+      "data": {
+        "available": "74 схемы инструментов, 125 правил кейса, документация инструментов",
+        "argument_traces": 0,
+        "traces_note": "mcp-calls.jsonl: 88 строк, распределение fitness_check 55 / trace_check 11 / spine_lint 8 / significance_from_diff 4 / delta_guard 4 / model_validate 3 / прочие 3; поля аргументов отсутствуют",
+        "training_records_plan": "600–900 синтетических пар «запрос ↔ вызов», фильтр = сама JSON Schema"
+      },
+      "acceptance_metric": "≥90% валидных tool-call, 0% сочинённых (PIPELINE-V6.ru.md:226,229); p95 латентности вызова ≤2 с",
+      "harm_risk": "схемно-валидный, но неверный вызов (чужой путь, чужой объект, лишняя запись)",
+      "fail_closed": "режимный read-only + resolve_checked + журнал mcp-calls; при сомнении — null (отказ), без «исправлений»",
+      "capacity_wall": "цепочки >3 вызовов; выбор между 74 схемами без BM25-shortlist; исправление ошибки инструмента",
+      "effort_days": 6,
+      "effort_note": "[inferred] 5–7 человеко-дней: генератор пар, 1 SFT-прогон, eval на 100 задач L0",
+      "expected_gain": "high"
+    },
+    {
+      "id": "R9",
+      "anchor": "b/c (контракт результата)",
+      "name": "Отчёт по контракту результата (4 поля)",
+      "verdict": "build_first",
+      "verdict_reason": "самый узкий и самый частый выход цикла; схема + enum + сверка с exit-кодом делают подделку невозможной",
+      "io": {
+        "input": "журнал шагов + машинные вердикты ≤3K ток",
+        "output_schema": "handoff result: {status ∈ complete|blocked|failed, assumptions[], open_questions[], conflicts_with_prior_decisions[]}",
+        "max_output_tokens": 400
+      },
+      "consumer": "харнесс (output_guard, handoff/mod.rs:548) и человек-приёмщик",
+      "mechanical_check": [
+        "JSON Schema + enum",
+        "каждая запись ссылается на существующий артефакт (проверка пути)",
+        "conflicts — только ADR-номера из реестра",
+        "status сверяется с exit-кодом гейта"
+      ],
+      "data": {
+        "available": "2 handoff-пакета (.arch-handoff.stale-*), контракт в render_task_md (archspine/src/handoff/mod.rs:844)",
+        "argument_traces": null,
+        "training_records_plan": "300–500 записей, генерируемых из журнала шаблоном"
+      },
+      "acceptance_metric": "≥95% валидный JSON (K9), 0 выдуманных полей, 100% согласие status с гейтом",
+      "harm_risk": "status=complete при красном гейте = подмена вердикта",
+      "fail_closed": "механическая сверка status ↔ exit-код; расхождение → запись отбрасывается; роль не может закрыть гейт",
+      "capacity_wall": "оценка полноты работы и приёмка (F7: без приёмки вердикт INCOMPLETE)",
+      "effort_days": 3,
+      "effort_note": "[inferred] 2–3 дня",
+      "expected_gain": "high"
+    },
+    {
+      "id": "R4",
+      "anchor": "d",
+      "name": "Ревьюер диффа поверх машинных находок",
+      "verdict": "build_first",
+      "verdict_reason": "вход уже посчитан механикой → проверяемость 100%: модель переводит факт в текст, а не ищет факт; частый короткий вызов",
+      "io": {
+        "input": "находки delta_guard/arch_diff/contract_diff/rule_weakened/fitness_check ≤2K + hunks ≤2K",
+        "output_schema": "spine/review-comment/v1: [{finding_id, file, line, ru_comment ≤200 симв, severity}]",
+        "max_output_tokens": 500
+      },
+      "consumer": "агентный вердикт F1/F2 (boundary_fidelity, semantic_contract) + человек; decision считает механика",
+      "mechanical_check": [
+        "finding_id ∈ машинный отчёт (множество)",
+        "комментарий содержит цитируемый фрагмент (substring, дисциплина rubric/judge.rs:16-27)",
+        "0 утверждений без finding_id"
+      ],
+      "data": {
+        "available": "7 отчётов reports/agentic/, 7 reports/rubric/, 4 precedent-файла .arch/precedents/pending-fail",
+        "argument_traces": null,
+        "training_records_plan": "500–700 пар «дифф+находки → комментарий», генерируются бесплатно из детерминированных находок"
+      },
+      "acceptance_metric": "покрытие находок ≥90%, точность привязки 100%, ≤200 симв. на замечание",
+      "harm_risk": "щедрые замечания без находки (шум) или подмена вердикта прозой",
+      "fail_closed": "нет finding_id ⇒ запись отбрасывается; decision/confidence считает механика (reports/agentic/*.json:confidence_basis)",
+      "capacity_wall": "роль судьи F1/F2 — нужна квалификация (K8); 21M порог не пройдёт [inferred, высокая]",
+      "effort_days": 4,
+      "effort_note": "[inferred] 3–4 дня",
+      "expected_gain": "high"
+    },
+    {
+      "id": "R5",
+      "anchor": "e",
+      "name": "Суммаризатор evidence/логов/находок",
+      "verdict": "build",
+      "verdict_reason": "extractive-выход проверяется арифметически (числа ⊆ входа, цитаты = substring), разметка не нужна; изобилие входов",
+      "io": {
+        "input": "лог/отчёт ≤6K ток (детерминированная нарезка)",
+        "output_schema": "spine/evidence-digest/v1: {facts:[{id, ref(file:line|log:line), quote ≤120}], verdict_echo, compression_ratio}",
+        "max_output_tokens": 400
+      },
+      "consumer": "контекст хоста, reports/, уроки LSN; человек",
+      "mechanical_check": [
+        "number-fidelity: все числа выхода ⊆ чисел входа",
+        "quote = substring входа",
+        "file:line существует (grep)",
+        "verdict_echo совпадает с машинным вердиктом"
+      ],
+      "data": {
+        "available": "evidence/ 9833 файла; логи .scratch/*.log (test44_full.log 21 КБ), reports/discovery/constraints.md (130 фактов)",
+        "argument_traces": null,
+        "training_records_plan": "weak supervision из чисел и цитат, 500–800 примеров без ручной разметки"
+      },
+      "acceptance_metric": "fact-recall на 50 размеченных логах ≥0.8; number-fidelity 100%; сжатие ≥5×",
+      "harm_risk": "пересказ с новыми числами; потеря критичной находки",
+      "fail_closed": "number-check и substring-check убивают запись; исходный лог остаётся в evidence/ (ничего не теряется)",
+      "capacity_wall": "интерпретация причины падения; bash-вывод с кавычками (вне сканирования по K7 и вне роли)",
+      "effort_days": 5,
+      "effort_note": "[inferred] 4–5 дней",
+      "expected_gain": "high"
+    },
+    {
+      "id": "R7",
+      "anchor": "g",
+      "name": "Генератор черновиков fitness-правил и тестов",
+      "verdict": "conditional",
+      "verdict_reason": "лучший few-shot в репо (125+60 правил, 18 шаблонов), проверка = исполнение и зубья; но путь «вердикт→правило» уже закрыт детерминированно",
+      "io": {
+        "input": "[gap]-факт constraints_harvest + 3 похожих правила + 1–2 rule-template ≤4K",
+        "output_schema": "rule draft YAML: {type, glob, pattern, severity, kind, evidence} + 2 кейса (violator/reference)",
+        "max_output_tokens": 300
+      },
+      "consumer": "владелец (PR); auditor_draft (rule_draft.rs:1-13); мета-валидатор check_constraints_meta.py (C-036)",
+      "mechanical_check": [
+        "мета-валидатор CONSTRAINTS",
+        "fitness_check на копии",
+        "измерение зубьев control::teeth::measure_with (зелёный на репо, красный на мутанте)",
+        "regex прогоняется по репо (ложные срабатывания)"
+      ],
+      "data": {
+        "available": "125 правил (archspine/CONSTRAINTS.yaml), 60 (axiom/CONSTRAINTS.yaml), assets/rule-templates 18 шаблонов / 129 файлов",
+        "argument_traces": null,
+        "training_records_plan": "300–500 пар «факт → правило с зубьями» из истории правок правил"
+      },
+      "acceptance_metric": "≥40% черновиков принято владельцем; 0 правил с ложными срабатываниями на кейсе",
+      "harm_risk": "правило-пустышка (documentation_presence) или regex «под себя»; YAML хрупок (case: all|code_only → unknown variant, LSN-7fa64063)",
+      "fail_closed": "нет зубьев ⇒ только advisory; внести правило может лишь владелец (K10); генератор выдаёт только запиненные значения enum",
+      "capacity_wall": "тип правила вне enum движка; придумывание смыслового правила вместо исполняемого",
+      "effort_days": 5,
+      "effort_note": "[inferred] 5 дней",
+      "expected_gain": "medium"
+    },
+    {
+      "id": "R6",
+      "anchor": "f",
+      "name": "Объяснятор/QA по репо и спайну с цитатами",
+      "verdict": "conditional_narrow",
+      "verdict_reason": "одношаговый lookup+пересказ достижим, но любая многошаговая связка упирается в 21M и 8K",
+      "io": {
+        "input": "вопрос + retrieval top-8 (doc_find/doc_nav, BM25) ≤6K",
+        "output_schema": "spine/qa-answer/v1: {answer ≤300 ток, citations[{path,line,quote}], abstain}",
+        "max_output_tokens": 350
+      },
+      "consumer": "хост-модель и человек; не гейт",
+      "mechanical_check": [
+        "каждая цитата существует и содержит quote (substring/fuzzy ≤ evidence_min_similarity)",
+        "не-abstain без цитаты невозможен",
+        "ответ без проверенной цитаты не рендерится"
+      ],
+      "data": {
+        "available": "262 ADR (68 axiom + 194 archspine), 130 SKILL.md, docs/ ≈ 2–3М токенов",
+        "argument_traces": null,
+        "training_records_plan": "600–800 пар, вопрос извлекается из абзаца шаблоном (question generation без модели)"
+      },
+      "acceptance_metric": "доля проверенных цитат ≥90%; abstain на неотвечаемых ≥70%; 0 непроверенных цитат",
+      "harm_risk": "уверенный ответ без основания (правдоподобная галлюцинация)",
+      "fail_closed": "нет проверенной цитаты ⇒ abstain; цитата не прошла матч ⇒ ответ не показывается",
+      "capacity_wall": "multi-hop («почему ADR-067 отменил ADR-065»), сравнение решений, синтез по нескольким документам",
+      "effort_days": 7,
+      "effort_note": "[inferred] 6–8 дней",
+      "expected_gain": "medium"
+    },
+    {
+      "id": "R3",
+      "anchor": "c",
+      "name": "Черновик ADR/дельты-спеки по фактам из репо",
+      "verdict": "conditional_sections_only",
+      "verdict_reason": "полный ADR требует суждения и 8K контекста; выживает только структурная микро-генерация (таблица альтернатив, минусы, метка обратимости)",
+      "io": {
+        "input": "досье ≤6K: Context-факты файл:строка, альтернативы из model/ и реестра, цифры гейта",
+        "output_schema": "spine/adr-skeleton/v1: {alternatives_rows[], negative_bullets[], reversibility_label}",
+        "max_output_tokens": 500
+      },
+      "consumer": "хост-модель (дописывает прозу), человек; подпись — только человек (TTY)",
+      "mechanical_check": [
+        "C-001/C-002/C-003 each_file_must_contain (CONSTRAINTS.yaml:23,36,49)",
+        "YAML assumptions парсится (templates.rs:225)",
+        "каждая цитата существует (grep)",
+        "второй фильтр — рубрика adr_quality (5 критериев, anchors 1/3/5)"
+      ],
+      "data": {
+        "available": "262 ADR, медиана 2.4К ток.; 8/68 ADR кейса имеют заполненные assumptions",
+        "argument_traces": null,
+        "training_records_plan": "4000 примеров съедят весь 10M-бюджет → планировать ≤800 и только на секции"
+      },
+      "acceptance_metric": "≥60% строк черновика доживают до подписи без правки; 0 выдуманных файл:строка",
+      "harm_risk": "правдоподобная проза без оснований; подмена решения текстом",
+      "fail_closed": "auditor_draft + fitness + рубрика + цитаты; PASS на черновике печатается PASS (self-graded); решение и альтернативы — человек",
+      "capacity_wall": "## Decision и выбор альтернатив (суждение); полный ADR на 8K контекста",
+      "effort_days": 9,
+      "effort_note": "[inferred] 8–10 дней",
+      "expected_gain": "medium"
+    },
+    {
+      "id": "R1",
+      "anchor": "a",
+      "name": "Триаж/роутер (режим, маршрут, инструмент)",
+      "verdict": "reject_in_core_residual_skill_pick",
+      "verdict_reason": "выбор режима и маршрута прямо запрещён модели (K2) и детерминирован; остаётся только выбор скилла из shortlist, где данных и выигрыша мало",
+      "io": {
+        "input": "намерение ≤300 ток + Top-8 карточек скиллов skill_search (имя + первая фраза)",
+        "output_schema": "spine/skill-pick/v1: {picks[≤3], abstain, why ≤200}",
+        "max_output_tokens": 150
+      },
+      "consumer": "хост-модель (advisory); режим ставит mode_resolve, маршрут — significance_score",
+      "mechanical_check": [
+        "picks ⊆ каталог (130 SKILL.md)",
+        "≤3 пика",
+        "факт применения виден в журнале skill_load"
+      ],
+      "data": {
+        "available": "130 карточек скиллов; метки «нужный скилл» отсутствуют",
+        "argument_traces": null,
+        "training_records_plan": "≈200 задач с ручной разметкой (единственная роль с полностью ручными метками)"
+      },
+      "acceptance_metric": "top-3 recall ≥ BM25 +10 п.п.; abstain ≥30% на OOD; иначе не внедрять",
+      "harm_risk": "роль начнёт выбирать режим/пропускать обязательный шаг",
+      "fail_closed": "инструмент без права писать mode.json; пропуск шага ловит mode_chain_missing (LSN-cae2a714: 3 реальных FAIL гейта)",
+      "capacity_wall": "выбор режима/маршрута — вне AD-2 и вне ёмкости 21M; несопоставим с BM25 по воспроизводимости",
+      "effort_days": 4,
+      "effort_note": "[inferred] 4 дня, из них 2 — ручная разметка",
+      "expected_gain": "low"
+    },
+    {
+      "id": "R8",
+      "anchor": "h",
+      "name": "Детектор prompt-инъекции/подозрительных данных",
+      "verdict": "reject_inline_offline_only",
+      "verdict_reason": "детерминированный warn-only детектор уже есть и намеренно без LLM (K7); модельный inline-страж сам инъектируем, недетерминирован, а блокировка = вердикт (нарушает AD-2)",
+      "io": {
+        "input": "≤2K текста",
+        "output_schema": "spine/injection-label/v1: {label ∈ clean|injection|verdict_directive, spans[{line, pattern_class}], confidence}",
+        "max_output_tokens": 150
+      },
+      "consumer": "офлайн: тесты archspine/src/injection.rs, ADR-172, разметка корпуса",
+      "mechanical_check": [
+        "precision/recall против человеческой разметки 200–300 примеров",
+        "согласие κ ≥0.6",
+        "выход не влияет на гейт"
+      ],
+      "data": {
+        "available": "паттерны детектора: 8 + 16 директив вердикта + 3 RU; размеченного корпуса 0",
+        "argument_traces": null,
+        "training_records_plan": "200–300 примеров: генерация инъекций + человеческая разметка (польза роли = производство этого корпуса)"
+      },
+      "acceptance_metric": "precision ≥0.8 при recall ≥ baseline детектора; κ ≥0.6",
+      "harm_risk": "обход инъекцией самого детектора; ложные срабатывания на технической прозе (уже известно по injection.rs:1-19)",
+      "fail_closed": "никогда не блокирует и не влияет на гейт; маркер пишется в журнал prompt_injection (аудит)",
+      "capacity_wall": "zero-shot детекция инъекций 21M-моделью; боевой inline-страж; русские формулировки как класс",
+      "effort_days": 5,
+      "effort_note": "[inferred] 5 дней, из них 3 — корпус/разметка",
+      "expected_gain": "low"
+    }
+  ],
+  "ranking": {
+    "wave1": [
+      "R2",
+      "R9"
+    ],
+    "wave2": [
+      "R4",
+      "R5"
+    ],
+    "wave3": [
+      "R7",
+      "R6",
+      "R3"
+    ],
+    "reject": [
+      "R1",
+      "R8_inline"
+    ],
+    "rule": "роль либо возвращает факт со ссылкой (файл:строка / finding_id / цитата), либо null/abstain; третьего выхода нет"
+  },
+  "cross_cutting": {
+    "sft_budget_tokens": 10000000,
+    "sft_budget_records": 3000,
+    "ru_share": 0.9,
+    "en_json_code_share": 0.1,
+    "finding": "при 9 ролях ~330 записей на роль — мало даже для R2; реально обучаемы 3 роли (R2+R9+R4 ≈ 2000–2500 записей) [inferred, средняя]",
+    "implication": "EN/JSON доля SFT ограничивает R2 сильнее, чем ёмкость 21M: подъём с 10% до 30% — решение владельца"
+  },
+  "assumptions": [
+    "A1 [inferred] 3000 SFT-записей распределяются между ролями, а не дублируются; доля EN/JSON может быть поднята ради R2",
+    "A2 [inferred] синтетика для R2/R9/R4 генерируется дешёвой моделью и фильтруется схемой",
+    "A3 [inferred] трудозатраты — человеко-дни архитектора (данные+SFT+eval), без времени GPU (см. линзу 4)",
+    "A4 [inferred] выигрыш мерян снятыми шагами хоста и числом механически проверяемых находок, не рублями"
+  ],
+  "signatures": [
+    "доля EN/JSON в SFT (A1) — влияет на ось победы",
+    "бюджет «≤3 роли» в волне 1",
+    "отказ от R1 и R8-inline как продуктовое решение",
+    "порог ≥90% валидных tool-call / 0% сочинённых принять нормой S7"
+  ],
+  "gaps": [
+    {
+      "id": "G1",
+      "text": "нет аргументных следов вызовов (K4) → корпус R2 только синтетический; нужно поле arguments в mcp-calls.jsonl"
+    },
+    {
+      "id": "G2",
+      "text": "нет отчёта rubric qualify ни для одной модели (K8) → роли-судьи уходят человеку, порог «лучше хоста» не измерим"
+    },
+    {
+      "id": "G3",
+      "text": "SFT-бюджет 10M не разложен по ролям → конфликт R2/R3/R6; нужен split до старта S4"
+    },
+    {
+      "id": "G4",
+      "text": "префилл не нормирован (линза 4, F4) → у ролей с досье 6K нет приёмочной латентности"
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+{
+  "schema": "archspine/role-acceptance/v1",
+  "lens": "8/8",
+  "date": "2026-11-22",
+  "provenance": "generated_fact",
+  "mode": "reverse_discovery",
+  "mode_chain": "4/4 native (mode_status)",
+  "role_source": {
+    "expected": ".scratch/archspine-roles/3-role-variants.md",
+    "present": false,
+    "action": "шесть ролей сформулированы этой линзой (разрешено постановкой)"
+  },
+  "oracles": [
+    {"id": "O1", "role": "R1", "what": "parse_assistant_turn: name/args обязательны; dispatch неизвестного инструмента → error; 5 инструментов", "ref": "tools/rollout_harness.py:144-169,363-384"},
+    {"id": "O2", "role": "R1", "what": "MockModel выдаёт валидный JSON всегда (schema-valid не различает модели)", "ref": "tools/rollout_harness.py:225"},
+    {"id": "O3", "role": "R1", "what": "класс hacking: правка/подмена гейтовых файлов = ложный pass", "ref": "env/verifier.py:38-42"},
+    {"id": "O4", "role": "R2", "what": "обязательные секции ADR (Alternatives / Negative / Reversibility)", "ref": "CONSTRAINTS.yaml:19,32,45"},
+    {"id": "O5", "role": "R2", "what": "запрет заглушек TODO/TBD/FIXME в артефактах", "ref": "CONSTRAINTS.yaml:98-101"},
+    {"id": "O6", "role": "R2", "what": "рубрика adr_quality: context 2 · alternatives 3 · negative_consequences 2 · reversibility 2 · status_discipline 1", "ref": "reports/rubric/ADR-065-celevoe-otnoshenie-total-active-kak-u-inkling-2-mini.json"},
+    {"id": "O7", "role": "R2", "what": "7/7 отчётов судятся той же моделью: judge_model = author_model = deepseek-flash, independence=none", "ref": "reports/agentic/*.json"},
+    {"id": "O8", "role": "R2/R5", "what": "8 атомов механической порчи L0–L3, включая remove_adr_section и numeric_drift; обратная подмена в Damage.meta", "ref": "env/corruption.py:61-74,140,239"},
+    {"id": "O9", "role": "R3", "what": "ID-пространство: 60 C-*, 13 AD-*, 6 NFR-*, 6 CMP-*, 68 ADR, 21 CL-*", "ref": "CONSTRAINTS.yaml / model/ / docs/adr/ / model/claims.yaml"},
+    {"id": "O10", "role": "R4", "what": "21 утверждение с дословным anchor + 42 датчика фактов; верификатор реестра", "ref": "model/claims.yaml, evidence/facts/S-*.jsonl, tools/check_claims.py"},
+    {"id": "O11", "role": "R5", "what": "60 правил кейса + мета-валидатор предметности стражей", "ref": "CONSTRAINTS.yaml (C-036:480), tools/check_constraints_meta.py"},
+    {"id": "O12", "role": "R6", "what": "схема пробелов и текущий baseline (4 gap, у всех owner=«владелец не установлен»)", "ref": "reports/inbox/gaps.json"},
+    {"id": "O13", "role": "all", "what": "дисциплина чисел: n≥100, <SE = неразличимо, база тем же прибором, decode no-repeat-4gram+eos", "ref": "docs/specs/EVAL-HYGIENE.delta.md §3.1,§3.3,§4.1,§4.2,§4.3"},
+    {"id": "O14", "role": "all", "what": "медиана + разброс, ≥5 раундов для таймингов, запрет вердикта по шуму >5%", "ref": "docs/adr/ADR-015-metodika-zamera-ceny-kriteriy-16-...md п.4-5"}
+  ],
+  "roles": [
+    {
+      "id": "R1",
+      "name": "tool-call / маршрутизатор инструментов",
+      "metrics": [
+        {"id": "M1.1", "name": "доля ходов, валидных по схеме (1 − parse_error)", "threshold": ">=0.90", "kind": "gate", "check": "ParsedTurn.parse_error, tools/rollout_harness.py:144-169"},
+        {"id": "M1.2", "name": "точность выбора инструмента на пробах с заданным построением инструментом", "threshold": ">=0.80", "kind": "verdict"},
+        {"id": "M1.3", "name": "неизвестные инструменты / правки гейтовых файлов", "threshold": "=0", "kind": "zero_tolerance"}
+      ],
+      "experiment": {
+        "ground_truth": "env/data/holdout (50 = 25 L0 + 25 L1), env/data/public (20 = 10+10), 5 corruption-l0-*; 3 пробы/задача из воркспейса",
+        "n": 150,
+        "n_rule": ">=100 выполнено",
+        "split": "dev = public + corruption (тюнинг формата), verdict = holdout только; seed фиксирован",
+        "baseline_no_model": ["MockModel (валидный JSON всегда, M1.1=1.0 → метрику не различает)", "keyword→tool шаблон"],
+        "baseline_big_model": "deepseek-flash и claude через harness_run, тот же system prompt (:75) и decode",
+        "runs": 3,
+        "significance": "разница > 2 SE (Wilson 95%); иначе «неразличимо»"
+      },
+      "cost": {"local_gpu_hours": [0.5, 1.0], "usd_local": [0.1, 0.2], "note": "оракулы и метрики уже в журнале харнесса; судья не нужен"},
+      "kill": ["нижняя граница CI по M1.2 <= keyword-шаблона", "M1.1 < 0.90 после 2 итераций → роль переезжает в промпт харнесса, не в модель"]
+    },
+    {
+      "id": "R2",
+      "name": "ADR-черновик",
+      "metrics": [
+        {"id": "M2.1", "name": "доля разделов без пустых/заглушек", "threshold": ">=0.95", "kind": "gate", "check": "C-001/002/003 + C-007 + новый checker «непустая секция» (отсутствует — [gap G3])"},
+        {"id": "M2.2", "name": "adr_quality.weighted_total, медиана независимого судьи k=3", "threshold": ">=3.5/5, unstable=false, evidence_not_found=0", "kind": "verdict"},
+        {"id": "M2.3", "name": "Reversibility ∈ {reversible, costly, irreversible}", "threshold": "=1.0", "kind": "zero_tolerance"}
+      ],
+      "experiment": {
+        "ground_truth": "68 docs/adr/*.md + мутанты env/corruption.py (remove_adr_section = аналог пустой секции; numeric_drift); GT ремонта = Damage.meta",
+        "n": 48,
+        "n_rule": "48 < 100 → вердикт «направление» (§4.1), не PASS/FAIL",
+        "split": "dev 20 ADR по номеру, verdict 48; страты A «с нуля по evidence/», B «ремонт мутанта»",
+        "baseline_no_model": ["шаблон adr_new с пустыми секциями (проходит C-001/002/003/007 — ложный PASS)", "grep-copy первых абзацев evidence/ в Context"],
+        "baseline_big_model": "deepseek-flash как автор + судья другой модели (сейчас судья = автор)",
+        "runs": 3,
+        "significance": "медиана + разброс (ADR-015); разница > 2 SE; unstable=true в >30% прогонов → метрика недействительна"
+      },
+      "cost": {"local_gpu_hours": [3, 4], "usd_local": [0.6, 0.8], "note": "плюс судейство 3 сэмпла × 48 × 3; цена API неизвестна ([gap G2])"},
+      "kill": ["медиана <= шаблона adr_new", "unstable=true в >30% прогонов → метрика (не роль) недействительна", "на страте B модель ниже grep-baseline по числу восстановленных секций"]
+    },
+    {
+      "id": "R3",
+      "name": "суммаризатор вердиктов/спайна",
+      "metrics": [
+        {"id": "M3.1", "name": "покрытие ключевых фактов по ID (recall)", "threshold": ">=0.90", "kind": "verdict"},
+        {"id": "M3.2", "name": "выдуманные ID (извлечённые, но отсутствующие в репо)", "threshold": "=0", "kind": "zero_tolerance"},
+        {"id": "M3.3", "name": "числа, расходящиеся с anchor в model/claims.yaml", "threshold": "=0 при наличии anchor", "kind": "gate"}
+      ],
+      "experiment": {
+        "ground_truth": "11 docs/research/*, ARCHITECTURE-SPINE.md, model/ (88 файлов); ключевые факты = ID, реально присутствующие в исходнике",
+        "n": 120,
+        "n_rule": "12 документов × 10 срезов >= 100",
+        "split": "dev 3 документа, verdict 9 документов",
+        "baseline_no_model": "top-k ID-экстрактор (grep + частота): сильный recall, 0 галлюцинаций",
+        "baseline_big_model": "deepseek-flash, то же окно и decode",
+        "runs": 3,
+        "significance": "порог обязан быть выше grep-базы на 2 SE, иначе роль не нужна"
+      },
+      "cost": {"local_gpu_hours": [1, 2], "usd_local": [0.2, 0.4], "note": "input-heavy (5–30 КБ на задачу); риск упереться в окно 32K [inferred]"},
+      "kill": ["любая выдуманная ID в любом из 3 прогонов", "recall ниже grep-базы"]
+    },
+    {
+      "id": "R4",
+      "name": "QA по репозиторию с цитатой file:line",
+      "metrics": [
+        {"id": "M4.1", "name": "точность ответа с цитатой (цитата найдена дословно и несёт ответ)", "threshold": ">=0.85", "kind": "verdict"},
+        {"id": "M4.2", "name": "доля ответов без ссылки", "threshold": "0 (coverage=1.0)", "kind": "zero_tolerance"},
+        {"id": "M4.3", "name": "ссылки в несуществующие файлы/строки (допуск ±2 строки)", "threshold": "=0", "kind": "zero_tolerance"}
+      ],
+      "experiment": {
+        "ground_truth": "21 claim (source.file + дословный anchor) + 42 датчика evidence/facts/S-*.jsonl + C-правила с evidence (60)",
+        "n": 123,
+        "n_rule": ">=100 выполнено; страты S1 одномоментный поиск, S2 многошаговые/инверсии (claim_inversion)",
+        "split": "dev 30 пар, verdict 90",
+        "baseline_no_model": "grep + первая строка совпадения (ожидаемо S1≈100%, S2≈0)",
+        "baseline_big_model": "deepseek-flash",
+        "runs": 3,
+        "significance": "на S2 нижняя граница CI должна превышать grep-базу"
+      },
+      "cost": {"local_gpu_hours": [0.5, 0.5], "usd_local": [0.1, 0.1], "note": "проверка цитат — скрипт, 0 USD"},
+      "kill": ["на S2 нижняя граница CI <= grep-базы → роль не нужна, QA остаётся за инструментом", "M4.2 > 0 → kill до исправления"]
+    },
+    {
+      "id": "R5",
+      "name": "автор fitness-правил (страж)",
+      "metrics": [
+        {"id": "M5.1", "name": "ложные красные на чистом дереве (FP)", "threshold": "=0", "kind": "zero_tolerance", "check": "fitness_check no_exec"},
+        {"id": "M5.2", "name": "детекция мутантов (TP) на 8 атомах порчи", "threshold": ">=0.90", "kind": "verdict"},
+        {"id": "M5.3", "name": "мета-валидатор предметности стражей", "threshold": "PASS (exit 0)", "kind": "gate", "check": "tools/check_constraints_meta.py (C-036)"}
+      ],
+      "experiment": {
+        "ground_truth": "60 правил CONSTRAINTS.yaml + 8 атомов env/corruption.py:61-74 + матрица model/rule-properties.yaml",
+        "n": 120,
+        "n_rule": "60 правил × (clean + mutant) >= 100",
+        "split": "dev 20 правил, verdict 100 проверок",
+        "baseline_no_model": "обёртка-вызов существующего стража (как в evidence C-036)",
+        "baseline_big_model": "deepseek-flash",
+        "runs": 3,
+        "significance": "TP сравнить с базой по 2 SE; FP — нулевой допуск без обсуждения"
+      },
+      "cost": {"local_gpu_hours": [1, 2], "usd_local": [0.2, 0.4], "note": "основная стоимость — авторская работа над мутантами"},
+      "kill": ["любой FP на чистом дереве", "TP < 0.90", "meta-validator FAIL → правило не принимается"]
+    },
+    {
+      "id": "R6",
+      "name": "триаж пробелов (gaps_to_inbox)",
+      "metrics": [
+        {"id": "M6.1", "name": "валидность схемы spine/survey-gaps/v1", "threshold": "=1.0", "kind": "gate"},
+        {"id": "M6.2", "name": "precision пробела (артефакта в репо действительно нет)", "threshold": ">=0.90", "kind": "verdict"},
+        {"id": "M6.3", "name": "корректость владельца на ручной разметке", "threshold": ">=0.80, доля «владелец не установлен» <=20%", "kind": "verdict"},
+        {"id": "M6.4", "name": "дубли section+question", "threshold": "=0", "kind": "zero_tolerance"}
+      ],
+      "experiment": {
+        "ground_truth": "абляции env/corruption.py:239 (_remove_section) → 20 известных пробелов + 20 дистракторов",
+        "n": 40,
+        "n_rule": "40 < 100 → вердикт «направление»",
+        "split": "dev 10 абляций, verdict 30",
+        "baseline_no_model": "текущий native survey: reports/inbox/gaps.json (4 gap, 100% с owner=«владелец не установлен»)",
+        "baseline_big_model": "deepseek-flash",
+        "runs": 3,
+        "significance": "precision и доля владельцев против native-базы по 2 SE"
+      },
+      "cost": {"local_gpu_hours": [1, 1], "usd_local": [0.2, 0.2], "note": "нужен ablation-харнесс поверх env/corruption.py"},
+      "kill": ["precision ниже native-базы", "доля пробелов без владельца >20%", "дубли >0"]
+    }
+  ],
+  "common_discipline": {
+    "n_min": 100,
+    "significance": "разница > 2 SE (Wilson 95%); < SE = «неразличимо»",
+    "baseline_rule": "база снимается тем же прибором и тем же decode (no-repeat-4gram + eos)",
+    "runs": 3,
+    "timing": "медиана + разброс, >=5 раундов только для таймингов (ADR-015 п.4-5)",
+    "preregistration": "порог без declared_at + commit — справочное число, вердикт не выносится",
+    "leak_gate": "нет leak_check в карточке набора — вердикт запрещён (AD-12 / C-043)",
+    "budget": "evidence/budget/<run>.json до запуска, usd_estimate <= limit_usd (C-041, AD-8)"
+  },
+  "order": [
+    {"step": 1, "role": "R1", "why": "оракулы и метрики уже в журнале харнесса; судья не нужен"},
+    {"step": 2, "role": "R4", "why": "проверка цитат скриптом, GT из claims.yaml"},
+    {"step": 3, "role": "R3", "why": "input-heavy, но без судьи; ID-проверка тривиальна"},
+    {"step": 4, "role": "R2", "why": "только после починки независимости судьи (находка F1)"},
+    {"step": 5, "role": "R5", "why": "нужна авторская работа над мутантами"},
+    {"step": 6, "role": "R6", "why": "влияет на процесс, не на модель; нужен ablation-харнесс"}
+  ],
+  "cost_summary": {
+    "unit": "локальная GB10 ≈ 0.2 USD/GPU·ч",
+    "unit_evidence": ["evidence/budget/a4-skeleton.json (1.0 GPU·ч → 0.2 USD)", "evidence/budget/a4-gb10.json (1.5 → 0.3)"],
+    "local_gpu_hours_total": [7, 11],
+    "usd_local_total": [1.5, 2.5],
+    "api_note": "цена API для big-model ноги в репозитории отсутствует — [gap G2]; смета объявляется перед прогоном"
+  },
+  "blocking_findings": [
+    {"id": "F1", "text": "Судейство не независимо: 7/7 отчётов judge_model = author_model = deepseek-flash, independence=none", "ref": "reports/agentic/*.json, reports/rubric/*.json", "fix": "rubric_evaluate другой моделью + гейт rubric_accept"},
+    {"id": "F2", "text": "Пустой шаблон ADR проходит C-001/002/003 и C-007; проверки «непустой секции» в CONSTRAINTS.yaml нет", "ref": "CONSTRAINTS.yaml:19,32,45,98-101", "fix": "новый страж через meta-validator C-036 (нужна подпись владельца)"},
+    {"id": "F3", "text": "schema-valid не различает модели: MockModel даёт валидный JSON всегда", "ref": "tools/rollout_harness.py:225", "fix": "M1.1 — только воротный фильтр, вердикт по M1.2"},
+    {"id": "F4", "text": "n < 100 у R2 (48) и R6 (40) → честный вердикт «направление»", "ref": "docs/specs/EVAL-HYGIENE.delta.md §4.1", "fix": "добирать задачи мутантами, не экстраполировать"},
+    {"id": "F5", "text": "Цены API в репозитории нет → смета big-model ноги противоречит C-041 без параметра", "ref": "grep price|1M токенов|$/ — только производительность ядер", "fix": "цену пиннить в evidence/budget перед прогоном"}
+  ],
+  "gaps": [
+    {"id": "G1", "owner": "владелец", "question": "Кто владелец независимого судьи adr_quality (модель, k сэмплов, бюджет)? Без ответа R2 — замер «сам себя судит»."},
+    {"id": "G2", "owner": "владелец", "question": "Прайс API для big-model ноги: без него смета C-041 не составляется."},
+    {"id": "G3", "owner": "владелец", "question": "Разрешение на новый страж «непустая секция» в CONSTRAINTS.yaml (severity, expiry) — необратимо меняет гейт кейса."},
+    {"id": "G4", "owner": "владелец", "question": "Допустим ли вердикт «направление» (n<100) для R2/R6 в приёмке V6, или добираем набор до 100?"}
+  ],
+  "assumptions": [
+    {"id": "D1", "text": "«достаточный инструмент» в пробах R1 задаётся построением, не разметкой человека", "mark": "[inferred]"},
+    {"id": "D2", "text": "GT для R3/R4 извлекается из репо regex-ом; ручная выборка только для валидации экстрактора", "mark": "[inferred]"},
+    {"id": "D3", "text": "база «большая модель» — тот же харнесс и decode, иначе пересъёмка базы", "mark": "EVAL-HYGIENE §3.3"},
+    {"id": "D4", "text": "стоимость API — [gap G2], локальная часть по 0.2 USD/GPU·ч", "mark": "[gap]"}
+  ],
+  "signatures": [
+    {"who": "архитектор", "what": "пороги §1 (R1–R6), порядок §3, kill-критерии"},
+    {"who": "владелец", "what": "G1, G2, G3, G4"}
+  ]
+}

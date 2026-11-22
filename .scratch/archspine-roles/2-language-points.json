@@ -1,0 +1,143 @@
+{
+  "schema": "archspine-roles/language-points/v1",
+  "lens": "2/8",
+  "generated_for": "раскладка ролей: где выход — свободный текст",
+  "case": "/home/roman/axiom",
+  "harness": "/home/roman/archspine",
+  "verifiability_scale": {
+    "S": "схема/структура — парсится механически",
+    "R": "regex/fitness-правило",
+    "J": "LLM-судья по рубрике (JSON + обязательная цитата)",
+    "N": "не проверяется, только чтение человеком"
+  },
+  "points": [
+    {
+      "id": "P1",
+      "name": "ADR (Architecture Decision Record)",
+      "sample": "axiom/docs/adr/ADR-069-zagryaznyonnye-istochniki-ne-vybrasyvat-a.md",
+      "structure": ["# ADR-NNN. Заголовок", "Date", "Status", "Модель-автор", "## Context", "## Decision", "## Alternatives Considered (таблица Вариант/Плюсы/Минусы)", "## Consequences > ### Positive / ### Negative", "## Reversibility (reversible|costly|irreversible)", "## Допущения (yaml assumptions[]: id/statement/kind/source/threshold/review_by)", "## References"],
+      "generator": "archspine/src/control/templates.rs:176 (adr_template), :218 Reversibility, :225 YAML assumptions",
+      "consumer": ["человек", "копия в handoff-пакет adr/", "ADR Drift Monitor src/agentic/adr_drift.rs", "реестр src/adr_registry.rs"],
+      "mechanical": ["S", "R", "J"],
+      "mechanical_evidence": ["axiom/CONSTRAINTS.yaml:23 C-001 each_file_must_contain '## Alternatives Considered'", "axiom/CONSTRAINTS.yaml:36 C-002 '### Negative'", "axiom/CONSTRAINTS.yaml:49 C-003 '## Reversibility'", "archspine/assets/rubrics/adr_quality.yaml:7 (5 критериев, anchors 1/3/5)"],
+      "volume": {"axiom_docs_adr": 68, "archspine_docs_adr": 194, "total": 262, "axiom_lines": 8318, "model_adr_cards": 52, "with_assumptions_yaml": 8}
+    },
+    {
+      "id": "P2",
+      "name": "Дельта-спеки и change-DELTA",
+      "sample": "axiom/changes/mfu-55/DELTA.md; axiom/docs/specs/EVAL-HYGIENE.delta.md",
+      "structure": ["# Дельта: <id>", "Route/Created/Владелец/Основание/Зависимости", "## Проблема", "## ADDED", "## MODIFIED", "EARS: When <событие>, the <система> shall <реакция>", "## 5. Критерии приёмки дельты", "## 6. Запреты"],
+      "generator": "пишется архитектором/моделью вручную; компилируется в рубрику пакета — src/handoff/mod.rs:143 (criterion openspec_change_requirements, SHALL-тексты)",
+      "consumer": ["SPEC.md/ARCHITECTURE.md пакета", "критерий рубрики пакета", "исполнитель"],
+      "mechanical": ["R", "J"],
+      "mechanical_evidence": ["EARS-форма проверяема регуляркой (When … shall …)", "archspine/src/handoff/mod.rs:143-152 вшивает требования в рубрику"],
+      "volume": {"specs": 10, "changes": 10}
+    },
+    {
+      "id": "P3",
+      "name": "Handoff-пакет: TASK.md / ARCHITECTURE.md / SPEC.md",
+      "sample": "axiom/.arch-handoff.stale-moe-063-20261122/{TASK.md,ARCHITECTURE.md,SPEC.md}",
+      "structure": ["# Задача для кодового харнесса", "## План отката", "## Финализация (коммит обязателен)", "## Контракт результата (JSON после финального ответа)", "## Чеклист перед финальным ответом", "ARCHITECTURE.md: 1.Что и зачем / 2.Границы / 3.Затронутые системы / 4.Интеграции / 5.Сценарий / 6.Данные и потоки / 7.Ограничения и НФТ / 8.Альтернативы / Принятые риски / 10.Размещение", "SPEC.md: Входы / Выходы / Структуры данных / Границы ошибок / Критерии верификации"],
+      "generator": "archspine/src/handoff/mod.rs:844 (render_task_md), :74 (SPEC_TEMPLATE), :106 (сборка SPEC из спек), :1356 (render_spec_structured — distill 800–1500 токенов)",
+      "consumer": ["кодовый харнесс-исполнитель", "result.json (status/assumptions/open_questions/conflicts_with_prior_decisions)", "оркестратор"],
+      "mechanical": ["S", "J"],
+      "mechanical_evidence": ["output_guard на выходе OutputChannel::Handoff — src/handoff/mod.rs:548, src/output_guard.rs:146", "рубрика handoff_quality: 5 критериев, anchors 1/3/5 (archspine/assets/rubrics/handoff_quality.yaml)"],
+      "volume": {"packets_in_case": 2, "spec_md_lines": 8120, "result_contract_keys": 4}
+    },
+    {
+      "id": "P4",
+      "name": "Вопросы владельцу (propose_options)",
+      "sample": "archspine/src/tools/ask.rs:123",
+      "structure": ["question (обязателен)", "options[2..4]{label 1–5 слов, description: компромиссы/риски/стоимость}", "recommended", "fields[≤6]{id,label,type∈text|number|boolean|choice,unit,why}", "critical"],
+      "generator": "модель под ToolSpec — archspine/src/tools/ask.rs:126-190",
+      "consumer": ["человек (модальная панель TUI)", "итоговый список подписей при норме «Автомат» (ADR-140)"],
+      "mechanical": ["S"],
+      "mechanical_evidence": ["JSON-схема (minItems 2/maxItems 4, required label/description) — ask.rs:129-152", "политика вовлечения assume_options — ask.rs:56; critical → HUMAN/blocked ask.rs:37"],
+      "volume": {"calls_in_case_journals": 0, "test_fixtures": 3}
+    },
+    {
+      "id": "P5",
+      "name": "Пробелы → инбокс владельцу (survey gaps)",
+      "sample": "axiom/reports/inbox/gaps.json",
+      "structure": ["schema: spine/survey-gaps/v1", "repo", "confirmed (231)", "gaps[]{section, question, owner}"],
+      "generator": "gaps_to_inbox (механика дискавери) — шаблонные формулировки по пустым секциям",
+      "consumer": ["владелец репозитория", "ревью-пакет"],
+      "mechanical": ["S"],
+      "mechanical_evidence": ["schema spine/survey-gaps/v1 в самом файле; текст вопроса шаблонный → кандидат на детерминированную генерацию"],
+      "volume": {"gaps": 4, "sections": ["Точки входа", "Модель данных", "Интеграции", "Ограничения платформы"]}
+    },
+    {
+      "id": "P6",
+      "name": "Ревью-вердикты и комментарии рубрики",
+      "sample": "axiom/reports/rubric/ADR-069-zagryaznyonnye-istochniki-ne-vybrasyvat-a.json",
+      "structure": ["schema: spine/rubric-report/v1", "rubric, target, target_sha256", "judge_model, author_model", "weighted_total, verdict (свободный текст)", "scores[]{criterion_id,weight,score,rationale='Цитата: \"…\"',samples,stdev,flags}", "unstable, evidence_not_found, independence, provenance", "decision, judged_at"],
+      "generator": "LLM-судья: archspine/src/rubric/judge.rs:14 (маркеры изоляции текста), :25 (повтор только-JSON + требование цитаты)",
+      "consumer": ["архитектор", "гейт приёмки", "сводки docs/reviews/*.md"],
+      "mechanical": ["S", "J"],
+      "mechanical_evidence": ["схема отчёта + шкала + stdev-стабильность (reports/rubric/ADR-069*.json)", "evidence_not_found и invalid_samples считаются механикой"],
+      "volume": {"adrs_judged": 7, "samples_per_adr": 3, "judge_runs": 21, "report_files": 38, "review_docs": 2}
+    },
+    {
+      "id": "P7",
+      "name": "Описания правил в CONSTRAINTS.yaml",
+      "sample": "axiom/CONSTRAINTS.yaml:24",
+      "structure": ["id", "name (проза, читается человеком в отчёте гейта)", "type", "glob/pattern", "severity", "scope", "kind ∈ behavioural|structural|documentary", "evidence (проза-адрес)", "owner", "expiry", "effort_hours"],
+      "generator": "архитектор/модель; исполняемая часть — из шаблонов rule-templates",
+      "consumer": ["fitness_check", "arch-be control check", "отчёт гейта", "мета-валидаторы"],
+      "mechanical": ["R", "S"],
+      "mechanical_evidence": ["исполнение по type+pattern (28 command_succeeds / 20 must_contain / 8 each_file_must_contain / 3 must_not_contain / 1 file_exists)", "axiom/tools/check_constraints_meta.py (C-036), axiom/tools/check_handoff_ruleset.py (C-037)"],
+      "volume": {"rules_case": 60, "rules_harness": 141, "kinds_case": {"documentary": 30, "behavioural": 16, "structural": 14}}
+    },
+    {
+      "id": "P8",
+      "name": "Шаблоны исполняемых правил (rule-templates)",
+      "sample": "archspine/assets/rule-templates/no-pii-in-logs/template.yaml",
+      "structure": ["id, version", "title", "pattern (свойство прозой)", "match.ru / match.en (словарь подбора)", "properties[] (проверяемые утверждения)", "rule{name,type,severity,timeout_secs}", "референс/нарушитель/фейки (python, java)"],
+      "generator": "archspine/src/rule_templates.rs:2088 (rule_template_list/get/install)",
+      "consumer": ["архитектор кейса", "fitness_check", "ревью правил"],
+      "mechanical": ["S", "R"],
+      "mechanical_evidence": ["properties[] исполняются rule.type=command_succeeds; match.* детерминированно подбирает шаблон по тексту требования — эталон «текст → механика»"],
+      "volume": {"templates": 18, "files": 129}
+    },
+    {
+      "id": "P9",
+      "name": "Карточки датасетов",
+      "sample": "axiom/docs/datasets/axiom-domain-ds-v1-card.md + axiom-domain-ds-v1-card.json",
+      "structure": ["Статус/Решение/Расположение/Инструменты сборки", "## 1. Состав и измеренные доли (таблица компонент/записей/токенов/доля)", "## 2. Шард-файлы и хеши (sha256, сверка с манифестом)", "## 3. Происхождение: источники и правила отбора", "машинный двойник JSON: card/components/shares/shards/plugin_allowlist"],
+      "generator": "axiom/tools/axiom_ds/card.py (машинная карточка), прозаические разделы — архитектор",
+      "consumer": ["владелец данных", "ADR о составе корпуса", "аудит происхождения"],
+      "mechanical": ["S"],
+      "mechanical_evidence": ["числа и sha256 сверяются пересчётом с диска; машинный двойник JSON — прецедент «текст + JSON одной моделью»"],
+      "volume": {"files": 6, "md_cards": 3, "json_cards": 1}
+    },
+    {
+      "id": "P10",
+      "name": "Отчёты о находках: аудит по линзам, recover, survey",
+      "sample": "axiom/reports/discovery/recover.md; archspine/assets/audit/lenses.yaml",
+      "structure": ["Lens{id,title,boundary,mandate,questions[],out_of_scope,hints[]}", "LensMandate{id,title,boundary,mandate,questions,out_of_scope,start_paths,matched}", "отчёт: узлы/рёбра с основаниями файл:строка, находки прозой"],
+      "generator": "мандаты — archspine/src/audit/lenses.rs:21-38, каталог assets/audit/lenses.yaml:15-96; рендер src/audit/render.rs",
+      "consumer": ["архитектор", "владелец репозитория", "судья по рубрике"],
+      "mechanical": ["S", "J", "N"],
+      "mechanical_evidence": ["мандаты, покрытие и стартовые пути — механика; сами находки проверяются только судьёй/человеком"],
+      "volume": {"lenses": 7, "lens_ids": ["input", "exec", "authz", "fs", "output", "runtime", "supply"], "report_files": 38}
+    },
+    {
+      "id": "P11",
+      "name": "Брифы субагентов, карточки режимов, уроки LSN",
+      "sample": "archspine/src/subagent.rs:98-104; archspine/assets/plugins/arch-core/agents/adr-reviewer.md:1-8",
+      "structure": ["REPORT_RULES: отчёт ≤3000 символов, находки со свидетельствами файл:строка/URL, без воды", "GENERAL_PROMPT: роль фонового исследователя", "агентская спека: frontmatter name/description/tools + тело-инструкция", "карточка режима: цепочка шагов и правила", "урок: statement + signature{source,code} + scope{level,globs}"],
+      "generator": "механика харнесса + автор-человек/модель",
+      "consumer": ["субагенты (эта самая линза)", "режимы", "гейт mode_chain"],
+      "mechanical": ["S"],
+      "mechanical_evidence": ["проверяются только frontmatter/длина/наличие file:line-свидетельства; качества брифа не оценивает ни один инструмент — самая непокрытая точка при самой высокой частоте"],
+      "volume": {"plugin_agents": 10, "mode_cards": 10, "skill_md": 130, "lessons_in_case": 3}
+    }
+  ],
+  "conclusions": {
+    "deterministic_generation": ["P5", "P4-structure", "P9-json", "P3-skeleton", "P8"],
+    "cheap_model_with_mechanical_gate": ["P1-skeleton", "P2", "P7", "P10-mandates"],
+    "expensive_model_or_human": ["P1 Context/Alternatives/Negative", "P3 epic-context", "P6 verdict/rationale", "P10 findings", "P11 briefs"],
+    "training_corpus_available": {"adrs": 262, "judge_runs_with_rationale": 21, "rules": 201, "rule_template_files": 129, "agent_briefs": 10},
+    "deficits": {"adr_with_assumptions_yaml": "8/68", "propose_options_calls_in_journals": 0, "lessons_registry": 3}
+  }
+}

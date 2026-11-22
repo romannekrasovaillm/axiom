@@ -1,0 +1,166 @@
+{
+  "schema": "archspine/roles-work-map/v1",
+  "lens": "1/8",
+  "repo": "/home/roman/axiom",
+  "generated_at": "2026-11-22",
+  "provenance": {"facts": "generated_fact", "interp": "inferred"},
+  "sources": [
+    "ARCHITECTURE-SPINE.md",
+    "CONSTRAINTS.yaml",
+    ".arch-handoff/mode.json",
+    ".arch-handoff/mode-ledger.jsonl",
+    ".arch-handoff.stale-moe-063-20261122/",
+    "docs/CASE-PASSPORT.ru.md:44-46",
+    "docs/specs/ENVIRONMENT-V1.md:102",
+    "tools/check_reward_isolation.py",
+    "tools/check_handoff_ruleset.py",
+    "reports/agentic/",
+    "reports/inbox/gaps.json",
+    "~/spine-bank-private/docs/modes.md",
+    "~/spine-bank-private/docs/verdict.md",
+    "~/spine-bank-private/assets/modes/design.yaml",
+    "~/spine-bank-private/assets/modes/audit.yaml",
+    "~/spine-bank-private/assets/modes/reverse_discovery.yaml",
+    "~/spine-bank-private/assets/modes/pr_review.yaml",
+    "~/spine-bank-private/src/modes/resolve.rs:1-9",
+    "~/spine-bank-private/src/modes/scope.rs:27-33",
+    "~/spine-bank-private/src/modes/provenance.rs:35,293,448",
+    "~/spine-bank-private/src/gate/readiness.rs:10-18",
+    "~/spine-bank-private/src/gate/semantic.rs:30-36",
+    "~/spine-bank-private/src/rubric/judge_key.rs:1-15",
+    "~/spine-bank-private/src/control/rule_strength.rs:16"
+  ],
+  "executors": ["mechanics", "llm_host", "human"],
+  "invariants": [
+    {"id": "AD-2", "text": "вердикт механический, не модельный; LLM-судья запрещён в контуре награды", "evidence": "ARCHITECTURE-SPINE.md:20-26", "guard": "C-039 tools/check_reward_isolation.py"},
+    {"id": "AD-11", "text": "вердикт не зависит от окружения (бэкенд/точность/детерминизм запиннены)", "evidence": "ARCHITECTURE-SPINE.md:93-95"},
+    {"id": "AD-12", "text": "eval-набор чист до вердикта", "evidence": "model/AD-12-eval-nabor-chist-do-verdikta.md"},
+    {"id": "FLOOR", "text": "шаги пола нельзя пропустить ни человеку, ни субагенту", "evidence": "src/modes/scope.rs:27-33", "steps": ["significance_score", "significance_from_diff", "fitness_check", "gate", "acceptance"]},
+    {"id": "PREVAIL", "text": "детерминированный исход главнее суждения модели", "evidence": "docs/modes.md:740"}
+  ],
+  "modes": [
+    {
+      "id": "design",
+      "object_access": "read_write",
+      "spec": "assets/modes/design.yaml",
+      "default_provenance": "auditor_draft",
+      "exit_require": ["chain_complete", "adr_has_assumptions"],
+      "steps": [
+        {"n": 0, "step": "mode_resolve + kickoff", "executor": "mechanics", "llm": "host_phrasing", "input": "intent + repo state", "output": "mode, route, questions", "contract": "arch-be/mode-resolution/v1"},
+        {"n": 1, "step": "significance_score", "executor": "mechanics", "llm": "none", "input": "triggers/diff", "output": "route Fast|Standard|Critical"},
+        {"n": 2, "step": "kb_search/skill_search/skill_load", "executor": "mechanics", "llm": "host_applies", "input": "topic", "output": "knowledge/skill cards"},
+        {"n": 3, "step": "adr_new", "executor": "mechanics", "llm": "host_writes_text", "input": "title", "output": "ADR file + assumptions YAML"},
+        {"n": 4, "step": "adr_registry", "executor": "mechanics", "llm": "none", "input": "docs/adr/*", "output": "registry + errors"},
+        {"n": 5, "step": "spine_lint", "executor": "mechanics", "llm": "none", "input": "ARCHITECTURE-SPINE.md", "output": "Binds/Prevents/Rule findings"},
+        {"n": 6, "step": "readiness (gate --route)", "executor": "mechanics", "llm": "none", "input": "repo", "output": "PASS|FAIL|INCOMPLETE + attestation"},
+        {"n": 7, "step": "acceptance/sign", "executor": "human", "llm": "human", "input": "report", "output": "owner_accepted (TTY only)"}
+      ]
+    },
+    {
+      "id": "audit",
+      "object_access": "read_only",
+      "spec": "assets/modes/audit.yaml",
+      "overlay_dir": ".arch-audit",
+      "default_provenance": "auditor_draft",
+      "exit_require": ["chain_complete", "findings_addressed", "provenance_marked"],
+      "steps": [
+        {"n": 1, "step": "snapshot", "executor": "mechanics", "llm": "none", "input": "path", "output": "copy <state_dir>/audit/<sha12> + git anchor"},
+        {"n": 2, "step": "significance_score", "executor": "mechanics", "llm": "none", "input": "repo признаки", "output": "route"},
+        {"n": 3, "step": "recover", "executor": "mechanics", "llm": "none", "input": "git", "output": "graph with file:line"},
+        {"n": 4, "step": "report --format check", "executor": "mechanics", "llm": "none", "input": "copy", "output": "check report"},
+        {"n": 5, "step": "reverse_survey", "executor": "mechanics", "llm": "none", "input": "copy", "output": "survey.md (9 sections)"},
+        {"n": 6, "step": "constraints_harvest", "executor": "mechanics", "llm": "none", "input": "copy", "output": "facts [confirmed] / [gap]"},
+        {"n": 7, "step": "rules_suggest", "executor": "mechanics", "llm": "none", "input": "facts", "output": "draft rules in overlay"},
+        {"n": 8, "step": "fitness_check --no-exec", "executor": "mechanics", "llm": "none", "input": ".arch-audit/CONSTRAINTS.yaml", "output": "PASS|FAIL over overlay"},
+        {"n": 9, "step": "architect_review", "executor": "mechanics", "llm": "host_writes_prose", "input": "copy", "output": "verdict + findings"}
+      ]
+    },
+    {
+      "id": "reverse_discovery",
+      "object_access": "read_write",
+      "spec": "assets/modes/reverse_discovery.yaml",
+      "default_provenance": "generated_fact",
+      "exit_require": ["chain_complete", "gaps_routed"],
+      "steps": [
+        {"n": 1, "step": "reverse_survey", "executor": "mechanics", "llm": "none", "input": "repo", "output": "docs/reverse/survey.md"},
+        {"n": 2, "step": "constraints_harvest", "executor": "mechanics", "llm": "none", "input": "repo", "output": "reports/discovery/constraints.md (130 фактов)"},
+        {"n": 3, "step": "recover", "executor": "mechanics", "llm": "none", "input": "git", "output": "reports/discovery/recover.md"},
+        {"n": 4, "step": "gaps_to_inbox", "executor": "mechanics", "llm": "none", "input": "[gap]", "output": "reports/inbox/gaps.json (4 вопроса)"},
+        {"n": 5, "step": "survey-notes.md (интерпретации)", "executor": "llm_host", "llm": "host", "input": "survey", "output": "[inferred] notes", "required": false}
+      ]
+    },
+    {
+      "id": "pr_review",
+      "object_access": "read_only",
+      "spec": "assets/modes/pr_review.yaml",
+      "default_provenance": "owner_accepted",
+      "exit_require": ["chain_complete", "route_from_real_diff"],
+      "steps": [
+        {"n": 1, "step": "significance_from_diff", "executor": "mechanics", "llm": "none", "input": "--base", "output": "route; empty diff → route_from_empty_diff"},
+        {"n": 2, "step": "delta_guard", "executor": "mechanics", "llm": "none", "fast_skip": true},
+        {"n": 3, "step": "arch_diff", "executor": "mechanics", "llm": "none", "fast_skip": true},
+        {"n": 4, "step": "contract_diff", "executor": "mechanics", "llm": "none", "fast_skip": true},
+        {"n": 5, "step": "rule_weakened", "executor": "mechanics", "llm": "none", "fast_skip": true},
+        {"n": 6, "step": "fitness_check --changed-since --no-exec", "executor": "mechanics", "llm": "none"},
+        {"n": 7, "step": "gate --base", "executor": "mechanics", "llm": "none", "output": "verdict + attestation"},
+        {"n": 8, "step": "F1/F2 rubric judgement", "executor": "llm_host", "llm": "host_scores_mechanics_decides", "input": "diff dossier", "output": "agentic-verdict/v1 → reports/agentic/", "required": false}
+      ]
+    }
+  ],
+  "no_llm_ops": [
+    {"op": "mode_resolve / chain completeness", "evidence": "src/modes/resolve.rs:1-9; assets/modes/audit.yaml:3"},
+    {"op": "FLOOR steps enforcement", "evidence": "src/modes/scope.rs:27-33"},
+    {"op": "gate verdict + exit code + attestation", "evidence": "docs/verdict.md; src/gate/readiness.rs:10-18"},
+    {"op": "CONSTRAINTS.yaml execution (60 rules)", "evidence": "CONSTRAINTS.yaml; kinds 30 documentary / 16 behavioural / 14 structural, 0 semantic"},
+    {"op": "rule strength classification (advisory only)", "evidence": "src/control/rule_strength.rs:16"},
+    {"op": "semantic_quality gate component", "evidence": "src/gate/semantic.rs:30-36"},
+    {"op": "judge qualification key", "evidence": "src/rubric/judge_key.rs:1-15"},
+    {"op": "provenance + signature", "evidence": "src/modes/provenance.rs:35,448"},
+    {"op": "RL reward & verifier", "evidence": "env/reward.py, env/verifier.py; docs/specs/ENVIRONMENT-V1.md:102; C-039"},
+    {"op": "manifests, hashes, pipeline_complete", "evidence": "tools/a4_manifest.py --verify; tools/check_manifest_v2.py; env/schemas.py"},
+    {"op": "significance/route, route_lowered", "evidence": "ROUTE.lock; docs/verdict.md"},
+    {"op": "secret masking, policy R0-R5", "evidence": "src/secrets.rs; docs/governance.md"}
+  ],
+  "forbidden_for_model": [
+    {"id": "F1", "op": "итог гейта / exit-код / attestation", "why": "reward hacking и невоспроизводимость — спор о результате неразрешим", "evidence": "AD-2; docs/verdict.md"},
+    {"id": "F2", "op": "награда RL и вердикт задачи", "why": "судья в контуре награды = оптимизация судьи вместо задачи", "evidence": "AD-2; C-039; ENVIRONMENT-V1:102"},
+    {"id": "F3", "op": "PASS/FAIL по CONSTRAINTS.yaml", "why": "правило — исполняемый сенсор; модель легитимирует подмену формы", "evidence": "docs/rule-strength.md:1-11"},
+    {"id": "F4", "op": "выбор режима/маршрута, полнота цепочки", "why": "модель выберет короткий режим; понижение маршрута только через ADR", "evidence": "src/modes/resolve.rs:1-9; route_lowered"},
+    {"id": "F5", "op": "пропуск шага пола", "why": "контроль исчезает тихо", "evidence": "src/modes/scope.rs:27-33"},
+    {"id": "F6", "op": "провенанс и подпись owner_accepted", "why": "агент не может подписать себя; подпись = норма объекта", "evidence": "src/modes/provenance.rs:35,293,448; docs/governance.md:24-33"},
+    {"id": "F7", "op": "приёмка работы исполнителя (orchestrate)", "why": "без приёмки — INCOMPLETE, а не «готово»", "evidence": "docs/verdict.md: orchestrate_no_acceptance"},
+    {"id": "F8", "op": "допуск судьи (rubric qualify)", "why": "самокалибровка = право судить без эталона", "evidence": "src/rubric/judge_key.rs; ADR-112"},
+    {"id": "F9", "op": "decision/confidence агентного вердикта", "why": "уверенность механики, а не вероятность правоты", "evidence": "docs/modes.md:778-780; reports/agentic/*.json"},
+    {"id": "F10", "op": "манифесты/хэши/pipeline_complete", "why": "подделка хэшей, зелёный гейт при частичном прогоне", "evidence": "AD-4; docs/specs/A4-RUN.delta.md"},
+    {"id": "F11", "op": "граница приватного корпуса и лимит стоимости", "why": "необратимые траты/утечка — решение человека", "evidence": "AD-6, AD-8; C-021, C-041"},
+    {"id": "F12", "op": "эскалация человеку при низкой уверенности", "why": "триггеры машинные (порог, судья=автор), не самооценка", "evidence": "reports/agentic/adr_quality--ADR-069-…json: confidence 0.441 → decision human"}
+  ],
+  "llm_zones": [
+    {"zone": "kickoff: масштаб/риски/контракты", "who": "llm_host + human", "evidence": "assets/modes/kickoff/design.yaml"},
+    {"zone": "текст ADR (Alternatives/Consequences/Reversibility/Допущения)", "who": "llm_host", "evidence": "C-001/C-002/C-003; adr_has_assumptions"},
+    {"zone": "качественные допущения (adr_assumption_drift)", "who": "llm_judge_by_dossier", "evidence": "docs/modes.md:711-745"},
+    {"zone": "F1 boundary_fidelity / F2 semantic_contract", "who": "llm_judge_by_dossier", "evidence": "src/gate/semantic.rs:30-36; docs/modes.md:750-811"},
+    {"zone": "[inferred] интерпретации и recommended_action", "who": "llm_host", "evidence": "docs/reverse/survey.md header; survey-notes.md"},
+    {"zone": "выбор владельца (цена, класс, спор двух реализаций)", "who": "human", "evidence": "docs/principles.md P-04; ADR-19"}
+  ],
+  "gates_A0_A5": [
+    {"gate": "A0 значимость", "owner": "архитектор (расчёт), владелец при бюджете/классе", "mechanics": "significance_score + триггеры необратимости"},
+    {"gate": "A1 решение", "owner": "архитектор", "mechanics": "adr sections C-001..C-003, spine_lint"},
+    {"gate": "A2 стражи согласованы", "owner": "архитектор (вердикт механический)", "mechanics": "check_claims config-bindings, check_constraints_meta, check_handoff_ruleset, check_adr_config_consistency"},
+    {"gate": "A3 пакет решения", "owner": "владелец", "mechanics": "docs/DECISION-PACKAGE.json, C-008"},
+    {"gate": "A4 conformance", "owner": "механика", "mechanics": "a4_manifest --verify, check_manifest_v2, C-038/C-041/C-055"},
+    {"gate": "A5 drift", "owner": "механика", "mechanics": "bitwise rerun + check_claims --evaluate"}
+  ],
+  "case_findings": [
+    {"id": "K1", "finding": "пакетного ruleset нет: .arch-handoff/ содержит только mode.json + журнал", "evidence": "tools/check_handoff_ruleset.py → NOT-VERIFIED «пакетный ruleset … отсутствует — ложный PASS запрещён»", "impact": "A2-сверка root==пакет невозможна; AGENTS.md ссылается на несуществующий источник"},
+    {"id": "K2", "finding": "полные пакеты только в .arch-handoff.stale-moe-063-20261122 / .stale-mosaic-20261012, и они цитируются как факты", "evidence": "reports/discovery/constraints.md:5-7", "impact": "факты harvest с устаревших артефактов"},
+    {"id": "K3", "finding": "судья не квалифицирован: qualified=false, qualification_factor 0.5", "evidence": "reports/agentic/*.json (standing: «отчёта квалификации модели 'deepseek-flash' нет»)", "impact": "все агентные вердикты уходят человеку (decision: human)"},
+    {"id": "K4", "finding": "судья = автор (self-enhancement) — машинный триггер эскалации", "evidence": "reports/agentic/adr_quality--ADR-069…: escalation.reasons", "impact": "LLM не решает за человека даже при score 0.95"},
+    {"id": "K5", "finding": "4 [gap] владельцам: точки входа, схема данных, интеграции, версии платформы", "evidence": "reports/inbox/gaps.json", "impact": "нужны ответы человека, не додумывание"}
+  ],
+  "assumptions": [
+    {"id": "A1", "text": "arch-ml (axiom) = arch-be/spine (spine-bank, spine-bank-private) — один контур, разные имена бинаря", "confidence": "high", "evidence": "mode-ledger.jsonl, survey.md «generator: spine survey», схема spine/agentic-verdict/v1"},
+    {"id": "A2", "text": "при расхождении версий вердикт — по более новой (0.7.x)", "confidence": "medium"},
+    {"id": "A3", "text": "живые прогоны arch-ml gate не выполнялись (дорого, пишут артефакты); docs/modes.md прочитан по ключевым секциям", "confidence": "high"}
+  ]
+}

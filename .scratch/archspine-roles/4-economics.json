@@ -1,0 +1,493 @@
+{
+ "schema": "archspine-roles/economics@1",
+ "lens": "4/8 economics+latency GB10",
+ "date": "2026-11-22",
+ "mode": "reverse_discovery",
+ "fact_class": "generated_fact",
+ "inputs": {
+  "decode_status_quo_s_per_tok": 3.0,
+  "decode_accept_s_per_tok": 0.0348,
+  "decode_a2_s_per_tok": 0.0145,
+  "gb_per_tok": 2.02,
+  "bandwidth_gb_s": 273,
+  "decode_ceiling_tok_s": 135.1,
+  "gbps_needed_for_500_tps": 1010,
+  "ctx_len": 8192,
+  "constraints_tokens": 11820,
+  "spine_tokens": 5842,
+  "adr_count": 68,
+  "adr_corpus_tokens": 220907,
+  "adr_median_tokens": 2413,
+  "evidence": [
+   "docs/adr/ADR-061:14,86,120,196",
+   "docs/adr/ADR-065:50",
+   "docs/adr/ADR-040:31",
+   "docs/adr/ADR-004:17",
+   "model/AD-7-resursnyy-invariant-gb10.md:12",
+   "AGENTS.md:41"
+  ]
+ },
+ "rates": {
+  "status_quo_3s_per_tok": 3.0,
+  "accept_0_0348s_per_tok": 0.0348,
+  "a2_0_0145s_per_tok": 0.0145,
+  "ceiling_1_over_130": 0.007692,
+  "hypothetical_1_over_500": 0.002
+ },
+ "prices": {
+  "gpu_hour_usd": 0.1,
+  "api_in_usd_per_mtok": 3.0,
+  "api_out_usd_per_mtok": 15.0,
+  "human_rub_per_hour": [
+   3000,
+   5000
+  ],
+  "rub_per_usd": 80,
+  "note": "все цены — допущения [inferred]"
+ },
+ "roles": [
+  {
+   "id": "R1",
+   "role": "ADR-writer",
+   "desc": "пишет ADR по шаблону C-001..C-003 + Fitness",
+   "in_tok": 11000,
+   "out_tok": 3200,
+   "calls_per_run": [
+    1,
+    2
+   ],
+   "verdict": "только черновик; вердикт механический (AD-2)",
+   "total_tok": 14200,
+   "seconds": {
+    "status_quo_3s_per_tok": 42600.0,
+    "accept_0_0348s_per_tok": 494.2,
+    "a2_0_0145s_per_tok": 205.9,
+    "ceiling_1_over_130": 109.2,
+    "hypothetical_1_over_500": 28.4
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 710.0,
+    "accept_0_0348s_per_tok": 8.2,
+    "a2_0_0145s_per_tok": 3.4,
+    "ceiling_1_over_130": 1.8,
+    "hypothetical_1_over_500": 0.5
+   },
+   "calls_per_month": [
+    20,
+    100
+   ],
+   "calls_per_year": [
+    240,
+    1200
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     236.67,
+     1183.33
+    ],
+    "accept_0_0348s_per_tok": [
+     2.75,
+     13.73
+    ],
+    "a2_0_0145s_per_tok": [
+     1.14,
+     5.72
+    ],
+    "ceiling_1_over_130": [
+     0.61,
+     3.03
+    ],
+    "hypothetical_1_over_500": [
+     0.16,
+     0.79
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0137,
+    "a2": 0.0057
+   },
+   "cost_api_usd_per_call": 0.081,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  },
+  {
+   "id": "R2",
+   "role": "fitness-rule-author",
+   "desc": "новое правило в CONSTRAINTS.yaml + evidence",
+   "in_tok": 16500,
+   "out_tok": 900,
+   "calls_per_run": [
+    1,
+    2
+   ],
+   "verdict": "оправдан при 100+ вызовах/мес",
+   "total_tok": 17400,
+   "seconds": {
+    "status_quo_3s_per_tok": 52200.0,
+    "accept_0_0348s_per_tok": 605.5,
+    "a2_0_0145s_per_tok": 252.3,
+    "ceiling_1_over_130": 133.8,
+    "hypothetical_1_over_500": 34.8
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 870.0,
+    "accept_0_0348s_per_tok": 10.1,
+    "a2_0_0145s_per_tok": 4.2,
+    "ceiling_1_over_130": 2.2,
+    "hypothetical_1_over_500": 0.6
+   },
+   "calls_per_month": [
+    20,
+    100
+   ],
+   "calls_per_year": [
+    240,
+    1200
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     290.0,
+     1450.0
+    ],
+    "accept_0_0348s_per_tok": [
+     3.36,
+     16.82
+    ],
+    "a2_0_0145s_per_tok": [
+     1.4,
+     7.01
+    ],
+    "ceiling_1_over_130": [
+     0.74,
+     3.72
+    ],
+    "hypothetical_1_over_500": [
+     0.19,
+     0.97
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0168,
+    "a2": 0.007
+   },
+   "cost_api_usd_per_call": 0.063,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  },
+  {
+   "id": "R3",
+   "role": "nfr-auditor",
+   "desc": "аудит NFR: измеримость, категории, противоречия",
+   "in_tok": 15000,
+   "out_tok": 2200,
+   "calls_per_run": [
+    1,
+    1
+   ],
+   "verdict": "да, 1 вызов на прогон",
+   "total_tok": 17200,
+   "seconds": {
+    "status_quo_3s_per_tok": 51600.0,
+    "accept_0_0348s_per_tok": 598.6,
+    "a2_0_0145s_per_tok": 249.4,
+    "ceiling_1_over_130": 132.3,
+    "hypothetical_1_over_500": 34.4
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 860.0,
+    "accept_0_0348s_per_tok": 10.0,
+    "a2_0_0145s_per_tok": 4.2,
+    "ceiling_1_over_130": 2.2,
+    "hypothetical_1_over_500": 0.6
+   },
+   "calls_per_month": [
+    20,
+    50
+   ],
+   "calls_per_year": [
+    240,
+    600
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     286.67,
+     716.67
+    ],
+    "accept_0_0348s_per_tok": [
+     3.33,
+     8.31
+    ],
+    "a2_0_0145s_per_tok": [
+     1.39,
+     3.46
+    ],
+    "ceiling_1_over_130": [
+     0.74,
+     1.84
+    ],
+    "hypothetical_1_over_500": [
+     0.19,
+     0.48
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0166,
+    "a2": 0.0069
+   },
+   "cost_api_usd_per_call": 0.078,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  },
+  {
+   "id": "R4",
+   "role": "constraints-gap-curator",
+   "desc": "пробелы требований → во входящие владельцу",
+   "in_tok": 20000,
+   "out_tok": 1500,
+   "calls_per_run": [
+    1,
+    1
+   ],
+   "verdict": "нет: grep/чекер дешевле и детерминированнее",
+   "total_tok": 21500,
+   "seconds": {
+    "status_quo_3s_per_tok": 64500.0,
+    "accept_0_0348s_per_tok": 748.2,
+    "a2_0_0145s_per_tok": 311.8,
+    "ceiling_1_over_130": 165.4,
+    "hypothetical_1_over_500": 43.0
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 1075.0,
+    "accept_0_0348s_per_tok": 12.5,
+    "a2_0_0145s_per_tok": 5.2,
+    "ceiling_1_over_130": 2.8,
+    "hypothetical_1_over_500": 0.7
+   },
+   "calls_per_month": [
+    20,
+    50
+   ],
+   "calls_per_year": [
+    240,
+    600
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     358.33,
+     895.83
+    ],
+    "accept_0_0348s_per_tok": [
+     4.16,
+     10.39
+    ],
+    "a2_0_0145s_per_tok": [
+     1.73,
+     4.33
+    ],
+    "ceiling_1_over_130": [
+     0.92,
+     2.3
+    ],
+    "hypothetical_1_over_500": [
+     0.24,
+     0.6
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0208,
+    "a2": 0.0087
+   },
+   "cost_api_usd_per_call": 0.0825,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  },
+  {
+   "id": "R5",
+   "role": "change-impact-reviewer",
+   "desc": "ревью диффа против ADR/CONSTRAINTS",
+   "in_tok": 8000,
+   "out_tok": 1200,
+   "calls_per_run": [
+    3,
+    5
+   ],
+   "verdict": "да, лучший ROI",
+   "total_tok": 9200,
+   "seconds": {
+    "status_quo_3s_per_tok": 27600.0,
+    "accept_0_0348s_per_tok": 320.2,
+    "a2_0_0145s_per_tok": 133.4,
+    "ceiling_1_over_130": 70.8,
+    "hypothetical_1_over_500": 18.4
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 460.0,
+    "accept_0_0348s_per_tok": 5.3,
+    "a2_0_0145s_per_tok": 2.2,
+    "ceiling_1_over_130": 1.2,
+    "hypothetical_1_over_500": 0.3
+   },
+   "calls_per_month": [
+    60,
+    250
+   ],
+   "calls_per_year": [
+    720,
+    3000
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     460.0,
+     1916.67
+    ],
+    "accept_0_0348s_per_tok": [
+     5.34,
+     22.23
+    ],
+    "a2_0_0145s_per_tok": [
+     2.22,
+     9.26
+    ],
+    "ceiling_1_over_130": [
+     1.18,
+     4.91
+    ],
+    "hypothetical_1_over_500": [
+     0.31,
+     1.28
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0089,
+    "a2": 0.0037
+   },
+   "cost_api_usd_per_call": 0.042,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  },
+  {
+   "id": "R6",
+   "role": "reverse-surveyor",
+   "desc": "reverse_survey репозитория в отчёт",
+   "in_tok": 20000,
+   "out_tok": 3500,
+   "calls_per_run": [
+    1,
+    1
+   ],
+   "verdict": "один раз + кэш отчёта",
+   "total_tok": 23500,
+   "seconds": {
+    "status_quo_3s_per_tok": 70500.0,
+    "accept_0_0348s_per_tok": 817.8,
+    "a2_0_0145s_per_tok": 340.8,
+    "ceiling_1_over_130": 180.8,
+    "hypothetical_1_over_500": 47.0
+   },
+   "minutes": {
+    "status_quo_3s_per_tok": 1175.0,
+    "accept_0_0348s_per_tok": 13.6,
+    "a2_0_0145s_per_tok": 5.7,
+    "ceiling_1_over_130": 3.0,
+    "hypothetical_1_over_500": 0.8
+   },
+   "calls_per_month": [
+    20,
+    50
+   ],
+   "calls_per_year": [
+    240,
+    600
+   ],
+   "hours_per_month": {
+    "status_quo_3s_per_tok": [
+     391.67,
+     979.17
+    ],
+    "accept_0_0348s_per_tok": [
+     4.54,
+     11.36
+    ],
+    "a2_0_0145s_per_tok": [
+     1.89,
+     4.73
+    ],
+    "ceiling_1_over_130": [
+     1.0,
+     2.51
+    ],
+    "hypothetical_1_over_500": [
+     0.26,
+     0.65
+    ]
+   },
+   "cost_local_usd_per_call": {
+    "accept": 0.0227,
+    "a2": 0.0095
+   },
+   "cost_api_usd_per_call": 0.1125,
+   "cost_human_usd_per_call": [
+    75,
+    250
+   ],
+   "fits_ctx_8k": false
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "pessim",
+   "assumption": "3 с/токен, 30К+5К, 50 прогонов",
+   "per_call_h": 29.2,
+   "hours_per_month": ">1458 (только R3-тип)",
+   "verdict": "невозможно: в месяце 720 ч"
+  },
+  {
+   "name": "base",
+   "assumption": "34,8 мс/токен, 15К+2,2К, 35 прогонов, полный контекст",
+   "per_call_min": 10.0,
+   "hours_per_month": 46.6,
+   "cost_usd_per_month": 0.78,
+   "verdict": "возможно, но 46,6 ч эксклюзивного захвата GPU (AD-7)"
+  },
+  {
+   "name": "optim",
+   "assumption": "14,5 мс/токен (A2), retrieval 8К+1,5К, 20 прогонов",
+   "per_call_min": 2.3,
+   "hours_per_month": 6.12,
+   "cost_usd_per_month": 0.1,
+   "verdict": "да: 6 ч/мес, 2,3 мин на вызов"
+  }
+ ],
+ "findings": [
+  "F1 500 ток/с физически недостижимы (нужно 1010 ГБ/с при 273 ГБ/с)",
+  "F2 ни одна роль не влезает в 8K-контекст (вход 8–20К)",
+  "F3 AD-7: роли конкурируют за единственный GB10 (46,6 ч/мес в базе)",
+  "F4 в ADR-061 нет NFR на префилл — а он доминирует при промптах 8–24К",
+  "F5 AGENTS.md:41 заявляет 24 ADR, фактически 68 (≈221К токенов)",
+  "F6 нет правила стоимости вызова роли (AD-8 покрывает только стоимость прогона)",
+  "F7 R4/R6: 90% токенов — вход, который обрезается контекстом"
+ ],
+ "missing_category": {
+  "roles": [
+   "R4",
+   "R6"
+  ],
+  "note": "перевести на детерминированные инструменты"
+ }
+}

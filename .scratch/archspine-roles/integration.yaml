@@ -1,0 +1,315 @@
+schema: spine/pocket-integration/v1
+lens: "5/8 — архитектура встраивания pocket-модели в ArchSpine"
+status: draft
+generated_fact: true
+date: 2026-11-22
+scope:
+  model_repo: /home/roman/axiom
+  harness_repo: /home/roman/archspine          # живой: v0.8.8, HEAD 2026-11-22
+  harness_repo_stale: /home/roman/spine-bank   # снапшот 2026-10-18, номера строк иные
+  note: >-
+    Задание указывало ~/spine-bank; факты сверены с /home/roman/archspine
+    (196 ADR, src/llm/{replay,quota}.rs) — он и есть актуальный харнесс.
+
+assumptions:
+  - id: A-1
+    statement: >-
+      pocket = axiom-чекпойнт (net/*, §13-интерфейс). Он слабый (skeleton-масштаб),
+      поэтому роли судьи и вердикта ему не отдаются ни на одной стадии.
+    kind: design
+  - id: A-2
+    statement: >-
+      Serving строится как отдельный процесс снаружи env/ (C-039), а не правкой
+      reward-контура; порт/супервизор выбирает эксплуатация.
+    kind: design
+  - id: A-3
+    statement: >-
+      Пороговые числа стадий rollout (0.95/0.80/2 недели) — предложение [inferred],
+      требуют утверждения владельцем после замера на S0.
+    kind: open
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 1. ТОЧКИ ВСТРАИВАНИЯ (какой именно вызов меняется)
+# ─────────────────────────────────────────────────────────────────────────────
+injection_points:
+  - id: IP-S
+    layer: serving
+    repo: axiom
+    what: >-
+      Новый локальный OpenAI-совместимый сервер tools/pocket_serve.py:
+      POST /v1/chat/completions, GET /v1/models, GET /healthz.
+    implementation: >-
+      messages[] -> env.jaxlm_adapter.render_messages() -> JaxLMAdapter.generate()
+      (§13) -> net.infer.generate_fast() с ban_fn = no-repeat-4gram.
+    evidence:
+      - "axiom/env/jaxlm_adapter.py:92-108 (render_messages, ролевые теги)"
+      - "axiom/env/jaxlm_adapter.py:819-828 (generate -> GenerationResult)"
+      - "axiom/env/jaxlm_adapter.py:553-577 (ban_fn/no_repeat_ngram, generate_fast)"
+      - "axiom/net/infer.py:422-437 (generate_fast: max_len=8192, stateful decode)"
+      - "axiom/tools/rollout_harness.py:71-79 (SYSTEM_PROMPT §13: плоский <tool_call>)"
+    forbidden:
+      - "импорт HTTP/сервера внутрь env/ (C-039: axiom/CONSTRAINTS.yaml:517-525)"
+      - "новый путь вердикта в env/reward.py: награда остаётся механической"
+    status: gap          # сервера в репозитории нет, только клиент
+
+  - id: IP-1
+    layer: provider
+    repo: archspine
+    what: >-
+      [models.pocket] с kind = "pocket" -> новый src/llm/pocket.rs (bridge-провайдер).
+      Через него проходят ВСЕ вызовы LLM, адресованные pocket.
+    why_bridge: >-
+      Харнесс шлёт нативные tools[] (OutTool), pocket обучен на плоском
+      <tool_call>{"name","args"}</tool_call> — нужен перевод в обе стороны.
+    evidence:
+      - "archspine/src/llm.rs:558-575 (LlmRegistry::build: kind решает транспорт)"
+      - "archspine/src/llm/harness_cli.rs:1-26 (прецедент: kind=cli, промпт плоским текстом)"
+      - "archspine/src/llm/replay.rs:1-16 (прецедент: kind=replay, кассета)"
+      - "archspine/src/llm/openai_compat.rs:374-382 (build_body: нативные tools, без seed)"
+    change: new_file_only     # agent.rs не правится
+
+  - id: IP-2
+    layer: agent_loop
+    repo: archspine
+    what: Агентный цикл — единая воронка build_request (провайдер-агностична).
+    call_sites:
+      - "archspine/src/agent.rs:1996-2019 (build_request: system+history+sanitize_tool_pairs)"
+      - "archspine/src/agent.rs:2085 (provider.complete_with_usage)"
+      - "archspine/src/agent.rs:2144 (provider.stream)"
+    change: none              # подключается сменой провайдера (--model pocket)
+
+  - id: IP-3
+    layer: roles_without_tools
+    repo: archspine
+    what: Текстовые роли без tool_calls — первые кандидаты на автономию.
+    call_sites:
+      - "archspine/src/cron.rs:232 (дайджест/напоминания)"
+      - "archspine/src/distill.rs:120 (сжатие контекста в SPEC/эпик)"
+      - "archspine/src/eval.rs:578 (eval-судья)"
+      - "archspine/src/bench.rs:336 (bench --golden)"
+      - "archspine/src/rubric/judge.rs:41 (судья рубрики — только при pocket != author)"
+    change: config_only      # registry.get(name) уже есть: archspine/src/cli/rubric.rs:1171
+
+  - id: IP-4
+    layer: swarm_profile
+    repo: archspine
+    what: >-
+      .arch/swarm/profiles.yaml (ADR-181): adapter = "spine", model = "pocket",
+      role = implementation, quota priority = implementation, fallback_models = [deepseek].
+    evidence:
+      - "archspine/src/swarm/profile.rs:33-77 (AgentRole: implementation|adversarial|verification|integration|spine)"
+      - "archspine/src/swarm/profile.rs:327-343 (ResolvedAdapter.model/fallback_models)"
+      - "archspine/src/config/mod.rs:829-842 (CodingHarnessConfig.model/fallback_models — ДЕКЛАРАЦИЯ)"
+      - "archspine/src/llm/quota.rs:1-20 (пул квоты ADR-180, классы и резерв 20% acceptance)"
+    change: config_only
+
+  - id: IP-5
+    layer: cli
+    repo: archspine
+    what: "arch-be run --model pocket (флаг уже есть) + default_model как точка отката."
+    evidence: ["archspine/src/cli/agent.rs:50 (model: Option<String>)"]
+
+  - id: NOT-IP
+    layer: mechanics
+    what: >-
+      Гейт (fitness_check), цепочка режима (mode_chain), recover, model_query,
+      trust/rubric-вердикт — механика. Pocket сюда не встраивается ни на одной
+      стадии: вердикт остаётся механическим (ADR-100; chain native 4/4).
+    evidence: ["axiom/.arch-handoff/mode.json", "archspine/src/tool.rs:947+ (fail-closed dispatch)"]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 2. КОНТРАКТ ЗАПРОСА/ОТВЕТА
+# ─────────────────────────────────────────────────────────────────────────────
+contract:
+  version: pocket/chat/v1
+  request:
+    path: POST {base_url}/chat/completions
+    fields:
+      model: "pocket-v1"
+      messages: "role|content; system собирается харнессом (pocket НЕ получает tools[])"
+      temperature: 0.0            # greedy; net/infer.py:9-11
+      seed: "u64 = sha256(role|prompt_sha256|model_rev)[0..8]"   # НЕ время
+      max_tokens: "из [models.pocket].max_tokens; авто-эскалация ×2 ЗАПРЕЩЕНА"
+      top_p: 1.0
+      stream: false
+      extra.no_repeat_ngram: 4    # или фиксируется сервером, тогда не в теле
+    system_prompt_layout:         # стабильный префикс первым — кэш/реплей
+      - "1. роль и границы (из профиля/режима), байт-стабильно"
+      - "2. ## Формат хода: <tool_call>{\"name\":…,\"args\":{…}}</tool_call> (плоский JSON)"
+      - "3. ## Инструменты: name | description | parameters (JSON Schema, ключи отсортированы,
+           порядок = порядок req.tools) — рендер ToolSpec"
+      - "4. ## Критерий приёмки и запреты"
+      - "5. завершающий <|assistant|> (render_messages)"
+  response:
+    standard: "choices[0].message.content, choices[0].finish_reason, usage{prompt_tokens,completion_tokens}"
+    extensions:
+      system_fingerprint: "pocket-<ckpt12>"     # = ServingRevision.system_fingerprint
+      spine:
+        policy_version: "jax-<ckpt12>+<tok>@<hash12>-nofp8"
+        checkpoint_sha256: "канон. JSON конфига модели (axiom/env/net_executor.py:104-106)"
+        tokenizer_sha256: "<sha256 артефакта токенизатора>"
+        decode: {temperature: 0.0, top_p: 1.0, no_repeat_ngram: 4}
+        seed: "<эхо seed>"
+        token_ids_sha256: "<sha256 последовательности>"
+  errors:
+    "503": "pocket_unavailable (нет весов/не поднят) -> fallback"
+    "422": "pocket_context_overflow (prompt_tokens > max_len) -> ContextOverflow"
+    "500": "pocket_decode_error -> invalid"
+  validation:
+    where: "client-side, src/llm/pocket.rs (в API нет response_format: openai_compat.rs:368-382)"
+    schema: "assets/schemas/pocket/<role>.json (JSON Schema, версионируется)"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 3. FAIL-CLOSED
+# ─────────────────────────────────────────────────────────────────────────────
+fail_closed:
+  principle: >-
+    Невалидный ответ pocket не превращается в текст-догадку. Допустимы ровно два
+    исхода: (а) повтор той же роли на fallback-модели, (б) HUMAN/blocked.
+  verdicts: [valid, invalid_json, schema_violation, unknown_tool_name, invalid_args,
+             truncated_length, empty, overlong, timeout, unavailable]
+  on_invalid:
+    - "fallback_model из [roles.<role>].fallback (одна попытка), журнал: pocket_fallback"
+    - "нет fallback -> propose_options(critical) / review_inbox: вопрос владельцу"
+    - "НИКОГДА: pocket-текст как вердикт, факт приёмки или значение по умолчанию"
+  args_gate:
+    rule: "arguments обязаны пройти ToolSpec.parameters ДО dispatch"
+    why: >-
+      сейчас parse_arguments() битый JSON превращает в Value::String
+      (openai_compat.rs:1551-1556) — для pocket это запрещено: грязь доедет до
+      инструмента как «аргументы-строка».
+  retry_policy: >-
+    новый класс ErrorKind::InvalidModelOutput с политикой None (retry.rs:24-45 —
+    матрица: 429/5xx/Network ретраятся, 4xx/Auth/CircuitOpen нет). Невалидный
+    вывод не ретраится — иначе петля «тот же seed -> тот же мусор».
+  circuit_breaker:
+    rule: "3 подряд invalid по роли -> роль уходит в fallback до конца сессии"
+    event: pocket_circuit_open
+    reset: "явный /pocket reset или новая сессия"
+  context_guard:
+    rule: "prompt_tokens > [models.pocket].context_limit (<=8192) -> 422 -> ContextOverflow"
+    why: "agent context_budget_tokens = 6000000 (config.example.toml:277), generate_fast max_len=8192"
+  provenance:
+    pocket_output: "generated_fact / auditor_draft"
+    acceptance_by: "механика (fitness/gate) или человек"
+    judge_independence: >-
+      [judge.families] "pocket" = "pocket" + require_distinct_family = true,
+      иначе pocket судит pocket (config.example.toml:413-423)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 4. КЭШ И ДЕТЕРМИНИЗМ
+# ─────────────────────────────────────────────────────────────────────────────
+determinism:
+  preconditions:
+    - "greedy: temperature=0 (net/infer.py:9-11)"
+    - "явный seed: jax.random.PRNGKey(seed) (net/infer.py:111,493)"
+    - "no-repeat-4gram через ban_fn (env/jaxlm_adapter.py:23-26): greedy давал 54% петель, с баном 0.0% (env/eval_prompts.py:1-10)"
+    - "один путь декода: generate_fast + non-FP8 pin (ADR-061), фиксированный токенизатор"
+  gap_seed:
+    fact: >-
+      харнесс НЕ отправляет seed: ChatCompletionsBody полей seed не имеет
+      (openai_compat.rs:374-382), SamplingRevision.seed отсутствует
+      (autonomy/types.rs:161-171); «seed» в openai_compat.rs:404 — время для
+      джиттера ретраев, а не сэмплирования.
+    fix: "ChatRequest.seed + поле в теле + SamplingRevision.seed (иначе «тот же промпт» не гарантирован)"
+cache:
+  key: "sha256(protocol_version | policy_version+checkpoint_sha256 | prompt_bytes | decode{temperature,seed,top_p,no_repeat} | schema_version)"
+  pattern: "по образцу judge_cache.rs:1-12; любой из 5 компонентов изменился -> промах"
+  stores_invalid: true       # иначе метрики ролей невоспроизводимы
+  provenance: "cache.{key,at,hits} в отчёте; кэш не подменяет происхождение"
+  cassette: >-
+    kind=replay (replay.rs:1-16, SPINE_RECORD_CASSETTE/SPINE_REPLAY_STRICT) уже
+    даёт запись+воспроизведение — использовать для регрессии S0/S3.
+  invariant: "2 прогона (prompt, seed, model_rev) -> байт-идентичный ответ"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 5. ТЕЛЕМЕТРИЯ
+# ─────────────────────────────────────────────────────────────────────────────
+telemetry:
+  journal_event: llm_turn           # append-only JSONL, agent/journal.rs
+  fields: [ts, role, call_site, model, policy_version, system_fingerprint,
+           prompt_sha256, prompt_tokens, response_sha256, response_tokens,
+           validity, parse_class, seed, cache_hit, latency_ms, fallback_used,
+           tool_calls_n, args_schema_ok, finish_reason]
+  prompt_logging: "hash|full|off, default hash ([models.pocket].log_prompts); full — песочница, редакция секретов уже есть"
+  role_metrics:                     # из sessions/*.jsonl, как metrics.rs
+    - first_pass_valid_rate per role
+    - invalid_class_distribution
+    - fallback_rate
+    - tokens_per_valid_outcome
+    - latency_p50/p99
+    - circuit_opens
+    - cost_saved_vs_cloud (price_in/out × токены)
+  source_of_truth: "журнал (механика), не самоотчёт модели"
+  evidence:
+    - "archspine/src/agent.rs:866-877 (что пишется сейчас: assistant+tool_calls+usage, БЕЗ промпта и вердикта)"
+    - "archspine/src/agent.rs:2174-2190 (log_usage: model, prompt/completion tokens)"
+    - "archspine/src/metrics.rs:1-25 (сбор из sessions/*.jsonl и reports/)"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 6. ПОЭТАПНЫЙ ROLLOUT
+# ─────────────────────────────────────────────────────────────────────────────
+rollout_demotion_rule: >-
+  любая error-находка гейта, атрибируемая pocket, ИЛИ 3 invalid подряд по роли ->
+  шаг назад (конфигом, без правки кода)
+rollout:
+  - stage: S0
+    name: shadow
+    what: "pocket вызывается только в приборе (eval_prompts-аналог/bench), ответы в кассету, в проде не читаются"
+    promotion:
+      - "valid rate >= 0.95 на >=300 зафиксированных промптах роли"
+      - "структурное совпадение tool_calls с эталоном >= 0.90 (имя инструмента + имена аргументов)"
+      - "0 случаев битого JSON, доехавшего до инструмента"
+      - "p99 latency в бюджете роли (<= network_retry_budget_secs=180, config.example.toml:285)"
+      - "воспроизводимость 100% (2 прогона, тот же seed)"
+    rollback: "кассеты и прибор ничего не пишут в прод — откат не нужен"
+
+  - stage: S1
+    name: assist
+    what: "pocket даёт черновик (auditor_draft) на текстовых ролях; гейт/человек выбирает; сравнение с облаком"
+    promotion:
+      - "accept-without-edit >= 0.80 на 100 задачах роли"
+      - "invalid <= 0.02"
+      - "circuit breaker не открывался 10 сессий"
+      - "ни одной новой error-находки гейта, атрибутируемой pocket"
+    rollback: "config: [roles.<role>].model = cloud (без правки кода)"
+
+  - stage: S2
+    name: autonomous_text
+    what: "автономно: cron-дайджест, distill, формулировки gap-вопросов и имён правил"
+    promotion:
+      - "2 недели без инцидентов и с метриками в допуске S1"
+      - "стоимость на проверенный исход ниже облака (metrics cost/valid outcome)"
+      - "обязательные механические проверки схемы на выходе"
+    rollback: "[models.pocket].enabled=false; default_model -> deepseek"
+
+  - stage: S3
+    name: autonomous_tools
+    what: "агентный цикл с инструментами (роль implementation в worktree-песочнице, ADR-176)"
+    promotion:
+      - "fallback-модель настроена и проверена"
+      - "circuit breaker + replay-кассеты включены"
+      - "приёмка только механикой (gate accept), ручных подтверждений нет"
+    rollback: "kill-switch конфигом + git reset по MANIFEST baseline"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 7. ПРОБЕЛЫ ВЛАДЕЛЬЦУ
+# ─────────────────────────────────────────────────────────────────────────────
+gaps:
+  - id: G-1
+    question: "Кто держит процесс pocket_serve (systemd user unit / ops/ / ручной запуск) и на каком порту?"
+    owner: "эксплуатация"
+  - id: G-2
+    question: "Меняем ли контракт провайдера ради seed (ChatRequest.seed + SamplingRevision.seed) — это ADR?"
+    owner: "архитектор харнесса"
+  - id: G-3
+    question: >-
+      Правило pocket_compact (что выкидываем из контекста при 8192): последние K ходов
+      + system, или отказ с ContextOverflow? От выбора зависит, каким ролям вообще
+      доступен pocket.
+    owner: "владелец ArchSpine"
+  - id: G-4
+    question: "Есть ли у axiom-чекпойнта осиленный SFT на формат <tool_call> (иначе S3 недостижим)?"
+    owner: "владелец axiom"
+
+signatures: []      # необратимых действий в этой линзе нет

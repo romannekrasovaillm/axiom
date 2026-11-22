@@ -430,10 +430,15 @@ def domain_metrics(tokenizer: Any, domain: str, files: Sequence[Path]) -> dict[s
 def cmd_measure(args: argparse.Namespace) -> int:
     from tokenizers import Tokenizer
 
-    results: dict[str, Any] = {"schema": "axiom-tokv4-metrics/1",
-                               "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                               "tokenizer_version": __import__("tokenizers").__version__,
-                               "models": {}}
+    corpus_manifest = CORPUS_DIR / "corpus-manifest.json"
+    results: dict[str, Any] = {
+        "schema": "axiom-tokv4-metrics/1",
+        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "tokenizer_version": __import__("tokenizers").__version__,
+        "mixes": MIXES, "oversample_default": OVERSAMPLE,
+        "corpora": json.loads(corpus_manifest.read_text(encoding="utf-8"))
+        if corpus_manifest.is_file() else {},
+        "models": {}}
     manifests = sorted(MODEL_DIR.glob("*.json"))
     if args.only:
         manifests = [p for p in manifests if args.only in p.name]

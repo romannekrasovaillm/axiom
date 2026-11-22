@@ -1,7 +1,117 @@
 {
  "schema": "axiom-tokv4-metrics/1",
- "created_at": "2026-11-22T14:03:49Z",
+ "created_at": "2026-11-22T14:10:16Z",
  "tokenizer_version": "0.21.4",
+ "mixes": {
+  "m_old": {
+   "W": 0.657,
+   "C": 0.117,
+   "D1": 0.226
+  },
+  "m_dom": {
+   "D1": 0.45,
+   "D2": 0.5,
+   "D3": 0.04,
+   "D4": 0.01
+  },
+  "m_hyb": {
+   "W": 0.5,
+   "C": 0.09,
+   "D1": 0.18,
+   "D2": 0.19,
+   "D3": 0.03,
+   "D4": 0.01
+  }
+ },
+ "oversample_default": {
+  "D4": 3
+ },
+ "corpora": {
+  "built_at": "2026-11-22T13:52:56Z",
+  "holdout_mod": 10,
+  "domains": {
+   "D1": {
+    "name": "агентная архитектура",
+    "kind": "настоящий корпус",
+    "docs": 867047,
+    "dups": 129465,
+    "train_docs": 663681,
+    "holdout_docs": 73901,
+    "train_chars": 172143286,
+    "holdout_chars": 19171721,
+    "train_sha256": "df45413a4c709b42d3156979180b5020aac4242d5525fcd81cc8583c68162f4b",
+    "holdout_sha256": "b52cf4976aa4466f718f950e3e2fc66708ea8007d086fe370e12c851f48f3e0f",
+    "train_jsonl": "/tmp/tokv4/corpus/D1.train.jsonl",
+    "holdout_jsonl": "/tmp/tokv4/corpus/D1.holdout.jsonl",
+    "elapsed_s": 10.1
+   },
+   "D2": {
+    "name": "научные статьи (RU-переводы arXiv)",
+    "kind": "настоящий корпус",
+    "docs": 1253,
+    "dups": 8,
+    "train_docs": 1111,
+    "holdout_docs": 134,
+    "train_chars": 35950950,
+    "holdout_chars": 4151257,
+    "train_sha256": "63937649e1305f3af6c6c44c540c56034d3339b3cecf3667eae5136ce56ae2e9",
+    "holdout_sha256": "32f68bb8ff985cb416d724fa25d7e170c88828906898039d8c502ceab26687d2",
+    "train_jsonl": "/tmp/tokv4/corpus/D2.train.jsonl",
+    "holdout_jsonl": "/tmp/tokv4/corpus/D2.holdout.jsonl",
+    "elapsed_s": 10.9
+   },
+   "D3": {
+    "name": "ИТ-архитектура",
+    "kind": "proxy (своего корпуса нет — [gap])",
+    "docs": 191,
+    "dups": 19,
+    "train_docs": 155,
+    "holdout_docs": 17,
+    "train_chars": 2936748,
+    "holdout_chars": 432893,
+    "train_sha256": "246275b9e990f941ffc052b0d3f2ca84383ba06085b422323f232e5993029f45",
+    "holdout_sha256": "383d1b7339e541cd788e055fa4d7afd27b3d72d4a38943653a067eeb65a1ba3c",
+    "train_jsonl": "/tmp/tokv4/corpus/D3.train.jsonl",
+    "holdout_jsonl": "/tmp/tokv4/corpus/D3.holdout.jsonl",
+    "elapsed_s": 21.0
+   },
+   "D4": {
+    "name": "ArchSpine (репозиторий)",
+    "kind": "настоящий корпус",
+    "docs": 377,
+    "dups": 141,
+    "train_docs": 206,
+    "holdout_docs": 30,
+    "train_chars": 1219859,
+    "holdout_chars": 179746,
+    "train_sha256": "4462a9fba1238345f1ca58f4877a10124cf5d20633ecde191407c6323703784f",
+    "holdout_sha256": "9b59c5a17cedb77e68a646da948cffc4228693bee7729a975ecf0c54ef94fa9f",
+    "train_jsonl": "/tmp/tokv4/corpus/D4.train.jsonl",
+    "holdout_jsonl": "/tmp/tokv4/corpus/D4.holdout.jsonl",
+    "elapsed_s": 0.0
+   },
+   "W": {
+    "name": "веб EN (FineWeb-Edu)",
+    "kind": "сэмпл F-bpe (переиспользован)",
+    "docs": 74100,
+    "train_chars": 360002534,
+    "train_sha256": "4a5948c1640cd3a8de4d9c7bb950e2589752a5f72f8092fbbcdc8c95f3b8b178",
+    "train_jsonl": "/tmp/f-bpe-corpus/train-en.jsonl",
+    "holdout_docs": 2632,
+    "holdout_chars": 12013105,
+    "holdout_sha256": "ad512d3c114b6f9a1625b4f54da230eff986f58ae61711c9901007f4423fda03",
+    "holdout_jsonl": "/tmp/f-bpe-corpus/holdout-en.jsonl"
+   },
+   "C": {
+    "name": "код",
+    "kind": "сэмпл F-bpe (переиспользован)",
+    "docs": 6634,
+    "train_chars": 64006681,
+    "train_sha256": "a0355384ebad2df9f677598d949fd2363f2e0efe8339c081c4a31a2a20260652",
+    "train_jsonl": "/tmp/f-bpe-corpus/train-code.jsonl"
+   }
+  }
+ },
  "models": {
   "m_dom-160000": {
    "mix": "m_dom",

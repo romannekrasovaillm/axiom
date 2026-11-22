@@ -318,6 +318,7 @@
   raw: {path: evidence/power-thermal/, format: csv, retention_days: 90, in_git: false}
 
 - id: S-022
+  status_note: "DEPRECATED (ADR-072, 22.11.2026): аренда GPU запрещена, producer удалён; датчик сохранён историей, в гейтах не участвует"
   name: "расход аренды по API: spend, ставка, баланс, инстанс"
   facts: [spend_usd, rate_usd_h, balance_usd, instance_id]
   context: "rental"
@@ -326,7 +327,7 @@
   quality: measured
   freshness_max_h: 1
   zone: line-1
-  status: pending
+  status: deprecated
   pack: ml
   level: end_to_end
   raw: {path: evidence/rental/, format: jsonl, retention_days: 180, in_git: false}

@@ -70,7 +70,7 @@
 
 - rule: C-041
   property: bounds
-  params: {fact: S-022.spend_usd, max: null}
+  params: {fact: null, max: null}  # S-022 снят вместе с арендой (ADR-072); предел — поле сметы
   migration: wrapped
   reason: "предел лимита — поле сметы evidence/budget/<run>.json; шаблон bounds применим к обёрнутому факту пары (расход, лимит), датчик пары не публикует"
 
@@ -109,12 +109,6 @@
   params: {declared: {file: net/config.json, key: num_kda_layers}, actual: {fact: S-001.num_kda_layers}}
   migration: full
   reason: null
-
-- rule: C-048
-  property: safety
-  params: {forbidden: {fact: S-022.spend_usd, op: ">", value: null}}
-  migration: wrapped
-  reason: "блокировка аренды при unmet KPI — свойство «одобренная смета при unmet»; шаблон safety применим к обёрнутому факту сметы, страж читает сырьё evidence/budget"
 
 - rule: C-049
   property: declared_equals_actual

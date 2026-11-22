@@ -9,7 +9,8 @@
 # opens: money | stage | public.
 
 - gate: rental-pretrain-l3
-  opens: money
+  opens: none  # CLOSED: аренда запрещена ADR-072; гейт сохранён историей
+  status: closed
   # AD-8/C-041 (смета) + ADR-032 (KPI ток/с): аренда не открывается, пока KPI
   # не подтверждён сквозным фактом (не компонентным ускорением) и реплика не
   # доказана помещающейся. Гард performance-roofline без факта — unverified.

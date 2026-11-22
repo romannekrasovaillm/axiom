@@ -25,3 +25,17 @@
 Удаление `tools/vast_watchdog.py`, `tools/check_rental_block.py`, rental-ветвей в
 `tools/check_budget_gate.py`, `tools/preflight.py`, `tools/pretrain_run.py` и соответствующих тестов —
 отдельный handoff-пакет (код меняется только кодовым харнессом).
+
+## MODIFIED (вторая волна, по вопросам исполнителя)
+
+- `ARCHITECTURE-SPINE.md` AD-8 — снят остаток «preflight требует pass по requires_verdicts»:
+  после ADR-072 preflight — структурная проверка сметы, утверждения аренды не предъявляются.
+- `model/rule-properties.yaml` — запись правила C-048 удалена; у C-041 факт S-022 заменён на `null`.
+- `model/sensors.yaml` — датчик S-022 переведён в `status: deprecated` (producer `vast_watchdog.py` удалён).
+- `model/opening-gates.yaml` — гейт `rental-pretrain-l3` переведён в `status: closed`, `opens: none`.
+
+## Остаётся вне этой дельты (владелец env-слоя)
+
+- `env/verifier.py` — `EXCLUDED_INFRA_RULES` всё ещё пиннит C-048 (правило удалено): убрать пин.
+- `evidence/budget/pretreain-l3.json` — поля `provider`/`watchdog`/`requires_verdicts` помечены историей
+  при следующей пересборке сметы.

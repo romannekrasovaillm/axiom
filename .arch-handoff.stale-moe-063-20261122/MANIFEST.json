@@ -1,0 +1,37 @@
+{
+  "created_at": "2026-11-22T12:45:36.137013338+00:00",
+  "task": "Применить ADR-063: поднять число роутед-экспертов L3 с двенадцати до сорока восьми строго по разделу 2 дельта-спеки docs/specs/DELTA-MOE-VOCAB.ru.md (точные значения счётчиков, полосы бюджета и полный список файлов — там). Перепиннить дефолты схемы, тесты критерия 1 и привязки claims. Код слоёв не трогать, словарь не менять. Приёмка: тесты критерия 1 и маршрутизации зелёные, гейт без исполнения команд, проверка счётчиков без JAX, финальный коммит.",
+  "model": "deepseek-flash",
+  "sources": [
+    "/home/roman/axiom/.arch/solution/SOLUTION.md",
+    "/home/roman/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md",
+    "/home/roman/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md"
+  ],
+  "epic_context_chars": 5541,
+  "epic_context_tokens": 1385,
+  "route": "Critical",
+  "recommended_timeout_secs": 7200,
+  "baseline_commit": "6ce4b8e3",
+  "rollback_plan": "Откат: `git reset --hard 6ce4b8e3` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`spine control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "control_plane": {
+    ".arch-handoff/CONSTRAINTS.yaml": {
+      "sha256": "2f1009ac9b80057eb3200650edd5a779c11f4913ec4a1a76fe7ce1f1229123a7"
+    },
+    ".arch-handoff/ROLLBACK.yaml": {
+      "sha256": "7b043366c787c16920ca57a0a1cc33cbf9753a84cc81d280305458b675d9902f"
+    },
+    ".arch-handoff/RUBRIC.yaml": {
+      "sha256": "a18e098dd7230b03b35680eab9b71a6c46b0367625e631f9de72417aa44827be"
+    },
+    ".arch-handoff/SPEC.md": {
+      "sha256": "281da9445be007a16573e815b7407eb0b08f28ef28844aec74797005e483c260"
+    },
+    ".arch-handoff/TASK.md": {
+      "sha256": "240676c8b53530890aff53a438f01c4c651643f429c6bcb655090526f840f830"
+    },
+    ".claude/settings.json": null,
+    "arch-harness.toml": {
+      "sha256": "eda479035c12e87b78dea075ff3945ac456039abac5d453f5a72cc864ad5cf36"
+    }
+  }
+}

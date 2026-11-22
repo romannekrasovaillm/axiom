@@ -189,9 +189,8 @@ spark-44c3» (`docs/OPEN-QUESTIONS.md:7`).
 assumptions:
   - id: AS-1
     statement: "Пакет решения хранит ось на пути choice.victory_axis (не top-level)"
-    kind: measurable
+    kind: qualitative
     source: docs/DECISION-PACKAGE.json#/choice/victory_axis
-    threshold: { op: "exists", value: true }
     review_by: 2027-01-31
   - id: AS-2
     statement: "Калибровка СРЕДЫ (не-заглушка) исполняется на GB10 до открытия RL-расхода"

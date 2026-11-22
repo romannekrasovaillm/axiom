@@ -36,7 +36,9 @@
    проверяется сразу (хеш после восстановления совпадает).  С ``--save-every N``
    дополнительно каждые N шагов (и на последнем) пишется **stage-чекпойнт**
    ``sft_step_<step>/``: params + состояние оптимизатора + ``cursor.json``
-   (``{step, tree_hash, seed, steps_total}`` + позиция LR), ретенция
+   (``{step, tree_hash, optimizer_state_hash, seed, steps_total}`` + позиция
+   LR + пиннинг ``dataset{path,sha256,lines,bytes}`` и
+   ``pool{seq_len,pool_docs,doc_chars,shuffle_seed}``), ретенция
    ``keep_last=3``.  Без флага периодических каталогов нет — поведение прежнее.
 6. **След стадии.** ``evidence/a4-run-wire/sft/stage-journal.json``: пути ТОЛЬКО
    относительные от корня репозитория (ADR-014 п. 8) либо в форме ``~/…`` для
@@ -50,8 +52,16 @@
    продолжении — **целевой суммарный** номер шага, а не «сколько ещё».
    Fail-closed: несовпадение структуры, ``cursor.json`` нет при наличии
    ``optimizer/``, ``step > steps``, другой сид (порядок пула зависит от сида),
-   позиция LR не совпала с сохранённой.  Журнал несёт ``resumed_from_step``,
-   ``optimizer_state_restored``, ``base_tree_hash`` и ``resume_source``.
+   позиция LR не совпала с сохранённой, пиннинг данных/пула
+   (``dataset.sha256/lines/bytes``, ``pool.seq_len/pool_docs/doc_chars/
+   shuffle_seed``) не совпал с фактическим файлом и аргументами,
+   ``tree_hash`` восстановленного оптимизатора не совпал с
+   ``optimizer_state_hash`` курсора, а также ``cursor.json`` старого формата
+   без пиннинга данных (lineage несовместим).  Осознанная смена данных
+   разрешается только флагом ``--allow-data-change``: расхождение пишется
+   фактом в журнал и в новый ``cursor.json`` полем ``data_change{from,to}``.
+   Журнал несёт ``resumed_from_step``, ``optimizer_state_restored``,
+   ``base_tree_hash`` и ``resume_source``.
 
 Запуск (гейтовый профиль, GPU обязателен; см. net/README.md):
 
@@ -149,6 +159,17 @@ STAGE_OPTIMIZER_DIR = "optimizer"
 
 #: Схема ``cursor.json`` stage-чекпойнта.
 STAGE_CHECKPOINT_FORMAT = "sft-stage-step/v1"
+
+#: Пиннинг данных в ``cursor.json`` (R-16): путь, потоковый sha256, строки,
+#: байты фактически прочитанного файла.  Без этих полей курсор старого
+#: формата несовместим: продолжатель не может доказать, что поток данных тот
+#: же (fail-closed, а не «продолжить по умолчанию»).
+STAGE_DATASET_PIN_FIELDS = ("path", "sha256", "lines", "bytes")
+
+#: Пиннинг окна/пула в ``cursor.json`` (R-16): длина упаковки, документов в
+#: пуле, бюджет символов и сид шаффла — ровно то, из чего собран обучающий
+#: поток шага.
+STAGE_POOL_PIN_FIELDS = ("seq_len", "pool_docs", "doc_chars", "shuffle_seed")
 
 #: Каталог шага: ``sft_step_<step>``; номер — целое без ведущих нулей.
 _STEP_DIR_RE = re.compile(r"^sft_step_(\d+)$")
@@ -1522,11 +1543,14 @@ def save_step_checkpoint(
     seed: int,
     steps_total: int,
     lr_value: float,
+    dataset_info: dict[str, Any],
+    pool_info: dict[str, Any],
     target_steps: Optional[int] = None,
     master_dtype: Optional[str] = None,
     master_comp: Optional[str] = None,
     tokenizer_info: Optional[dict[str, Any]] = None,
     model_info: Optional[dict[str, Any]] = None,
+    data_change: Optional[dict[str, Any]] = None,
     keep_last: int = KEEP_LAST_STEP_CHECKPOINTS,
     repo_root: Optional[Path] = None,
 ) -> dict[str, Any]:
@@ -1541,10 +1565,17 @@ def save_step_checkpoint(
     ``cursor.json`` несёт обязательные ``{step, tree_hash, seed, steps_total}``
     (TASK.md §1) плюс позицию LR (``lr``), текущий целевой шаг (``target_steps``
     — ``--steps`` этого процесса) и режим мастера: без них продолжение
-    пересчитало бы расписание LR или раскладку состояния.  ``tree_hash``
-    сверяется с хешем записанного дерева сразу — курсор не может разойтись с
-    весами.  Ретенция (``keep_last``, финальный шаг защищён) применяется здесь
-    же и возвращает удалённые шаги в описании.
+    пересчитало бы расписание LR или раскладку состояния.  ``tree_hash`` и
+    ``optimizer_state_hash`` сверяются с хешами записанных деревьев сразу —
+    курсор не может разойтись с весами/состоянием.
+
+    ``dataset_info``/``pool_info`` — пиннинг данных (R-16): без них продолжатель
+    не может доказать, что поток данных/окно те же, поэтому параметры
+    обязательны, а не «по возможности».  ``data_change`` пишется только при
+    осознанной смене данных (``--allow-data-change``): факт расхождения
+    ``{from,to}`` остаётся в курсоре нового чекпойнта.  Ретенция
+    (``keep_last``, финальный шаг защищён) применяется здесь же и возвращает
+    удалённые шаги в описании.
     """
     from net import checkpoint as checkpoint_mod
 
@@ -1577,6 +1608,10 @@ def save_step_checkpoint(
             "lr": float(lr_value),
             "master_dtype": str(master_dtype or "fp32"),
             "master_comp": str(master_comp or "none"),
+            # Пиннинг данных и окна (R-16): resume обязан доказать, что
+            # продолжает тот же поток, а не «похожий» (fail-closed).
+            "dataset": dict(dataset_info),
+            "pool": dict(pool_info),
             "saved_at": datetime.now(timezone.utc).isoformat(),
         }
         if tokenizer_info:
@@ -1589,6 +1624,11 @@ def save_step_checkpoint(
             # продолжение без явных флагов обязано собрать ту же структуру, а
             # не пресет по умолчанию.
             cursor["model"] = dict(model_info)
+        if data_change:
+            # Осознанная смена данных (--allow-data-change): факт расхождения
+            # остаётся в курсоре нового чекпойнта, чтобы следующий
+            # продолжатель видел lineage, а не только новые значения.
+            cursor["data_change"] = dict(data_change)
         (tmp / STAGE_CURSOR_NAME).write_text(
             json.dumps(cursor, ensure_ascii=False, indent=1) + "\n",
             encoding="utf-8",
@@ -1780,6 +1820,88 @@ def _short_exc(exc: BaseException, limit: int = 400) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def _require_stage_data_pins(
+    cursor: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Достать пиннинг ``dataset``/``pool`` из курсора; старый формат — отказ.
+
+    R-16: курсор без пиннинга данных не позволяет доказать, что resume
+    продолжает тот же поток, поэтому он считается **несовместимым** lineage'ом
+    (ошибка с подсказкой), а не «продолжением по умолчанию».
+    """
+    missing_sections = [
+        name for name in ("dataset", "pool")
+        if not isinstance(cursor.get(name), dict)
+    ]
+    if missing_sections:
+        raise StageError(
+            "resume: cursor.json старого формата — нет пиннинга данных "
+            f"({', '.join(missing_sections)}): lineage несовместим, продолжение "
+            "по умолчанию запрещено (fail-closed). Без dataset/pool нельзя "
+            "доказать, что набор и окно те же; перезапустите прогон с нуля или "
+            "возьмите чекпойнт, записанный после дельты R-16."
+        )
+    dataset = cursor["dataset"]
+    pool = cursor["pool"]
+    missing_fields = [
+        f"dataset.{name}" for name in STAGE_DATASET_PIN_FIELDS
+        if name not in dataset
+    ] + [
+        f"pool.{name}" for name in STAGE_POOL_PIN_FIELDS
+        if name not in pool
+    ]
+    if missing_fields:
+        raise StageError(
+            "resume: cursor.json: неполный пиннинг данных — нет полей "
+            + ", ".join(missing_fields)
+            + " (fail-closed; курсор повреждён или записан до дельты R-16)"
+        )
+    return dataset, pool
+
+
+def _pin_int(value: Any, field: str) -> int:
+    """Число из поля пиннинга; нечисловое значение — повреждённый курсор."""
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise StageError(
+            f"resume: cursor.json: поле {field} не число ({value!r}): {exc}"
+        ) from exc
+
+
+def data_pin_mismatches(
+    saved_dataset: dict[str, Any],
+    saved_pool: dict[str, Any],
+    dataset: dict[str, Any],
+    pool: dict[str, Any],
+) -> list[str]:
+    """Расхождения пиннинга данных/пула (курсор ↔ фактический прогон).
+
+    Возвращает по строке на каждое расхождение — с именем поля и обоими
+    значениями: отказ обязан перечислять, что именно не совпало, а не
+    «данные изменились».  Сравнивается содержимое (``sha256``/размер/строки) и
+    окно (``seq_len``/``pool_docs``/``doc_chars``/``shuffle_seed``); путь —
+    провенанс и в сравнение не входит: тот же файл может быть смонтирован по
+    другому симлинку.
+    """
+    mismatches: list[str] = []
+    saved_sha = str(saved_dataset["sha256"])
+    actual_sha = str(dataset["sha256"])
+    if saved_sha != actual_sha:
+        mismatches.append(f"dataset.sha256: {saved_sha} != {actual_sha}")
+    for name in ("lines", "bytes"):
+        saved_value = _pin_int(saved_dataset[name], f"dataset.{name}")
+        actual_value = _pin_int(dataset[name], f"dataset.{name}")
+        if saved_value != actual_value:
+            mismatches.append(f"dataset.{name}: {saved_value} != {actual_value}")
+    for name in STAGE_POOL_PIN_FIELDS:
+        saved_value = _pin_int(saved_pool[name], f"pool.{name}")
+        actual_value = _pin_int(pool[name], f"pool.{name}")
+        if saved_value != actual_value:
+            mismatches.append(f"pool.{name}: {saved_value} != {actual_value}")
+    return mismatches
+
+
 def load_stage_checkpoint(
     resume_from,
     cfg,
@@ -1788,6 +1910,9 @@ def load_stage_checkpoint(
     target_steps: int,
     lr: float,
     warmup_ratio: float,
+    dataset: dict[str, Any],
+    pool: dict[str, Any],
+    allow_data_change: bool = False,
     repo_root: Optional[Path] = None,
 ):
     """Восстановить params, состояние оптимизатора и шаг — fail-closed.
@@ -1801,13 +1926,23 @@ def load_stage_checkpoint(
        не «продолжается»;
     3. ``seed`` курсора равен ``--seed``: порядок пула зависит от сида, с другим
        сидом это не та же траектория;
-    4. ``optimizer/`` и ``params/`` на месте (иначе «получекпойнт»);
-    5. структура params совпадает с ``init_params`` (ключи, формы), хеш
+    4. пиннинг ``dataset{path,sha256,lines,bytes}`` и
+       ``pool{seq_len,pool_docs,doc_chars,shuffle_seed}`` совпадает с
+       фактическим файлом и аргументами; несовпадение — отказ со списком
+       расхождений.  Исключение — явный ``--allow-data-change``: факт уходит в
+       ``info["data_change"]{from,to}``.  Курсор без пиннинга (старый формат)
+       несовместим — ошибка с подсказкой, а не продолжение;
+    5. ``optimizer/`` и ``params/`` на месте (иначе «получекпойнт»);
+    6. структура params совпадает с ``init_params`` (ключи, формы), хеш
        совпадает с ``cursor.json:tree_hash``;
-    6. позиция LR в курсоре совпадает с расписанием ``--lr``/``--warmup-ratio``
+    7. позиция LR в курсоре совпадает с расписанием ``--lr``/``--warmup-ratio``
        и ``steps_total`` (иначе продолжение поехало бы по другой кривой);
-    7. структура состояния оптимизатора совпадает с ``init_state`` в режиме
-       мастера из курсора.
+    8. структура состояния оптимизатора совпадает с ``init_state`` в режиме
+       мастера из курсора;
+    9. ``tree_hash`` восстановленного состояния оптимизатора совпадает с
+       ``cursor.json:optimizer_state_hash``: повреждённое состояние с теми же
+       формами раньше проходило структуру и принималось (R-16), теперь —
+       fail-closed.
 
     Возврат — ``(params, optimizer_state, info)``; ``info`` идёт в журнал
     (``resumed_from_step``, ``optimizer_state_restored``, ``base_tree_hash``,
@@ -1872,12 +2007,46 @@ def load_stage_checkpoint(
             f"resume: сохранённый шаг {step} больше целевого --steps "
             f"{target_steps}: шаг уже пройден, продолжать некуда (fail-closed)"
         )
-    if cursor_seed != int(seed):
+    seed_mismatch = cursor_seed != int(seed)
+    if seed_mismatch and not allow_data_change:
         raise StageError(
             f"resume: сид курсора {cursor_seed} != --seed {seed}: порядок пула "
             "зависит от сида, с другим сидом это не та же траектория "
-            "(fail-closed)"
+            "(fail-closed; осознанная смена сида — только флагом "
+            "--allow-data-change)"
         )
+
+    saved_dataset, saved_pool = _require_stage_data_pins(cursor)
+    mismatches = data_pin_mismatches(saved_dataset, saved_pool, dataset, pool)
+    if seed_mismatch:
+        # Сид — часть тождества потока (pool.shuffle_seed), поэтому в списке
+        # расхождений он идёт отдельной строкой: с --allow-data-change это
+        # осознанная смена, без него отказ уже случился выше.
+        mismatches.insert(0, f"seed: {cursor_seed} != {int(seed)}")
+    data_change: Optional[dict[str, Any]] = None
+    if mismatches:
+        if not allow_data_change:
+            raise StageError(
+                "resume: пиннинг данных/пула не совпал с cursor.json — "
+                "продолжение на другом потоке данных запрещено (fail-closed):\n"
+                "  " + "\n  ".join(mismatches)
+                + "\nПередайте те же данные/окно/сид или разрешите осознанную "
+                "смену флагом --allow-data-change (факт попадёт в журнал и в "
+                "cursor.json нового чекпойнта)."
+            )
+        data_change = {
+            "from": {
+                "seed": cursor_seed,
+                "dataset": dict(saved_dataset),
+                "pool": dict(saved_pool),
+            },
+            "to": {
+                "seed": int(seed),
+                "dataset": dict(dataset),
+                "pool": dict(pool),
+            },
+            "fields": [text.split(":", 1)[0] for text in mismatches],
+        }
 
     optimizer_dir = step_dir / STAGE_OPTIMIZER_DIR
     if not optimizer_dir.is_dir():
@@ -1941,6 +2110,23 @@ def load_stage_checkpoint(
             f"(fail-closed): Orbax не загрузил дерево: {_short_exc(exc)}"
         ) from exc
     _require_same_structure(restored_state, state_target, what="optimizer")
+    declared_state_digest = str(
+        cursor.get("optimizer_state_hash") or ""
+    ).strip()
+    if not declared_state_digest:
+        raise StageError(
+            "resume: cursor.json без optimizer_state_hash — состояние "
+            "оптимизатора нечем сверить (fail-closed; курсор повреждён или "
+            "записан старой ревизией стадии)"
+        )
+    actual_state_digest = checkpoint_mod.tree_hash(restored_state)
+    if actual_state_digest != declared_state_digest:
+        raise StageError(
+            "resume: tree_hash восстановленного оптимизатора не совпал с "
+            f"optimizer_state_hash курсора ({actual_state_digest} != "
+            f"{declared_state_digest}) — состояние оптимизатора повреждено или "
+            "подменено (fail-closed)"
+        )
 
     manifest: dict[str, str] = {}
     for relative in (
@@ -1966,10 +2152,17 @@ def load_stage_checkpoint(
         "master_dtype": master_dtype,
         "master_comp": master_comp,
         "optimizer_state_restored": True,
+        "optimizer_state_hash": actual_state_digest,
+        "dataset": dict(dataset),
+        "pool": dict(pool),
         "cursor": cursor,
         "manifest": manifest,
         "structure_verified": True,
     }
+    if data_change is not None:
+        # Осознанная смена данных: факт уходит в журнал стадии и в курсоры
+        # периодических чекпойнтов этого прогона (--allow-data-change).
+        info["data_change"] = data_change
     return restored, restored_state, info
 
 
@@ -2122,6 +2315,12 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
                              "сохранённого шага до --steps (целевой суммарный "
                              "шаг). Orbax load_checkpoint + fail-closed сверка "
                              "структуры/хеша/сида/позиции LR")
+    parser.add_argument("--allow-data-change", action="store_true",
+                        help="разрешить осознанное продолжение с другим "
+                             "набором/окном/сидом: расхождение пиннинга "
+                             "dataset/pool из cursor.json фиксируется в журнале "
+                             "и в новом cursor.json полем data_change{from,to}. "
+                             "Без флага — fail-closed (R-16)")
     parser.add_argument("--tokenizer", default=None,
                         help="tokenizer.model v2 (tokenizers-json/v1); при "
                              "--resume-from по умолчанию канонический v2 — id "
@@ -2147,6 +2346,15 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     out_dir = case_path(args.out)
     data_path = case_path(args.data)
     ckpt_dir = case_path(args.ckpt_dir) if args.ckpt_dir else out_dir / "checkpoint"
+    allow_data_change = bool(getattr(args, "allow_data_change", False))
+    # Пиннинг окна/пула (R-16): ровно те аргументы, из которых собран
+    # обучающий поток шага.  Пишется в cursor.json и сверяется при resume.
+    pool_pin_info = {
+        "seq_len": int(args.seq_len),
+        "pool_docs": int(args.pool_docs),
+        "doc_chars": int(args.doc_chars),
+        "shuffle_seed": int(args.seed),
+    }
     resume_from = getattr(args, "resume_from", None)
     resume_cursor = read_stage_cursor(resume_from)
     saved_model = (
@@ -2219,6 +2427,15 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         )
         card_to_datacard(card)  # совместимость формы с net.data.DatasetCard
         journal["dataset_card"] = card
+        # Пиннинг данных (R-16): значения — из фактически прочитанного файла
+        # (sha256/строки/байты карточки считаны потоково, без загрузки в
+        # память).  Путь — провенанс, в сверку не входит.
+        dataset_pin_info = {
+            "path": str(card["path"]),
+            "sha256": str(card["sha256"]),
+            "lines": int(card["lines"]),
+            "bytes": int(card["bytes"]),
+        }
         print(
             f"[sft] карточка: {card['lines']} строк, {card['bytes']} Б, "
             f"sha256={card['sha256'][:16]}…, блоков={len(card['blocks'])}",
@@ -2561,6 +2778,7 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     schedule_steps = None
     resume_master_dtype = None
     resume_master_comp = None
+    data_change_fact: Optional[dict[str, Any]] = None
     if resume_from:
         resume_path = case_path(os.path.expanduser(str(resume_from)))
         journal["base_checkpoint"] = journal_rel(resume_path, repo_root)
@@ -2579,6 +2797,8 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 base_params, base_state, base_info = load_stage_checkpoint(
                     resume_path, cfg, seed=args.seed, target_steps=args.steps,
                     lr=args.lr, warmup_ratio=args.warmup_ratio,
+                    dataset=dataset_pin_info, pool=pool_pin_info,
+                    allow_data_change=allow_data_change,
                     repo_root=repo_root,
                 )
                 start_step = int(base_info["step"])
@@ -2592,10 +2812,27 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 journal["resumed_from_step"] = start_step
                 journal["optimizer_state_restored"] = True
                 journal["resume_source"] = base_info["base_checkpoint"]
+                data_change_fact = base_info.get("data_change")
+                if data_change_fact:
+                    journal["data_change"] = data_change_fact
+                    journal["notes"].append(
+                        "Осознанная смена данных разрешена --allow-data-change: "
+                        + ", ".join(map(str, data_change_fact.get("fields") or []))
+                        + "; факт {from,to} записан в журнал и в курсоры новых "
+                        "периодических чекпойнтов."
+                    )
+                    print(
+                        "[sft] WARN: данные/окно отличаются от cursor.json — "
+                        "продолжение разрешено --allow-data-change: "
+                        + ", ".join(map(str, data_change_fact.get("fields") or [])),
+                        file=sys.stderr, flush=True,
+                    )
                 journal["notes"].append(
                     "Продолжение со stage-чекпоинта: resumed_from_step="
                     f"{start_step}, base_tree_hash={base_info['tree_hash'][:16]}…, "
-                    "оптимизатор восстановлен; расписание LR продолжается по "
+                    "оптимизатор восстановлен (tree_hash сверен с "
+                    f"optimizer_state_hash={base_info['optimizer_state_hash'][:16]}…); "
+                    "расписание LR продолжается по "
                     f"steps_total={schedule_steps} из курсора."
                 )
                 print(
@@ -2691,10 +2928,13 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 steps_total=cursor_steps_total,
                 target_steps=args.steps,
                 lr_value=lr_value,
+                dataset_info=dataset_pin_info,
+                pool_info=pool_pin_info,
                 master_dtype=master_dtype,
                 master_comp=master_comp,
                 tokenizer_info=tokenizer_info,
                 model_info=model_info,
+                data_change=data_change_fact,
                 keep_last=KEEP_LAST_STEP_CHECKPOINTS,
                 repo_root=repo_root,
             )

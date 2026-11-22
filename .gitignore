@@ -33,3 +33,6 @@ evidence/mfu-55/**/*.sqlite
 
 # evidence роя MoE/vocab — байткод не версионируется
 .scratch/moe-vocab/**/__pycache__/
+
+# sandbox-каталоги тестов SFT-чекпойнтинга (не убираются при падении)
+tools/tests/.sft-checkpointing-*/

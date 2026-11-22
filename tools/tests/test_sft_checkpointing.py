@@ -23,7 +23,17 @@
   steps``, несовпадение структуры/сида, исчезнувший ``optimizer/`` — отказ
   стадии, а не тихий старт с шага 0;
 * **прежнее поведение**: без ``--save-every`` периодических каталогов нет, а
-  претрейн-чекпоинт (только params) по-прежнему стартует с шага 0.
+  претрейн-чекпоинт (только params) по-прежнему стартует с шага 0;
+* **пиннинг данных (R-16)**: ``cursor.json`` несёт
+  ``dataset{path,sha256,lines,bytes}`` и
+  ``pool{seq_len,pool_docs,doc_chars,shuffle_seed}``; resume сверяет их с
+  фактическим файлом и аргументами fail-closed со списком расхождений;
+  ``--allow-data-change`` разрешает осознанную смену и пишет факт
+  ``data_change{from,to}`` в журнал и в новый курсор; курсор старого формата
+  без пиннинга несовместим (ошибка с подсказкой, не «продолжение»);
+* **состояние оптимизатора**: ``tree_hash`` восстановленного состояния
+  сверяется с ``optimizer_state_hash`` курсора — повреждённое состояние с
+  теми же формами отвергается (раньше проходила только структурная сверка).
 
 Смоук-прогоны идут на CPU (``NET_JAX_BACKEND=cpu``) в смоук-масштабе: тест мерит
 провод «шаг → периодический чекпойнт → новый процесс → продолжение», а не
@@ -68,7 +78,26 @@ SAVE_EVERY = 2
 #: Допуск совпадения лоссов возобновлённого прогона (TASK.md §3).
 LOSS_TOL = 1e-6
 
-_CURSOR_REQUIRED = ("step", "tree_hash", "seed", "steps_total")
+_CURSOR_REQUIRED = (
+    "step", "tree_hash", "optimizer_state_hash", "seed", "steps_total",
+    "dataset", "pool",
+)
+
+#: Пиннинг данных/окна рукописных курсоров (R-16): значения-заглушки для
+#: проверок fail-closed.  Реальные прогоны пишут сюда карточку файла и
+#: аргументы окна (см. ``test_periodic_checkpoint_layout_and_final_step``).
+DATASET_PIN = {
+    "path": "data.jsonl",
+    "sha256": "d" * 64,
+    "lines": 3,
+    "bytes": 120,
+}
+POOL_PIN = {
+    "seq_len": 64,
+    "pool_docs": 3,
+    "doc_chars": 400,
+    "shuffle_seed": 1337,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -153,6 +182,39 @@ def _stage_fixture(sandbox: Path) -> dict[str, Path]:
     link = sandbox / "data.jsonl"
     link.symlink_to(dataset)
     return {"shared": shared, "data": link, "tokenizer": tokenizer, "dataset": dataset}
+
+
+def _alternate_dataset(
+    fixture: dict[str, Path],
+    sandbox: Path,
+    *,
+    name: str = "mini-alt.jsonl",
+    records: int = 4,
+) -> Path:
+    """Второй jsonl в каноническом сторе + симлинк: смена потока данных.
+
+    Содержимое другое (иное число записей и другие сообщения), поэтому у файла
+    другой sha256/размер/число строк — resume обязан отказать без
+    ``--allow-data-change``.
+    """
+    payload = {
+        "messages": [
+            {"role": "system", "content": "sys-alt"},
+            {"role": "user", "content": "alternate question"},
+            {"role": "assistant", "content": "alternate answer"},
+        ],
+        "source": "synthetic_checkpointing_test_alt",
+    }
+    dataset = fixture["shared"] / "datasets" / name
+    dataset.write_text(
+        "".join(
+            json.dumps(payload, ensure_ascii=False) + "\n" for _ in range(records)
+        ),
+        encoding="utf-8",
+    )
+    link = sandbox / name.replace(".jsonl", "-link.jsonl")
+    link.symlink_to(dataset)
+    return link
 
 
 def _stage_command(
@@ -286,11 +348,14 @@ def _write_cursor(stage: Path, *, step: int, **overrides: Any) -> dict[str, Any]
     cursor = {
         "step": step,
         "tree_hash": "0" * 64,
+        "optimizer_state_hash": "e" * 64,
         "seed": 1337,
         "steps_total": max(step, INVARIANT_STEPS),
         "lr": 0.0,
         "master_dtype": "fp32",
         "master_comp": "none",
+        "dataset": dict(DATASET_PIN),
+        "pool": dict(POOL_PIN),
     }
     cursor.update(overrides)
     (stage / "cursor.json").write_text(
@@ -358,6 +423,17 @@ def test_periodic_checkpoint_layout_and_final_step(sandbox):
     assert cursor["seed"] == 1337
     assert cursor["steps_total"] == 5
     assert len(cursor["tree_hash"]) == 64
+    # R-16: пиннинг данных и окна — из фактического файла и аргументов стадии.
+    assert cursor["dataset"]["sha256"] == journal["dataset_card"]["sha256"]
+    assert cursor["dataset"]["lines"] == journal["dataset_card"]["lines"]
+    assert cursor["dataset"]["bytes"] == journal["dataset_card"]["bytes"]
+    assert cursor["pool"] == {
+        "seq_len": 64,
+        "pool_docs": 3,
+        "doc_chars": 400,
+        "shuffle_seed": 1337,
+    }
+    assert len(cursor["optimizer_state_hash"]) == 64
     # Тождество модели/токенизатора едет в курсоре: продолжение без явных
     # флагов соберёт ту же структуру и тот же словарь.
     assert cursor["model"]["preset"] == "tiny"
@@ -444,6 +520,15 @@ def test_resume_invariant_matches_uninterrupted_run(sandbox):
     assert cursor["steps_total"] == INVARIANT_STEPS
     assert cursor["seed"] == 1337
     assert len(cursor["tree_hash"]) == 64
+    # Пиннинг данных/окна едет в курсоре: успешный resume ниже доказывает, что
+    # сверка с фактическим файлом и аргументами проходит без изменений (R-16).
+    assert cursor["dataset"]["sha256"] == base_journal["dataset_card"]["sha256"]
+    assert cursor["dataset"]["lines"] == base_journal["dataset_card"]["lines"]
+    assert cursor["dataset"]["bytes"] == base_journal["dataset_card"]["bytes"]
+    assert cursor["pool"]["seq_len"] == 64
+    assert cursor["pool"]["pool_docs"] == 3
+    assert cursor["pool"]["doc_chars"] == 400
+    assert cursor["pool"]["shuffle_seed"] == cursor["seed"]
     assert (stage4 / "optimizer").is_dir()
 
     # --- 3. новый процесс продолжает с шага 4 до 8 -----------------------
@@ -495,10 +580,19 @@ def _tiny_cfg():
     return runner.build_model_config(256, "tiny", False)
 
 
-def _load(stage: Path, *, target_steps: int = INVARIANT_STEPS, seed: int = 1337):
+def _load(
+    stage: Path,
+    *,
+    target_steps: int = INVARIANT_STEPS,
+    seed: int = 1337,
+    dataset: dict[str, Any] = DATASET_PIN,
+    pool: dict[str, Any] = POOL_PIN,
+    allow_data_change: bool = False,
+):
     return runner.load_stage_checkpoint(
         stage, _tiny_cfg(), seed=seed, target_steps=target_steps,
         lr=runner.parse_args([]).lr, warmup_ratio=runner.parse_args([]).warmup_ratio,
+        dataset=dataset, pool=pool, allow_data_change=allow_data_change,
     )
 
 
@@ -596,6 +690,7 @@ def test_stage_resume_tree_hash_mismatch_fails_closed(sandbox, tiny_cfg):
         runner.load_stage_checkpoint(
             stage, tiny_cfg, seed=1337, target_steps=INVARIANT_STEPS,
             lr=1e-2, warmup_ratio=0.01,
+            dataset=DATASET_PIN, pool=POOL_PIN,
         )
 
 
@@ -616,7 +711,208 @@ def test_stage_resume_lr_position_mismatch_fails_closed(sandbox, tiny_cfg):
         runner.load_stage_checkpoint(
             stage, tiny_cfg, seed=1337, target_steps=INVARIANT_STEPS,
             lr=1e-2, warmup_ratio=0.01,
+            dataset=DATASET_PIN, pool=POOL_PIN,
         )
+
+
+# ---------------------------------------------------------------------------
+# 4c. Пиннинг данных и состояния оптимизатора (R-16)
+# ---------------------------------------------------------------------------
+
+
+def test_old_cursor_without_data_pins_is_incompatible(sandbox):
+    """Курсор до R-16 (без dataset/pool) — несовместимый lineage, не resume."""
+    stage = sandbox / "sft_step_4"
+    _write_cursor(stage, step=4)
+    cursor = json.loads((stage / "cursor.json").read_text(encoding="utf-8"))
+    cursor.pop("dataset")
+    cursor.pop("pool")
+    (stage / "cursor.json").write_text(json.dumps(cursor), encoding="utf-8")
+
+    with pytest.raises(runner.StageError, match="старого формата"):
+        _load(stage)
+
+
+def test_resume_dataset_change_lists_all_mismatches(sandbox):
+    """Другой файл: отказ перечисляет sha256/строки/байты, а не «другие данные»."""
+    stage = sandbox / "sft_step_4"
+    _write_cursor(stage, step=4)
+    changed = dict(DATASET_PIN, sha256="a" * 64, lines=4, bytes=200)
+
+    with pytest.raises(runner.StageError) as excinfo:
+        _load(stage, dataset=changed)
+
+    message = str(excinfo.value)
+    for field in ("dataset.sha256", "dataset.lines", "dataset.bytes"):
+        assert field in message
+    assert "--allow-data-change" in message
+
+
+@pytest.mark.parametrize(
+    "field,changed_value",
+    [
+        ("seq_len", 128),
+        ("pool_docs", 4),
+        ("doc_chars", 800),
+        ("shuffle_seed", 7),
+    ],
+)
+def test_resume_pool_pin_change_fails_closed(sandbox, field, changed_value):
+    """Смена окна/сида пула: продолжение на другом потоке — отказ с полем."""
+    stage = sandbox / "sft_step_4"
+    _write_cursor(stage, step=4)
+    changed = dict(POOL_PIN, **{field: changed_value})
+
+    with pytest.raises(runner.StageError) as excinfo:
+        _load(stage, pool=changed)
+
+    message = str(excinfo.value)
+    assert f"pool.{field}" in message
+    assert "--allow-data-change" in message
+
+
+def test_resume_optimizer_state_hash_mismatch_fails_closed(sandbox, tiny_cfg):
+    """Подмена состояния оптимизатора (те же формы) — отказ по tree_hash."""
+    import jax
+    import jax.numpy as jnp
+    import jax.random as jr
+
+    from net import checkpoint as checkpoint_mod
+    from net import model, optimizer
+
+    stage = sandbox / "sft_step_4"
+    (stage / "params").mkdir(parents=True)
+    params = model.init_params(jr.PRNGKey(1337), tiny_cfg)
+    digest = checkpoint_mod.save_checkpoint(params, stage / "params")
+    state = optimizer.init_state(
+        params, master_dtype="fp32", master_comp="none"
+    )
+    state_digest = checkpoint_mod.save_checkpoint(state, stage / "optimizer")
+    schedule = optimizer.cosine_schedule(
+        runner.parse_args([]).lr, INVARIANT_STEPS,
+        runner.parse_args([]).warmup_ratio,
+    )
+    _write_cursor(
+        stage, step=4, tree_hash=digest,
+        optimizer_state_hash=state_digest, lr=float(schedule(3)),
+    )
+    # Подмена: ключи/формы те же, байты другие — структурная сверка пройдёт,
+    # hash — нет (именно этого стража не было до R-16).
+    leaves, treedef = jax.tree_util.tree_flatten(state)
+    tampered = jax.tree_util.tree_unflatten(
+        treedef, [jnp.asarray(leaf) + 1 for leaf in leaves]
+    )
+    checkpoint_mod.save_checkpoint(tampered, stage / "optimizer")
+
+    with pytest.raises(
+        runner.StageError, match="optimizer_state_hash|оптимизатор"
+    ):
+        _load(stage)
+
+
+def test_allow_data_change_permits_seed_change(sandbox, tiny_cfg):
+    """``--allow-data-change``: смена сида пула — осознанный факт, не отказ."""
+    import jax.random as jr
+
+    from net import checkpoint as checkpoint_mod
+    from net import model, optimizer
+
+    stage = sandbox / "sft_step_4"
+    (stage / "params").mkdir(parents=True)
+    params = model.init_params(jr.PRNGKey(1337), tiny_cfg)
+    digest = checkpoint_mod.save_checkpoint(params, stage / "params")
+    state = optimizer.init_state(
+        params, master_dtype="fp32", master_comp="none"
+    )
+    state_digest = checkpoint_mod.save_checkpoint(state, stage / "optimizer")
+    schedule = optimizer.cosine_schedule(
+        runner.parse_args([]).lr, INVARIANT_STEPS,
+        runner.parse_args([]).warmup_ratio,
+    )
+    _write_cursor(
+        stage, step=4, tree_hash=digest,
+        optimizer_state_hash=state_digest, lr=float(schedule(3)),
+        seed=7, pool=dict(POOL_PIN, shuffle_seed=7),
+    )
+
+    _, _, info = _load(stage, allow_data_change=True)
+
+    fact = info["data_change"]
+    assert fact["from"]["seed"] == 7
+    assert fact["to"]["seed"] == 1337
+    assert "seed" in fact["fields"]
+    assert "pool.shuffle_seed" in fact["fields"]
+    assert info["optimizer_state_restored"] is True
+
+
+def test_resume_with_changed_dataset_fails_closed(sandbox):
+    """Смена файла данных без флага: стадия отказывает и пишет причину в журнал."""
+    fixture = _stage_fixture(sandbox)
+    first = _run_stage(
+        sandbox, fixture, out="data-base", steps=3, extra=("--save-every", "1")
+    )
+    assert first.returncode == 0, first.stdout + first.stderr
+    stage = _canonical(sandbox, "data-base") / "sft_step_1"
+    old_cursor = json.loads((stage / "cursor.json").read_text(encoding="utf-8"))
+
+    alternate = _alternate_dataset(fixture, sandbox)
+    second = _run_stage(
+        sandbox, fixture, out="data-changed", steps=3,
+        extra=("--resume-from", str(stage), "--data", str(alternate)),
+    )
+
+    assert second.returncode == 1, second.stdout + second.stderr
+    journal = _journal(sandbox, "data-changed")
+    assert journal["status"] == "absent"
+    assert "dataset.sha256" in journal["error"]
+    assert "--allow-data-change" in journal["error"]
+    assert "data_change" not in journal, "без флага факт смены данных не пишется"
+    assert old_cursor["dataset"]["sha256"] != runner.build_dataset_card(
+        alternate, scan_lines=0
+    )["sha256"]
+
+
+def test_allow_data_change_records_fact_in_journal_and_cursor(sandbox):
+    """``--allow-data-change``: факт ``{from,to}`` в журнале и новом курсоре."""
+    fixture = _stage_fixture(sandbox)
+    baseline = _run_stage(
+        sandbox, fixture, out="allow-base", steps=INVARIANT_STEPS,
+        extra=("--save-every", str(SAVE_EVERY)),
+    )
+    assert baseline.returncode == 0, baseline.stdout + baseline.stderr
+    # Шаг 4 переживает ретенцию завершённого базового прогона (keep_last=3 из
+    # шагов 2,4,6,8 удаляет только шаг 2) — с него и продолжаем.
+    stage = _canonical(sandbox, "allow-base") / f"sft_step_{CRASH_AFTER}"
+    old_cursor = json.loads((stage / "cursor.json").read_text(encoding="utf-8"))
+
+    alternate = _alternate_dataset(fixture, sandbox)
+    resumed = _run_stage(
+        sandbox, fixture, out="allow-resume", steps=INVARIANT_STEPS,
+        extra=(
+            "--resume-from", str(stage),
+            "--data", str(alternate),
+            "--allow-data-change",
+            "--save-every", str(SAVE_EVERY),
+        ),
+    )
+    assert resumed.returncode == 0, resumed.stdout + resumed.stderr
+    journal = _journal(sandbox, "allow-resume")
+
+    fact = journal["data_change"]
+    assert fact["from"]["dataset"]["sha256"] == old_cursor["dataset"]["sha256"]
+    assert fact["to"]["dataset"]["sha256"] != fact["from"]["dataset"]["sha256"]
+    assert "dataset.sha256" in fact["fields"]
+    assert journal["resumed_from_step"] == CRASH_AFTER
+
+    new_stage = (
+        _canonical(sandbox, "allow-resume") / f"sft_step_{INVARIANT_STEPS}"
+    )
+    new_cursor = json.loads(
+        (new_stage / "cursor.json").read_text(encoding="utf-8")
+    )
+    assert new_cursor["dataset"]["sha256"] == fact["to"]["dataset"]["sha256"]
+    assert new_cursor["pool"]["shuffle_seed"] == 1337
+    assert new_cursor["data_change"] == fact
 
 
 @pytest.fixture

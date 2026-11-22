@@ -1,0 +1,287 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "gb10-pipeline-v6-plan",
+  "status": "draft",
+  "note": "Планировочная модель линзы 8/8 (.scratch/pipeline-v6/8-gb10-ops.md). НЕ смета для запуска: approved_by обязана заполнить подпись, файл переезжает в evidence/budget/<run_ref>.json до старта (AD-8/C-041). Draft допустим как оценка для планирования (tools/check_rental_block.py, семантика pin/status).",
+  "gpu_type": "NVIDIA GB10 / DGX Spark (личный стенд, 128 ГБ unified)",
+  "model": {
+    "variant": "V5",
+    "total_params": 600000000,
+    "active_params": 80000000,
+    "vocab_size": 201024,
+    "hidden": 768,
+    "layers": 18,
+    "kda_mla": "14+4",
+    "routed_experts": 64,
+    "top_k": 1,
+    "seq_len": 8192,
+    "decode_gb_per_token": 1.2,
+    "source": "docs/adr/ADR-065, docs/adr/ADR-064"
+  },
+  "gpu_hours_estimate": 1938,
+  "usd_estimate": 0,
+  "limit_usd": null,
+  "kwh_estimate": 291,
+  "owner_waiver": "личный GB10: лимит стоимости и usd не применяются (прецедент docs/specs/DOMAIN-MIDTRAIN-POSTTRAIN.delta.md §2.1, решение владельца 31.10.2026); фактические gpu_hours/kwh/tokens пишутся в журнал стадии",
+  "budget_method": "AD-8: H800-калибровка (arXiv 2412.19437, 343 TFLOP/s эффективных) применена к аренде-контрфактику; для личного GB10 часы = токены / измеренная пропускная способность (якорь evidence/mfu-55/cycle32-moebwd 1 389,6 ток/с при 1,01B/502M) с компонентной поправкой на срез активных параметров 6,3x и на зависимость шага от overhead (AS-1..AS-5).",
+  "stop_rule": "остановка после ближайшего чекпойнта при превышении лимита (для личного GB10 лимит null — стоп по target_tokens/STOP-файлу и по watchdog-часам сценария)",
+  "created_at": "2026-11-22T00:00:00+03:00",
+  "approved_by": "PENDING (подпись владельца; до подписи файл не открывает запуск)",
+  "scenarios": {
+    "pessimistic": {
+      "tok_s_pretrain": 1000,
+      "gpu_hours": {
+        "tokenize_cpu": 30,
+        "pretrain": 5556,
+        "cpt": 0.1,
+        "sft": 57.3,
+        "rl": 108.2,
+        "eval": 25
+      },
+      "total_gpu_hours": 5747,
+      "kwh": 862,
+      "wall_days_247": 239.4
+    },
+    "base": {
+      "tok_s_pretrain": 3008,
+      "gpu_hours": {
+        "tokenize_cpu": 9,
+        "pretrain": 1847,
+        "cpt": 0.07,
+        "sft": 22.9,
+        "rl": 60.1,
+        "eval": 8
+      },
+      "total_gpu_hours": 1938,
+      "kwh": 291,
+      "wall_days_247": 80.8
+    },
+    "optimistic": {
+      "tok_s_pretrain": 4700,
+      "gpu_hours": {
+        "tokenize_cpu": 6,
+        "pretrain": 1182,
+        "cpt": 0.03,
+        "sft": 14.3,
+        "rl": 33.8,
+        "eval": 3
+      },
+      "total_gpu_hours": 1233,
+      "kwh": 185,
+      "wall_days_247": 51.4
+    }
+  },
+  "stages": [
+    {
+      "stage": "tokenize",
+      "what": "BPE v4 (200 764 мерджа) + перепозначение корпуса tokens-v2→v3",
+      "tokens": 17840000000,
+      "steps": null,
+      "tok_s": null,
+      "device": "CPU хоста",
+      "hours": {
+        "pess": 30,
+        "base": 9,
+        "opt": 6
+      },
+      "disk_gb_in": 83,
+      "disk_gb_out": 71,
+      "checkpoints": "нет (артефакт = манифесты + sha256 бинов)",
+      "breaks_first": "диск gb10-shared (нужно ~230 ГБ: 83 сырья + 71 новых бинов + 67 старых) и точка невозврата ADR-064 п.4 (после старта BPE v4 откат только новой версией модели)",
+      "evidence": "docs/datasets/pretrain-l3-CARD.md; docs/adr/ADR-064 п.3-4"
+    },
+    {
+      "stage": "pretrain",
+      "what": "20B токенов, W/C+Q decay, T=8192, B=4 (32 768 ток/шаг)",
+      "tokens": 20000000000,
+      "steps": 610351,
+      "tok_s": {
+        "pess": 1000,
+        "base": 3008,
+        "opt": 4700
+      },
+      "device": "GB10",
+      "hours": {
+        "pess": 5556,
+        "base": 1847,
+        "opt": 1182
+      },
+      "disk_gb_ckpt": 5,
+      "checkpoints": "каждые 25 шагов / 30 мин, keep_last=2 → 3 693 записи, ~18 ТБ суммарной записи",
+      "breaks_first": "стабильность хоста: измеренная деградация 110→250 с/шаг за ~6 ч и зависания на restore/компиляции после долгого прогона; затем термо/пауэр-аномалия (power.draw 25,6 Вт), затем ретенция чекпойнтов",
+      "evidence": "docs/RESULTS-2026-10-05.ru.md:53; evidence/autonomous-run-20261006.md; tools/pretrain_run.py:267-276"
+    },
+    {
+      "stage": "cpt_midtrain",
+      "what": "4 домена (E/K/D/S), политика ADR-055: 10 шагов, LR 1e-3, B=2",
+      "tokens": 655360,
+      "steps": 40,
+      "tok_s": {
+        "pess": 1500,
+        "base": 2790,
+        "opt": 4700
+      },
+      "device": "GB10",
+      "hours": {
+        "pess": 0.1,
+        "base": 0.07,
+        "opt": 0.03
+      },
+      "disk_gb_ckpt": 5,
+      "checkpoints": "1 на домен (шаг 10) + отбор по двум holdout",
+      "breaks_first": "не GPU, а гейт: leak-check (ngram_overlap>0 запрещает вердикт) и генерация env-блока от текущего main; полный проход по потоку KDS дал бы 4,2 ч",
+      "evidence": "docs/specs/DOMAIN-MIDTRAIN-POSTTRAIN.delta.md §R3-R6; docs/adr/ADR-055; docs/datasets/axiom-domain-ds-v1-mix.md",
+      "tokens_alt_datafirst": 120000000,
+      "hours_alt_datafirst": {
+        "pess": 93,
+        "base": 70,
+        "opt": 50
+      },
+      "note": "политика ADR-055 = 10 шагов (0,66M токенов = 1,2 % потока KDS 53,8M); data-first бюджет соседней линзы 4 = 120M токенов ⇒ 50–93 GPU-ч (.scratch/pipeline-v6/4-midtrain.md:29-30). Смета берёт политику; альтернатива добавляет +50…93 ч к любому сценарию (<5 %)"
+    },
+    {
+      "stage": "sft",
+      "what": "микс 45,5M токенов (v12 39,9M + env 5,57M, 88/12), seq 16 384",
+      "tokens": 46780000,
+      "steps": 2856,
+      "tok_s": {
+        "pess": 227,
+        "base": 567,
+        "opt": 907
+      },
+      "device": "GB10",
+      "hours": {
+        "pess": 57.3,
+        "base": 22.9,
+        "opt": 14.3
+      },
+      "disk_gb_ckpt": 5,
+      "checkpoints": "периодические, 1 финальный; QAT-веса в журнале",
+      "breaks_first": "память при seq 16 384 × vocab 201 024 (CE-логиты чанка) и годность env-блока (run_gates.passed=false → данные негодны)",
+      "evidence": "docs/adr/ADR-062 §1-2; evidence/budget/sft-smoke-2026-11-19.json",
+      "note": "микс sft_mix_v1.jsonl = 46,78M токенов (0,88/0,12) — .scratch/pipeline-v6/5-sft.md:15; ADR-062 п.1 планировал 45,5M"
+    },
+    {
+      "stage": "rl",
+      "what": "2 ветки (CISPO / база ADR-005), равный бюджет шагов, 4 задачи × 2 роллаута на шаг",
+      "tokens": null,
+      "steps": 600,
+      "tok_s": null,
+      "device": "GB10 (генерация доминирует)",
+      "hours": {
+        "pess": 108,
+        "base": 60,
+        "opt": 34
+      },
+      "disk_gb_ckpt": 5,
+      "checkpoints": "каждый шаг/период, 1 финальный на ветку",
+      "breaks_first": "NaN в backward KDA на дополняющих нулях (дефект RL-STAGE §55) и пустая полоса трудности [10 %,90 %] — RL не запускается; затем wall-clock генерации (~71 % шага)",
+      "evidence": "docs/specs/RL-STAGE.delta.md §8.1-8.4; evidence/rl-smoke-20261022/stage-journal.json; evidence/monitoring/c056-calibration-probe-20261119.md"
+    },
+    {
+      "stage": "eval",
+      "what": "канонический протокол 524 288 токенов/чекпойнт + домен 122 820 + arena (2×100 задач)",
+      "tokens": 647000,
+      "steps": null,
+      "tok_s": 6840,
+      "device": "GB10",
+      "hours": {
+        "pess": 25,
+        "base": 8,
+        "opt": 3
+      },
+      "disk_gb_ckpt": 0,
+      "checkpoints": "нет (читает бронь чекпойнта)",
+      "breaks_first": "сравнимость: один W-шард и один доменный набор (protocol limit), а не стоимость",
+      "evidence": "evidence/monitoring/eval-protocol-20261119.md, .json"
+    }
+  ],
+  "rental_counterfactual": {
+    "note": "AD-8-канон: если претрейн уходит на аренду (ARCHITECTURE-SPINE.md AD-7: «Обучение идёт на аренде и не конкурирует за Spark»)",
+    "gpu_type": "H800 (interruptible, vast.ai)",
+    "h800_hours": {
+      "anchored_from_prev_estimate": 20.7,
+      "first_principles_6NDk": 10.3,
+      "range": "10-21"
+    },
+    "usd_per_gpu_hour": 1.1,
+    "usd_estimate": 23,
+    "limit_usd": 50,
+    "budget_method": "масштаб прежней сметы evidence/budget/pretreain-l3.json (116 ч на 17,84B токенов при 502,4M активных) на 20B токенов и 80M активных: 116·(80/502,4)·(20/17,84)=20,7 ч; нижняя граница — 6·N_active·D·k/343e12 при k=1,33 = 10,3 ч",
+    "gate": "C-048: аренда заблокирована, пока KPI-пин kda-wyut-delta (порог 800 ток/с, evidence/kpi-pins.json) не закрыт метрик-файлом evidence/kda-wyut/metrics.jsonl; сегодня python3 tools/check_rental_block.py → PASS «блокировка эффективна» при измеренных 1 389,6 ток/с"
+  },
+  "assumptions": [
+    {
+      "id": "AS-1",
+      "statement": "Шаг V5 при 32 768 ток/шаг: CE 3,83 с + attn 1,46 + MoE 3,12 + opt 0,75 + остаток 1,64 + прочее 0,09 = 10,89 с ⇒ 3 008 ток/с (ускорение 2,16x против 23,581 с)",
+      "kind": "measurable",
+      "how_to_check": "1-часовая нога V5 при B=4: медиана step_seconds по ≥20 шагам"
+    },
+    {
+      "id": "AS-2",
+      "statement": "CE-член ∝ токены×словарь и НЕ зависит от активных параметров: 3,049 с при 160K ⇒ 3,83 с при 201 024 (35 % шага V5)",
+      "kind": "measurable",
+      "how_to_check": "sec_ce/sec_bwd_ce в журнале фазы"
+    },
+    {
+      "id": "AS-3",
+      "statement": "Внимание ∝ слои·hidden²: (18·768²)/(24·1536²)=0,1875 ⇒ 7,775→1,46 с",
+      "kind": "measurable",
+      "how_to_check": "sec_kda/sec_mla/sec_bwd_* в журнале фазы"
+    },
+    {
+      "id": "AS-4",
+      "statement": "MoE: fused-ядро ∝ строк (top-1 вдвое меньше строк: 3,55→1,78 с) + XLA-ремат ∝ слои·активации (3,60→1,35 с)",
+      "kind": "measurable",
+      "how_to_check": "разложение bwd_moe в cycle34-tune/TUNE.md-стиле"
+    },
+    {
+      "id": "AS-5",
+      "statement": "Пессимистичный сценарий: 1 000 ток/с (срез параметров не реализуется, плюс измеренная деградация темпа 0,6-0,7x на длинной ноге); оптимистичный: 4 700 ток/с (fp8/fused-CE сжимает CE-пол)",
+      "kind": "measurable",
+      "how_to_check": "G1 ADR-065 (шаг ≥1,4x) на walking skeleton"
+    },
+    {
+      "id": "AS-6",
+      "statement": "SFT-пропускная способность V5 = 227 ток/с × 2,5 (геометрия замера та же: seq 16 384, grad-ckpt)",
+      "kind": "measurable",
+      "how_to_check": "SFT-нога: tokens/секунда в stage-journal"
+    },
+    {
+      "id": "AS-7",
+      "statement": "RL-шаг: 8 эпизодов × 4 000 выходных токенов × 8,0 мс/токен (14,4 мс ÷ 1,8 по чтению весов) ÷ 0,71 (доля генерации) = 361 с; бюджет 300 шагов × 2 ветки",
+      "kind": "qualitative",
+      "how_to_check": "stage-journal RL: wall_clock на шаг; средняя длина эпизода из журнала"
+    },
+    {
+      "id": "AS-8",
+      "statement": "Токенизация на CPU: 5 МБ/с на процесс + обучение BPE v4 (200 764 мерджа) ≈ 9 ч базово",
+      "kind": "measurable",
+      "how_to_check": "throughput.tokens_per_sec в манифесте (tools/pretokenize.py:491)"
+    },
+    {
+      "id": "AS-9",
+      "statement": "Электричество 0,15 кВт средн. (замер power.draw 25,6 Вт аномален, паспорт ~240 Вт); тариф не пиннут — в USD не переводим",
+      "kind": "qualitative",
+      "how_to_check": "сенсор мощности в журнале шага"
+    }
+  ],
+  "sensitivity": {
+    "vocab_160k_vs_201k": {
+      "hours": 133,
+      "note": "CE-член ∝ словарю: +0,78 с/шаг ⇒ +133 ч на претрейне (7 % расписания)"
+    },
+    "cpt_datafirst": {
+      "hours": "+50…93",
+      "note": "если CPT исполняется как проход по 120M токенов, а не по 10 шагам политики"
+    },
+    "batch_growth": {
+      "hours": 0,
+      "note": "B=4→12 амортизирует лишь 0,84 с/шаг (7 %) ⇒ <7 % темпа"
+    },
+    "pretrain_on_rental": {
+      "hours": -1827,
+      "note": "претрейн на H800 (10–21 ч) вместо GB10 (1 847 ч) уменьшает расписание на 2 порядка"
+    }
+  }
+}

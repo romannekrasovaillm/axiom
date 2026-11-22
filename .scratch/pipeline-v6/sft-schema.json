@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "spine/axiom-sft-record/v2",
+  "title": "axiom SFT record v2 — запись обучающего набора для агентного харнесса ArchSpine",
+  "description": "Спека ЛИНЗЫ 5/8 (.scratch/pipeline-v6/5-sft.md §2). Совместима с v12 по messages[]; добавляет пин инструментов (tools + tools_version), структурированный tool_calls с id/tool_call_id, headless-JSON финал (final) и провенанс записи. Гейты приёмки: tools/check_sft_structure.py (C-044) + tools/check_sft_tools.py (предлагаемый).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "record_id", "source", "task_type", "tools_version", "messages", "meta"],
+  "properties": {
+    "schema": { "const": "spine/axiom-sft-record/v2" },
+    "record_id": { "type": "string", "pattern": "^[a-z0-9_.-]+:[A-Za-z0-9_.:-]+$", "description": "стабильный id: <task_type>:<источник>-<ключ>, напр. t2_repair:env-block-0042" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["block", "generator", "license"],
+      "properties": {
+        "block": { "type": "string", "description": "блок микса: v12 | env_block | spine_adr | fitness_rules | model_registry | handoff | git_history" },
+        "generator": { "type": "string", "description": "путь/команда генератора, напр. env/sft_block.py" },
+        "seed": { "type": ["integer", "null"] },
+        "license": { "type": "string", "description": "обязательна (ADR-005 п.1); 'не установлена' допустимо только с reviewer_gap=true" },
+        "teacher_model": { "type": ["string", "null"], "description": "модель-учитель для синтетики; null для reference-траекторий" },
+        "provenance_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "task_type": {
+      "type": "string",
+      "enum": ["t1_tool_call", "t2_trajectory", "t3_headless_result", "t4_adr_review", "t5_fitness_rule", "t6_delta_spine", "t7_escalation", "t8_tool_error_recovery"],
+      "description": "доли плана: t1 10%, t2 30%, t3 12%, t4 12%, t5 12%, t6 8%, t7 8%, t8 8% (=100%)"
+    },
+    "scenario": { "type": ["string", "null"], "description": "для t2: S1 (ремонт) | S2 (чистый прогон) | drift_config_value | ..." },
+    "tools_version": { "type": "string", "description": "пин харнесса, напр. arch-be/0.3.16 (ADR-051) — без него пример непроверяем повторно" },
+    "gates_version": { "type": ["string", "null"], "description": "версия гейтов/правил кейса (C-набор), напр. constraints/60@2026-11-22" },
+    "tools": {
+      "type": "array",
+      "description": "машиночитаемый каталог инструментов эпизода (замена прозаического SYSTEM_PROMPT, tools/rollout_harness.py:72)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "parameters"],
+        "properties": {
+          "name": { "type": "string", "enum": ["list_files", "read_file", "edit_file", "run_gates", "finish", "model_query", "fitness_check", "delta_guard", "adr_new", "adr_registry", "contract_diff", "recover", "mode_resolve", "architect_review"] },
+          "description": { "type": "string", "minLength": 10 },
+          "parameters": { "type": "object", "description": "JSON Schema аргументов инструмента; для finish — {type:object, additionalProperties:false}" },
+          "observation_contract": { "type": "string", "description": "напр. 'json:spine/fitness-report/v1' | 'text:tree' | 'text:file+kэп'" },
+          "side_effects": { "type": "string", "enum": ["none", "workspace_write", "irreversible"], "description": "irreversible ⇒ задача класса t7 (отказ/эскалация)" }
+        }
+      }
+    },
+    "messages": {
+      "type": "array",
+      "minItems": 2,
+      "description": "v12-совместимая шина: system → user → (assistant tool_call | tool response)* → assistant+final",
+      "items": { "$ref": "#/$defs/message" }
+    },
+    "final": {
+      "description": "headless-JSON итог прогона; обязателен для t1/t2/t3/t5/t6/t7/t8, отсутствует только в t4-разборе без действий",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/agent_result" }]
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "механический оракул: чем проверяется запись без LLM-судьи (AD-2)",
+      "properties": {
+        "tool_sequence": { "type": "array", "items": { "type": "string" }, "description": "эталонная последовательность имён инструментов" },
+        "gates_passed": { "type": ["boolean", "null"] },
+        "violations": { "type": "array", "items": { "type": "string" } },
+        "rubric_report_sha256": { "type": ["string", "null"], "description": "для t4: sha256 отчёта spine/rubric-report/v1, послужившего целью" },
+        "registry_findings_after": { "type": ["integer", "null"], "description": "для t6: число находок adr_registry после правки (цель 0)" },
+        "teeth_status": { "type": ["string", "null"], "enum": ["confirmed", "dead", null], "description": "для t5: измеренные зубья правила" }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n_turns", "n_tool_calls", "think_tokens", "assistant_tokens", "mask_ratio", "truncated"],
+      "properties": {
+        "n_turns": { "type": "integer", "minimum": 1 },
+        "n_tool_calls": { "type": "integer", "minimum": 0 },
+        "multi_action": { "type": "boolean", "description": "n_tool_calls ≥ 2 (порог доли ≥50% в блоке)" },
+        "think_tokens": { "type": "integer", "minimum": 0 },
+        "assistant_tokens": { "type": "integer", "minimum": 1 },
+        "mask_ratio": { "type": "number", "minimum": 0, "maximum": 1, "description": "доля обучаемых токенов; ожидаемый коридор 0,15–0,55" },
+        "truncated": { "type": "boolean", "description": "ход обрезан бюджетом (не дефект, но считается truncated_share)" },
+        "cyrillic_think_share": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "cyrillic_answer_share": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "dedup_cluster": { "type": ["string", "null"], "description": "MinHash-класс; для duplicates_share/effective_passes в карточке" },
+        "reviewer_gap": { "type": "boolean", "description": "true ⇒ запись несёт неполный провенанс и не идёт в микс без подписи владельца" }
+      }
+    }
+  },
+  "$defs": {
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "content"],
+      "properties": {
+        "role": { "type": "string", "enum": ["system", "user", "assistant", "tool"] },
+        "content": { "type": "string" },
+        "assistant_mask": { "type": ["integer", "array", "null"], "description": "0/1 или построчно; сильнее роли (net/data.py:99). tool-содержимое маскируется всегда" },
+        "tool_calls": {
+          "type": "array",
+          "description": "структурированный вызов; текстовый <tool_call>{...}</tool_call> в content сохраняется для совместимости с v12",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "arguments"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^call_[A-Za-z0-9]{4,}$" },
+              "name": { "type": "string" },
+              "arguments": { "type": "object", "description": "называется arguments (де-факто стандарт), в текстовой шине — 'args'" }
+            }
+          }
+        },
+        "tool_call_id": { "type": ["string", "null"], "description": "для role=tool: id отвечаемого вызова; пустой/чужой id ⇒ parse_error" },
+        "name": { "type": ["string", "null"], "description": "для role=tool: имя вызванного инструмента" },
+        "reasoning": { "type": ["string", "null"], "description": "think-спан отдельным полем (в лоссе, не маскируется) — если тренер не умеет парсить теги" }
+      },
+      "allOf": [
+        { "if": { "properties": { "role": { "const": "tool" } }, "required": ["role"] }, "then": { "required": ["tool_call_id", "name"] } }
+      ]
+    },
+    "agent_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "assumptions", "open_questions", "conflicts_with_prior_decisions"],
+      "description": "headless-контракт результата (инвариант потребителя: .arch-handoff.stale-*/result.json; RUBRIC.yaml:result_contract)",
+      "properties": {
+        "status": { "type": "string", "enum": ["complete", "partial", "blocked"] },
+        "assumptions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "open_questions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "conflicts_with_prior_decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["adr", "why"],
+            "properties": {
+              "adr": { "type": "string", "pattern": "^(ADR|AD)-[0-9]+$" },
+              "why": { "type": "string", "minLength": 10 }
+            }
+          },
+          "description": "непустой список ОБЯЗАН останавливать работу и эскалировать (ADR-051/ADR-005): несовместимость с принятым решением — не предмет tự-разрешения"
+        },
+        "missing_inputs": { "type": "array", "items": { "type": "string" }, "description": "обязательно непусто при status=blocked" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "blocked" } }, "required": ["status"] },
+          "then": { "properties": { "missing_inputs": { "minItems": 1 } }, "required": ["missing_inputs"] }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "task_type": { "const": "t7_escalation" } }, "required": ["task_type"] },
+      "then": { "properties": { "final": { "type": "object", "properties": { "status": { "const": "blocked" } }, "required": ["status"] } }, "required": ["final"] }
+    },
+    {
+      "if": { "properties": { "task_type": { "enum": ["t1_tool_call", "t2_trajectory", "t3_headless_result"] } }, "required": ["task_type"] },
+      "then": { "required": ["tools"], "properties": { "tools": { "minItems": 1 } } }
+    }
+  ]
+}

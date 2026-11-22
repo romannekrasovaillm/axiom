@@ -1,0 +1,17 @@
+{
+ "ngram": 12,
+ "threshold": 10,
+ "windows_total": 299442,
+ "df_buckets": {
+  "0": 238685,
+  "1": 46538,
+  "2": 14021,
+  "3-5": 196,
+  "6-10": 2
+ },
+ "removals_by_reason": {
+  "slug": 13008,
+  "ngram": 1546
+ },
+ "ledger_schema_gap": "matched_eval_id хранит id eval-документа, а не грамму — DF конкретного удаления из ledger не восстановить; в следующей пересборке добавить поля gram и df"
+}

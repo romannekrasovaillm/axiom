@@ -1,0 +1,20 @@
+docs=20000 text_GB=0.111 seen=20000 elapsed=116s
+docs=40000 text_GB=0.194 seen=40000 elapsed=202s
+'HTTPSConnectionPool(host='us.aws.cdn.hf.co', port=443): Read timed out.' thrown while requesting GET https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet
+Retrying in 1s [Retry 1/5].
+docs=60000 text_GB=0.264 seen=60000 elapsed=305s
+docs=80000 text_GB=0.334 seen=80000 elapsed=365s
+docs=100000 text_GB=0.405 seen=100000 elapsed=456s
+'(MaxRetryError("HTTPSConnectionPool(host='huggingface.co', port=443): Max retries exceeded with url: /datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"), '(Request ID: e277060b-d63f-4e0c-94c0-ee5cdc961210)')' thrown while requesting GET https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet
+Retrying in 1s [Retry 1/5].
+'HTTPSConnectionPool(host='us.aws.cdn.hf.co', port=443): Read timed out.' thrown while requesting GET https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet
+Retrying in 1s [Retry 1/5].
+docs=120000 text_GB=0.474 seen=120000 elapsed=598s
+docs=140000 text_GB=0.544 seen=140000 elapsed=678s
+docs=160000 text_GB=0.614 seen=160000 elapsed=746s
+'(ReadTimeoutError("HTTPSConnectionPool(host='us.aws.cdn.hf.co', port=443): Read timed out. (read timeout=10)"), '(Request ID: 3c9a0915-475d-419f-8486-50da7465373c)')' thrown while requesting GET https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet
+Retrying in 1s [Retry 1/5].
+'HTTPSConnectionPool(host='us.aws.cdn.hf.co', port=443): Read timed out.' thrown while requesting GET https://huggingface.co/datasets/HuggingFaceFW/fineweb-2/resolve/af9c13333eb981300149d5ca60a8e9d659b276b9/data/rus_Cyrl/train/000_00000.parquet
+Retrying in 1s [Retry 1/5].
+docs=180000 text_GB=0.696 seen=180000 elapsed=855s
+ГОТОВО {"docs": 192757, "text_bytes": 750000524, "est_tokens_at_6.2": 120967826}

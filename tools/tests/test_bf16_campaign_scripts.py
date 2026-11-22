@@ -466,3 +466,55 @@ def test_parity_run_leg_drives_the_real_training_leg(tmp_path: Path, monkeypatch
     ]
     assert len(rows) == 3
     assert all(r.get("schema") == "pretrain-metrics/v1" for r in rows)
+
+
+# --- R-9/ADR-041 п.2: гейт стенда — на прогонных путях, не на selftest --------
+
+
+@pytest.mark.parametrize("module", [mfu, parity], ids=["mfu-bf16", "loss-parity"])
+def test_selftest_does_not_require_the_stand_gate(module, monkeypatch) -> None:
+    """Проверка арифметики/плана GPU не аллоцирует — гейт стенда ей не принадлежит."""
+    calls: list[str] = []
+    monkeypatch.setattr(
+        module.jax_preflight, "gate_or_exit", lambda *a, **k: calls.append("gate")
+    )
+    assert module.main(["--selftest"]) == 0
+    assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("module", "argv", "artifact"),
+    [
+        (mfu, lambda p: ["--out", str(p / "mfu.json")], "mfu.json"),
+        (
+            mfu,
+            lambda p: [
+                "--cell", str(PROTO_CONFIG), "1", "64", "fp32",
+                "--cell-out", str(p / "cell.json"),
+            ],
+            "cell.json",
+        ),
+        (
+            parity,
+            lambda p: ["--out", str(p / "parity.json"), "--tokens-per-byte", "4.0"],
+            "parity.json",
+        ),
+    ],
+    ids=["mfu-driver", "mfu-cell", "parity-leg"],
+)
+def test_run_path_fails_closed_on_the_stand_gate(
+    module, argv, artifact, tmp_path: Path, monkeypatch
+) -> None:
+    """Гейт вызывается до прогона: отказ стенда не оставляет артефакта прогона."""
+    calls: list[str] = []
+
+    def refuse(*a, **k):
+        calls.append("gate")
+        raise SystemExit(41)
+
+    monkeypatch.setattr(module.jax_preflight, "gate_or_exit", refuse)
+    with pytest.raises(SystemExit) as excinfo:
+        module.main(argv(tmp_path))
+    assert excinfo.value.code == 41
+    assert calls == ["gate"]
+    assert not (tmp_path / artifact).exists()

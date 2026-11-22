@@ -563,6 +563,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.selftest:
         return selftest()
 
+    # ADR-041 п.2 / R-9: состояние стенда до реального прогона. Fail-closed
+    # только на распознанном GB10 (чужая нагрузка без разрешения владельца);
+    # на дев-ПК и без GPU — предупреждение и продолжение. --selftest выше:
+    # проверка арифметики/плана GPU не аллоцирует и гейта не требует.
+    jax_preflight.gate_or_exit()
+
     try:
         streams = parse_streams(args.streams)
     except ValueError as exc:

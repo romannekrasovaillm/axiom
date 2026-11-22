@@ -1,3 +1,6 @@
+> **АРХИВ (22.11.2026).** Аренда GPU в проекте Axiom запрещена (ADR-072). Документ сохранён как
+> историческая справка о методике аренды Vast.ai; в действующих решениях и сметах не применять.
+
 # Runbook аренды H800 на vast.ai — претрейн L3 (20B → 17,84B)
 
 Смета: `evidence/budget/pretreain-l3.json` — **compute $130** (116 ч interruptible) + storage/bw ~$15, **лимит $260**. Watchdog: `tools/vast_watchdog.py`.

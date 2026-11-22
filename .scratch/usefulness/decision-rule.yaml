@@ -1,0 +1,90 @@
+schema: usefulness/decision-rule@1
+lens: D/8 — порог полезности в единицах работы архитектора
+date: 2026-11-22
+fact_class: mixed   # measured: частоты/длительности/ставки; inferred: минуты человека (см. assumptions)
+report: .scratch/usefulness/D-usefulness-threshold.md
+sources:
+  measured:
+    - ".arch-handoff.stale-mosaic-20261012/mcp-calls.jsonl (n=88, duration_ms median 271.5, p90 1123, fail 18/88, invalid 5/88, 2026-09-28..10-10)"
+    - ".arch-handoff/mode-ledger.jsonl (308 шагов за 2026-11-22: reverse_discovery 230, pr_review 50, design 28)"
+    - "docs/adr/ADR-061:120,196 (14,5 / 34,8 мс на токен)"
+    - "docs/specs/ROLES-IN-ARCHSPINE.ru.md:97-99 (пороги приёмки R2/R9/R4)"
+    - ".scratch/archspine-roles/3-role-variants.md:23-25 (труд 5-7 / 2-3 / 3-4 чел.-дн.)"
+  inferred:
+    - ".scratch/archspine-roles/4-economics.json prices.human_rub_per_hour=[3000,5000] → 50-83 ₽ за минуту"
+
+unit:
+  name: AM            # architect-minute: минута внимания/ожидания архитектора, включая вычитку результата
+  rub_per_am: [50, 83]
+  month_am: 9600      # 160 ч рабочего месяца
+
+inputs:
+  runs_per_month: [20, 50]
+  calls_per_run: {R2: 8, R9: 1, R4: 1}          # R2: 8 шагов цепочки design (1-work-map.md:24-34)
+  gross_saved_am_per_call: {R2: 0.6, R9: 8.0, R4: 3.0}
+  closure_q: {R2: 0.80, R9: 0.95, R4: 0.90}     # = пороги приёмки спеки §7
+  verification_tax_a: {q_ge_0_90: 0.10, q_lt_0_90: 0.25}
+  fallback_cost_am: 0.8                          # отказ → хост-турн + перечитка
+  risk_am_per_call: {R2: 0.15, R9: 0.0, R4: 0.10}
+  maintenance_am_per_month: {R2: 40, R9: 30, R4: 40}
+  build_am_once: {R2: [2400, 3360], R9: [960, 1440], R4: [1440, 1920]}
+  role_latency_min: {R2: [0.4, 1.1], R9: [0.8, 1.9], R4: [1.2, 2.9]}
+
+formula:
+  net_per_call: "u = q*S*(1-a) - (1-q)*c_fallback - risk"
+  monthly: "U = runs_per_month * calls_per_run * u - M"
+  breakeven_runs_for_Umin: "N* = (U_min + M) / (u * calls_per_run)"
+  breakeven_S_for_Umin: "S* = (U_min + M)/N + (1-q)*c_f + risk) / (q*(1-a))"
+  payback_months: "build_am / U   # только полная стоимость; маржинальная — без build"
+
+decision:
+  U_min_am_per_month: 60          # = один цикл ревью (≈50 шагов pr_review за день) внимания
+  useful_if_all:
+    - "U >= U_min_am_per_month"
+    - "q >= q_min[role]"
+    - "class_A_errors_per_30d == 0"
+    - "latency_p95_min <= {R2: 1.5, R9: 5, R4: 5}"
+    - "cost_per_call_rub <= 0.01 * (S * rub_per_am)"     # закрывает F6 линзы 4
+  tiers:
+    marginal: {condition: "U >= 60", note: "build уже оплачен ADR-071 (модель строится всё равно)"}
+    full_cost: {condition: "U >= 60 and payback_months <= 8 and horizon_months <= 12"}
+    not_useful: {condition: "U < 60 or q < q_min or class_A > 0"}
+
+q_min: {R2: 0.80, R9: 0.95, R4: 0.90, set_weighted: 0.85, fallback_share_max: 0.20}
+q_breakeven_economic: {R2: [0.75, 0.86], R9: [0.16, 0.26], R4: [0.45, 0.76]}
+q_governance_note: "связывает не экономика, а обрыв вычитки при q=0.90 ниже него a=0.25 и u(R2)<0"
+
+error_budget:
+  A_verdict_substitution:      # ложный status, выдуманный finding_id/ADR, вердиктный инструмент
+    tolerance_per_30d: 0
+    price_am: [240, 480]       # полный ре-аудит 4-8 ч (человек-ADR 2-4 ч, 4-economics §3)
+    action_on_occurrence: "выключить роль (не «снизить долю»)"
+    guard: "R9 status<->exit механикой; R4 finding_id ⊆ машинный отчёт; R2 без вердиктных инструментов"
+  B_executed_wrong_call:       # схемно-валидный, но чужой путь/объект, ИСПОЛНЕННЫЙ
+    tolerance_share_of_calls: 0.005     # <=1 на 200 вызовов
+    price_am: 30
+    guard: "allowlist режима + resolve_checked + журнал mcp-calls"
+  C_inexact_comment:           # неточное/щедрое замечание R4
+    tolerance_share_of_comments: 0.10
+    price_am: 2
+    budget_share_of_gross: 0.20
+    guard: "quote — строгая подстрока >=20 симв.; нет finding_id => запись отбрасывается"
+  D_abstain_fallback:
+    tolerance_share_of_calls: 0.20
+    price_am: 0
+    status: "не ошибка, предусмотренный fail-closed выход"
+
+sensitivity:
+  breakeven_S_am_at_50_runs: {R2: 0.93, R9: 2.15, R4: 2.69}
+  note: "правило сформулировано так, что от неизмеренной S зависит вердикт только R2/R4; S меряется таймингом 10 прогонов"
+
+verdicts:
+  R9: {status: useful, U_am_per_month: [106, 310], payback_months: [3.1, 13.6], caveat: "при 20 прогонах верхняя оценка не укладывается в 12 мес"}
+  R4: {status: marginal_only, U_am_per_month: [5, 72], payback_months: ">=20", caveat: "обосновывать страховкой (100% привязки), не минутами; полезен при >=44 прогонах/мес"}
+  R2: {status: not_useful_by_minutes, U_am_per_month: [-32, -20], payback_months: null, caveat: "обосновывать независимостью от платного хоста; окупается только при S_turn >= 0.93 AM"}
+
+signatures:
+  - "принять 60 AM/мес как порог «полезна»"
+  - "принять class A = 0/30 дней как условие включения роли"
+  - "разрешить замер S на 10 прогонах (единственный неизмеренный вход)"
+  - "признать R2 ролью «независимость от хоста», а не «экономия минут»"

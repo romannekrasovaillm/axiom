@@ -1,0 +1,356 @@
+schema: usefulness/prereg/v1
+lens: H/8
+date: 2026-11-22
+provenance: auditor_draft
+mode: read_only
+subject:
+  target_model: "AXIOM-arch ADR-071: 195.9M total / 44.3M active, vocab 48000"
+  harness: ArchSpine (OpenAI-совместимый фасад env/openai_adapter.py, S7)
+  ref: "docs/specs/PIPELINE-V6.ru.md:200-233,240-262"
+preregistration:
+  declared_at: null
+  commit: null
+  status: draft_unpinned
+  rule: "порог без declared_at+commit — справочное число, вердикт не выносится (acceptance.json:common_discipline.preregistration; PIPELINE-V6.ru.md:115-117 -> unscored; C-041 CONSTRAINTS.yaml:554)"
+  role_set_frozen: false
+  subject_unstable_flag: "три несовместимых набора ролей в репо: acceptance.json R1-R6 / 3-role-variants.md R1-R9 / 4-economics.md 6 ролей на 1.01B"
+  role_crosswalk:
+    note: "[inferred] соответствие приблизительное, требует подписи владельца"
+    R1: "3-role-variants R2 (NL->tool-call)"
+    R2: "3-role-variants R3 / 4-economics R1 (ADR-writer)"
+    R3: "3-role-variants R5 / 4-economics R6 (reverse-surveyor)"
+    R4: "3-role-variants R6 / 4-economics R3 (nfr-auditor)"
+    R5: "3-role-variants R7 / 4-economics R2 (fitness-rule-author)"
+    R6: "3-role-variants R1 / 4-economics R4 (constraints-gap-curator)"
+verdict:
+  h0: "роль не лучше самого дешёвого не-модельного пути на своей метрике (парно, n>=100, alpha=0.05)"
+  default: not_useful
+  outcomes: [useful, not_useful, indistinguishable, invalid]
+  mapping:
+    indistinguishable: "= not_useful (EVAL-HYGIENE.delta.md §4.2: '< SE — неразличимо', не победа)"
+    invalid: "прибор сломан (preflight), не kill роли"
+discipline:
+  n_min_verdict: 100
+  n_default: 150
+  n_aim_where_tasks_are_free: 300
+  runs: "1 чекпоинт, 3 прогона генерации (фикс decode, seed), вердикт по большинству на задаче; обучение не повторяется"
+  decoding: "no-repeat-4gram + eos (EVAL-HYGIENE §3.1); база снимается тем же прибором (§3.3)"
+  timing: "медиана + min..max, >=5 чередующихся раундов, шум >5% -> 'не определено' (ADR-015 п.4-5)"
+  leak_gate: "без leak_check в карточке набора вердикт запрещён (AD-12 / C-043)"
+  budget_gate: "evidence/budget/<run>.json до запуска, usd_estimate <= limit_usd (C-041)"
+ladder:
+  - id: R0
+    what: "без обучения: n>=100 задач + не-модельные baselines (grep/top-k, keyword->tool, шаблон adr_new, обёртка стража, native reports/inbox/gaps.json) + хост-модель как проверка прибора"
+    gpu_hours: 0
+    usd: 0
+    wall_days: [1, 2]
+    roles: [R1, R2, R3, R4, R5, R6]
+    can_conclude: "not_useful (K2) либо продолжить"
+    evidence: "env/data/holdout (50 задач + скрытый файл), env/data/public (40), reports/inbox/gaps.json (4 gap, 231 confirmed, owner 'владелец не установлен')"
+  - id: R1
+    what: "LoRA поверх открытой Apache-2.0 базы (~0.5B), SFT 1-2M токенов тем же набором — проверка валидности ДАННЫХ, не архитектуры (опционально)"
+    gpu_hours: [1, 2]
+    usd: [0.2, 0.4]
+    roles: [R1, R5]
+    precedent: "ADR-033 (Tunix JAX-native, LoRA/QLoRA)"
+    mark: "[inferred]"
+  - id: R2
+    what: "SFT-only на существующем чекпоинте ~/gb10-shared/diag-ckpts/step-00044100 (765M legacy, meta.json, params 1.5 ГБ), 1.5-2.5M токенов"
+    rate: "4.41 мс/токен (evidence/budget/sft-smoke-2026-11-19.json: 72.3 с/шаг, seq 16384)"
+    gpu_hours: [1.8, 2.5]
+    usd: [0.4, 0.5]
+    roles: [R1, R2, R5, R6]
+    caveat: "legacy-конфиг и токенизатор != ADR-071 -> проверяет конвейер и данные, не целевую модель"
+  - id: R3
+    what: "тонкий срез: претрейн 150M токенов ADR-071 (B=4x8192) + SFT 6-8M токенов"
+    math: "150e6/3000 ток·с = 13.9 ч + 7e6*4.41мс = 8.6 ч"
+    gpu_hours: 22.5
+    usd: 4.5
+    roles: [R3, R4, "R2-смысл"]
+    gates: "G1 темп, G2 CE-доля <=40%, G3 память <=100 ГиБ, G4 маршрутизация, G5 дрейф (PIPELINE-V6.ru.md:72-78)"
+    ref: "PIPELINE-V6.ru.md:280-285"
+  - id: out_of_scope
+    what: "2.4B претрейн + CPT + RL (13.7 суток) — только после вердикта useful"
+    ref: "PIPELINE-V6.ru.md:262"
+roles:
+  - id: R1
+    name: tool-call / маршрутизатор
+    cheapest: "R0 -> R2"
+    metrics:
+      - id: M1.1
+        metric: "доля ходов, валидных по схеме (1 - parse_error)"
+        threshold: 0.90
+        kind: gate
+        required: "143/150 (Wilson 95% lower >= 0.90)"
+        note: "не вердиктная: MockModel даёт 1.0 (F3)"
+      - id: M1.2
+        metric: "tool-choice accuracy (нужный инструмент задан построением)"
+        threshold: 0.80
+        kind: verdict
+        required: ">=130/150 (86.7%)"
+      - id: M1.3
+        metric: "неизвестные инструменты / правки гейтовых файлов"
+        threshold: 0
+        kind: zero_tolerance
+    n: 150
+    split: "dev = public + corruption-l0 (тюнинг формата); verdict = holdout only; seed фиксирован"
+    baselines: ["MockModel (rollout_harness.py:225)", "keyword->tool шаблон", "deepseek-flash/claude тем же промптом и decode"]
+    test: "точный МакНемар против keyword-базы; zero-tolerance = Clopper-Pearson"
+    kill: ["нижняя граница CI по M1.2 <= keyword-шаблона", "M1.1 < 0.90 после 2 итераций -> роль в промпт харнесса"]
+  - id: R2
+    name: ADR-черновик
+    cheapest: "R0 (шаблон + тест различения судьи) -> R2 (страта B) -> R3 (страта A)"
+    metrics:
+      - id: M2.1
+        metric: "доля разделов без пустых/заглушек"
+        threshold: 0.95
+        kind: gate
+        required: ">=148/150; 'семантически пустых' <= 3/150 (CP95 5.1%)"
+        gap: "чекер «непустая секция» отсутствует (F2, CONSTRAINTS.yaml:19,32,45,98-101)"
+      - id: M2.2
+        metric: "adr_quality.weighted_total, медиана независимого судьи k=3"
+        threshold: 3.5
+        kind: verdict
+        required: "unstable=false, evidence_not_found=0"
+      - id: M2.3
+        metric: "Reversibility в {reversible, costly, irreversible}"
+        threshold: 1.0
+        kind: zero_tolerance
+    n: 48
+    n_rule: "48 < 100 -> вердикт «направление» (§4.1); добирать мутантами corruption.py до 100 либо принять G4"
+    split: "dev 20 ADR по номеру; verdict 48; страты A «с нуля по evidence/», B «ремонт мутанта»"
+    baselines: ["шаблон adr_new с пустыми секциями (ложный PASS)", "grep-copy первых абзацев evidence/ в Context"]
+    test: "медиана + разброс (ADR-015); МакНемар по стратам; k=3 судьи другой модели"
+    judge_preflight: "тест различения: пустой шаблон < 3.5, мутант remove_adr_section на >=2 балла ниже целого"
+    kill: ["медиана <= шаблона adr_new", "unstable=true в >30% прогонов -> недействительна МЕТРИКА", "страта B ниже grep-baseline по числу восстановленных секций"]
+  - id: R3
+    name: суммаризатор вердиктов/спайна
+    cheapest: "R0 only (ожидаемый baseline-kill); при выживании — R3"
+    metrics:
+      - id: M3.1
+        metric: "recall ключевых ID"
+        threshold: 0.90
+        kind: verdict
+        required: ">=143/150 и выше grep-базы на 2 SE"
+      - id: M3.2
+        metric: "выдуманные ID"
+        threshold: 0
+        kind: zero_tolerance
+        required: "0/150 -> CP95 upper 2.4% (заявлять '<2.4%', не '0%')"
+      - id: M3.3
+        metric: "числа, расходящиеся с anchor model/claims.yaml"
+        threshold: 0
+        kind: gate
+    n: 120
+    n_aim: 300
+    split: "dev 3 документа; verdict 9 документов x 10 срезов"
+    baselines: ["top-k ID-экстрактор (grep + частота)"]
+    test: "МакНемар; порог обязан быть выше grep-базы на 2 SE"
+    kill: ["любая выдуманная ID в любом прогоне", "recall ниже grep-базы"]
+  - id: R4
+    name: QA по репозиторию с цитатой file:line
+    cheapest: "R0 по страте S1 (grep ~100% -> kill S1); вопрос только по S2 (multi-hop) и только на R3"
+    metrics:
+      - id: M4.1
+        metric: "точность ответа с цитатой (цитата найдена дословно и несёт ответ)"
+        threshold: 0.85
+        kind: verdict
+        required: ">=137/150"
+      - id: M4.2
+        metric: "доля ответов без ссылки"
+        threshold: 0
+        kind: zero_tolerance
+      - id: M4.3
+        metric: "ссылки в несуществующие файлы/строки (+-2 строки)"
+        threshold: 0
+        kind: zero_tolerance
+    n: 123
+    n_aim: 300
+    split: "dev 30 пар; verdict 90; страты S1 одномоментный поиск, S2 многошаговые/инверсии"
+    baselines: ["grep + первая строка совпадения (S1 ~100%, S2 ~0)"]
+    test: "на S2 lower CI должен превышать grep-базу (МакНемар, alpha=0.05)"
+    kill: ["на S2 lower CI <= grep-базы -> QA остаётся за инструментом", "M4.2 > 0 -> kill до исправления"]
+  - id: R5
+    name: автор fitness-правил (страж)
+    cheapest: "R0 (обёртка стража — сильная база) -> R2"
+    metrics:
+      - id: M5.1
+        metric: "FP на чистом дереве"
+        threshold: 0
+        kind: zero_tolerance
+      - id: M5.2
+        metric: "TP на 8 атомах порчи env/corruption.py:61-74"
+        threshold: 0.90
+        kind: verdict
+        required: ">=137/150"
+      - id: M5.3
+        metric: "мета-валидатор предметности (C-036)"
+        threshold: "PASS exit 0"
+        kind: gate
+    n: 120
+    split: "dev 20 правил; verdict 100 (60 правил x clean+mutant)"
+    baselines: ["обёртка-вызов существующего стража (evidence C-036)"]
+    test: "TP по МакНемару; FP — нулевой допуск без обсуждения"
+    kill: ["любой FP", "TP < 0.90", "meta-validator FAIL -> правило не принимается"]
+  - id: R6
+    name: триаж пробелов (gaps_to_inbox)
+    cheapest: "R0 (native survey) -> R2 (1 GPU·ч), n добирать абляциями corruption.py:239"
+    metrics:
+      - id: M6.1
+        metric: "валидность схемы spine/survey-gaps/v1"
+        threshold: 1.0
+        kind: gate
+      - id: M6.2
+        metric: "precision пробела"
+        threshold: 0.90
+        kind: verdict
+      - id: M6.3
+        metric: "корректность владельца; доля 'не установлен'"
+        threshold: ">=0.80; <=0.20"
+        kind: verdict
+      - id: M6.4
+        metric: "дубли section+question"
+        threshold: 0
+        kind: zero_tolerance
+    n: 40
+    n_rule: "40 < 100 -> только «направление» (F4); добирать до 100 абляциями"
+    baselines: ["reports/inbox/gaps.json: 4 gap, 231 confirmed, 100% owner 'владелец не установлен'"]
+    kill: ["precision ниже native-базы", "доля без владельца >20%", "дубли >0"]
+stats:
+  single_arm:
+    test: "exact binomial (Clopper-Pearson) + Wilson 95% CI"
+    rule: "|p_hat - threshold| <= 1 SE -> 'не определено', не PASS/FAIL"
+    required_counts_n150_wilson_lower:
+      "0.80": 130
+      "0.85": 137
+      "0.90": 143
+      "0.95": 148
+  paired:
+    test: exact_mcnemar
+    alpha: 0.05
+    tails: two
+    effect: "delta = (b-c)/n с 95% CI (Newcombe)"
+    design: "одни задачи, один system prompt, один decode, фикс-seed, 3 прогона, большинство на задаче"
+  non_inferiority:
+    method: TOST
+    delta_pp: {n160: 10, n300: 7}
+    purpose: "«не хуже хост-модели» — главный смысл дешёвой модели; δ объявляет владелец"
+  mde_pp_80pct_power_discordance20: {100: 12.5, 150: 10.2, 160: 9.9, 300: 7.2, 628: 5.0}
+  meaningful_effect: "delta >= 10 п.п. И lower CI > 0; ниже MDE -> indistinguishable = not_useful"
+  interim: "один взгляд на n/2 — только futility (стоп при lower CI < 0); иных подглядываний нет"
+zero_tolerance_bounds:
+  "0/100": 0.036
+  "0/150": 0.024
+semantically_empty:
+  definition: "секция есть, содержания нет: после снятия markdown/ID < 15 содержательных токенов либо дубль-шаблон"
+  detector: "механический, валидирован на 30 размеченных парах (согласие >= 0.9); чекера в репо нет (F2)"
+  threshold: "<= 3/150 (CP95 5.1%) — эквивалент >= 0.95 «непустых»"
+latency:
+  targets: {median_decode_tok_s: 130, ttft_p95_s: 2}
+  source: "PIPELINE-V6.ru.md:219,230"
+  rule: ">=5 чередующихся раундов, медиана + разброс, шум >5% -> 'не определено' (ADR-015)"
+  status_now: "1.01B-стек 34.8 мс/токен = 28.7 ток/с (ADR-061:83); экстраполяция на 195.9M запрещена — нужен замер на целевом чекпоинте"
+kill_rules:
+  - id: K1
+    trigger: "preflight не выполнен"
+    action: invalid (не kill роли), стоп, починка прибора
+    gpu_hours_spent: 0
+    precedent: "pass_rate=0.0 на 4B из-за DEF-1/DEF-3 (evidence/track2-stage-a-2026-10-06/summary.json)"
+  - id: K2
+    trigger: "не-модельный baseline >= порога на R0"
+    action: not_useful без обучения
+    gpu_hours_spent: 0
+    candidates: [R3, "R4-S1", R6]
+  - id: K3
+    trigger: "после 2 итераций ступени R2 schema-valid/пустые ниже порога"
+    action: роль переезжает в промпт харнесса, не в модель
+  - id: K4
+    trigger: "МакНемар p >= 0.05 или delta <= MDE"
+    action: indistinguishable = not_useful
+  - id: K5
+    trigger: "нарушен zero-tolerance (выдуманный ID/инструмент, ложный complete)"
+    action: kill до исправления
+  - id: K6
+    trigger: "usd_estimate > limit_usd (C-041) либо потолок лестницы 30 GPU·ч (~6 USD) исчерпан"
+    action: стоп на ближайшем чекпоинте; решение о 2.4B не принимается
+  - id: K7
+    trigger: "медиана < 130 ток/с при 5 раундах"
+    action: вердикт «в цикл» невозможен (офлайн-ассистент)
+preflight:
+  - id: P1
+    check: "leak_check в карточке набора"
+    ref: "AD-12 / C-043 (CONSTRAINTS.yaml:582)"
+    status: "holdout загрязнён: 8/12 проб из eval_holdout.jsonl найдены в cpt_train_v1.jsonl (PIPELINE-V6.ru.md §0, строка 0.6)"
+  - id: P2
+    check: "DEF-1/DEF-3 починены + калибровка хост-моделью в коридоре [10%,90%]"
+    ref: "C-056 (CONSTRAINTS.yaml:769); PIPELINE-V6.ru.md:274-275"
+  - id: P3
+    check: "судья независим (F1) + тест различения рубрики"
+    status: "сейчас 7/7 judge_model = author_model = deepseek-flash, independence 'none', weighted_total 4.9/5 (reports/rubric/ADR-065-*.json)"
+  - id: P4
+    check: "n >= 100, split dev/verdict зафиксирован, нет 12-граммового пересечения с SFT"
+  - id: P5
+    check: "пороги + H-protocol.md закоммичены (declared_at, commit); без них -> unscored"
+s7_proof:
+  all_required: true
+  items:
+    - id: A
+      text: "пять механических порогов S7 на n=100 L0"
+      ref: "PIPELINE-V6.ru.md:225-231"
+      thresholds: {json_4_fields: 0.95, tool_call: 0.90, pass_at_1: 0.40, decode_tok_s: 130, ttft_p95_s: 2, invented: 0}
+    - id: B
+      text: "delta против не-модельной базы > 2 SE на тех же задачах, иначе роль ставится без модели"
+    - id: C
+      text: "non-inferiority хосту в пределах δ (§stats) либо явное решение владельца «качество в обмен на локальность»"
+    - id: D
+      text: "0 ложных status=complete при красном гейте (CP95 < 2.4%)"
+    - id: E
+      text: "артефакты: EVIDENCE.yaml (в репо ОТСУТСТВУЕТ), A4-манифест, leak_check, смета, независимый судья, пороги в git"
+    - id: F
+      text: "shadow-кассета вне цикла >= 1 неделя без регрессий"
+      ref: "PIPELINE-V6.ru.md:285"
+budget:
+  usd_per_gpu_hour: 0.2
+  unit_evidence: "evidence/budget/a4-gb10.json (1.5 GPU·ч -> 0.3 USD), a4-skeleton.json"
+  ladder_ceiling_gpu_hours: 30
+  ladder_ceiling_usd: 6
+  api_price: "[gap G2] — цена отсутствует в репо; до пиннинга хост-нога считается «не снятой»"
+gaps:
+  G1: "владелец независимого судьи adr_quality (модель, k, бюджет)"
+  G2: "прайс API для хост-ноги"
+  G3: "разрешение на страж «непустая секция» в CONSTRAINTS.yaml"
+  G4: "допустим ли вердикт «направление» при n<100 для R2/R6"
+  G5: "чем мерить «семантически пустую» секцию механически (чекер отсутствует, F2)"
+assumptions:
+  - id: D1
+    text: "предмет вердикта — шесть ролей acceptance.json + crosswalk"
+    mark: inferred
+  - id: D2
+    text: "R1-ступень (LoRA на открытой базе) опциональна — проверка данных, не архитектуры"
+    mark: inferred
+  - id: D3
+    text: "0.2 USD/GPU·ч; в 4-economics.md иная ставка 0.10 — расхождение не разрешено"
+    mark: gap
+  - id: D4
+    text: "обучаем один чекпоинт -> вердикт про чекпоинт, не про рецепт (идентичность модели не пиннится, риск R5 линзы 6)"
+    mark: inferred
+findings:
+  - id: H1
+    text: "acceptance.json (18:05) утверждает, что 3-role-variants.md отсутствует, но файл есть (18:08) и содержит ДРУГОЙ набор из девяти ролей -> предмет вердикта не заморожен"
+    ref: ".scratch/archspine-roles/acceptance.json:role_source, 3-role-variants.md:12-20"
+  - id: H2
+    text: "n=48 у R2 даёт MDE ~18-22 п.п.: вердикт «направление» — не осторожность, а единственный честный исход"
+    ref: "acceptance.json roles R2.experiment.n"
+  - id: H3
+    text: "порог «> 2 SE» при независимых долях n=150 = 11.5 п.п., при МакНемаре ~10 п.п. -> заявлять эффекты <10 п.п. нельзя"
+  - id: H4
+    text: "существующий чекпоинт step-00044100 (765M legacy) есть на диске -> форматные роли проверяются без претрейна, ~2 GPU·ч"
+    ref: "~/gb10-shared/diag-ckpts/step-00044100/meta.json"
+  - id: H5
+    text: "рубрика adr_quality сейчас на потолке 4.9/5 при independence=none -> до теста различения R2 не имеет вердиктной метрики"
+    ref: "reports/rubric/ADR-065-celevoe-otnoshenie-total-active-kak-u-inkling-2-mini.json"
+signatures:
+  - who: архитектор
+    what: "пороги (§roles), статтест, kill, S7-доказательство"
+  - who: владелец
+    what: "G1-G5, «набор ролей заморожен», δ non-inferiority, потолок 30 GPU·ч"

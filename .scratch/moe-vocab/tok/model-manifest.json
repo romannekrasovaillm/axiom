@@ -1,0 +1,35 @@
+{
+  "note": "бинари вне git: каталог /tmp пересоздаётся скриптами; sha256 — для сверки",
+  "models": [
+    {
+      "file": "bpe-160000.json",
+      "bytes": 8462425,
+      "sha256": "35d052d04afc711b858afe642c3baff2fa123603484705c7b707a733f95823ba",
+      "kept_at": "/tmp/f-bpe-corpus/models/bpe-160000.json"
+    },
+    {
+      "file": "bpe-32000.json",
+      "bytes": 1529137,
+      "sha256": "701a1af4b329eb044a3936d3962792219f1ffd28c6e55804927996f6f0485ef9",
+      "kept_at": "/tmp/f-bpe-corpus/models/bpe-32000.json"
+    },
+    {
+      "file": "bpe-48000.json",
+      "bytes": 2358497,
+      "sha256": "4fc015231f7471de4b0ade365112ca84247668a32a76f5797b5686bc7068065f",
+      "kept_at": "/tmp/f-bpe-corpus/models/bpe-48000.json"
+    },
+    {
+      "file": "bpe-64000.json",
+      "bytes": 3205027,
+      "sha256": "13bfc27737e8e5634917fbc3245beb8ac809301461fc46bd77cb008a3a5843f9",
+      "kept_at": "/tmp/f-bpe-corpus/models/bpe-64000.json"
+    },
+    {
+      "file": "bpe-96000.json",
+      "bytes": 4936955,
+      "sha256": "7f805615fec9eb4153a55f3756ba7d457fd4e56eaee062ead9e72ab9abd07013",
+      "kept_at": "/tmp/f-bpe-corpus/models/bpe-96000.json"
+    }
+  ]
+}

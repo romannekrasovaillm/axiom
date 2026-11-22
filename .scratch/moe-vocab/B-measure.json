@@ -1,0 +1,194 @@
+{
+ "source": {
+  "tokenizer": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
+  "ru_corpus": "/home/roman/corpus-v13/cpt_corpus_v13.txt"
+ },
+ "by_slice": {
+  "160000": {
+   "slices": {
+    "W_web_en": {
+     "tokens": 1730603,
+     "bytes": 8433714,
+     "chars": 8405642,
+     "bytes_per_token": 4.8733,
+     "tokens_per_byte": 0.2052,
+     "chars_per_token": 4.8571
+    },
+    "C_code": {
+     "tokens": 1096136,
+     "bytes": 4198499,
+     "chars": 4197622,
+     "bytes_per_token": 3.8303,
+     "tokens_per_byte": 0.26108,
+     "chars_per_token": 3.8295
+    },
+    "R_domain_ru": {
+     "tokens": 146353,
+     "bytes": 914713,
+     "chars": 658716,
+     "bytes_per_token": 6.25,
+     "tokens_per_byte": 0.16,
+     "chars_per_token": 4.5009
+    }
+   },
+   "aggregate": {
+    "tokens": 2973092,
+    "bytes": 13546926,
+    "tokens_per_byte": 0.21947,
+    "bytes_per_token": 4.5565
+   }
+  },
+  "64000": {
+   "slices": {
+    "W_web_en": {
+     "tokens": 1805021,
+     "bytes": 8433714,
+     "chars": 8405642,
+     "bytes_per_token": 4.6724,
+     "tokens_per_byte": 0.21402,
+     "chars_per_token": 4.6568
+    },
+    "C_code": {
+     "tokens": 1137803,
+     "bytes": 4198499,
+     "chars": 4197622,
+     "bytes_per_token": 3.69,
+     "tokens_per_byte": 0.271,
+     "chars_per_token": 3.6892
+    },
+    "R_domain_ru": {
+     "tokens": 153963,
+     "bytes": 914713,
+     "chars": 658716,
+     "bytes_per_token": 5.9411,
+     "tokens_per_byte": 0.16832,
+     "chars_per_token": 4.2784
+    }
+   },
+   "aggregate": {
+    "tokens": 3096787,
+    "bytes": 13546926,
+    "tokens_per_byte": 0.2286,
+    "bytes_per_token": 4.3745
+   }
+  },
+  "48000": {
+   "slices": {
+    "W_web_en": {
+     "tokens": 1842395,
+     "bytes": 8433714,
+     "chars": 8405642,
+     "bytes_per_token": 4.5776,
+     "tokens_per_byte": 0.21846,
+     "chars_per_token": 4.5623
+    },
+    "C_code": {
+     "tokens": 1158026,
+     "bytes": 4198499,
+     "chars": 4197622,
+     "bytes_per_token": 3.6256,
+     "tokens_per_byte": 0.27582,
+     "chars_per_token": 3.6248
+    },
+    "R_domain_ru": {
+     "tokens": 157896,
+     "bytes": 914713,
+     "chars": 658716,
+     "bytes_per_token": 5.7931,
+     "tokens_per_byte": 0.17262,
+     "chars_per_token": 4.1718
+    }
+   },
+   "aggregate": {
+    "tokens": 3158317,
+    "bytes": 13546926,
+    "tokens_per_byte": 0.23314,
+    "bytes_per_token": 4.2893
+   }
+  },
+  "32000": {
+   "slices": {
+    "W_web_en": {
+     "tokens": 1908909,
+     "bytes": 8433714,
+     "chars": 8405642,
+     "bytes_per_token": 4.4181,
+     "tokens_per_byte": 0.22634,
+     "chars_per_token": 4.4034
+    },
+    "C_code": {
+     "tokens": 1195394,
+     "bytes": 4198499,
+     "chars": 4197622,
+     "bytes_per_token": 3.5122,
+     "tokens_per_byte": 0.28472,
+     "chars_per_token": 3.5115
+    },
+    "R_domain_ru": {
+     "tokens": 165529,
+     "bytes": 914713,
+     "chars": 658716,
+     "bytes_per_token": 5.526,
+     "tokens_per_byte": 0.18096,
+     "chars_per_token": 3.9795
+    }
+   },
+   "aggregate": {
+    "tokens": 3269832,
+    "bytes": 13546926,
+    "tokens_per_byte": 0.24137,
+    "bytes_per_token": 4.143
+   }
+  },
+  "16000": {
+   "slices": {
+    "W_web_en": {
+     "tokens": 2076035,
+     "bytes": 8433714,
+     "chars": 8405642,
+     "bytes_per_token": 4.0624,
+     "tokens_per_byte": 0.24616,
+     "chars_per_token": 4.0489
+    },
+    "C_code": {
+     "tokens": 1287952,
+     "bytes": 4198499,
+     "chars": 4197622,
+     "bytes_per_token": 3.2598,
+     "tokens_per_byte": 0.30676,
+     "chars_per_token": 3.2591
+    },
+    "R_domain_ru": {
+     "tokens": 182851,
+     "bytes": 914713,
+     "chars": 658716,
+     "bytes_per_token": 5.0025,
+     "tokens_per_byte": 0.1999,
+     "chars_per_token": 3.6025
+    }
+   },
+   "aggregate": {
+    "tokens": 3546838,
+    "bytes": 13546926,
+    "tokens_per_byte": 0.26182,
+    "bytes_per_token": 3.8194
+   }
+  }
+ },
+ "histogram_160k": {
+  "tokens_measured": 2973092,
+  "distinct_ids_used": 87972,
+  "vocab_size": 160000,
+  "never_used_ids": 72028,
+  "never_used_share": 0.4502,
+  "ranks_for_coverage": {
+   "0.5": 231,
+   "0.9": 13546,
+   "0.99": 60931,
+   "0.999": 84999
+  },
+  "singleton_ids": 24353,
+  "ids_under_10_occurrences": 66391,
+  "special_and_byte_ids_observed": 164
+ }
+}

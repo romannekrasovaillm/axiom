@@ -1,0 +1,70 @@
+{
+  "ru_source": {
+    "path": "/home/roman/gb10-shared/datasets/cpt_corpus_v10.1.txt",
+    "bytes": 299141131
+  },
+  "shard_root": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3",
+  "split_rule": "RU: sha256(doc)%%100 in train/[-]holdout buckets; EN/CODE: holdout из другого шарда",
+  "ru_train_buckets": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "ru_holdout_buckets": [
+    0,
+    1
+  ],
+  "ru_all_docs": 923061,
+  "train-ru": {
+    "file": "train-ru.jsonl",
+    "docs": 173989,
+    "chars": 41283104,
+    "approx_bytes": 41283104,
+    "sha256": "7d7bfcad1c0fa8574c37ef4f1b7e31a4bf873d7edae52709b22306956487c298"
+  },
+  "holdout-ru": {
+    "file": "holdout-ru.jsonl",
+    "docs": 25029,
+    "chars": 4537911,
+    "approx_bytes": 4537911,
+    "sha256": "3ed2066231d980fc35d7489b9e29365eed62a0cca6962c8b18c39fbea4218222"
+  },
+  "train-en": {
+    "file": "train-en.jsonl",
+    "docs": 74100,
+    "chars": 360002534,
+    "approx_bytes": 360002534,
+    "sha256": "96ac176f9a45bd4f0baf3eac36262849c6b76e2c16fd5ac76e9fd3398e1f2198"
+  },
+  "holdout-en": {
+    "file": "holdout-en.jsonl",
+    "docs": 2632,
+    "chars": 12013105,
+    "approx_bytes": 12013105,
+    "sha256": "239f7af8cf52073b1940b811f3e09bb3a62d2d334959720069f8078701271537"
+  },
+  "train-code": {
+    "file": "train-code.jsonl",
+    "docs": 6634,
+    "chars": 64006681,
+    "approx_bytes": 64006681,
+    "sha256": "5392c3612d0ef74ddfdfab3acf5823f4e9808fd366edc0da11a19015ba0b1144"
+  }
+}

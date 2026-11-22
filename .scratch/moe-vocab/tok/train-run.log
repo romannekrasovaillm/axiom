@@ -1,0 +1,19 @@
+[F] train: 602701 док, 547.9M симв (RU x3, holdout RU 4.5M / EN 12.0M)
+[bpe] обучение: 602701 документов → vocab 32000
+[F] vocab=32000 за 129s merges=31740 RU 6.208 Б/ток (165 т/КБ, 4.34 симв/ток), EN 4.498 Б/ток (228 т/КБ)
+[bpe] обучение: 602701 документов → vocab 48000
+[F] vocab=48000 за 88s merges=47740 RU 6.491 Б/ток (158 т/КБ, 4.54 симв/ток), EN 4.653 Б/ток (220 т/КБ)
+[bpe] обучение: 602701 документов → vocab 64000
+[F] vocab=64000 за 219s merges=63740 RU 6.654 Б/ток (154 т/КБ, 4.66 симв/ток), EN 4.742 Б/ток (216 т/КБ)
+[bpe] обучение: 602701 документов → vocab 96000
+[F] vocab=96000 за 156s merges=95740 RU 6.836 Б/ток (150 т/КБ, 4.78 симв/ток), EN 4.842 Б/ток (211 т/КБ)
+[bpe] обучение: 602701 документов → vocab 160000
+[F] vocab=160000 за 157s merges=159740 RU 6.992 Б/ток (146 т/КБ, 4.89 симв/ток), EN 4.930 Б/ток (208 т/КБ)
+Traceback (most recent call last):
+  File "/home/roman/axiom/.scratch/moe-vocab/tok/measure_tok.py", line 133, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/roman/axiom/.scratch/moe-vocab/tok/measure_tok.py", line 114, in main
+    tok = Tokenizer.from_file(str(path))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Exception: data did not match any variant of untagged enum ModelWrapper at line 799030 column 3

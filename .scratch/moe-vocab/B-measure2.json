@@ -1,0 +1,101 @@
+{
+ "tokenizers": {
+  "tokenizer": {
+   "W_web_en": {
+    "tokens": 1289731,
+    "bytes": 6313454,
+    "chars": 6292669,
+    "bytes_per_token": 4.8952,
+    "tokens_per_byte": 0.20428,
+    "chars_per_token": 4.8791
+   },
+   "C_code": {
+    "tokens": 1089384,
+    "bytes": 4198499,
+    "chars": 4197622,
+    "bytes_per_token": 3.854,
+    "tokens_per_byte": 0.25947,
+    "chars_per_token": 3.8532
+   },
+   "R_domain_ru": {
+    "tokens": 194274,
+    "bytes": 665317,
+    "chars": 477344,
+    "bytes_per_token": 3.4246,
+    "tokens_per_byte": 0.292,
+    "chars_per_token": 2.4571
+   }
+  },
+  "tokenizer-v2": {
+   "W_web_en": {
+    "tokens": 1298078,
+    "bytes": 6313454,
+    "chars": 6292669,
+    "bytes_per_token": 4.8637,
+    "tokens_per_byte": 0.20561,
+    "chars_per_token": 4.8477
+   },
+   "C_code": {
+    "tokens": 1096136,
+    "bytes": 4198499,
+    "chars": 4197622,
+    "bytes_per_token": 3.8303,
+    "tokens_per_byte": 0.26108,
+    "chars_per_token": 3.8295
+   },
+   "R_domain_ru": {
+    "tokens": 106927,
+    "bytes": 665317,
+    "chars": 477344,
+    "bytes_per_token": 6.2222,
+    "tokens_per_byte": 0.16072,
+    "chars_per_token": 4.4642
+   }
+  },
+  "tokenizer-v3": {
+   "W_web_en": {
+    "tokens": 1309836,
+    "bytes": 6313454,
+    "chars": 6292669,
+    "bytes_per_token": 4.82,
+    "tokens_per_byte": 0.20747,
+    "chars_per_token": 4.8042
+   },
+   "C_code": {
+    "tokens": 1104004,
+    "bytes": 4198499,
+    "chars": 4197622,
+    "bytes_per_token": 3.803,
+    "tokens_per_byte": 0.26295,
+    "chars_per_token": 3.8022
+   },
+   "R_domain_ru": {
+    "tokens": 105186,
+    "bytes": 665317,
+    "chars": 477344,
+    "bytes_per_token": 6.3251,
+    "tokens_per_byte": 0.1581,
+    "chars_per_token": 4.5381
+   }
+  }
+ },
+ "hist": {
+  "tokens_measured": 8279669,
+  "distinct_ids_used": 118494,
+  "never_used": 41506,
+  "never_used_share": 0.2594,
+  "coverage_rank": {
+   "0.5": 225,
+   "0.8": 4905,
+   "0.9": 14855,
+   "0.95": 30729,
+   "0.99": 73235,
+   "0.999": 110215
+  },
+  "ids_lt_2_occ": 19431,
+  "ids_lt_10_occ": 75570,
+  "ids_lt_100_occ": 110798,
+  "share_tokens_beyond_rank_16384": 0.0924,
+  "share_tokens_beyond_rank_65536": 0.0137
+ }
+}

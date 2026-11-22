@@ -1,0 +1,324 @@
+{
+  "train_chars": 547858527,
+  "ru_oversample": 3,
+  "holdout": {
+    "ru_chars": 4537911,
+    "en_chars": 12013105
+  },
+  "results": [
+    {
+      "label": "trained-32000",
+      "vocab": 32000,
+      "train_s": NaN,
+      "train_chars": 547858527,
+      "vocab_entries": 32000,
+      "merges": 31740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 3,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved"
+      ],
+      "vocab_capacity_used": 32000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 1044738,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.208393874827947,
+        "tokens_per_kb": 164.93798889787385,
+        "chars_per_token": 4.343587578895378,
+        "distinct_tokens": 20795
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2685727,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.498311630333239,
+        "tokens_per_kb": 227.64096491112625,
+        "chars_per_token": 4.472943452554932,
+        "distinct_tokens": 24503
+      },
+      "coverage_top24k_ru": 1.0,
+      "coverage_top24k_en": 0.999812713652579
+    },
+    {
+      "label": "trained-48000",
+      "vocab": 48000,
+      "train_s": NaN,
+      "train_chars": 547858527,
+      "vocab_entries": 48000,
+      "merges": 47740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 3,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved"
+      ],
+      "vocab_capacity_used": 48000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 999232,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.491130187984372,
+        "tokens_per_kb": 157.7537301432515,
+        "chars_per_token": 4.541398794274002,
+        "distinct_tokens": 27035
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2596165,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.653493518324144,
+        "tokens_per_kb": 220.04973166241172,
+        "chars_per_token": 4.627250194036203,
+        "distinct_tokens": 35236
+      },
+      "coverage_top24k_ru": 0.9969626673285082,
+      "coverage_top24k_en": 0.9846184660836272
+    },
+    {
+      "label": "trained-64000",
+      "vocab": 64000,
+      "train_s": NaN,
+      "train_chars": 547858527,
+      "vocab_entries": 64000,
+      "merges": 63740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 5,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved",
+        "preserved",
+        "reserved"
+      ],
+      "vocab_capacity_used": 64000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 974780,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.653957816122612,
+        "tokens_per_kb": 153.89337117810348,
+        "chars_per_token": 4.655318123063665,
+        "distinct_tokens": 32086
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2547563,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.74227212437926,
+        "tokens_per_kb": 215.93024886441677,
+        "chars_per_token": 4.715528134142316,
+        "distinct_tokens": 44542
+      },
+      "coverage_top24k_ru": 0.9892509078971665,
+      "coverage_top24k_en": 0.9724462162466639
+    },
+    {
+      "label": "trained-96000",
+      "vocab": 96000,
+      "train_s": NaN,
+      "train_chars": 547858527,
+      "vocab_entries": 96000,
+      "merges": 95740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 6,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved",
+        "preserved",
+        "reserved"
+      ],
+      "vocab_capacity_used": 96000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 948762,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.836430000358361,
+        "tokens_per_kb": 149.78577999720943,
+        "chars_per_token": 4.782981401025758,
+        "distinct_tokens": 39867
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2494847,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.842476111761563,
+        "tokens_per_kb": 211.46206534976508,
+        "chars_per_token": 4.815167022266295,
+        "distinct_tokens": 58675
+      },
+      "coverage_top24k_ru": 0.9745015082813182,
+      "coverage_top24k_en": 0.9599101668358822
+    },
+    {
+      "label": "trained-160000",
+      "vocab": 160000,
+      "train_s": NaN,
+      "train_chars": 547858527,
+      "vocab_entries": 160000,
+      "merges": 159740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 8,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved",
+        "preserved",
+        "reserved"
+      ],
+      "vocab_capacity_used": 160000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 927608,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.992334046278169,
+        "tokens_per_kb": 146.44609270992245,
+        "chars_per_token": 4.892056773982113,
+        "distinct_tokens": 48799
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2450555,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.930000346860201,
+        "tokens_per_kb": 207.7078961367946,
+        "chars_per_token": 4.902197665426812,
+        "distinct_tokens": 74521
+      },
+      "coverage_top24k_ru": 0.9613522091228192,
+      "coverage_top24k_en": 0.9508662323432855
+    },
+    {
+      "label": "canon-v1-160k",
+      "vocab": 160000,
+      "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer/tokenizer.model",
+      "load": "model-block-fallback (Exception)",
+      "vocab_entries": 160000,
+      "merges": 159740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 10,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved",
+        "reserved",
+        "preserved"
+      ],
+      "vocab_capacity_used": 160000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 1826741,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 3.5506648178367923,
+        "tokens_per_kb": 288.39669541769416,
+        "chars_per_token": 2.484156757854562,
+        "distinct_tokens": 24603
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2431746,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.968132773735415,
+        "tokens_per_kb": 206.11365409022272,
+        "chars_per_token": 4.940115044910118,
+        "distinct_tokens": 81514
+      }
+    },
+    {
+      "label": "canon-v2-160k",
+      "vocab": 160000,
+      "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
+      "load": "model-block-fallback (Exception)",
+      "vocab_entries": 160000,
+      "merges": 159740,
+      "byte_tokens": 256,
+      "specials": {
+        "<pad>": 0,
+        "<bos>": 1,
+        "<eos>": 2,
+        "<|code|>": 3
+      },
+      "reserved_like": 8,
+      "reserved_examples": [
+        "Ġreserved",
+        "Ġpreserved",
+        "ĠReserved",
+        "reserved",
+        "preserved"
+      ],
+      "vocab_capacity_used": 160000,
+      "ru": {
+        "docs": 25029,
+        "tokens": 925061,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 7.011586262959956,
+        "tokens_per_kb": 146.0439851406344,
+        "chars_per_token": 4.905526230162119,
+        "distinct_tokens": 49788
+      },
+      "en": {
+        "docs": 2632,
+        "tokens": 2446122,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.9389347710375855,
+        "tokens_per_kb": 207.3321571292741,
+        "chars_per_token": 4.911081704019669,
+        "distinct_tokens": 75849
+      }
+    }
+  ]
+}

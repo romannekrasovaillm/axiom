@@ -1,0 +1,173 @@
+{
+  "canon_v2": {
+    "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
+    "vocab_entries": 160000,
+    "merges": 159740,
+    "capacity": 160000,
+    "reserved_entries": 0,
+    "cyrillic_tokens": 29906,
+    "cyrillic_share": 0.1869125,
+    "load": "model-block-fallback (Exception)",
+    "en": {
+      "docs": 2632,
+      "tokens": 2446122,
+      "utf8_bytes": 12081237,
+      "chars": 12013105,
+      "bytes_per_token": 4.9389347710375855,
+      "tokens_per_kb": 207.3321571292741,
+      "chars_per_token": 4.911081704019669,
+      "distinct_tokens": 75849
+    },
+    "ru": {
+      "docs": 25029,
+      "tokens": 925061,
+      "utf8_bytes": 6486145,
+      "chars": 4537911,
+      "bytes_per_token": 7.011586262959956,
+      "tokens_per_kb": 146.0439851406344,
+      "chars_per_token": 4.905526230162119,
+      "distinct_tokens": 49788
+    },
+    "en_usage": {
+      "distinct_tokens_used": 75849,
+      "share_of_vocab_used": 0.47405625,
+      "coverage_top16k": 0.9223472909364292,
+      "coverage_top24k": 0.9501333130563397,
+      "coverage_top32k": 0.9668311719529934,
+      "coverage_top48k": 0.9857660411050635,
+      "coverage_top64k": 0.9951560061190734,
+      "coverage_top96k": 1.0,
+      "tokens_for_99pct": 53179,
+      "tokens_for_999pct": 73403
+    },
+    "ru_usage": {
+      "distinct_tokens_used": 49788,
+      "share_of_vocab_used": 0.311175,
+      "coverage_top16k": 0.9302402760466607,
+      "coverage_top24k": 0.9600847944081525,
+      "coverage_top32k": 0.9785106063275827,
+      "coverage_top48k": 0.9980671544903525,
+      "coverage_top64k": 1.0,
+      "coverage_top96k": 1.0,
+      "tokens_for_99pct": 40538,
+      "tokens_for_999pct": 48863
+    }
+  },
+  "truncated_canon_v2": {
+    "24000": {
+      "merges_kept": 23740,
+      "en": {
+        "docs": 2632,
+        "tokens": 2761941,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.374183590453236,
+        "tokens_per_kb": 234.1008279201873,
+        "chars_per_token": 4.349515431357875,
+        "distinct_tokens": 18765
+      },
+      "ru": {
+        "docs": 25029,
+        "tokens": 1085238,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 5.976702806204722,
+        "tokens_per_kb": 171.3319255119952,
+        "chars_per_token": 4.181489221719107,
+        "distinct_tokens": 17211
+      }
+    },
+    "32000": {
+      "merges_kept": 31740,
+      "en": {
+        "docs": 2632,
+        "tokens": 2680887,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.506432759008493,
+        "tokens_per_kb": 227.23072877388302,
+        "chars_per_token": 4.481018782216482,
+        "distinct_tokens": 24586
+      },
+      "ru": {
+        "docs": 25029,
+        "tokens": 1043728,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.214401644872994,
+        "tokens_per_kb": 164.77853516996615,
+        "chars_per_token": 4.3477908037343065,
+        "distinct_tokens": 20998
+      }
+    },
+    "48000": {
+      "merges_kept": 47740,
+      "en": {
+        "docs": 2632,
+        "tokens": 2592123,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.6607498949702615,
+        "tokens_per_kb": 219.70713363209413,
+        "chars_per_token": 4.634465648427949,
+        "distinct_tokens": 35361
+      },
+      "ru": {
+        "docs": 25029,
+        "tokens": 997656,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.501384244669505,
+        "tokens_per_kb": 157.50491917772422,
+        "chars_per_token": 4.548572854771584,
+        "distinct_tokens": 27307
+      }
+    },
+    "64000": {
+      "merges_kept": 63740,
+      "en": {
+        "docs": 2632,
+        "tokens": 2543022,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.7507402609965625,
+        "tokens_per_kb": 215.54535582738754,
+        "chars_per_token": 4.723948514798535,
+        "distinct_tokens": 44875
+      },
+      "ru": {
+        "docs": 25029,
+        "tokens": 972933,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.666589580166363,
+        "tokens_per_kb": 153.60177609350393,
+        "chars_per_token": 4.664155702396774,
+        "distinct_tokens": 32448
+      }
+    },
+    "96000": {
+      "merges_kept": 95740,
+      "en": {
+        "docs": 2632,
+        "tokens": 2489990,
+        "utf8_bytes": 12081237,
+        "chars": 12013105,
+        "bytes_per_token": 4.851921895268656,
+        "tokens_per_kb": 211.05038830046956,
+        "chars_per_token": 4.82455953638368,
+        "distinct_tokens": 59541
+      },
+      "ru": {
+        "docs": 25029,
+        "tokens": 946995,
+        "utf8_bytes": 6486145,
+        "chars": 4537911,
+        "bytes_per_token": 6.849186109747148,
+        "tokens_per_kb": 149.50681491086,
+        "chars_per_token": 4.791905976272314,
+        "distinct_tokens": 40395
+      }
+    }
+  }
+}

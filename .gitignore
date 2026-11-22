@@ -30,3 +30,6 @@ evidence/mfu-55/**/*.sqlite
 
 # трейсы агента theseus (артефакты прогона, не код)
 .theseus/
+
+# evidence роя MoE/vocab — байткод не версионируется
+.scratch/moe-vocab/**/__pycache__/

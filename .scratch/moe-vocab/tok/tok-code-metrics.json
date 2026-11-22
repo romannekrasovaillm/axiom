@@ -1,0 +1,70 @@
+{
+  "holdout": {
+    "source": "C/C-00001.jsonl.zst",
+    "docs": 801,
+    "chars": 8014229
+  },
+  "results": {
+    "trained-32000": {
+      "docs": 801,
+      "tokens": 2275673,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.5230909713302396,
+      "tokens_per_kb": 290.653862853096,
+      "chars_per_token": 3.5216962190965044,
+      "distinct_tokens": 15621
+    },
+    "trained-48000": {
+      "docs": 801,
+      "tokens": 2208234,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.630685425548198,
+      "tokens_per_kb": 282.0404083466928,
+      "chars_per_token": 3.629248077875805,
+      "distinct_tokens": 19788
+    },
+    "trained-64000": {
+      "docs": 801,
+      "tokens": 2171777,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.691632704462751,
+      "tokens_per_kb": 277.3840416903079,
+      "chars_per_token": 3.6901712284456463,
+      "distinct_tokens": 22969
+    },
+    "trained-96000": {
+      "docs": 801,
+      "tokens": 2135889,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.753660887808308,
+      "tokens_per_kb": 272.8003489409226,
+      "chars_per_token": 3.752174855528541,
+      "distinct_tokens": 27379
+    },
+    "trained-160000": {
+      "docs": 801,
+      "tokens": 2102493,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.8132840394712373,
+      "tokens_per_kb": 268.534939805321,
+      "chars_per_token": 3.8117744030538985,
+      "distinct_tokens": 32895
+    },
+    "canon-v2-160k": {
+      "docs": 801,
+      "tokens": 2096663,
+      "utf8_bytes": 8017403,
+      "chars": 8014229,
+      "bytes_per_token": 3.8238872913768214,
+      "tokens_per_kb": 267.79031963342743,
+      "chars_per_token": 3.822373457250879,
+      "distinct_tokens": 33444,
+      "load": "model-block-fallback (Exception)"
+    }
+  }
+}

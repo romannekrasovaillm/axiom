@@ -11,7 +11,8 @@ spec_files: [ARCHITECTURE-SPINE.md]
 # ADR-055. Политика мидтрейна Axiom
 
 - Date: 2026-10-22
-- Status: Accepted (владелец: «принимаю», прямая директива в чате)
+- Status: **Superseded (п.1) by ADR-066** — политика «10 шагов CPT» заменена стадией S3 (4 фазы, 80M токенов).
+  Остальные пункты (replay как A/B, LR-коридор) остаются в силе. Ранее: Accepted.
 - Маршрут: Standard (significant_nfr — качество/перенос домена; financial_impact — календарь мидтрейна)
 
 ## Context

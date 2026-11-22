@@ -123,8 +123,7 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser.add_argument("--out", default=None,
                         help=f"каталог журнала (по умолчанию ~/gb10-shared/{DEFAULT_RUN_SUBDIR}/<run-ref>)")
     parser.add_argument("--journal", default=None,
-                        help="файл журнала (по умолчанию <out>/journal.json); на аренде "
-                             "задаётся явно — дефолтный путь C-032 там отсутствует (R1)")
+                        help="файл журнала (по умолчанию <out>/journal.json)")
     parser.add_argument("--streams", default="W,C", help="потоки шардов через запятую")
     parser.add_argument("--mix", default=None,
                         help="веса микса, напр. W=0.85,C=0.15 (по умолчанию — ADR-021)")
@@ -267,7 +266,7 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
     parser.add_argument("--checkpoint-every", type=int, default=0,
                         help="шагов между чекпойнтами (0 — выключено)")
     parser.add_argument("--ckpt-every-min", type=float, default=None,
-                        help="минут между чекпойнтами (риск-каденс аренды, runbook §3: 30)")
+                        help="минут между чекпойнтами (периодический чекпойнт)")
     parser.add_argument("--stop-file", default=None,
                         help="файл-стоп килл-свитча (по умолчанию env STOP_FILE или путь "
                              "из курсора чекпойнта); существование останавливает прогон")
@@ -281,8 +280,6 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
                         help="файл сметы (по умолчанию evidence/budget/<run-ref>.json)")
     parser.add_argument("--budget-limit-usd", type=float, default=None,
                         help="явный лимит смоука, если сметы нет (AD-8: факт, а не подмена)")
-    parser.add_argument("--usd-per-gpu-hour", type=float, default=None,
-                        help="ставка аренды: без неё правило по USD не оценивается")
     parser.add_argument("--peak-tflops", type=float, default=None,
                         help="объявленный пик железа для MFU; не объявлен — MFU не выдумывается")
     parser.add_argument("--peak-tflops-source", default="",
@@ -1438,7 +1435,6 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         metrics_path=paths["metrics_path"],
         peak_tflops=args.peak_tflops,
         peak_tflops_source=args.peak_tflops_source,
-        usd_per_gpu_hour=args.usd_per_gpu_hour,
         log_every=args.log_every,
         stop_file=stop_file,
         stop_check_every=args.stop_check_every,

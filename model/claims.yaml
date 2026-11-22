@@ -145,7 +145,7 @@
   stake_note: "recall on ≥ off — качество компонента; ошибка локальна"
 
 - id: CL-008
-  source: {file: docs/RENTAL-VAST.ru.md, anchor: "# Runbook аренды H800 на vast.ai — претрейн L3 (20B → 17,84B)"}
+  source: {file: docs/archive/RENTAL-VAST.ru.md, anchor: "# Runbook аренды H800 на vast.ai — претрейн L3 (20B → 17,84B)"}
   statement: "объём корпуса претрейна D = 17,84B токенов"
   kind: number
   sensor: S-005

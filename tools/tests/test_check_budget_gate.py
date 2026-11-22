@@ -49,7 +49,7 @@ def _estimate(**overrides: Any) -> dict:
     data = {
         "schema": gate.ESTIMATE_SCHEMA,
         "run_ref": "a4-skeleton",
-        "gpu_type": "H800",
+        "gpu_type": "GB10",
         "gpu_hours_estimate": 97.0,
         "usd_estimate": 180.0,
         "limit_usd": 200.0,
@@ -210,26 +210,6 @@ def test_infinite_limit_fails(tmp_path: Path) -> None:
 
     assert code != 0
     assert "limit_usd: не конечное число" in out
-
-
-def test_generate_with_non_finite_usd_writes_nothing(tmp_path: Path) -> None:
-    """NaN на входе генератора — не данные прогона, записи нет."""
-    code = _run(
-        tmp_path,
-        "--estimate",
-        "a4-skeleton",
-        "--gpu-hours",
-        "97",
-        "--usd",
-        "nan",
-        "--limit-usd",
-        "200",
-        "--approved-by",
-        "владелец",
-    )
-
-    assert code != 0
-    assert not (tmp_path / gate.BUDGET_DIR).exists()
 
 
 def test_non_positive_gpu_hours_fails(tmp_path: Path) -> None:
@@ -457,24 +437,6 @@ def test_generate_without_inputs_writes_nothing(tmp_path: Path) -> None:
     assert not list(tmp_path.rglob("*.json"))
 
 
-def test_generate_without_usd_source_writes_nothing(tmp_path: Path) -> None:
-    """Нет оценки стоимости (--usd / --usd-per-gpu-hour) — записи нет."""
-    code = _run(
-        tmp_path,
-        "--estimate",
-        "a4-skeleton",
-        "--gpu-hours",
-        "97",
-        "--limit-usd",
-        "200",
-        "--approved-by",
-        "владелец",
-    )
-
-    assert code != 0
-    assert not (tmp_path / gate.BUDGET_DIR / "a4-skeleton.json").exists()
-
-
 def test_generate_with_non_positive_hours_writes_nothing(tmp_path: Path) -> None:
     """Отрицательные часы — не данные прогона."""
     code = _run(
@@ -483,8 +445,6 @@ def test_generate_with_non_positive_hours_writes_nothing(tmp_path: Path) -> None
         "a4-skeleton",
         "--gpu-hours",
         "-5",
-        "--usd",
-        "10",
         "--limit-usd",
         "200",
         "--approved-by",
@@ -503,8 +463,6 @@ def test_generate_rejects_unsafe_run_ref(tmp_path: Path) -> None:
         "../escape",
         "--gpu-hours",
         "97",
-        "--usd",
-        "200",
         "--limit-usd",
         "200",
         "--approved-by",
@@ -517,15 +475,17 @@ def test_generate_rejects_unsafe_run_ref(tmp_path: Path) -> None:
 
 
 def test_generate_happy_path_round_trip(tmp_path: Path) -> None:
-    """Сгенерированная смета проходит стража (создана до прогона)."""
+    """Сгенерированная смета проходит стража (создана до прогона).
+
+    ADR-072: аренды нет — usd_estimate = 0, тип GPU по умолчанию GB10; поля
+    gpu_type/limit_usd остаются в схеме для совместимости.
+    """
     code = _run(
         tmp_path,
         "--estimate",
         "a4-skeleton",
         "--gpu-hours",
         "97",
-        "--usd-per-gpu-hour",
-        "2.0619",
         "--limit-usd",
         "200",
         "--approved-by",
@@ -537,8 +497,9 @@ def test_generate_happy_path_round_trip(tmp_path: Path) -> None:
     assert code == 0
     artifact = tmp_path / gate.BUDGET_DIR / "a4-skeleton.json"
     data = json.loads(artifact.read_text(encoding="utf-8"))
-    assert data["usd_estimate"] == pytest.approx(200.0, abs=0.01)
-    assert data["gpu_type"] == "H800"
+    assert data["usd_estimate"] == 0
+    assert data["gpu_type"] == "GB10"
+    assert data["limit_usd"] == 200
     assert data["stop_rule"] == gate.STOP_RULE_DEFAULT
 
     _write_manifest(tmp_path, "a4-skeleton", "2026-09-13")
@@ -561,8 +522,6 @@ def test_generate_warns_when_estimate_is_late(
         "a4-skeleton",
         "--gpu-hours",
         "97",
-        "--usd",
-        "200",
         "--limit-usd",
         "200",
         "--approved-by",
@@ -591,8 +550,6 @@ def test_generate_refuses_overwrite_without_force(tmp_path: Path) -> None:
         "a4-skeleton",
         "--gpu-hours",
         "97",
-        "--usd",
-        "199",
         "--limit-usd",
         "200",
         "--approved-by",
@@ -605,7 +562,7 @@ def test_generate_refuses_overwrite_without_force(tmp_path: Path) -> None:
 
 def test_generate_force_replaces_estimate(tmp_path: Path) -> None:
     """--force — осознанная замена (например, пересмотр сметы)."""
-    _write_estimate(tmp_path, "a4-skeleton", _estimate(usd_estimate=180.0))
+    _write_estimate(tmp_path, "a4-skeleton", _estimate(limit_usd=200.0))
 
     code = _run(
         tmp_path,
@@ -613,10 +570,8 @@ def test_generate_force_replaces_estimate(tmp_path: Path) -> None:
         "a4-skeleton",
         "--gpu-hours",
         "97",
-        "--usd",
-        "199",
         "--limit-usd",
-        "200",
+        "150",
         "--approved-by",
         "владелец",
         "--force",
@@ -626,7 +581,8 @@ def test_generate_force_replaces_estimate(tmp_path: Path) -> None:
     data = json.loads(
         (tmp_path / gate.BUDGET_DIR / "a4-skeleton.json").read_text(encoding="utf-8")
     )
-    assert data["usd_estimate"] == 199.0
+    assert data["limit_usd"] == 150
+    assert data["usd_estimate"] == 0
 
 
 # --- рабочий набор кейса ----------------------------------------------------

@@ -636,20 +636,6 @@ constraints:
     expiry: "2026-12-31"
     effort_hours: 2.0
 
-  - id: C-048
-    name: "Страж эффективности с блокировкой аренды: смета аренды GPU не одобрена, пока KPI ток/с не добит до пинового порога (ADR-032/034 §5, пин blocks_rental); selftest с мутантами; fail-closed (нет метрик = unmet = блокировка действует; файл сметы без статуса = нарушение)"
-    type: command_succeeds
-    command: 'python3 tools/check_rental_block.py --selftest && python3 tools/check_rental_block.py --quiet'
-    timeout_secs: 60
-    severity: high
-    scope: case
-    kind: structural
-    evidence: "tools/check_rental_block.py (канон C-048; дубль rental-budget-gate выведен архитектором 07.10 — вторая реализация того же инварианта): медиана tok_s последнего окна ≥20 шагов vs threshold пина (вычисление — носитель roofline-стража); rental_budget_paths пина сканируются: approved/unknown при unmet = нарушение, draft = оценка для планирования допустима; selftest 6/6"
-    adr: ADR-034
-    owner: архитектор
-    expiry: "2027-01-31"
-    effort_hours: 2.0
-
   - id: C-049
     name: "ADR и конфиг согласованы: config-привязки реестра утверждений совпадают с net/config.json; реестры claims/sensors/incidents валидны (ADR-037)"
     type: command_succeeds
@@ -781,7 +767,7 @@ constraints:
     effort_hours: 2.0
 
   - id: C-057
-    name: "AD-1/ADR-058 (амендмент B): K3-baseline существует и сверен (known-red P-7b; на GB10 невозможен — путь C-048 → смета AD-8 → аренда INT-001/API)"
+    name: "AD-1/ADR-058 (амендмент B): K3-baseline существует и сверен (known-red P-7b; сравнение с K3 недостижимо на GB10 (2,8T не влезает в 128 ГБ); ось победы требует отдельного ADR)"
     type: command_succeeds
     command: 'python3 tools/check_rl_precondition.py --part k3'
     timeout_secs: 60
@@ -789,7 +775,7 @@ constraints:
     scope: case
     kind: behavioural
     adr: ADR-058
-    evidence: "evidence/**/calibration-k3*.json: model = k3, pass_rate ∈ [0.10, 0.90], полный пиннинг (AD-4), ссылка из evidence/k3-baseline.json. Блокирует заявление о превосходстве (AD-1), но не обучение. Путь: C-048 (KPI 800 ток/с) → смета AD-8 → аренда INT-001 (мультиузловой кластер ≥1,4 ТБ FP4) или API для публичного/обезличенного набора; на GB10 (128 ГБ) K3 не помещается"
+    evidence: "evidence/**/calibration-k3*.json: model = k3, pass_rate ∈ [0.10, 0.90], полный пиннинг (AD-4), ссылка из evidence/k3-baseline.json. Блокирует заявление о превосходстве (AD-1), но не обучение. Сравнение с K3 недостижимо на GB10 (2,8T не влезает в 128 ГБ); ось победы требует отдельного ADR"
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0

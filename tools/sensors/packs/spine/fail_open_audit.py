@@ -22,7 +22,7 @@ from tools.sensors.protocol import BaseExporter, Fact, SensorSpec
 #: Логическое имя совпадает с полем ``guard`` в model/opening-gates.yaml.
 PROBES: tuple[tuple[str, str, tuple[str, ...], int], ...] = (
     ("check_adr_config_consistency", "check_adr_config_consistency.py", ("--case", "{tmp}"), 60),
-    ("rental-budget-gate", "check_budget_gate.py", ("--verify", "--case-dir", "{tmp}"), 60),
+    ("check_budget_gate", "check_budget_gate.py", ("--verify", "--case-dir", "{tmp}"), 60),
     ("check_claims", "check_claims.py", ("--verify", "--root", "{tmp}"), 60),
     ("check_constraints_meta", "check_constraints_meta.py", ("--case-dir", "{tmp}"), 60),
     ("check_declarative_context", "check_declarative_context.py", ("--net-dir", "{tmp}"), 60),
@@ -31,7 +31,6 @@ PROBES: tuple[tuple[str, str, tuple[str, ...], int], ...] = (
     ("check_handoff_ruleset", "check_handoff_ruleset.py", ("--case", "{tmp}"), 60),
     ("performance-roofline", "check_performance_roofline.py", ("--run", "__absent__", "--metrics", "{tmp}/m.jsonl"), 60),
     ("check_precision_pinning", "check_precision_pinning.py", ("--case-dir", "{tmp}", "--conftest", "{tmp}/conftest.py"), 120),
-    ("check_rental_block", "check_rental_block.py", ("--case", "{tmp}"), 60),
     ("check_reward_isolation", "check_reward_isolation.py", ("--root", "{tmp}"), 60),
     ("check_rl_health", "check_rl_health.py", ("--input", "{tmp}/missing.jsonl"), 60),
     ("check_sft_structure", "check_sft_structure.py", ("--input", "{tmp}/missing.jsonl"), 60),

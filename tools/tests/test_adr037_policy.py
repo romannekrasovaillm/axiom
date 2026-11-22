@@ -1,4 +1,8 @@
-"""ADR-037 дельта E: unverified не открывает расход (roofline + preflight)."""
+"""ADR-037 дельта E: unverified не открывает расход (roofline).
+
+Preflight аренды (``requires_verdicts``) удалён вместе с арендой (ADR-072):
+утверждения аренды расход больше не открывают.
+"""
 
 from __future__ import annotations
 
@@ -44,30 +48,6 @@ def test_require_verified_facts_divergence(tmp_path):
     code, report = roofline.run_check("r", metrics, pins_path=pins, facts_dir=tmp_path)
     assert report.get("tok_s_facts") == 400.0
     assert report.get("source_divergence") is True
-
-
-def test_preflight_refuses_when_unverified(tmp_path):
-    # Смета vast.ai без подтверждённых утверждений → отказ.
-    code = budget.cmd_preflight(ROOT, "pretreain-l3")
-    assert code == 1
-
-
-def test_preflight_refuses_without_estimate(tmp_path):
-    (tmp_path / "evidence" / "budget").mkdir(parents=True)
-    assert budget.cmd_preflight(tmp_path, "nope") == 1
-
-
-def test_vast_estimate_requires_verdicts_field():
-    errs = budget.validate_estimate(
-        {
-            "run_ref": "x", "gpu_type": "g", "gpu_hours_estimate": 1.0,
-            "usd_estimate": 1.0, "limit_usd": 2.0,
-            "budget_method": "6*N*D recompute", "stop_rule": "s", "created_at": "2026-09-30",
-            "provider": "vast.ai",
-        },
-        "x",
-    )
-    assert any("requires_verdicts" in e for e in errs)
 
 
 def test_repo_estimate_structural_verify_passes():

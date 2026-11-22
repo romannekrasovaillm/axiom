@@ -3,7 +3,10 @@
 
 Инвариант AD-8 («стоимость прогона лимитирована до запуска») защищён не прозой
 ADR-004, а артефактом: смета лежит в ``evidence/budget/<run-ref>.json`` и
-проверяется до старта прогона. Страж проверяет факт, а не надпись:
+проверяется до старта прогона. Сметы считаются в GPU-часах GB10 и кВт·ч
+(ADR-072: аренда GPU запрещена, денег нет — ``usd_estimate = 0``; поля
+``gpu_type``/``limit_usd`` сохранены для совместимости схемы). Страж проверяет
+факт, а не надпись:
 
   (a) смета найдена для каждого объявленного прогона;
   (b) обязательные поля заполнены и ``usd_estimate <= limit_usd``;
@@ -18,7 +21,12 @@ ADR-004, а артефактом: смета лежит в ``evidence/budget/<ru
 
     python3 tools/check_budget_gate.py --verify [--run-ref RUN]...
     python3 tools/check_budget_gate.py --estimate RUN --gpu-hours 97 \\
-        --limit-usd 200 --usd 200 --approved-by owner
+        --limit-usd 200 --approved-by owner
+    python3 tools/check_budget_gate.py --preflight RUN
+
+Preflight аренды (ADR-037, ``requires_verdicts``) удалён вместе с арендой:
+``--preflight`` — структурная проверка сметы прогона, утверждения аренды
+больше не требуются (ADR-072).
 
 Генерация атомарна и при отсутствии входных данных не пишет НИЧЕГО: смета без
 прогона и прогон без сметы равнозначно недействительны (фабрикация
@@ -61,7 +69,7 @@ DECLARED_RUN_REFS = ("a4-skeleton", "a5-rerun", "sft-smoke", "rl-smoke")
 #: Обязательные поля сметы и их человекочитаемый смысл.
 REQUIRED_TEXT_FIELDS = {
     "run_ref": "ссылка на прогон",
-    "gpu_type": "тип GPU (напр. H800)",
+    "gpu_type": "тип GPU (GB10 / собственный стенд)",
     "budget_method": "метод оценки",
     "stop_rule": "стоп-правило",
     "approved_by": "утвердивший",
@@ -74,18 +82,21 @@ REQUIRED_NUMERIC_FIELDS = {
 }
 
 #: Метод обязан ссылаться на AD-8: либо на калибровку (arXiv 2412.19437,
-#: 343 TFLOP/s), либо на объявленную формулу оценки AD-8 — training-FLOPs
-#: ``6·N·D`` с фактором recompute (``k``).  Вторая форма — не заглушка: так
-#: считает производственная смета ``pretreain-l3`` (D берётся из манифестов
-#: tokens/, а не из approx-оценки), и её метод AD-8 ссылается формулой, а не
-#: калибровкой.  Заглушка («прикидка на глаз») не несёт ни одной из ссылок.
+#: 343 TFLOP/s — исторические сметы на арендном H800), либо на объявленную
+#: формулу оценки AD-8 — training-FLOPs ``6·N·D`` с фактором recompute (``k``).
+#: Вторая форма — не заглушка: так считает производственная смета
+#: ``pretreain-l3`` (D берётся из манифестов tokens/, а не из approx-оценки), и
+#: её метод AD-8 ссылается формулой, а не калибровкой.  Заглушка («прикидка на
+#: глаз») не несёт ни одной из ссылок.  Новые сметы (ADR-072) считаются в
+#: GPU-часах GB10 и кВт·ч, поэтому дефолт — формула, а не калибровка аренды.
 CALIBRATION_MARKERS = ("2412.19437", "343")
 METHOD_MARKERS = ("6*N*D", "6·N·D", "6ND", "recompute")
 CALIBRATION_DEFAULT = (
-    "калибровка по arXiv 2412.19437: 343 TFLOP/s эффективных на H800"
+    "ADR-072: смета в GPU-часах GB10 и кВт·ч; формула AD-8 "
+    "training-FLOPs 6·N·D с recompute (аренды нет, usd_estimate = 0)"
 )
 STOP_RULE_DEFAULT = "остановка после ближайшего чекпойнта при превышении лимита"
-GPU_TYPE_DEFAULT = "H800"
+GPU_TYPE_DEFAULT = "GB10"
 
 #: run-ref — имя файла сметы: без разделителей пути и «..».
 RUN_REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -230,27 +241,6 @@ def validate_estimate(estimate: Any, run_ref: str) -> list[str]:
             f"usd_estimate {usd} > limit_usd {limit}: "
             "смета превышает лимит — запуск блокирован (AD-8)"
         )
-
-    # ADR-037 (дельта E2, структурно): смета аренды обязана объявить, какие
-    # утверждения открывают расход. Preflight здесь НЕ исполняется — закрытая
-    # дверь не нарушение; проверяется лишь наличие и форма поля.
-    if estimate.get("provider") == "vast.ai":
-        rv = estimate.get("requires_verdicts")
-        if not isinstance(rv, list) or not rv:
-            errs.append(
-                "requires_verdicts: для provider vast.ai обязателен непустой список "
-                "({guard: performance-roofline, run: ...} | {claim: CL-NNN}) — ADR-037"
-            )
-        else:
-            for item in rv:
-                if not isinstance(item, dict) or not (
-                    isinstance(item.get("claim"), str)
-                    or (isinstance(item.get("guard"), str) and isinstance(item.get("run"), str))
-                ):
-                    errs.append(
-                        "requires_verdicts: пункт должен быть {claim: CL-NNN} "
-                        "или {guard: performance-roofline, run: <run>}"
-                    )
     return errs
 
 
@@ -384,22 +374,9 @@ def _build_estimate(args: argparse.Namespace) -> tuple[Optional[dict], list[str]
     elif not _is_finite_number(limit) or limit < 0:
         errs.append(f"--limit-usd должен быть ≥ 0 (получено {limit!r})")
 
-    usd: Optional[float] = None
-    if args.usd is not None and args.usd_per_gpu_hour is not None:
-        errs.append("задайте что-то одно: --usd или --usd-per-gpu-hour")
-    elif args.usd is not None:
-        if not _is_finite_number(args.usd) or args.usd < 0:
-            errs.append(f"--usd должен быть ≥ 0 (получено {args.usd!r})")
-        else:
-            usd = round(float(args.usd), 2)
-    elif args.usd_per_gpu_hour is not None:
-        rate = args.usd_per_gpu_hour
-        if not _is_finite_number(rate) or rate < 0:
-            errs.append(f"--usd-per-gpu-hour должен быть ≥ 0 (получено {rate!r})")
-        elif _is_finite_number(gpu_hours) and gpu_hours > 0:
-            usd = round(float(gpu_hours) * float(rate), 2)
-    else:
-        errs.append("нет оценки стоимости: --usd или --usd-per-gpu-hour")
+    # ADR-072: аренда запрещена — денежной стоимости нет.  Поле
+    # ``usd_estimate`` остаётся в схеме для совместимости и всегда равно 0.
+    usd = 0.0
 
     approved_by = (args.approved_by or "").strip()
     if not approved_by:
@@ -460,13 +437,6 @@ def cmd_estimate(case_dir: Path, args: argparse.Namespace) -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    if estimate["usd_estimate"] > estimate["limit_usd"]:
-        print(
-            f"предупреждение: usd_estimate {estimate['usd_estimate']} > "
-            f"limit_usd {estimate['limit_usd']} — страж C-041 заблокирует запуск",
-            file=sys.stderr,
-        )
-
     # Та же дневная гранулярность, что и в страже: смета дня прогона законна.
     known_run_date = run_dates(case_dir).get(estimate["run_ref"])
     created = parse_run_date(estimate["created_at"])
@@ -509,14 +479,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--gpu-type", default=None, help=f"тип GPU (по умолчанию {GPU_TYPE_DEFAULT})")
     parser.add_argument("--gpu-hours", type=float, default=None, help="оценка в GPU-часах (> 0)")
-    parser.add_argument("--usd", type=float, default=None, help="оценка стоимости, USD")
-    parser.add_argument(
-        "--usd-per-gpu-hour",
-        type=float,
-        default=None,
-        help="ставка USD за GPU-час (если не задан --usd)",
-    )
-    parser.add_argument("--limit-usd", type=float, default=None, help="лимит стоимости, USD")
+    parser.add_argument("--limit-usd", type=float, default=None, help="лимит стоимости, USD (совместимость)")
     parser.add_argument("--budget-method", default=None, help="метод оценки (калибровка AD-8)")
     parser.add_argument("--stop-rule", default=None, help="стоп-правило прогона")
     parser.add_argument("--approved-by", default=None, help="кто утвердил смету")
@@ -528,94 +491,32 @@ def build_parser() -> argparse.ArgumentParser:
         "--preflight",
         metavar="RUN_REF",
         default=None,
-        help="preflight аренды: каждый пункт requires_verdicts должен дать pass "
-             "(ADR-037; unverified/fail → расход не открыт)",
-    )
-    parser.add_argument(
-        "--facts-dir", default=None, help="каталог фактов (evidence/facts) для preflight",
+        help="preflight прогона: смета существует и валидна (AD-8); аренда "
+             "запрещена (ADR-072) — утверждения аренды не требуются",
     )
     return parser
 
 
-def _estimate_path(case_dir: Path, run_ref: str) -> Path:
-    return case_dir / "evidence" / "budget" / f"{run_ref}.json"
+def cmd_preflight(case_dir: Path, run_ref: str) -> int:
+    """Preflight прогона: смета существует и валидна (AD-8).
 
-
-def cmd_preflight(case_dir: Path, run_ref: str, facts_dir: Optional[str] = None) -> int:
-    """Preflight аренды: ``unverified`` не открывает расход (ADR-037, дельта E2).
-
-    Каждый пункт ``requires_verdicts`` сметы обязан дать ``pass``:
-    ``{claim: CL-NNN}`` — через ``check_claims --evaluate``; ``{guard:
-    performance-roofline, run: <run>}`` — через ``check_performance_roofline
-    --require-verified``. Любой иной исход → отказ.
+    Аренда GPU запрещена (ADR-072), поэтому утверждения аренды
+    (``requires_verdicts``, ADR-037) больше не спрашиваются: дверь в расход
+    открывает состоятельная смета в GPU-часах GB10, а не внешний провайдер.
     """
-    if not RUN_REF_RE.match(run_ref):
-        print(f"preflight: неверный run-ref {run_ref!r}", file=sys.stderr)
-        return 2
-    path = _estimate_path(case_dir, run_ref)
-    if not path.is_file():
-        print(f"preflight: нет сметы {path} — расход не открыт (ADR-037)", file=sys.stderr)
-        return 1
-    try:
-        estimate = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"preflight: смета не читается: {exc}", file=sys.stderr)
-        return 1
-    items = estimate.get("requires_verdicts") or []
-    if not items:
+    errs, status = verify_run(case_dir, run_ref, run_dates(case_dir))
+    if errs:
         print(
-            "preflight: смета не объявляет requires_verdicts — расход не открыт (ADR-037)",
+            f"Preflight «{run_ref}»: смета не открывает прогон (AD-8):",
             file=sys.stderr,
         )
+        for err in errs:
+            print(f"  - {err}", file=sys.stderr)
         return 1
-
-    root = Path(__file__).resolve().parents[1]
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    try:
-        from tools import check_claims
-        from tools import check_performance_roofline as roofline
-    except Exception as exc:  # noqa: BLE001 — нет стража = нечем открыть дверь
-        print(f"preflight: стражи недоступны: {exc}", file=sys.stderr)
-        return 1
-
-    claims_cache = None
-    blockers: list[str] = []
-    print(f"Preflight «{run_ref}» (ADR-037):")
-    for item in items:
-        if not isinstance(item, dict):
-            blockers.append(f"пункт не объект: {item!r}")
-            continue
-        if isinstance(item.get("claim"), str):
-            if claims_cache is None:
-                claims_cache = {r["id"]: r for r in check_claims.evaluate(root)}
-            verdict = claims_cache.get(item["claim"], {}).get("verdict", "unverified")
-            ok = verdict == "pass"
-            print(f"  claim {item['claim']}: {verdict}")
-            if not ok:
-                blockers.append(f"claim {item['claim']}: {verdict}")
-        elif item.get("guard") == "performance-roofline" and isinstance(item.get("run"), str):
-            code, report = roofline.run_check(
-                item["run"], None, require_verified=True, facts_dir=facts_dir
-            )
-            ok = code == roofline.EXIT_OK
-            print(f"  guard performance-roofline/{item['run']}: {report.get('verdict')}")
-            if not ok:
-                blockers.append(
-                    f"guard performance-roofline/{item['run']}: {report.get('verdict')} "
-                    f"(exit {code})"
-                )
-        else:
-            blockers.append(f"неизвестный пункт requires_verdicts: {item!r}")
-
-    if blockers:
-        print(
-            "\nОтказ: unverified/fail — расход не открыт (ADR-037):\n  - "
-            + "\n  - ".join(blockers),
-            file=sys.stderr,
-        )
-        return 1
-    print("\nPreflight PASS: все утверждения подтверждены — расход открыт")
+    print(
+        f"Preflight «{run_ref}» PASS: {status}; аренда запрещена (ADR-072) — "
+        "утверждения аренды не требуются"
+    )
     return 0
 
 
@@ -623,7 +524,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     case_dir = Path(args.case_dir)
     if args.preflight:
-        return cmd_preflight(case_dir, args.preflight, facts_dir=args.facts_dir)
+        return cmd_preflight(case_dir, args.preflight)
     if args.verify:
         return cmd_verify(case_dir, args.run_ref)
     if args.estimate:
@@ -631,7 +532,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     build_parser().print_usage(sys.stderr)
     print(
         "укажите режим: --verify (страж), --estimate <run-ref> (генератор) "
-        "или --preflight <run-ref> (открытие двери)",
+        "или --preflight <run-ref> (проверка сметы)",
         file=sys.stderr,
     )
     return 2

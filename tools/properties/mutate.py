@@ -93,7 +93,7 @@ def wrapped_guard_mutations(root: str | Path) -> dict[str, dict]:
             continue
         rule = str(entry.get("rule"))
         command = str(entry.get("probe") or "")
-        # Команду берём из CONSTRAINTS (реестр правил), как у C-047/C-048.
+        # Команду берём из CONSTRAINTS (реестр правил), как у C-047.
         text = (root / "CONSTRAINTS.yaml").read_text(encoding="utf-8")
         m = re.search(rf"-\s*id:\s*{re.escape(rule)}\b(.*?)(?=\n\s*-\s*id:|\Z)", text, re.S)
         if m:

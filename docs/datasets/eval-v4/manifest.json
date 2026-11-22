@@ -1,0 +1,53 @@
+{
+ "schema": "axiom-eval-v4/1",
+ "created_at": "2026-11-22T19:38:02+0300",
+ "ngram": 12,
+ "cutoff_temporal": "2026-08-25T00:00:00+0300",
+ "bucket_rule": "sha256(slug) % 100; eval_static = {0,1}",
+ "splits": {
+  "static": {
+   "path": "/home/roman/gb10-shared/datasets/eval-v4/static",
+   "n": 600,
+   "domains": {
+    "D1": 150,
+    "D2": 150,
+    "D3": 150,
+    "D4": 150
+   },
+   "ru_share": {
+    "D1": 0.773,
+    "D2": 0.38,
+    "D3": 1.0,
+    "D4": 0.96
+   },
+   "sha256": {
+    "d1.jsonl": "c948dd489b31685863b5121bdd9e7c67e0d9c8e3e0a8e7ff84322d4361e1a5cd",
+    "d2.jsonl": "c9c61f9a4590771e71e6a459b2c5da4faa11a0f7a57e33543f6c53f180a3e5d7",
+    "d3.jsonl": "2980f15949b41981342a8cf76706bf79691add3532b5fa9a4bd913a3c2a128d8",
+    "d4.jsonl": "599020379c679de707c21445fd9f2a6184633896447b462529c3397fb39dab42"
+   }
+  },
+  "temporal": {
+   "path": "/home/roman/gb10-shared/datasets/eval-v4/temporal",
+   "n": 480,
+   "domains": {
+    "D1": 120,
+    "D2": 120,
+    "D3": 120,
+    "D4": 120
+   },
+   "ru_share": {
+    "D1": 0.475,
+    "D2": 0.408,
+    "D3": 1.0,
+    "D4": 0.908
+   },
+   "sha256": {
+    "d1.jsonl": "c7610bf42886033efe2d0a6fb8a03fbfcb5e8cf9ad7b3499ca01da2a1d91515b",
+    "d2.jsonl": "eeb266e743d6a904c9660678ce4a0b3db8ffc68f5cec6a2f9e24bf037746c329",
+    "d3.jsonl": "6bff974b0ce101c66b843052e42642d9a7d4824b970d27243e3776a2fd0c32a4",
+    "d4.jsonl": "b653729ecb6d43c83e8dde198be128f9caf5440229646a325f0a95e19ef1133d"
+   }
+  }
+ }
+}

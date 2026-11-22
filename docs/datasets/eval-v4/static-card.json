@@ -1,0 +1,97 @@
+{
+ "split": "static",
+ "domains": {
+  "D1": 150,
+  "D2": 150,
+  "D3": 150,
+  "D4": 150
+ },
+ "sources": {
+  "D1": [
+   "concepts"
+  ],
+  "D2": [
+   "extractions",
+   "paper-digests"
+  ],
+  "D3": [
+   "axiom-docs",
+   "axiom-model",
+   "distillate",
+   "spine-bank",
+   "spine-bank-private"
+  ],
+  "D4": [
+   "axiom-docs",
+   "distillate",
+   "plugins",
+   "spine-bank",
+   "spine-bank-private"
+  ]
+ },
+ "n": 600,
+ "sha256": {
+  "d1.jsonl": "c948dd489b31685863b5121bdd9e7c67e0d9c8e3e0a8e7ff84322d4361e1a5cd",
+  "d2.jsonl": "c9c61f9a4590771e71e6a459b2c5da4faa11a0f7a57e33543f6c53f180a3e5d7",
+  "d3.jsonl": "2980f15949b41981342a8cf76706bf79691add3532b5fa9a4bd913a3c2a128d8",
+  "d4.jsonl": "599020379c679de707c21445fd9f2a6184633896447b462529c3397fb39dab42"
+ },
+ "ru_share": {
+  "D1": 0.773,
+  "D2": 0.38,
+  "D3": 1.0,
+  "D4": 0.96
+ },
+ "dropped": {
+  "D1": {
+   "candidates": 260,
+   "contaminated": 0,
+   "kept": 150,
+   "contaminated_by": []
+  },
+  "D2": {
+   "candidates": 260,
+   "contaminated": 0,
+   "kept": 150,
+   "contaminated_by": []
+  },
+  "D3": {
+   "candidates": 160,
+   "contaminated": 0,
+   "kept": 150,
+   "contaminated_by": []
+  },
+  "D4": {
+   "candidates": 200,
+   "contaminated": 0,
+   "kept": 150,
+   "contaminated_by": []
+  }
+ },
+ "leak_check": {
+  "tool": "tools/check_eval_leak.py",
+  "ngram": 12,
+  "mode": "полный поток по каждому шарду (без выборок)",
+  "date": "2026-11-22T19:45:33+0300",
+  "sources": [
+   "ru-ext-0000",
+   "ru-ext-0001",
+   "ru-ext-0002",
+   "purged-concepts-0002",
+   "ru-ext-0003",
+   "purged-concepts-0000",
+   "purged-concepts-0001",
+   "ru-ext-0004",
+   "purged-concepts-0003",
+   "purged-concepts-0004",
+   "ru-ext-0005",
+   "ru-ext-0009",
+   "ru-ext-0008",
+   "ru-ext-0007",
+   "ru-ext-0006"
+  ],
+  "verdict": "clean",
+  "details": "см. domain-purged-v1/manifest.json → leak_check"
+ },
+ "temporal_signal": "sha256(slug) % 100 ∈ {0,1}"
+}

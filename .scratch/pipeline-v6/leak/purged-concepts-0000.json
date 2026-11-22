@@ -1,0 +1,27 @@
+{
+  "schema": "axiom-eval-leak/1",
+  "verdict": "clean",
+  "eval_files": [
+    "/home/roman/gb10-shared/datasets/eval-v4/static/d1.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/static/d2.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/static/d3.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/static/d4.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/temporal/d1.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/temporal/d2.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/temporal/d3.jsonl",
+    "/home/roman/gb10-shared/datasets/eval-v4/temporal/d4.jsonl"
+  ],
+  "eval_docs": 1080,
+  "ngram": 12,
+  "sources": [
+    {
+      "path": "/home/roman/gb10-shared/datasets/domain-purged-v1/purged-concepts-0000.jsonl.zst",
+      "kind": "text",
+      "docs_overlap": false,
+      "ngram_overlap": 0.0,
+      "examples": [],
+      "records": 45553
+    }
+  ],
+  "exit_code": 0
+}

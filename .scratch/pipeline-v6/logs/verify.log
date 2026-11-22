@@ -1,0 +1,18 @@
+[verify] candidates=1680 grams=199298
+[verify] sources=15
+[verify] purged-concepts-0000.jsonl.zst: 6 candidates hit 7s
+[verify] purged-concepts-0001.jsonl.zst: 5 candidates hit 8s
+[verify] purged-concepts-0002.jsonl.zst: 5 candidates hit 8s
+[verify] purged-concepts-0003.jsonl.zst: 6 candidates hit 8s
+[verify] purged-concepts-0004.jsonl.zst: 6 candidates hit 8s
+[verify] ru-ext-0000.jsonl.zst: 0 candidates hit 9s
+[verify] ru-ext-0001.jsonl.zst: 0 candidates hit 9s
+[verify] ru-ext-0002.jsonl.zst: 0 candidates hit 9s
+[verify] ru-ext-0003.jsonl.zst: 0 candidates hit 9s
+[verify] ru-ext-0004.jsonl.zst: 0 candidates hit 9s
+[verify] ru-ext-0005.jsonl.zst: 0 candidates hit 13s
+[verify] ru-ext-0006.jsonl.zst: 0 candidates hit 14s
+[verify] ru-ext-0007.jsonl.zst: 0 candidates hit 14s
+[verify] ru-ext-0008.jsonl.zst: 0 candidates hit 14s
+[verify] ru-ext-0009.jsonl.zst: 0 candidates hit 14s
+[verify] clean=1673/1680

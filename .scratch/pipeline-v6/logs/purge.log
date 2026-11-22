@@ -1,0 +1,17 @@
+[purge] eval docs=700 grams=116062 prefixes=89300
+[purge] concepts files=504543
+[purge] 50000/504543 11s
+[purge] 100000/504543 12s
+[purge] 150000/504543 14s
+[purge] 200000/504543 16s
+[purge] 250000/504543 17s
+[purge] 300000/504543 19s
+[purge] 350000/504543 21s
+[purge] 400000/504543 22s
+[purge] 450000/504543 24s
+[purge] 500000/504543 26s
+[purge] cpt_train_v1 …
+[purge] cpt 50000 39s
+[purge] cpt 100000 51s
+[purge] cpt 150000 54s
+[purge] stats {"concepts_files": 504543, "purged_slug": 10144, "purged_ngram": 101651, "kept": 392748, "kept_text_bytes": 819235997, "purged_text_bytes": 343460853, "cpt_records": 151253, "cpt_purged_slug": 3124, "cpt_purged_ngram": 44274, "cpt_kept": 103855, "eval_docs": 700, "eval_grams": 116062, "ngram": 12}

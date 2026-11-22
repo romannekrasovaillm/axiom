@@ -1,0 +1,18 @@
+[purge] eval docs=2380 grams=314862 prefixes=241599
+[purge] concepts files=504083
+[purge] 50000/504083 8s
+[purge] 100000/504083 9s
+[purge] 150000/504083 10s
+[purge] 200000/504083 11s
+[purge] 250000/504083 12s
+[purge] 300000/504083 13s
+[purge] 350000/504083 14s
+[purge] 400000/504083 15s
+[purge] 450000/504083 16s
+[purge] 500000/504083 17s
+[purge] cpt_train_v1 …
+[purge] cpt 50000 25s
+[purge] cpt 100000 35s
+[purge] cpt 150000 37s
+[purge] stats {"concepts_files": 504083, "purged_slug": 9884, "purged_ngram": 1697, "kept": 492502, "kept_text_bytes": 1133003102, "purged_text_bytes": 28357403, "cpt_records": 151253, "cpt_purged_slug": 3124, "cpt_purged_ngram": 1692, "cpt_kept": 146437, "eval_docs": 2380, "eval_grams": 314862, "ngram": 12, "excluded_paths": 1327, "df_filtered": true}
+[purge] shards=5 docs=227799/492502 text=524290729

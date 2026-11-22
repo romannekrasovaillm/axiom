@@ -1,0 +1,59 @@
+{
+  "concepts_files": 504083,
+  "purged_slug": 9884,
+  "purged_ngram": 615,
+  "kept": 493584,
+  "errors": [],
+  "kept_text_bytes": 1136818706,
+  "purged_text_bytes": 24539677,
+  "cpt_records": 151253,
+  "cpt_purged_slug": 3124,
+  "cpt_purged_ngram": 931,
+  "cpt_kept": 147198,
+  "eval_docs": 2380,
+  "eval_grams": 299442,
+  "ngram": 12,
+  "excluded_paths": 1324,
+  "df_filtered": true,
+  "shards": [
+    {
+      "path": "purged-concepts-0000.jsonl.zst",
+      "sha256": "0b57ca26c1112982dfc6c6c241bf104691ebefb75b0bbf71bef4256d72f2cc6d",
+      "bytes": 21192918,
+      "records": 45553,
+      "text_bytes": 104858149
+    },
+    {
+      "path": "purged-concepts-0001.jsonl.zst",
+      "sha256": "659bcac6410d0da4a9a2e8cd0183df2c5b4825658f6bd5f98fcf6ff6936fbe77",
+      "bytes": 21194925,
+      "records": 45311,
+      "text_bytes": 104858046
+    },
+    {
+      "path": "purged-concepts-0002.jsonl.zst",
+      "sha256": "f20036459df6d2083c69b47730068b0a9227538067786619930036e713c32a0e",
+      "bytes": 21217016,
+      "records": 45819,
+      "text_bytes": 104857857
+    },
+    {
+      "path": "purged-concepts-0003.jsonl.zst",
+      "sha256": "9f1a17707d4b98b5437c867532643bfaa339125258654d8092cd4332a3da373b",
+      "bytes": 21203934,
+      "records": 45444,
+      "text_bytes": 104858854
+    },
+    {
+      "path": "purged-concepts-0004.jsonl.zst",
+      "sha256": "1d5c70b4813132c2b1738a899719eadae9115a792baf3fda79b00d6b71fd9731",
+      "bytes": 21163894,
+      "records": 45409,
+      "text_bytes": 104855757
+    }
+  ],
+  "shard_rows_written": 227536,
+  "shard_text_bytes": 524288663,
+  "survivors_total": 493584,
+  "elapsed_sec": 98.0
+}

@@ -1,0 +1,253 @@
+{
+ "schema": "axiom-domain-purged/1",
+ "created_at": "2026-11-22T19:45:33+0300",
+ "decision": "ADR-069 п.1 (пурж по слагам и 12-граммам)",
+ "source_pool": {
+  "path": "/home/roman/library/concepts",
+  "files_scanned": 504083,
+  "note": "source-файлы не изменялись — пурж только в производных шардах"
+ },
+ "rule": {
+  "bucket": "sha256(slug) % 100",
+  "eval_buckets": [
+   0,
+   1
+  ],
+  "ngram": 12,
+  "df_thresh": 10,
+  "df_note": "пурж только по окнам с документной частотой DF <= thresh: шаблонные окна карточек исключены из критерия (первый прогон без фильтра и с «грязным» reference: 205 окон DF>100 / 498 DF>10, напр. «## GPU-эксперименты - complexity: … - not_applicable» с DF 60 617 → 101 651 ngram-удалений, 91% всех удалений; после очистки reference окон DF>thresh не осталось (0), ngram-удалений 615)",
+  "df_boilerplate_after_cleaning": 0,
+  "reference": [
+   "eval_holdout.jsonl (text из messages)",
+   "domain_eval_v3.txt (блоки)",
+   "eval-v4 кандидаты (1680 док.)"
+  ]
+ },
+ "counts": {
+  "purged_slug": 9884,
+  "purged_ngram": 615,
+  "purged_total": 10499,
+  "kept": 493584,
+  "kept_text_bytes": 1136818706,
+  "purged_text_bytes": 24539677,
+  "reserved_for_eval_paths": 1324,
+  "purged_share": 0.0208
+ },
+ "cpt_train_v1": {
+  "path": "/home/roman/library/cpt_corpus/mix/cpt_train_v1.jsonl",
+  "records": 151253,
+  "purged_slug": 3124,
+  "purged_ngram": 931,
+  "kept": 147198,
+  "materialized": false,
+  "why": "ADR-069 п.4: cpt_train_v1 производный от concepts и в претрейн не идёт; пурж зафиксирован в ledger, шарды не материализованы"
+ },
+ "cap": {
+  "text_bytes_cap": 524288000,
+  "text_bytes_written": 524288663,
+  "included_records": 227536,
+  "kept_records": 493584,
+  "included_fraction": 0.461,
+  "note": "детерминированный отбор: сортировка выживших по sha256(slug), префикс до потолка"
+ },
+ "shards": [
+  {
+   "path": "purged-concepts-0000.jsonl.zst",
+   "bytes": 21192918,
+   "sha256": "0b57ca26c1112982dfc6c6c241bf104691ebefb75b0bbf71bef4256d72f2cc6d",
+   "records": 45553,
+   "text_bytes": 104858149
+  },
+  {
+   "path": "purged-concepts-0001.jsonl.zst",
+   "bytes": 21194925,
+   "sha256": "659bcac6410d0da4a9a2e8cd0183df2c5b4825658f6bd5f98fcf6ff6936fbe77",
+   "records": 45311,
+   "text_bytes": 104858046
+  },
+  {
+   "path": "purged-concepts-0002.jsonl.zst",
+   "bytes": 21217016,
+   "sha256": "f20036459df6d2083c69b47730068b0a9227538067786619930036e713c32a0e",
+   "records": 45819,
+   "text_bytes": 104857857
+  },
+  {
+   "path": "purged-concepts-0003.jsonl.zst",
+   "bytes": 21203934,
+   "sha256": "9f1a17707d4b98b5437c867532643bfaa339125258654d8092cd4332a3da373b",
+   "records": 45444,
+   "text_bytes": 104858854
+  },
+  {
+   "path": "purged-concepts-0004.jsonl.zst",
+   "bytes": 21163894,
+   "sha256": "1d5c70b4813132c2b1738a899719eadae9115a792baf3fda79b00d6b71fd9731",
+   "records": 45409,
+   "text_bytes": 104855757
+  }
+ ],
+ "leak_check": {
+  "performed": true,
+  "tool": "tools/check_eval_leak.py",
+  "date": "2026-11-22T19:45:33+0300",
+  "eval": [
+   "eval-v4/static/d1..d4.jsonl",
+   "eval-v4/temporal/d1..d4.jsonl"
+  ],
+  "mode": "полный поток по каждому шарду (без выборок)",
+  "all_clean": true,
+  "sources": [
+   {
+    "source": "ru-ext-0000",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 14460,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0001",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 17033,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0002",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 22372,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "purged-concepts-0002",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 45819,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0003",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 22950,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "purged-concepts-0000",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 45553,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "purged-concepts-0001",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 45311,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0004",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 22524,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "purged-concepts-0003",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 45444,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "purged-concepts-0004",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 45409,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0005",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 23048,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0009",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 6322,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0008",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 19148,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0007",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 21803,
+    "eval_docs": 1080,
+    "ngram": 12
+   },
+   {
+    "source": "ru-ext-0006",
+    "exit_code": 0,
+    "verdict": "clean",
+    "docs_overlap": false,
+    "ngram_overlap": 0.0,
+    "records": 23097,
+    "eval_docs": 1080,
+    "ngram": 12
+   }
+  ]
+ }
+}

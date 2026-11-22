@@ -1,0 +1,736 @@
+{
+ "schema": "axiom-tokenizer-manifest/1",
+ "name": "tokenizer-v4-48k",
+ "created_at": "2026-11-22T16:33:48Z",
+ "adr": [
+  "ADR-071 (vocab 48 000)"
+ ],
+ "purpose": "byte-level BPE 48K для AXIOM-arch (195,9M/44,3M), RU-first под роли R2/R9/R4",
+ "artifact": {
+  "file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+  "bytes": 4110375,
+  "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "format": "tokenizers JSON (HuggingFace models.BPE)"
+ },
+ "layout": {
+  "vocab_size": 48000,
+  "requested": 48000,
+  "specials": {
+   "<pad>": 0,
+   "<bos>": 1,
+   "<eos>": 2,
+   "<|code|>": 3
+  },
+  "byte_tokens": [
+   4,
+   259
+  ],
+  "merges": 47740,
+  "merges_expected": 47740,
+  "byte_layer": {
+   "ids": [
+    4,
+    259
+   ],
+   "resolved": 256,
+   "distinct_bytes": 256,
+   "unknown": [],
+   "ok": true
+  },
+  "byte_tokens_ok": true,
+  "reserved": 0,
+  "shortfall": 0,
+  "formula": "4 спецтокена + 256 байтовых + 47 740 мерджей"
+ },
+ "recipe": {
+  "library": {
+   "tokenizers": "0.21.4",
+   "python": "3.11.8",
+   "zstandard": "0.25.0"
+  },
+  "pre_tokenizer": "ByteLevel(add_prefix_space=False)",
+  "decoder": "ByteLevel",
+  "initial_alphabet": "ByteLevel.alphabet() = 256 байтовых токенов",
+  "special_tokens": [
+   "<pad>",
+   "<bos>",
+   "<eos>",
+   "<|code|>"
+  ],
+  "trainer": "BpeTrainer(vocab_size=48000, special_tokens, initial_alphabet)",
+  "iterator": "потоковое чередование бакетов кусками 1000000 байт (порядок: RU_WEB, RU_DOM, EN, CODE, D1, D2, D3, D4)",
+  "ru_weight": {
+   "declared": "×1.5 (директива S0a)",
+   "implemented": "×1,5 запасом уникального текста (повтор не понадобился)",
+   "adr_note": "ADR-071 §1 пишет ×3 — расхождение с директивой S0a ×1,5 зафиксировано, см. отчёт S0a"
+  }
+ },
+ "mix": {
+  "base_bytes": 1200000000,
+  "shares_declared": {
+   "RU_WEB": 0.2,
+   "RU_DOM": 0.2,
+   "EN": 0.3,
+   "CODE": 0.15,
+   "DOM": 0.15
+  },
+  "targets_bytes": {
+   "RU_WEB": 371570620,
+   "RU_DOM": 371570620,
+   "EN": 377355930,
+   "CODE": 188677965,
+   "D1": 7802724,
+   "D2": 30889103,
+   "D3": 78655836,
+   "D4": 13477201
+  },
+  "delivered_bytes": {
+   "RU_WEB": 371577036,
+   "RU_DOM": 371570738,
+   "EN": 377357905,
+   "CODE": 188688826,
+   "D1": 6781715,
+   "D2": 28822477,
+   "D3": 62743947,
+   "D4": 10026333
+  },
+  "unique_train_bytes": 1417568977,
+  "effective_total_bytes": 1417568977,
+  "achieved_shares": {
+   "RU_WEB": 0.2621,
+   "RU_DOM": 0.2621,
+   "EN": 0.2662,
+   "CODE": 0.1331,
+   "D1": 0.0048,
+   "D2": 0.0203,
+   "D3": 0.0443,
+   "D4": 0.0071
+  },
+  "domain_deficit_bytes": 49175136,
+  "domain_avail": {
+   "D1": {
+    "bytes": 7802724,
+    "files": 146
+   },
+   "D2": {
+    "bytes": 30889103,
+    "files": 2074
+   },
+   "D3": {
+    "bytes": 78655836,
+    "files": 7044
+   },
+   "D4": {
+    "bytes": 13477201,
+    "files": 1473
+   }
+  },
+  "undershoot_bytes": {
+   "D1": 1021009,
+   "D2": 2066626,
+   "D3": 15911889,
+   "D4": 3450868
+  },
+  "exhausted_sources": [
+   "D1",
+   "D2",
+   "D3",
+   "D4"
+  ]
+ },
+ "filters": [
+  "utf-8, errors=replace; битые байты не роняют поток (ByteLevel покрывает 256 байтов)",
+  "мин. длина документа: RU-веб 500 Б, RU-домен 200 Б, EN/код/домены 200 Б",
+  "дедуп: sha1(text), префикс 16 hex — точные дубли отброшены до обучения (cpt_corpus_v10.1 исторически содержит ~15% дублей блоков)",
+  "holdout: sha1(text)[:8] % 10 == 0 → документ целиком вне обучения (10% документов)",
+  "домены: только текстовые расширения, файлы ≤ 2 МБ, без .git/target/node_modules/site-packages/evidence",
+  "RU-веб: унаследованные фильтры карточки (language_score ≥ 0,85, 500…200 000 симв, sha1-дедуп, проверка на символ замены)",
+  "EN/код: унаследованные фильтры сборщиков l3 (FineWeb-Edu / codeparrot-clean)"
+ ],
+ "sources": [
+  {
+   "bucket": "RU_WEB",
+   "name": "fineweb-2 rus_Cyrl (HuggingFaceFW)",
+   "license": "odc-by",
+   "license_status": "verified-22.11.2026",
+   "license_evidence": "docs/datasets/ru-external-v1-card.md",
+   "files": [
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0000.jsonl.zst",
+     "bytes": 35971963,
+     "sha256": "6e176374160706f1117b342b13eb1657a835acc580c8a7508eea833dd2d8af7c"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0001.jsonl.zst",
+     "bytes": 36113410,
+     "sha256": "cf21ba822f37bc14c4dec6ed927d77619f3177412a977ef89f3042c7f54007eb"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0002.jsonl.zst",
+     "bytes": 36203049,
+     "sha256": "e9014b0c73b2a2aefa65999419fee853fbae28b9101312acab8d8a9cfb1b04c8"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0003.jsonl.zst",
+     "bytes": 36295677,
+     "sha256": "2e87f1290be4eab11ab6490fdd4ee4c72e90e1c00d99daf001659e8d2efc12df"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0004.jsonl.zst",
+     "bytes": 36114297,
+     "sha256": "08c3cac2240f6b79798366c4c5066792360ab16f9160253db5fe341b8c6fc548"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0005.jsonl.zst",
+     "bytes": 36239150,
+     "sha256": "e8e16dc994c1e48c2824aae2765d2e3df9fa1876de46b66bc07e6eb1fc8f3289"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0006.jsonl.zst",
+     "bytes": 36366283,
+     "sha256": "d5bd02b6b0bf1660cef5f7ee130e34772be61596bddbb35c8ef4f3ee50022530"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0007.jsonl.zst",
+     "bytes": 36165277,
+     "sha256": "b4b1bf4cf62584f1bf4bbb2feed0d3fd609e67554c366e4c1bf7fa4248c4c307"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0008.jsonl.zst",
+     "bytes": 35842032,
+     "sha256": "ca692dfa8d7d864391f7f03d6fe052e835f0fde6db5a11e1a0594fc47a8267cc"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/ru-external-v1/ru-ext-0009.jsonl.zst",
+     "bytes": 12077376,
+     "sha256": "c4d0f509daf87dfa1a8a9c039d23b8ebc6a0b6881cb2a8d8899c18b7cbd6f2d1"
+    }
+   ]
+  },
+  {
+   "bucket": "RU_DOM",
+   "name": "внутренний доменный корпус cpt_corpus_v10.1 (ADR-020/ADR-042)",
+   "license": "internal",
+   "license_status": "internal-only",
+   "license_evidence": "docs/adr/ADR-042-*.md:20",
+   "files": [
+    {
+     "path": "/home/roman/gb10-shared/datasets/cpt_corpus_v10.1.txt",
+     "bytes": 299141131,
+     "sha256": "1765628e6bde4c516068305b9d150196e59328550289ba98f9bc04683c27b92c"
+    }
+   ]
+  },
+  {
+   "bucket": "EN",
+   "name": "fineweb-edu sample-100BT (HuggingFaceFW)",
+   "license": "odc-by",
+   "license_status": "per-card (текст лицензии на диске нет)",
+   "license_evidence": "docs/datasets/pretrain-l3-CARD.md:7,16",
+   "files": [
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00000.jsonl.zst",
+     "bytes": 524327152,
+     "sha256": "7aa85a0ed7e012e5f584478a8655075eda02dee246614558096d1ac86dbb2695"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00001.jsonl.zst",
+     "bytes": 524320548,
+     "sha256": "125fe01b900d32f4ae944ee0cd3909739e9625182376fcf856147e1ec338b2ab"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00002.jsonl.zst",
+     "bytes": 524336597,
+     "sha256": "c4dfad497c38f82faaf62b013579b3fc4a2a311fa5f9d6efcc5566a6122e5440"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00003.jsonl.zst",
+     "bytes": 524326639,
+     "sha256": "2f753d643ae7bc2d24114f86a7521130c012f4c061fdbfd8c5ababe8f1fc482a"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00004.jsonl.zst",
+     "bytes": 524303136,
+     "sha256": "542c8b0e7c919c9463c668d8a4a5405da3ce21f0e7f97e168a03cb30c53c8055"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00005.jsonl.zst",
+     "bytes": 524313736,
+     "sha256": "8674a61d638d50e27933d90030e2aa8da3474129424f612bf6aaa2ec135851e1"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00006.jsonl.zst",
+     "bytes": 524290070,
+     "sha256": "8604fa2d5e20daef8afed7276358ef7f26e91bb7b2545936147553a81deac765"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00007.jsonl.zst",
+     "bytes": 524332261,
+     "sha256": "c54ffe2712991ac8da79a4eec39f387e1f337d6c82c9f5a4db3fd0ab9a1c9da8"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00008.jsonl.zst",
+     "bytes": 524312153,
+     "sha256": "bc65b640db32fc7bd9f99467738131d20b175f766dc7375cb97b08e5166f04c5"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00009.jsonl.zst",
+     "bytes": 524337674,
+     "sha256": "30a720b7bfc5a7474de1f3cc49b4d7453d89f28ba814acbd33617829ab1dc757"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00010.jsonl.zst",
+     "bytes": 524301580,
+     "sha256": "866a086bb3862cee0b4f882b311cc8d8816cea8c0100e8af9d5851b12adf3c9e"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00011.jsonl.zst",
+     "bytes": 524316408,
+     "sha256": "c156513f98dcd63fec084e273d45443f82a92b4a6dcb723497aca28069c66750"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00012.jsonl.zst",
+     "bytes": 524338551,
+     "sha256": "bc469c64fdc2a3501b2a12fa5eaed6522f94a5cc4366b637f4df0ffe6da5a2ea"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00013.jsonl.zst",
+     "bytes": 524330121,
+     "sha256": "17775ccc4fbdf63c353dd3dd9a0f4a85764e38fecbecb73085d1df4ec50441da"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00014.jsonl.zst",
+     "bytes": 524328601,
+     "sha256": "0e1409771372a5eb319c60b3d8adac36ff0a9f13caa2c6d1ead7a447b6862e7d"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00015.jsonl.zst",
+     "bytes": 192498319,
+     "sha256": "4a0f9cc9bf9a2cafc2702c25b31fc2fa5821f2b18055cfb8c856ee230f5ea5fc"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00016.jsonl.zst",
+     "bytes": 524318675,
+     "sha256": "7bcd5fcfe135c04aa24d5bc17b45d55cf4c17813ad3d2ee80f4cf4a9dbb46ff7"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00017.jsonl.zst",
+     "bytes": 524302992,
+     "sha256": "21704bc9f2ea96a3b5f48e96482083870e83b137ef83210c7f2c489d913ad04a"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00018.jsonl.zst",
+     "bytes": 524331519,
+     "sha256": "317f3f69a098b54d2f5157a66d1848063629691c2f3080a6b4b55aede1ff3651"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00019.jsonl.zst",
+     "bytes": 524288999,
+     "sha256": "e9e41a43df74fc00ef9b5c051697b0623957999b1be78f2e9a99a3d0388eee24"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00020.jsonl.zst",
+     "bytes": 524329798,
+     "sha256": "6fdcc934c69b7bf2f230b97427b918de1e17d2fd0dbe32a34d32b8488b79941d"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00021.jsonl.zst",
+     "bytes": 524319437,
+     "sha256": "e2dad02ed2b7ba9ece1df1c6199611bf949f9e2512071f3f5e36e67d24afc1a0"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00022.jsonl.zst",
+     "bytes": 524334660,
+     "sha256": "fe7db065e8943e7dc1dc29e3bb913cd01b1e7dcc952807c58b5dff72df72e7a5"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00023.jsonl.zst",
+     "bytes": 524334972,
+     "sha256": "05298b705f8f55528eee50841dad1191df752d67d46dce6dcad51a5e86e66e45"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00024.jsonl.zst",
+     "bytes": 524316894,
+     "sha256": "ed3bcf637f154d7359edb7cf1655e7de628c692a77f47c745ef34e1221b6b2a4"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00025.jsonl.zst",
+     "bytes": 524316538,
+     "sha256": "f635a1535fd7fba3b9ffd593292c884e7582dbd95231177d341b8d1fd8fd7135"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00026.jsonl.zst",
+     "bytes": 524297811,
+     "sha256": "e26d45494489c0f16242c42227b944d6e9dea0d2baee87537b04ee6338029970"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00027.jsonl.zst",
+     "bytes": 524303962,
+     "sha256": "8e9a91ffd5be7dd3abfed1dfdd0bcb50240218b77e89e90d021fec2d4419c325"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00028.jsonl.zst",
+     "bytes": 524329487,
+     "sha256": "0f154e15d96bb651fcda3b8c923c1773fda9a95eaf3ad42b46aa34e78466e91f"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00029.jsonl.zst",
+     "bytes": 524297043,
+     "sha256": "d20cca25182c766242d29ff04bfaece0ed3759d57f98df3d6e0be7f284896405"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00030.jsonl.zst",
+     "bytes": 524327188,
+     "sha256": "680319506d5d35ef55d5651478602df00506245c4e05e6579d2d9d83517ad03f"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00031.jsonl.zst",
+     "bytes": 524296947,
+     "sha256": "1b9aecaa2ed982ecafe22df81d36a783e4cd7c81644baee06cde30c1c0c0fa3c"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00032.jsonl.zst",
+     "bytes": 524308816,
+     "sha256": "76aa1987d85db576b7fbfab05bef993f6ebed13a969fcce4686f108c22d2e821"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00033.jsonl.zst",
+     "bytes": 524328781,
+     "sha256": "0f2b1cbd6be8fb095bdd9ef856347af4f00ba2a9e88152688a0978119292110e"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00034.jsonl.zst",
+     "bytes": 524322233,
+     "sha256": "53e02fba50e4d5d02b3889bbf8b083b8d77be4f6d485ecdc8093331f3f45e1ff"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00035.jsonl.zst",
+     "bytes": 524297970,
+     "sha256": "78366a1e0cd04c6b32668ccff23794fe60d440bb87ec08324b26b1f2e266534e"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00036.jsonl.zst",
+     "bytes": 524314527,
+     "sha256": "725fa141e2cd69af5b5989063bf442e4776155d4ebc3a8bc2fd1c9ca91168250"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00037.jsonl.zst",
+     "bytes": 524333525,
+     "sha256": "e366674d49edd5b88634f8a312b56a827d6720e9d001fff21bdd5f6792f73807"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00038.jsonl.zst",
+     "bytes": 524311889,
+     "sha256": "c87fcd8dd783e02784179862349f43785fd2d39a0bc2893d01fb854bc89fd17d"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00039.jsonl.zst",
+     "bytes": 524342733,
+     "sha256": "37b4dd640158f2dfc83761685b519520b1f5d201844562587e68e26f758339b9"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00040.jsonl.zst",
+     "bytes": 524302920,
+     "sha256": "555767ae5fb15f17953d84c3fa0ea9048496e54c4538111612937b501f2eefd5"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00041.jsonl.zst",
+     "bytes": 524309020,
+     "sha256": "9df352defe76246a9e09a36fae96ea62a62e5c9a8422e2af3aed538ef9b057eb"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00042.jsonl.zst",
+     "bytes": 524292649,
+     "sha256": "b313d66cc5ec9016cbf4a0ab57dd766ed91625bc144a4fcdc7ae2d6b2c9907e5"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00043.jsonl.zst",
+     "bytes": 524323401,
+     "sha256": "73605828367948270c20888da97754ff1776ae2d6f1e7692bde6c57424c27066"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00044.jsonl.zst",
+     "bytes": 524320320,
+     "sha256": "dbbfa76b3b69d5a53d7995552995b2424baa78b0d1dcdf0f355dc2fdc0f8842c"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00045.jsonl.zst",
+     "bytes": 524290714,
+     "sha256": "a8e137cd918afe16a3e78a154d7c42aa8d953196ee5333f8a6f63e2c4db15eff"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00046.jsonl.zst",
+     "bytes": 524319819,
+     "sha256": "e1bf170e710d72ce6e41f3579677662696463087aa919061f0b1554f71b8037b"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00047.jsonl.zst",
+     "bytes": 524309042,
+     "sha256": "fcd4065b1b32416a313bfc533a7402c3e3403749b7bb6889144caa6e5226e8d6"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00048.jsonl.zst",
+     "bytes": 524334572,
+     "sha256": "685fe95e855d5045b598129f2e3c50248c47f6e47e2c5a4933ef2f412fd9dbfd"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00049.jsonl.zst",
+     "bytes": 524319061,
+     "sha256": "d104c954d18b8b2fbc734acace2de043262303c4b54bf8e1fcfd15dbd369fb37"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00050.jsonl.zst",
+     "bytes": 524298844,
+     "sha256": "cc76e30ff4fb265303ce14d49a75ddac9264583a6f30f727c1ef220a3f40367a"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/W/W-00051.jsonl.zst",
+     "bytes": 30271319,
+     "sha256": "1b29951345c990883834a1301556c3935ce9125e5f9e999e02358e237811d57b"
+    }
+   ]
+  },
+  {
+   "bucket": "CODE",
+   "name": "codeparrot-clean (python-only, ADR-021 plan B)",
+   "license": "permissive (preselected)",
+   "license_status": "per-file licenses не сохранены",
+   "license_evidence": "docs/adr/ADR-021*",
+   "files": [
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00000.jsonl.zst",
+     "bytes": 524290394,
+     "sha256": "af3cb7d4c79ee859721eebe3a93f3d5c8cbec3345d785025cfa632b72b8cbe14"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00001.jsonl.zst",
+     "bytes": 524302715,
+     "sha256": "469df0aebcad2d60271cbdb5c6f0f6cfdc80dc1db3c0ed3eba177c08ec9617c6"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00002.jsonl.zst",
+     "bytes": 524326696,
+     "sha256": "29aa547d79fee37d701693c8a223e4e425297a665e4991dba9ec16c78a9658e9"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00003.jsonl.zst",
+     "bytes": 524299415,
+     "sha256": "492d4efe8e2e9dfb99c4dbde7ac6c2d3088989e871bf31ec936a98a3634c82fd"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00004.jsonl.zst",
+     "bytes": 524304782,
+     "sha256": "0256ecb132b31f94b6177df144aedcc65e21370f8d27a46f865718d259509514"
+    },
+    {
+     "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/C/C-00005.jsonl.zst",
+     "bytes": 292624722,
+     "sha256": "4266685ca05724dfb4dc8e83020c11374cf9b193e14b051cab1af3e7372f4ab3"
+    }
+   ]
+  },
+  {
+   "bucket": "D1",
+   "name": "репозиторий axiom: docs/ (внутренний, свои ADR/спеки)",
+   "license": "own-work",
+   "license_status": "declared-own",
+   "license_evidence": "docs/adr/",
+   "root": "/home/roman/axiom/docs",
+   "files": 146,
+   "bytes_on_disk": 7802724,
+   "content_sha256": "8cff9d55bf922645d7f64e3eb1ab671a9ad23fabdafa7ab044fff112c135787a",
+   "digest_method": "sha256 от отсортированных строк '<relpath>\\t<bytes>\\t<sha256 файла>'"
+  },
+  {
+   "bucket": "D2",
+   "name": "spine-bank (MIT, © Roman Nekrasov)",
+   "license": "MIT",
+   "license_status": "LICENSE на диске",
+   "license_evidence": "~/spine-bank/LICENSE:1",
+   "root": "/home/roman/spine-bank",
+   "files": 2281,
+   "bytes_on_disk": 38246506,
+   "content_sha256": "1f6905b9627bfb103185dd7fca4956d60809c7bd1c5be66747dd6394ba1181a7",
+   "digest_method": "sha256 от отсортированных строк '<relpath>\\t<bytes>\\t<sha256 файла>'"
+  },
+  {
+   "bucket": "D3",
+   "name": "spine-bank-private (приватный контур)",
+   "license": "proprietary-internal",
+   "license_status": "internal-only",
+   "license_evidence": "~/spine-bank-private/",
+   "root": "/home/roman/spine-bank-private",
+   "files": 7828,
+   "bytes_on_disk": 100259363,
+   "content_sha256": "218b01f183fc60ecf1f5ff337e09c61ecdc2d4ac3ac418a73c086b034e1fa851",
+   "digest_method": "sha256 от отсортированных строк '<relpath>\\t<bytes>\\t<sha256 файла>'"
+  },
+  {
+   "bucket": "D4",
+   "name": "arch-harness plugins (внутренние скиллы/плагины)",
+   "license": "proprietary-internal",
+   "license_status": "internal-only",
+   "license_evidence": "~/.arch-harness/plugins/",
+   "root": "/home/roman/.arch-harness/plugins",
+   "files": 1473,
+   "bytes_on_disk": 13477201,
+   "content_sha256": "82a7cf741176fdfd33e1c6de34bc57f3124379bc3fac7dad3f96999bd40ad8d5",
+   "digest_method": "sha256 от отсортированных строк '<relpath>\\t<bytes>\\t<sha256 файла>'"
+  }
+ ],
+ "stats": {
+  "per_bucket": {
+   "RU_WEB": {
+    "docs_seen": 49931,
+    "short_skipped": 0,
+    "dups_skipped": 0,
+    "train_docs": 45006,
+    "train_bytes": 371577036,
+    "holdout_docs": 2536,
+    "holdout_bytes": 24999376,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/RU_WEB.holdout.jsonl",
+    "holdout_sha256": "e9f379829ccd4ca62f1104ccf6e6895ede2903f04ee162312c0bec4192ed3264",
+    "target_bytes": 371570620,
+    "delivered_bytes": 371577036
+   },
+   "RU_DOM": {
+    "docs_seen": 1620966,
+    "short_skipped": 657837,
+    "dups_skipped": 50837,
+    "train_docs": 822803,
+    "train_bytes": 371570738,
+    "holdout_docs": 43549,
+    "holdout_bytes": 19999935,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/RU_DOM.holdout.jsonl",
+    "holdout_sha256": "ca2c48895536c90006772e05f6dcc5450c14b1d0fe6537f9f84150175fca4d48",
+    "target_bytes": 371570620,
+    "delivered_bytes": 371570738
+   },
+   "EN": {
+    "docs_seen": 87091,
+    "short_skipped": 1,
+    "dups_skipped": 0,
+    "train_docs": 78351,
+    "train_bytes": 377357905,
+    "holdout_docs": 5064,
+    "holdout_bytes": 24998587,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/EN.holdout.jsonl",
+    "holdout_sha256": "e33ef69b870ea0d19f9ab98cfd29636e1ef1e52977c28a1f89ce9a75dae2b217",
+    "target_bytes": 377355930,
+    "delivered_bytes": 377357905
+   },
+   "CODE": {
+    "docs_seen": 22020,
+    "short_skipped": 0,
+    "dups_skipped": 0,
+    "train_docs": 19839,
+    "train_bytes": 188688826,
+    "holdout_docs": 2181,
+    "holdout_bytes": 19364631,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/CODE.holdout.jsonl",
+    "holdout_sha256": "53cdc34e189d1136bb1878589cc94bce48b551ca230344c5bae1718986dfbc12",
+    "target_bytes": 188677965,
+    "delivered_bytes": 188688826
+   },
+   "D1": {
+    "docs_seen": 146,
+    "short_skipped": 0,
+    "dups_skipped": 1,
+    "train_docs": 125,
+    "train_bytes": 6781715,
+    "holdout_docs": 20,
+    "holdout_bytes": 287769,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/D1.holdout.jsonl",
+    "holdout_sha256": "91d114da44ebad82cb408c810b2b7911d9f92e0e87d7d70e276a3f72e8aa17fe",
+    "target_bytes": 7802724,
+    "delivered_bytes": 6781715
+   },
+   "D2": {
+    "docs_seen": 2074,
+    "short_skipped": 63,
+    "dups_skipped": 189,
+    "train_docs": 1665,
+    "train_bytes": 28822477,
+    "holdout_docs": 157,
+    "holdout_bytes": 1555748,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/D2.holdout.jsonl",
+    "holdout_sha256": "727387f1aa3b8e8a6f61635a841c0e16d66f30201ad675b6d3694dbcbe5169f2",
+    "target_bytes": 30889103,
+    "delivered_bytes": 28822477
+   },
+   "D3": {
+    "docs_seen": 7044,
+    "short_skipped": 206,
+    "dups_skipped": 1815,
+    "train_docs": 4501,
+    "train_bytes": 62743947,
+    "holdout_docs": 522,
+    "holdout_bytes": 7307684,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/D3.holdout.jsonl",
+    "holdout_sha256": "64155f040481f890e822c8c6a7fadb87b81072f89e76870eefc84fea43d4b3cc",
+    "target_bytes": 78655836,
+    "delivered_bytes": 62743947
+   },
+   "D4": {
+    "docs_seen": 1473,
+    "short_skipped": 14,
+    "dups_skipped": 123,
+    "train_docs": 1190,
+    "train_bytes": 10026333,
+    "holdout_docs": 146,
+    "holdout_bytes": 1112228,
+    "holdout_file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/work/holdout/D4.holdout.jsonl",
+    "holdout_sha256": "e8b88e6e984bbcc8292ed33b9c8ddc0fe186ead4af6e75667d39448d6103bb0b",
+    "target_bytes": 13477201,
+    "delivered_bytes": 10026333
+   }
+  },
+  "holdout_total_bytes": 99625958,
+  "train_seconds": 255.3,
+  "total_seconds": 504.9
+ },
+ "validation": {
+  "round_trip": {
+   "docs": 440,
+   "ok": 440,
+   "rate": 1.0
+  },
+  "layout": {
+   "vocab_size": 48000,
+   "requested": 48000,
+   "specials": {
+    "<pad>": 0,
+    "<bos>": 1,
+    "<eos>": 2,
+    "<|code|>": 3
+   },
+   "byte_tokens": [
+    4,
+    259
+   ],
+   "merges": 47740,
+   "merges_expected": 47740,
+   "byte_layer": {
+    "ids": [
+     4,
+     259
+    ],
+    "resolved": 256,
+    "distinct_bytes": 256,
+    "unknown": [],
+    "ok": true
+   },
+   "byte_tokens_ok": true,
+   "reserved": 0,
+   "shortfall": 0
+  }
+ },
+ "governance": {
+  "contains_private_sources": [
+   "D3 (spine-bank-private)",
+   "D4 (arch-harness plugins)"
+  ],
+  "note": "артефакт обучен в т.ч. на приватном контуре владельца — распространение только как внутренний артефакт; публикация требует решения владельца",
+  "no_eval_leak": "holdout-документы исключены из обучения по хешу; пересечение с eval-наборами не измерялось (долг S0)"
+ }
+}

@@ -1,0 +1,89 @@
+{
+ "split": "temporal",
+ "domains": {
+  "D1": 120,
+  "D2": 120,
+  "D3": 120,
+  "D4": 120
+ },
+ "sources": {
+  "D1": [
+   "concepts"
+  ],
+  "D2": [
+   "extractions",
+   "paper-digests"
+  ],
+  "D3": [
+   "spine-bank"
+  ],
+  "D4": [
+   "spine-bank"
+  ]
+ },
+ "n": 480,
+ "sha256": {
+  "d1.jsonl": "c7610bf42886033efe2d0a6fb8a03fbfcb5e8cf9ad7b3499ca01da2a1d91515b",
+  "d2.jsonl": "eeb266e743d6a904c9660678ce4a0b3db8ffc68f5cec6a2f9e24bf037746c329",
+  "d3.jsonl": "6bff974b0ce101c66b843052e42642d9a7d4824b970d27243e3776a2fd0c32a4",
+  "d4.jsonl": "b653729ecb6d43c83e8dde198be128f9caf5440229646a325f0a95e19ef1133d"
+ },
+ "ru_share": {
+  "D1": 0.475,
+  "D2": 0.408,
+  "D3": 1.0,
+  "D4": 0.908
+ },
+ "dropped": {
+  "D1": {
+   "candidates": 200,
+   "contaminated": 0,
+   "kept": 120,
+   "contaminated_by": []
+  },
+  "D2": {
+   "candidates": 200,
+   "contaminated": 0,
+   "kept": 120,
+   "contaminated_by": []
+  },
+  "D3": {
+   "candidates": 200,
+   "contaminated": 0,
+   "kept": 120,
+   "contaminated_by": []
+  },
+  "D4": {
+   "candidates": 200,
+   "contaminated": 0,
+   "kept": 120,
+   "contaminated_by": []
+  }
+ },
+ "leak_check": {
+  "tool": "tools/check_eval_leak.py",
+  "ngram": 12,
+  "mode": "полный поток по каждому шарду (без выборок)",
+  "date": "2026-11-22T19:45:33+0300",
+  "sources": [
+   "ru-ext-0000",
+   "ru-ext-0001",
+   "ru-ext-0002",
+   "purged-concepts-0002",
+   "ru-ext-0003",
+   "purged-concepts-0000",
+   "purged-concepts-0001",
+   "ru-ext-0004",
+   "purged-concepts-0003",
+   "purged-concepts-0004",
+   "ru-ext-0005",
+   "ru-ext-0009",
+   "ru-ext-0008",
+   "ru-ext-0007",
+   "ru-ext-0006"
+  ],
+  "verdict": "clean",
+  "details": "см. domain-purged-v1/manifest.json → leak_check"
+ },
+ "temporal_signal": "mtime > 2026-08-25T00:00:00+03:00 (frontmatter-даты есть лишь у 13 из 504 543 файлов)"
+}

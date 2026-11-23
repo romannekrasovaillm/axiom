@@ -130,11 +130,11 @@ scp .scratch/pipeline-v6/tok48k/variantB/tokenizer-manifest.json \
 ssh gb10 'cd ~/axiom && $PY tools/build_slice_corpus.py \
   --out ~/gb10-shared/datasets/axiom-slice-v1/corpus \
   --target-bytes 1900000000 --seed 1337 \
-  --sources domain-ds=~/gb10-shared/datasets/axiom-domain-ds-v1:25 \
-            d3=~/gb10-shared/datasets/d3-arch-v1:20 \
-            d4=~/gb10-shared/datasets/domain-purged-v1:25 \
-            ru=~/gb10-shared/datasets/ru-external-v1:20 \
-            en=~/gb10-shared/datasets/axiom-pretrain-l3:10'
+  --sources domain-ds=~/gb10-shared/datasets/axiom-domain-ds-v1:25:D \
+            d3=~/gb10-shared/datasets/d3-arch-v1:20:D \
+            d4=~/gb10-shared/datasets/domain-purged-v1:25:D \
+            ru=~/gb10-shared/datasets/ru-external-v1:20:D \
+            en=~/gb10-shared/datasets/axiom-pretrain-l3:10:W'
 
 # 0.4 претокенизация в packed bins T=8192 + манифест
 ssh gb10 'cd ~/axiom && $PY tools/pretokenize.py \
@@ -155,7 +155,7 @@ ssh gb10 'cd ~/axiom && $PY tools/pretrain_run.py \
   --run-ref axiom-slice-s1 --config-path net/config-arch195m.json \
   --shard-root ~/gb10-shared/datasets/axiom-slice-v1/corpus \
   --tokens-root ~/gb10-shared/datasets/axiom-slice-v1/tokens \
-  --packed --streams D,W,C --steps 305 --total-steps 1145 \
+  --packed --streams D,W --steps 305 --total-steps 1145 \
   --batch-size 4 --seq-len 8192 --schedule wsd --warmup-ratio 0.01 --decay-ratio 0.10 \
   --out ~/gb10-shared/runs/axiom-slice-s1 --ckpt-dir ~/gb10-shared/checkpoints/axiom-slice-pretrain \
   --checkpoint-every 100 --resume'

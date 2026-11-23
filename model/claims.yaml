@@ -397,3 +397,44 @@
   binding: null
   stake: money
   stake_note: "признак промаха: MFU шага <3% (G1 не закрыт) или занятость ядер <10% при цели 40% — кампания останавливается, потолок фиксируется числом (ADR-050)"
+
+# --- 3-дневный срез AXIOM-arch (ADR-074): объявленные параметры = измеренные ---
+# Воспроизведение: python3 -m tools.sensors.param_count --config net/config-arch195m.json
+# (записывает факты S-002 с предметом config_sha256 этого конфига), затем
+# python3 tools/check_claims.py --evaluate. subject_match пуст осознанно: предмет
+# факта — конфиг среза, а reference_subject строится по net/config.json (CL-002/003);
+# поэтому пара «декларация ↔ факт» адресуется файлом декларации, а не пином предмета.
+
+- id: CL-023
+  source: {file: net/config-arch195m.json, anchor: "\"actual_param_count\": 199464819,"}
+  statement: "N_total среза ADR-074 = 199 464 819 (замер param_count по net/config-arch195m.json, а не оценка)"
+  kind: number
+  sensor: S-002
+  fact: params_total
+  predicate: {op: "==", value: 199464819, unit: count, tolerance: null}
+  property: declared_equals_actual
+  params:
+    declared: {file: net/config-arch195m.json, key: actual_param_count}
+    actual: {fact: S-002.params_total}
+  subject_match: []
+  rule: null
+  binding: null
+  stake: internal
+  stake_note: "N_total — базис сметы среза (150M токенов, 14–21 ч); ошибка меняет бюджет, но не дверь"
+
+- id: CL-024
+  source: {file: net/config-arch195m.json, anchor: "\"active_params_per_token\": 42789356,"}
+  statement: "N_active среза ADR-074 = 42 789 356 (4,66× меньше total; замер active_param_count)"
+  kind: number
+  sensor: S-002
+  fact: params_active
+  predicate: {op: "==", value: 42789356, unit: count, tolerance: null}
+  property: declared_equals_actual
+  params:
+    declared: {file: net/config-arch195m.json, key: active_params_per_token}
+    actual: {fact: S-002.params_active}
+  subject_match: []
+  rule: null
+  binding: null
+  stake: internal
+  stake_note: "N_active — базис декода (0,399 ГБ/токен) и порога ≥130 ток/с; ошибка меняет вывод о латентности"

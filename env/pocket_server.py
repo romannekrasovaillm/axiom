@@ -745,18 +745,27 @@ class _Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
     def _send_stream(self, seed: int, chunks: list[dict[str, Any]]) -> None:
-        """SSE-ответ: ``data: <json>`` на чанк и терминатор ``data: [DONE]``."""
+        """SSE-ответ: ``data: <json>`` на чанк и терминатор ``data: [DONE]``.
+
+        Лента одноразовая, поэтому тело собирается целиком в одну строку и
+        уходит одним ``write`` с ``Content-Length``: поштучные записи без
+        длины оставляли клиенту гонку с ``Connection: close`` (ConnectionReset
+        во флейках полного прогона).
+        """
+        body = "".join(
+            "data: " + json.dumps(item, ensure_ascii=False) + "\n\n"
+            for item in chunks
+        ) + "data: [DONE]\n\n"
+        payload = body.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("Content-Length", str(len(payload)))
         self.send_header("Connection", "close")
         self.send_header("X-Axiom-Seed", str(seed))
         self.send_header("x_axiom_seed", str(seed))
         self.end_headers()
-        for item in chunks:
-            line = "data: " + json.dumps(item, ensure_ascii=False) + "\n\n"
-            self.wfile.write(line.encode("utf-8"))
-        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.write(payload)
         self.wfile.flush()
         self.close_connection = True
 

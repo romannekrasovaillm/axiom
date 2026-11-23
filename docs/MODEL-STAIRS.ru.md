@@ -16,6 +16,7 @@
 | `net/config-proto-nano.json` | 4× dense-standard (512d) | 160k (v2, канон-пин) | ~80M | десятки сек, GPU | смоук конвейера end-to-end (пакинг→train→ckpt), пробы детерминизма, быстрые A/B-механики |
 | `net/config-dense124m.json` | 12× dense-standard (768d) | 160k (v2) | ~354M | минуты, GPU | VERIFICATION-LEG (BPB против эталонов GPT-2-класса) |
 | `net/config-arch124m.json` | 12× KDA/MLA 9+3 (768d) | 160k (v2) | ~354M+машинерия | минуты, GPU | A/B-пара dense: измерение цены архитектуры при равной ширине |
+| `net/config-arch195m.json` (**срез 3 дня**, ADR-074) | 8× KDA/MLA 6+2 (768d), LatentMoE 64 top-1 + 1 shared, vocab 48k | 48k (v4, S0a) | 199,46M total / 42,79M active | 2–3 тыс. ток/с, GB10; 150M токенов ≈ 14–21 ч | срез полезности: R9/R4 на своём чекпоинте + ArchSpine shadow; масштабных заявлений не несёт |
 | пресет `small` (заморожен) | численный смоук-конфиг net/tests/conftest.py | 160k | — | минуты, GPU | приёмочные тесты сети (заморожен, не менять) |
 | `net/config.json` (l3-full) | 24× KDA/MLA 18+6 (1536d) | 160k (v2) | ~1.2B | десятки минут, GPU | экспериментальные прогоны (пилот, SFT, RL) |
 

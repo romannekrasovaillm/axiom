@@ -47,7 +47,9 @@ schema-validity 78,6–92,9% у 0,6–4B поднимается до 100% гра
 scale-dependent. Сомнение → отказ от вызова, а не «догадка».
 
 **R9 · Отчёт по контракту.** Вход: журнал шагов + машинные вердикты ≤3K. Выход:
-`{status ∈ complete|blocked|failed, assumptions[], open_questions[], conflicts_with_prior_decisions[]}`.
+`{status ∈ complete|partial|blocked, assumptions[], open_questions[], conflicts_with_prior_decisions[]}`
+(enum как в харнессе, ADR-070 п.6; `failed` не используется — сверка `status` с exit-кодом это отдельный шаг
+механики, а не значение модели).
 Проверка: схема + каждая ссылка существует + **`status` обязан совпасть с exit-кодом гейта** (расхождение
 = reject). Роль физически не может закрыть гейт.
 

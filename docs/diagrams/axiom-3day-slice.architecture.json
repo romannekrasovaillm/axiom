@@ -1,0 +1,434 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AXIOM-arch-slice: 3-дневный прототип модели с нуля и его место в ArchSpine",
+    "output": "docs/diagrams/axiom-3day-slice.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "pipeline",
+        "label": "Конвейер среза",
+        "focus": [
+          "src-domains",
+          "tok-v4",
+          "slice-corpus",
+          "pretrain-s2",
+          "ckpt-pre",
+          "role-data",
+          "sft-stage",
+          "ckpt-sft"
+        ],
+        "note": "S0-lite 180–200M токенов → S1/S2 150M на GB10 → данные ролей (CPU) → SFT 2 эпохи. Всё в 72 ч с буфером."
+      },
+      {
+        "id": "roles",
+        "label": "Роли и механический оракул",
+        "focus": [
+          "ckpt-sft",
+          "pocket-server",
+          "eval-oracle",
+          "role-data",
+          "gate-accept"
+        ],
+        "note": "R9: 4 поля, status ↔ exit-код, 0 ложных complete. R4: finding_id и quote-подстрока. Судья-LLM не участвует."
+      },
+      {
+        "id": "integration",
+        "label": "ArchSpine без правок Rust",
+        "focus": [
+          "pocket-server",
+          "archspine",
+          "cassette",
+          "host-model",
+          "evidence"
+        ],
+        "note": "OpenAI-фасад и мост tools[] ↔ <tool_call> на стороне модели. ArchSpine — запись в конфиге, откат — удалением."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "src-domains",
+      "type": "database",
+      "label": "Домены контура + внешний RU",
+      "sublabel": "D1 25% · D3 20% · D4 25% · RU 20% · EN/код 10%",
+      "tag": "ADR-074 §1.2",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "tok-v4",
+      "type": "backend",
+      "label": "BPE v4 48K",
+      "sublabel": "пин 03277bf1d9ee5c93 · RU ×1,5 (S0a)",
+      "tag": "ADR-071/074",
+      "pos": [
+        400,
+        40
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "slice-corpus",
+      "type": "database",
+      "label": "Срез-корпус 1,9 ГБ",
+      "sublabel": "≈180–200M токенов · packed T=8192 · leak-check 0",
+      "tag": "S0-lite",
+      "pos": [
+        760,
+        40
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "pretrain-s2",
+      "type": "cloud",
+      "label": "S1+S2 на GB10",
+      "sublabel": "8 слоёв 6+2 · 199,46M/42,79M · 150M токенов",
+      "tag": "ADR-074",
+      "pos": [
+        1120,
+        40
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "ckpt-pre",
+      "type": "database",
+      "label": "Чекпоинт претрейна",
+      "sublabel": "Orbax · tree_hash · ckpt каждые 30 мин",
+      "tag": "AD-4",
+      "pos": [
+        1120,
+        230
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "role-data",
+      "type": "database",
+      "label": "Данные R9/R4 + golden",
+      "sublabel": "3000 + 2000 записей · схема role-sft-v1 · sha256",
+      "tag": "AD-14",
+      "pos": [
+        400,
+        420
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "sft-stage",
+      "type": "cloud",
+      "label": "SFT 2 эпохи",
+      "sublabel": "6–8M токенов · cursor.json пиннует данные (R-16)",
+      "tag": "S4",
+      "pos": [
+        1120,
+        420
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "ckpt-sft",
+      "type": "database",
+      "label": "Чекпоинт SFT",
+      "sublabel": "axiom-slice-sft/latest · seed 1337",
+      "tag": "A4",
+      "pos": [
+        1120,
+        610
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "pocket-server",
+      "type": "backend",
+      "label": "OpenAI-фасад pocket_server",
+      "sublabel": "/v1/chat/completions · tools[] ↔ <tool_call> · seed",
+      "tag": "ADR-075",
+      "pos": [
+        760,
+        610
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "eval-oracle",
+      "type": "backend",
+      "label": "Механический оракул eval_roles",
+      "sublabel": "status↔exit · finding_id · quote-подстрока · latency",
+      "tag": "AD-2",
+      "pos": [
+        40,
+        800
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "archspine",
+      "type": "external",
+      "label": "ArchSpine v0.8.8",
+      "sublabel": "generic OpenAI-compat · без правок Rust",
+      "tag": "ADR-075",
+      "pos": [
+        760,
+        800
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "cassette",
+      "type": "database",
+      "label": "Кассета shadow",
+      "sublabel": "SPINE_RECORD_CASSETTE · replay без модели",
+      "tag": "S7",
+      "pos": [
+        1120,
+        800
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "host-model",
+      "type": "external",
+      "label": "Хост-модель (базовая линия)",
+      "sublabel": "тот же набор задач · Δ и pass@1",
+      "tag": "ADR-073",
+      "pos": [
+        400,
+        800
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "gate-accept",
+      "type": "backend",
+      "label": "Приёмка A1–A10",
+      "sublabel": "EVIDENCE.yaml · числа, не слова",
+      "tag": "ADR-074 §5",
+      "pos": [
+        40,
+        610
+      ],
+      "size": [
+        240,
+        70
+      ]
+    },
+    {
+      "id": "evidence",
+      "type": "database",
+      "label": "evidence/3day-slice",
+      "sublabel": "acceptance.json · leak.json · журналы · кассета",
+      "tag": "AD-4",
+      "pos": [
+        40,
+        420
+      ],
+      "size": [
+        240,
+        70
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "k1",
+      "from": "src-domains",
+      "to": "tok-v4",
+      "label": "текст",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k2",
+      "from": "tok-v4",
+      "to": "slice-corpus",
+      "label": "encode",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k3",
+      "from": "slice-corpus",
+      "to": "pretrain-s2",
+      "label": "150M ток.",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k4",
+      "from": "pretrain-s2",
+      "to": "ckpt-pre",
+      "label": "G1–G5",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        1240,
+        170
+      ]
+    },
+    {
+      "id": "k5",
+      "from": "ckpt-pre",
+      "to": "sft-stage",
+      "label": "init",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        1240,
+        360
+      ]
+    },
+    {
+      "id": "k6",
+      "from": "role-data",
+      "to": "sft-stage",
+      "label": "данные",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "k7",
+      "from": "sft-stage",
+      "to": "ckpt-sft",
+      "label": "SFT",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        1240,
+        550
+      ]
+    },
+    {
+      "id": "k8",
+      "from": "ckpt-sft",
+      "to": "pocket-server",
+      "label": "веса",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "k9",
+      "from": "pocket-server",
+      "to": "eval-oracle",
+      "label": "ответы",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "k10",
+      "from": "eval-oracle",
+      "to": "gate-accept",
+      "label": "A6–A8",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "k11",
+      "from": "gate-accept",
+      "to": "evidence",
+      "label": "числа",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "k12",
+      "from": "pocket-server",
+      "to": "archspine",
+      "label": "base_url",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [
+        880,
+        740
+      ]
+    },
+    {
+      "id": "k13",
+      "from": "archspine",
+      "to": "cassette",
+      "label": "кассета",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Решение 23.11 (ADR-074/075)",
+      "items": [
+        "ADR-071 в объявленной геометрии неисполним: 10 слоёв ломают инвариант целых блоков [K,K,K,M] (net/config.py:409), 0 shared экспертов запрещены (:423)",
+        "Срез: 8 слоёв (6 KDA + 2 MLA), 199 464 819 total / 42 789 356 active — замер, пин тестом",
+        "Роли: R9 + R4 (у обоих механический оракул); R2 — только golden-набор, без SFT",
+        "Интеграция: мост tools[] ↔ <tool_call> в своём сервере, ArchSpine не патчится"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Гейты среза (числа)",
+      "items": [
+        "A2: 0 пересечений 12-грамм с eval-v4",
+        "A3: ≥2 000 ток/с · CE ≤40% · ≤100 ГиБ · эксперты в [1%; 5×]",
+        "A6 R9: ≥95% валидный JSON · 100% status↔exit · 0 ложных complete",
+        "A7 R4: ≥90% покрытие · 100% finding_id · 100% quote-подстрока",
+        "A8: ≥130 ток/с · TTFT ≤2 с",
+        "A9: кассета ≥1 прогона · провайдер виден в spine models"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Честные границы",
+      "items": [
+        "0,75 токена на параметр — формат и структура, не эрудиция",
+        "Не доказывает: 2,4B-масштаб, RU-эрудицию, D2/D3, R2 как роль, long-context",
+        "Веса не публикуются (приватный контур, LICENSE.banking)",
+        "GB10 занят 72 ч — исключение AD-7 по waiver владельца 31.10.2026",
+        "Стоп-условия предрегистрированы; смягчать пороги после прогона нельзя"
+      ]
+    }
+  ]
+}

@@ -11,6 +11,7 @@
 - [ ] `nvidia-smi` — GPU свободен, температура в норме; `df -h /home` — ≥50 ГБ.
 - [ ] Свободное место под срез: текст 1,9 ГБ + бины 2,4 ГБ + 3 чекпоинта ≈ 2,6 ГБ.
 - [ ] BPE v4 48K развёрнут как корпусной токенизатор (см. DELTA §4 S0-lite, шаги 0.2).
+- [ ] `--target-bytes` посчитан по миксу: RU ≈1,8 ГБ / EN ≈0,8 ГБ / код ≈0,65 ГБ на 180–200M токенов (замер 2,36 тыс. ток/с на ядро, 4,4 симв./токен для RU).
 - [ ] Тесты пакетов H1/H2 зелёные: `$PY -m pytest tools/tests/test_config_arch195m.py tools/tests/test_build_role_sft.py tools/tests/test_pocket_server.py tools/tests/test_eval_roles.py -q`.
 - [ ] Заведён каталог прогона `~/gb10-shared/runs/axiom-slice-{s1,sft}/` и `evidence/3day-slice/`.
 

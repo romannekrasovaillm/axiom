@@ -187,3 +187,9 @@
   params: {declared: {file: model/AD-7-resursnyy-invariant-gb10.md, key: ""}, actual: {fact: S-001.num_layers}}
   migration: wrapped
   reason: "правка инварианта доходит до карточки модели: страж самодостаточен (свой --selftest публикует killed/total 5/5), шаблон применим к обёрнутому факту пары; датчик пары «ADR → карточка» пока не публикует"
+
+- rule: C-064
+  property: declared_equals_actual
+  params: {declared: {file: tools/adr_refs_known_red.txt, key: ""}, actual: {fact: S-001.num_layers}}
+  migration: wrapped
+  reason: "обещанный решением путь существует или объявлен долгом: страж самодостаточен (--selftest публикует 5/5), шаблон применим к обёрнутому факту пары; датчик пары «ADR → файл» пока не публикует"

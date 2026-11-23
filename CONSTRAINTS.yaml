@@ -864,3 +864,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-064
+    name: "Артефакт, обещанный решением, существует: путь в обратных кавычках в добавленных строках ADR/спайна/карточки AD либо есть на диске, либо объявлен в реестре долга tools/adr_refs_known_red.txt с причиной и сроком (истёкший срок = FAIL); проверяются только добавленные строки (--changed-since origin/main); selftest с мутантами"
+    type: command_succeeds
+    command: 'python3 tools/check_referenced_paths.py --selftest && python3 tools/check_referenced_paths.py --changed-since origin/main --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_referenced_paths.py: классы referenced-path-missing/known-red-expired/known-red-malformed; selftest 5/5; реестр долга tools/adr_refs_known_red.txt (4 исторических пути ADR-061/ADR-072 со сроком 2027-01-31); тест tools/tests/test_check_referenced_paths.py. Причина: ADR-074/075 на момент написания ссылались на ещё не созданные артефакты — класс «обещано, но не существует»"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

@@ -12,9 +12,12 @@
 
 * stdlib на импорте — JAX/Orbax и ``net/*`` грузятся **лениво**, только при
   фактической загрузке чекпоинта; тесты и ``--stub`` идут без JAX;
-* ``stream=true`` → 400 ``unsupported_stream`` (честный отказ, не тихая
-  подмена); вход длиннее ``--max-len`` → 400 ``context_overflow`` (обрезки
-  нет); чекпоинт не загружен → 503 ``model_not_loaded``; битый JSON или
+* ``stream=true`` → 200 ``text/event-stream``: одноразовая SSE-лента
+  (чанк delta, чанк finish_reason, чанк usage при
+  ``stream_options.include_usage=true``, терминатор ``data: [DONE]``);
+  ``stream`` отсутствует или ``false`` — прежний JSON ``chat.completion``;
+  вход длиннее ``--max-len`` → 400 ``context_overflow`` (обрезки нет);
+  чекпоинт не загружен → 503 ``model_not_loaded``; битый JSON или
   невалидный запрос → 400 ``invalid_request``;
 * ``seed`` из тела запроса, без него — CLI-значение (по умолчанию пин 1337);
   фактический seed возвращается в теле (``x_axiom_seed``) и заголовках
@@ -569,21 +572,16 @@ def _positive_int(payload: dict[str, Any], key: str, default: int) -> int:
 
 
 class PocketApp:
-    """Политика чата: валидация запроса → генерация → OpenAI-ответ."""
+    """Политика чата: валидация запроса → генерация → JSON- или SSE-ответ."""
 
     def __init__(self, model: PocketModel, default_seed: int) -> None:
         self.model = model
         self.default_seed = int(default_seed)
 
-    def chat(self, payload: Any) -> dict[str, Any]:
+    def _complete(self, payload: Any) -> dict[str, Any]:
+        """Общий путь JSON/SSE: валидация, генерация и поля ответа."""
         if not isinstance(payload, dict):
             raise PocketError(400, "invalid_request", "тело запроса — не объект")
-        if payload.get("stream"):
-            raise PocketError(
-                400,
-                "unsupported_stream",
-                "stream=true не поддерживается (ADR-075: честный отказ)",
-            )
         messages = _validate_messages(payload.get("messages"))
 
         raw_seed = payload.get("seed", self.default_seed)
@@ -620,23 +618,96 @@ class PocketApp:
         ).hexdigest()[:24]
         return {
             "id": completion_id,
-            "object": "chat.completion",
             "created": created,
+            "seed": seed,
+            "message": message,
+            "finish_reason": finish_reason,
+            "prompt_tokens": int(prompt_tokens),
+            "completion_tokens": int(completion_tokens),
+        }
+
+    def chat(self, payload: Any) -> dict[str, Any]:
+        """Полный JSON-ответ ``chat.completion`` (non-stream путь)."""
+        result = self._complete(payload)
+        return {
+            "id": result["id"],
+            "object": "chat.completion",
+            "created": result["created"],
             "model": MODEL_NAME,
             "choices": [
                 {
                     "index": 0,
-                    "message": message,
-                    "finish_reason": finish_reason,
+                    "message": result["message"],
+                    "finish_reason": result["finish_reason"],
                 }
             ],
             "usage": {
-                "prompt_tokens": int(prompt_tokens),
-                "completion_tokens": int(completion_tokens),
-                "total_tokens": int(prompt_tokens) + int(completion_tokens),
+                "prompt_tokens": result["prompt_tokens"],
+                "completion_tokens": result["completion_tokens"],
+                "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
             },
-            "x_axiom_seed": seed,
+            "x_axiom_seed": result["seed"],
         }
+
+    def chat_stream(self, payload: Any) -> tuple[int, list[dict[str, Any]]]:
+        """Одноразовая SSE-лента: ``(seed, чанки)``; ``[DONE]`` пишет транспорт."""
+        result = self._complete(payload)
+        options = payload.get("stream_options")
+        include_usage = (
+            isinstance(options, dict) and options.get("include_usage") is True
+        )
+
+        def chunk(choices: list[dict[str, Any]]) -> dict[str, Any]:
+            return {
+                "id": result["id"],
+                "object": "chat.completion.chunk",
+                "created": result["created"],
+                "model": MODEL_NAME,
+                "choices": choices,
+                "x_axiom_seed": result["seed"],
+            }
+
+        message = result["message"]
+        delta: dict[str, Any] = {}
+        content = message.get("content")
+        if isinstance(content, str) and content:
+            delta["content"] = content
+        tool_calls = message.get("tool_calls") or []
+        if tool_calls:
+            delta["tool_calls"] = [
+                {
+                    "index": index,
+                    "id": call["id"],
+                    "type": call["type"],
+                    "function": {
+                        "name": call["function"]["name"],
+                        "arguments": call["function"]["arguments"],
+                    },
+                }
+                for index, call in enumerate(tool_calls)
+            ]
+
+        chunks = [
+            chunk([{"index": 0, "delta": delta}]),
+            chunk(
+                [
+                    {
+                        "index": 0,
+                        "delta": {},
+                        "finish_reason": result["finish_reason"],
+                    }
+                ]
+            ),
+        ]
+        if include_usage:
+            usage_chunk = chunk([])
+            usage_chunk["usage"] = {
+                "prompt_tokens": result["prompt_tokens"],
+                "completion_tokens": result["completion_tokens"],
+                "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
+            }
+            chunks.append(usage_chunk)
+        return int(result["seed"]), chunks
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -671,6 +742,22 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+        self.close_connection = True
+
+    def _send_stream(self, seed: int, chunks: list[dict[str, Any]]) -> None:
+        """SSE-ответ: ``data: <json>`` на чанк и терминатор ``data: [DONE]``."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")
+        self.send_header("X-Axiom-Seed", str(seed))
+        self.send_header("x_axiom_seed", str(seed))
+        self.end_headers()
+        for item in chunks:
+            line = "data: " + json.dumps(item, ensure_ascii=False) + "\n\n"
+            self.wfile.write(line.encode("utf-8"))
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
         self.close_connection = True
 
     def _send_error(self, error: PocketError) -> None:
@@ -730,7 +817,11 @@ class _Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = self._read_body()
-            response = self.app.chat(payload)
+            stream_mode = isinstance(payload, dict) and bool(payload.get("stream"))
+            if stream_mode:
+                seed, chunks = self.app.chat_stream(payload)
+            else:
+                response = self.app.chat(payload)
         except PocketError as error:
             self._send_error(error)
             return
@@ -738,6 +829,9 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_error(
                 PocketError(500, "internal_error", f"{type(exc).__name__}: {exc}")
             )
+            return
+        if stream_mode:
+            self._send_stream(seed, chunks)
             return
         seed = int(response["x_axiom_seed"])
         self._send_json(

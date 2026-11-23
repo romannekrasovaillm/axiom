@@ -26,7 +26,7 @@
 - `POST /v1/chat/completions` → OpenAI-формат: `{id,object:"chat.completion",created,model,choices:[{index:0,message:{role:"assistant",content,tool_calls?},finish_reason}],usage:{prompt_tokens,completion_tokens,total_tokens},x_axiom_seed}`.
 - `tools[]` → каталог в системном промпте (`function.name`, `description`, `parameters`); ответ модели парсится: ровно один `<tool_call>{"name":...,"args"|"arguments":...}</tool_call>` → `tool_calls:[{id:"call_<sha8>",type:"function",function:{name,arguments:"<json-строка>"}}]`, `finish_reason:"tool_calls"`.
 - Не разобран вызов → `tool_calls: []`, текст как есть (fail-closed).
-- `stream=true` → `400 {"error":{"code":"unsupported_stream"}}`; вход > `--max-len` → `400 {"error":{"code":"context_overflow"}}`; чекпоинт не загружен → `503 {"error":{"code":"model_not_loaded"}}`; битый JSON → `400 invalid_request`.
+- `stream=true` → одноразовый SSE (пакет H5, `docs/specs/HANDOFF-H5-STREAM.ru.md`): чанк `delta`, чанк `finish_reason`, опциональный `usage`, `data: [DONE]`; вход > `--max-len` → `400 {"error":{"code":"context_overflow"}}`; чекпоинт не загружен → `503 {"error":{"code":"model_not_loaded"}}`; битый JSON → `400 invalid_request`.
 - `seed` из тела запроса; без него — CLI-значение; фактический seed возвращается в `x_axiom_seed`.
 - Температура/`top_p`/`max_tokens` передаются в генератор; `temperature<=0` — жадный выбор.
 - Промпт собирается детерминированно: `<|system|>…<|user|>…<|assistant|>` (формат `run_sft_smoke.document_text`), без скрытых добавок.
@@ -54,7 +54,7 @@
 - `/health` и `/v1/models` отвечают;
 - `tools[]` → каталог в промпте; `<tool_call>` → `tool_calls`, `arguments` — валидная JSON-строка; неразобранный вызов → пустой `tool_calls`;
 - `seed` возвращается, при отсутствии — CLI-значение;
-- `stream=true` → 400 `unsupported_stream`; длинный вход → 400 `context_overflow`;
+- `stream=true` → 200 `text/event-stream` и `data: [DONE]` (пакет H5); длинный вход → 400 `context_overflow`;
 - сервер стартует на свободном порту в потоке и корректно останавливается (фикстура).
 
 `tools/tests/test_eval_roles.py` (на `--stub-responses`):

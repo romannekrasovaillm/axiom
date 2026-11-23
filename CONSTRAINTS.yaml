@@ -850,3 +850,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-063
+    name: "ADR со статусом, который обязывает, и полем «Правит: AD-n» обязан отразиться в model/AD-n-*.md: карточка существует и ссылается на правящий ADR (иначе модель утверждает отменённое); selftest с мутантами"
+    type: command_succeeds
+    command: 'python3 tools/check_adr_amends_propagation.py --selftest && python3 tools/check_adr_amends_propagation.py --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: documentary
+    evidence: "tools/check_adr_amends_propagation.py: классы ad-missing/amendment-not-propagated; selftest 5/5; найдено и починено на AD-7, AD-8 (ADR-072) и AD-1 (ADR-073) — спайн переписан, карточки модели остались в старой редакции; тест tools/tests/test_check_adr_amends_propagation.py"
+    adr: ADR-072
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

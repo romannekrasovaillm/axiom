@@ -107,7 +107,7 @@
 - `tools[] →` текстовый каталог в системном промпте; ответ модели `→ tool_calls` (ровно один вызов за ход; `parallel_tool_calls=false`).
 - `<tool_call>` не разобран → `tool_calls: []` и текст как есть (fail-closed).
 - `seed` из запроса; без него — `1337`; возвращается заголовком `x-axiom-seed`.
-- `stream=true` → `400 unsupported_stream`; вход >8192 токенов → `400 context_overflow`; нет чекпоинта → `503 model_not_loaded`.
+- `stream=true` → `200 text/event-stream`: чанк `delta` (текст и/или `tool_calls[index]`), чанк `finish_reason`, при `stream_options.include_usage` — чанк `usage`, затем `data: [DONE]`; стриминг не инкрементальный (ответ одним чанком). Вход >8192 → `400 context_overflow`; нет чекпоинта → `503 model_not_loaded`.
 ## 4. Протокол прогона (команды; исполняется на GB10, кроме отмеченного)
 
 Все пути — канонические (`~/gb10-shared`, C-032/C-033); в рабочем дереве только симлинки. `PY` — интерпретатор с JAX 0.11 на GB10 (`~/venv-axiom-0112/bin/python`), `REPO` — чекаут axiom.
@@ -304,7 +304,7 @@ SPINE_RECORD_CASSETTE=~/axiom/evidence/3day-slice/archspine-cassette \
 | R4 из истории git | 161 находка (R-THRESHOLD 357 строк, маркер незавершённости 4, R-ADR-SECTION 2, R-HOMEPATH 11) | для 2000 записей нужна детерминированная синтетика мутаций (env/corruption-атомы) |
 | дефект шаблона R9 | префикс `дело №N:` в каждой строке ответа | модель выучит мусорный префикс; убрать в H3, тест «нет шаблонных префиксов» |
 | `eval_roles.py` на golden-эталоне | PASS: R9 46/46, R4 10/10, 0 ложных complete | механический оракул работает без LLM-судьи |
-| `pocket_server.py --stub` | `/health`, `/v1/models`, `tools[] → tool_calls`, seed 42, `stream=true → 400` | мост AD-075 проверен вживую |
+| `pocket_server.py --stub` | `/health`, `/v1/models`, `tools[] → tool_calls`, seed 42, `stream=true → SSE delta+finish+[DONE]` | мост AD-075 проверен вживую |
 | приёмка харнесса `spine gate .` | FAIL с кодом `assumption_unmeasurable` (warnings в ADR-063…067 — pre-existing долг) | гейт не различает warn/error в этой конфигурации; канонический для репо — `arch-be control check . --constraints CONSTRAINTS.yaml` |
 | `arch-be control check` | красный на untracked `.arch/lessons/**` и `.arch/precedents/**` (рантайм-артефакты харнесса, не код кейса) | это долг гигиены репозитория, не дефект среза; чистится `.gitignore`/исключением `exclude_glob` отдельным решением |
 

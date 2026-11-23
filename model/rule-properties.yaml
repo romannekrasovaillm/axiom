@@ -181,3 +181,9 @@
   params: {declared: {file: net/config-arch195m.json, key: actual_param_count}, actual: {fact: S-002.params_total}}
   migration: wrapped
   reason: "ADR↔конфиг↔схема: страж самодостаточен (свой --selftest публикует killed/total 8/8), шаблон применим к обёрнутому факту пары; датчик пару «объявлено в ADR / воспроизведено конфигом» пока не публикует"
+
+- rule: C-063
+  property: declared_equals_actual
+  params: {declared: {file: model/AD-7-resursnyy-invariant-gb10.md, key: ""}, actual: {fact: S-001.num_layers}}
+  migration: wrapped
+  reason: "правка инварианта доходит до карточки модели: страж самодостаточен (свой --selftest публикует killed/total 5/5), шаблон применим к обёрнутому факту пары; датчик пары «ADR → карточка» пока не публикует"

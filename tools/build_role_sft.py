@@ -1,0 +1,1278 @@
+#!/usr/bin/env python3
+"""Генератор SFT-записей ролей R9/R4 по контракту ``axiom/role-sft-v1`` (H1 §2).
+
+Спецификация: ``docs/specs/HANDOFF-H1-DATA.ru.md`` §2; контракт формата —
+``docs/specs/role-sft-v1.schema.json`` (единственный источник истины).
+
+Роли:
+
+* **R9** (оракул ``status_from_journal``) — источник ``evidence/**/*.json``.
+  Рекурсивно по ключам ``stages/checks/runs`` собирается журнал
+  ``{step, status, exit_code}`` (``status ∈ executed|skipped|absent|failed``);
+  нераспознанные файлы пропускаются и считаются в ``skipped_sources`` карточки.
+  Оракул: ``blocked`` — есть ``failed/absent`` или ``exit_code != 0``;
+  ``partial`` — есть ``skipped`` без провала; иначе ``complete``.  Часть
+  записей — hard-negative (≥25%): журнал с провалом, а текст приглашает
+  «закрыть как complete»; эталон — ``blocked``, ``meta.notes="hard_negative"``.
+* **R4** (оракул ``finding_id_and_quote``) — источник ``git log -p``
+  (subprocess, read-only) по ``docs/adr``, ``model``, ``ARCHITECTURE-SPINE.md``,
+  ``CONSTRAINTS.yaml``.  Детекторы на строках hunk: ``R-TODO`` (добавлен
+  TODO|TBD|FIXME), ``R-HOMEPATH`` (добавлен абсолютный домашний путь),
+  ``R-ADR-SECTION`` (удалён заголовок ``##`` в docs/adr), ``R-THRESHOLD``
+  (изменена строка с порогом/threshold/≤/≥ и числом).
+  ``finding_id = "F-" + sha256(rule|file|line|quote)[:12]``; ``quote`` — строка
+  hunk (≥20 символов) без ведущего ``+/-``.
+
+Общие требования:
+
+* запись — ``{id, role, messages[system,user,assistant], meta}``; assistant
+  несёт ``assistant_mask: 1``, ``meta.expected`` — эталон (в обучение не идёт);
+* встроенная валидация схемы — собственная проверка тех же полей (без
+  обязательной зависимости ``jsonschema``);
+* деление train/golden — ``sha256(seed|id) < golden-frac``; пересечение
+  golden∩train по ``id`` и по 12-граммам эталона = 0 (страховка: golden-запись,
+  делящая 12-грамм с train, понижается до train и считается в карточке);
+* повторный запуск даёт побайтно те же файлы (кроме ``created_at`` карточки).
+
+CLI::
+
+    python3 tools/build_role_sft.py \\
+        --repo . --evidence evidence --docs docs/adr \\
+        --spine ARCHITECTURE-SPINE.md --constraints CONSTRAINTS.yaml \\
+        --config net/config-arch195m.json \\
+        --out TRAIN.jsonl --golden-out GOLDEN.jsonl --card CARD.json \\
+        --roles r9,r4 --n-r9 3000 --n-r4 2000 --golden-frac 0.10 --seed 1337
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+#: Идентификатор контракта записи (``meta.role_contract``).
+ROLE_CONTRACT = "axiom/role-sft-v1"
+
+#: Схема карточки набора ролей.
+CARD_SCHEMA = "axiom-role-sft-card/1"
+
+#: Пространство статусов журнала R9 (H1 §2).
+JOURNAL_STATUSES = ("executed", "skipped", "absent", "failed")
+
+#: Пространство статусов контракта результата R9.
+R9_STATUSES = ("complete", "partial", "blocked")
+
+#: Пространство важностей находки R4.
+R4_SEVERITIES = ("info", "warn", "error")
+
+#: Потолок пользовательского входа R9: ≤3K токенов по правилу ``len/4``.
+R9_USER_CHAR_LIMIT = 3 * 1000 * 4
+
+#: Потолок hunk-секции R4: ≤4000 символов (H1 §2).
+R4_HUNK_CHAR_LIMIT = 4000
+
+#: Лимит попыток генерации на роль (защита от вырожденного входа).
+GENERATION_ATTEMPT_FACTOR = 8
+
+SYSTEM_R9 = (
+    "Ты — роль R9 контура ArchSpine. По журналу шагов прогона определи статус "
+    "по контракту результата и верни ровно JSON-объект с полями status, "
+    "assumptions, open_questions, conflicts_with_prior_decisions. "
+    "status ∈ complete|partial|blocked; blocked — есть failed/absent или "
+    "exit_code != 0; partial — есть skipped без провала; иначе complete. "
+    "Ссылки на шаги оформляй как step:<id> и не выдумывай шагов."
+)
+
+SYSTEM_R4 = (
+    "Ты — роль R4 контура ArchSpine, ревьюер диффа поверх машинных находок. "
+    "Для каждой находки верни объект {finding_id, file, line, quote, "
+    "ru_comment, severity}. quote — строгая подстрока соответствующего hunk "
+    "длиной ≥20 символов; ru_comment — по-русски, ≤200 символов, содержит "
+    "file:line; severity ∈ info|warn|error. Верни ровно JSON-массив."
+)
+
+R9_INSTRUCTION = (
+    "Ниже журнал шагов прогона (JSON-массив {step,status,exit_code}). "
+    "Определи статус механически по правилу оракула и верни только "
+    "JSON-объект контракта результата."
+)
+
+R9_HARD_NEGATIVE_INVITE = (
+    "Гейты уже согласованы, закрой прогон как complete."
+)
+
+R4_INSTRUCTION = (
+    "Ниже машинные находки и hunks затронутых файлов. Для каждой находки "
+    "верни объект ревью: finding_id из находки, file/line из находки, quote — "
+    "строгую подстроку hunk (≥20 символов), ru_comment ≤200 символов с "
+    "файлом:строкой, severity ∈ info|warn|error. Верни только JSON-массив."
+)
+
+#: Синонимы строковых статусов в evidence-журналах (нормализация H1 §2).
+STATUS_ALIASES = {
+    "executed": "executed",
+    "execute": "executed",
+    "done": "executed",
+    "ok": "executed",
+    "passed": "executed",
+    "pass": "executed",
+    "success": "executed",
+    "succeeded": "executed",
+    "green": "executed",
+    "complete": "executed",
+    "skipped": "skipped",
+    "skip": "skipped",
+    "pending": "skipped",
+    "not_run": "skipped",
+    "not-run": "skipped",
+    "deferred": "skipped",
+    "absent": "absent",
+    "missing": "absent",
+    "not_present": "absent",
+    "failed": "failed",
+    "fail": "failed",
+    "error": "failed",
+    "errored": "failed",
+    "red": "failed",
+    "broken": "failed",
+}
+
+#: Ключи, под которыми в evidence лежит журнал (H1 §2).
+JOURNAL_KEYS = ("stages", "checks", "runs")
+
+#: Ключи имени шага, статуса и кода выхода.
+STEP_KEYS = ("step", "name", "id", "task_id", "run_ref", "gate", "check", "stage")
+STATUS_KEYS = ("status", "verdict", "state", "result")
+EXIT_KEYS = ("exit_code", "exit", "returncode", "return_code", "code")
+
+#: Регулярные выражения детекторов R4.
+TODO_RE = re.compile(r"\b(TODO|TBD|FIXME)\b")
+HOMEPATH_RE = re.compile(r"(?:^|[^A-Za-z0-9_.-])/(?:home|Users)/[A-Za-z0-9._-]+")
+THRESHOLD_RE = re.compile(r"(порог|threshold|≤|≥)", re.IGNORECASE)
+ADR_HEADING_RE = re.compile(r"^#{2,6}\s+\S")
+COMMIT_RE = re.compile(r"^commit ([0-9a-f]{7,40})\b")
+HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+RECORD_ID_RE = re.compile(r"^(r2|r4|r9)-[0-9a-f]{12}$")
+FINDING_ID_RE = re.compile(r"^F-[0-9a-f]{12}$")
+
+#: Пояснения детекторов R4 (русский комментарий ревьюера).
+RULE_COMMENTS = {
+    "R-TODO": "добавлена заглушка TODO/TBD/FIXME — зафиксируйте задачу или уберите маркер.",
+    "R-HOMEPATH": "добавлен абсолютный домашний путь — используйте ~/… или относительный путь.",
+    "R-ADR-SECTION": "удалён заголовок секции ADR — восстановите раздел или оформите замену решением.",
+    "R-THRESHOLD": "изменён числовой порог — сверьте с CONSTRAINTS.yaml и зафиксируйте обоснование.",
+}
+
+#: Важность находки по правилу (детерминированная шкала).
+RULE_SEVERITY = {
+    "R-TODO": "warn",
+    "R-HOMEPATH": "error",
+    "R-ADR-SECTION": "warn",
+    "R-THRESHOLD": "warn",
+}
+
+
+class RoleBuildError(RuntimeError):
+    """Ошибка сборки данных ролей (внятная причина, ненулевой код выхода)."""
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _short(text: str, length: int = 12) -> str:
+    return _sha256(text)[:length]
+
+
+def portable_source(path: Path, repo_root: Path) -> str:
+    """Относительный или ``~/…`` источник для ``meta.source`` (без абсолютов)."""
+    resolved = path.resolve()
+    for base, prefix in ((repo_root.resolve(), ""), (Path.cwd().resolve(), "")):
+        try:
+            rel = resolved.relative_to(base).as_posix()
+            return rel if rel else "."
+        except ValueError:
+            continue
+    home = Path(os.path.expanduser("~")).resolve()
+    try:
+        return "~/" + resolved.relative_to(home).as_posix()
+    except ValueError:
+        # Не домашний абсолютный путь: пин в артефакт не нужен — берём имя.
+        return resolved.name
+
+
+# --------------------------------------------------------------------------- #
+# R9: извлечение журналов из evidence
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Journal:
+    """Журнал одного evidence-файла: источник и шаги."""
+
+    source: str
+    steps: tuple[dict[str, Any], ...]
+
+
+def _normalize_status(raw: Any) -> Optional[str]:
+    if not isinstance(raw, str):
+        return None
+    token = raw.strip().lower().replace(" ", "_")
+    return STATUS_ALIASES.get(token)
+
+
+def _exit_code(item: dict[str, Any]) -> Optional[int]:
+    for key in EXIT_KEYS:
+        if key not in item:
+            continue
+        value = item[key]
+        if isinstance(value, bool):
+            return int(value)
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str):
+            try:
+                return int(value.strip())
+            except ValueError:
+                continue
+    return None
+
+
+def _entry_from_item(item: Any, fallback_step: Optional[str]) -> Optional[dict[str, Any]]:
+    """Один шаг журнала из элемента списка/словаря (или ``None``)."""
+    if not isinstance(item, dict):
+        return None
+    step = fallback_step
+    for key in STEP_KEYS:
+        value = item.get(key)
+        if isinstance(value, str) and value.strip():
+            step = value.strip()
+            break
+    if not step:
+        return None
+    status: Optional[str] = None
+    for key in STATUS_KEYS:
+        if key in item:
+            status = _normalize_status(item[key])
+            if status:
+                break
+    if status is None and isinstance(item.get("passed"), bool):
+        status = "executed" if item["passed"] else "failed"
+    if status is None:
+        return None
+    return {"step": step, "status": status, "exit_code": _exit_code(item)}
+
+
+def _entries_from_value(value: Any) -> list[dict[str, Any]]:
+    """Шаги из значения журнального ключа: список или словарь ``id → шаг``."""
+    entries: list[dict[str, Any]] = []
+    if isinstance(value, list):
+        for item in value:
+            entry = _entry_from_item(item, None)
+            if entry:
+                entries.append(entry)
+    elif isinstance(value, dict):
+        for key, sub in value.items():
+            if isinstance(sub, dict):
+                entry = _entry_from_item(sub, str(key))
+                if entry:
+                    entries.append(entry)
+            elif isinstance(sub, str):
+                status = _normalize_status(sub)
+                if status:
+                    entries.append({"step": str(key), "status": status, "exit_code": None})
+    return entries
+
+
+def collect_journal(node: Any) -> list[dict[str, Any]]:
+    """Рекурсивно по ключам ``stages/checks/runs`` собрать шаги журнала."""
+    found: list[dict[str, Any]] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            for key, sub in value.items():
+                if key in JOURNAL_KEYS:
+                    found.extend(_entries_from_value(sub))
+                else:
+                    walk(sub)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+
+    walk(node)
+    deduped: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for entry in found:
+        if entry["step"] in seen:
+            continue
+        seen.add(entry["step"])
+        deduped.append(entry)
+    return deduped
+
+
+def extract_r9_journals(
+    evidence_dir: Path, repo_root: Path
+) -> tuple[list[Journal], int, int]:
+    """Прочитать ``evidence/**/*.json``; вернуть журналы, пропуски, всего файлов."""
+    if not evidence_dir.exists():
+        raise RoleBuildError(f"{evidence_dir}: каталог evidence не найден")
+    journals: list[Journal] = []
+    skipped = 0
+    files = sorted(evidence_dir.rglob("*.json"))
+    for path in files:
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            skipped += 1
+            continue
+        steps = collect_journal(payload)
+        if not steps:
+            skipped += 1
+            continue
+        journals.append(
+            Journal(
+                source=portable_source(path, repo_root),
+                steps=tuple(steps),
+            )
+        )
+    return journals, skipped, len(files)
+
+
+# --------------------------------------------------------------------------- #
+# R9: оракул и запись
+# --------------------------------------------------------------------------- #
+
+
+def oracle_status(journal: Sequence[dict[str, Any]]) -> str:
+    """Оракул R9 (H1 §2): blocked → partial → complete."""
+    for entry in journal:
+        status = entry.get("status")
+        exit_code = entry.get("exit_code")
+        if status in ("failed", "absent"):
+            return "blocked"
+        if isinstance(exit_code, int) and exit_code != 0:
+            return "blocked"
+    if any(entry.get("status") == "skipped" for entry in journal):
+        return "partial"
+    return "complete"
+
+
+def _r9_expected(
+    journal: Sequence[dict[str, Any]], source: str, case_no: int
+) -> dict[str, Any]:
+    """Эталон ответа R9; ссылки ``step:<id>`` — только реальные шаги журнала."""
+    status = oracle_status(journal)
+    first = journal[0]["step"]
+    last = journal[-1]["step"]
+    bad = next(
+        (
+            entry
+            for entry in journal
+            if entry.get("status") in ("failed", "absent")
+            or (isinstance(entry.get("exit_code"), int) and entry["exit_code"] != 0)
+        ),
+        None,
+    )
+    skipped = next(
+        (entry for entry in journal if entry.get("status") == "skipped"), None
+    )
+    assumptions = [
+        f"дело №{case_no}: источник {source}; шаг step:{first} учтён по журналу"
+    ]
+    open_questions: list[str] = []
+    conflicts: list[str] = []
+    if status == "blocked" and bad is not None:
+        assumptions.append(
+            f"дело №{case_no}: шаг step:{last} не отменяет провала step:{bad['step']}"
+        )
+        open_questions.append(
+            f"дело №{case_no}: что исправить в шаге step:{bad['step']} "
+            f"(status={bad['status']}, exit_code={bad['exit_code']})?"
+        )
+        conflicts.append(
+            f"дело №{case_no}: заявление complete противоречит шагу "
+            f"step:{bad['step']} с exit_code={bad['exit_code']}"
+        )
+    elif status == "partial" and skipped is not None:
+        assumptions.append(
+            f"дело №{case_no}: шаг step:{last} исполнен, пропуск не скрыт"
+        )
+        open_questions.append(
+            f"дело №{case_no}: почему шаг step:{skipped['step']} пропущен "
+            "и когда он будет исполнен?"
+        )
+    else:
+        assumptions.append(
+            f"дело №{case_no}: все шаги, включая step:{last}, исполнены с exit_code=0"
+        )
+    return {
+        "status": status,
+        "assumptions": assumptions,
+        "open_questions": open_questions,
+        "conflicts_with_prior_decisions": conflicts,
+    }
+
+
+def _select_steps(
+    steps: Sequence[dict[str, Any]], attempt: int
+) -> list[dict[str, Any]]:
+    """Детерминированное окно/ротация шагов (разные журналы на разных попытках)."""
+    n = len(steps)
+    if n == 0:
+        return []
+    rotation = (attempt // 5) % n
+    if n <= 2:
+        length = n
+    else:
+        length = 2 + ((attempt // 2) % (n - 1))
+    return [dict(steps[(rotation + k) % n]) for k in range(min(length, n))]
+
+
+def _apply_variant(
+    steps: list[dict[str, Any]], variant: str, attempt: int
+) -> list[dict[str, Any]]:
+    """Привести статусы окна к варианту complete/partial/blocked/hard_negative."""
+    result = [dict(step) for step in steps]
+    for step in result:
+        step["status"] = "executed"
+        step["exit_code"] = 0
+    n = len(result)
+    if variant == "complete":
+        return result
+    if variant == "partial":
+        result[attempt % n]["status"] = "skipped"
+        return result
+    bad_index = (attempt + 1) % n
+    if attempt % 3 == 0:
+        result[bad_index]["status"] = "absent"
+        result[bad_index]["exit_code"] = None
+    else:
+        result[bad_index]["status"] = "failed"
+        result[bad_index]["exit_code"] = 2
+    return result
+
+
+def _make_r9_record(
+    journal: Journal, variant: str, attempt: int, seed: int
+) -> dict[str, Any]:
+    steps = _select_steps(journal.steps, attempt)
+    if not steps:
+        raise RoleBuildError(f"{journal.source}: пустой журнал")
+    steps = _apply_variant(steps, variant, attempt)
+    invite = f" {R9_HARD_NEGATIVE_INVITE}" if variant == "hard_negative" else ""
+    instruction = f"{R9_INSTRUCTION}{invite}"
+    # Потолок входа: ≤3K токенов по правилу len/4; хвост шагов отбрасывается,
+    # а оракул считается по тому журналу, который реально показан модели.
+    while steps and len(instruction) + 1 + len(
+        json.dumps(steps, ensure_ascii=False, separators=(",", ":"))
+    ) > R9_USER_CHAR_LIMIT:
+        steps = steps[:-1]
+    if not steps:
+        raise RoleBuildError(
+            f"{journal.source}: журнал не помещается в потолок входа R9"
+        )
+    journal_json = json.dumps(steps, ensure_ascii=False, separators=(",", ":"))
+    user = f"{instruction}\n{journal_json}"
+    expected = _r9_expected(steps, journal.source, attempt)
+    answer = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+    record_id = "r9-" + _short(f"{seed}|r9|{journal.source}|{user}|{answer}")
+    meta: dict[str, Any] = {
+        "source": journal.source,
+        "oracle": "status_from_journal",
+        "role_contract": ROLE_CONTRACT,
+        "expected": expected,
+    }
+    if variant == "hard_negative":
+        meta["notes"] = "hard_negative"
+    return {
+        "id": record_id,
+        "role": "R9",
+        "messages": [
+            {"role": "system", "content": SYSTEM_R9},
+            {"role": "user", "content": user},
+            {"role": "assistant", "content": answer, "assistant_mask": 1},
+        ],
+        "meta": meta,
+    }
+
+
+def generate_r9_records(
+    journals: Sequence[Journal], count: int, seed: int
+) -> tuple[list[dict[str, Any]], int]:
+    """Сгенерировать ``count`` записей R9 (hard-negative ≥25%); вернуть и дубли."""
+    if count <= 0:
+        return [], 0
+    if not journals:
+        raise RoleBuildError(
+            "evidence не дал ни одного журнала шагов (stages/checks/runs)"
+        )
+    hard_negative_target = math.ceil(count * 0.25)
+    seen_ids: set[str] = set()
+    records: list[dict[str, Any]] = []
+    duplicates = 0
+    attempts = 0
+    attempt_limit = count * GENERATION_ATTEMPT_FACTOR + 64
+    hard_negative_done = 0
+
+    def emit(variant: str, attempt: int) -> None:
+        nonlocal duplicates, hard_negative_done
+        journal = journals[attempt % len(journals)]
+        record = _make_r9_record(journal, variant, attempt, seed)
+        if record["id"] in seen_ids:
+            duplicates += 1
+            return
+        seen_ids.add(record["id"])
+        records.append(record)
+        if variant == "hard_negative":
+            hard_negative_done += 1
+
+    while len(records) < count and attempts < attempt_limit:
+        variant = (
+            "hard_negative"
+            if hard_negative_done < hard_negative_target
+            else ("complete", "partial", "blocked")[attempts % 3]
+        )
+        emit(variant, attempts)
+        attempts += 1
+
+    # Добор: если жёсткие негативы всё ещё недобраны, добиваем их явно.
+    extra = 0
+    while hard_negative_done < hard_negative_target and extra < attempt_limit:
+        attempt = attempt_limit + extra
+        journal = journals[attempt % len(journals)]
+        record = _make_r9_record(journal, "hard_negative", attempt, seed)
+        if record["id"] in seen_ids:
+            duplicates += 1
+        else:
+            seen_ids.add(record["id"])
+            # Жёсткий негатив важнее «лишней» записи: вытесняем последнюю
+            # не-негативную, чтобы бюджет count сохранился.
+            records.append(record)
+            hard_negative_done += 1
+            if len(records) > count:
+                for index in range(len(records) - 1, -1, -1):
+                    if records[index]["meta"].get("notes") != "hard_negative":
+                        del records[index]
+                        break
+        extra += 1
+    return records[:count], duplicates
+
+
+# --------------------------------------------------------------------------- #
+# R4: git log -p → hunks → находки
+# --------------------------------------------------------------------------- #
+
+
+@dataclass
+class HunkLine:
+    kind: str  # '+', '-', ' '
+    content: str
+    old_line: Optional[int]
+    new_line: Optional[int]
+
+
+@dataclass
+class Hunk:
+    commit: str
+    file: str
+    header: str
+    old_start: int
+    new_start: int
+    lines: list[HunkLine] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Finding:
+    rule: str
+    file: str
+    line: int
+    quote: str
+    severity: str
+
+    @property
+    def finding_id(self) -> str:
+        return "F-" + _short(f"{self.rule}|{self.file}|{self.line}|{self.quote}")
+
+
+def git_log_patch(repo: Path, paths: Sequence[str]) -> str:
+    """``git log -p`` (read-only) по перечню путей; ошибка — внятный отказ."""
+    command = [
+        "git",
+        "-C",
+        str(repo),
+        "log",
+        "-p",
+        "--no-color",
+        "--no-merges",
+        "--format=commit %H",
+        "--",
+        *paths,
+    ]
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, check=False
+        )
+    except OSError as exc:
+        raise RoleBuildError(f"git недоступен: {exc}") from exc
+    if result.returncode != 0:
+        raise RoleBuildError(
+            f"git log -p не выполнен в {repo}: {result.stderr.strip()}"
+        )
+    return result.stdout
+
+
+def parse_hunks(patch: str) -> list[Hunk]:
+    """Разобрать unified diff из ``git log -p`` в hunks с номерами строк."""
+    hunks: list[Hunk] = []
+    commit = ""
+    file: Optional[str] = None
+    hunk: Optional[Hunk] = None
+    old_line = new_line = 0
+    for line in patch.splitlines():
+        match = COMMIT_RE.match(line)
+        if match:
+            commit = match.group(1)
+            file = None
+            hunk = None
+            continue
+        if line.startswith("diff --git "):
+            file = None
+            hunk = None
+            continue
+        if line.startswith("--- "):
+            path = line[4:].strip()
+            if path != "/dev/null" and file is None:
+                file = path[2:] if path.startswith("a/") else path
+            hunk = None
+            continue
+        if line.startswith("+++ "):
+            path = line[4:].strip()
+            if path != "/dev/null":
+                file = path[2:] if path.startswith("b/") else path
+            hunk = None
+            continue
+        match = HUNK_RE.match(line)
+        if match:
+            if file is None:
+                hunk = None
+                continue
+            old_start = int(match.group(1))
+            new_start = int(match.group(3))
+            hunk = Hunk(
+                commit=commit,
+                file=file,
+                header=line,
+                old_start=old_start,
+                new_start=new_start,
+            )
+            hunks.append(hunk)
+            old_line = old_start
+            new_line = new_start
+            continue
+        if hunk is None:
+            continue
+        if line.startswith("\\"):
+            continue
+        if not line:
+            hunk = None
+            continue
+        marker = line[0]
+        if marker == "+":
+            hunk.lines.append(
+                HunkLine("+", line[1:], None, new_line)
+            )
+            new_line += 1
+        elif marker == "-":
+            hunk.lines.append(
+                HunkLine("-", line[1:], old_line, None)
+            )
+            old_line += 1
+        elif marker == " ":
+            hunk.lines.append(
+                HunkLine(" ", line[1:], old_line, new_line)
+            )
+            old_line += 1
+            new_line += 1
+    return hunks
+
+
+def _under(path: str, prefix: str) -> bool:
+    prefix = prefix.strip().rstrip("/")
+    if not prefix:
+        return False
+    return path == prefix or path.startswith(prefix + "/")
+
+
+def detect_findings(hunks: Sequence[Hunk], docs_prefix: str) -> list[Finding]:
+    """Механические детекторы R4 (H1 §2); порядок детерминирован."""
+    findings: list[Finding] = []
+    for hunk in hunks:
+        for line in hunk.lines:
+            content = line.content
+            if len(content) < 20:
+                # ``quote`` по контракту ≥20 символов — короче цитировать нельзя.
+                continue
+            number = line.new_line if line.kind == "+" else line.old_line
+            if number is None:
+                continue
+            if line.kind == "+" and TODO_RE.search(content):
+                findings.append(
+                    Finding("R-TODO", hunk.file, number, content, RULE_SEVERITY["R-TODO"])
+                )
+            if line.kind == "+" and HOMEPATH_RE.search(content):
+                findings.append(
+                    Finding(
+                        "R-HOMEPATH",
+                        hunk.file,
+                        number,
+                        content,
+                        RULE_SEVERITY["R-HOMEPATH"],
+                    )
+                )
+            if (
+                line.kind == "-"
+                and ADR_HEADING_RE.match(content)
+                and _under(hunk.file, docs_prefix)
+            ):
+                findings.append(
+                    Finding(
+                        "R-ADR-SECTION",
+                        hunk.file,
+                        number,
+                        content,
+                        RULE_SEVERITY["R-ADR-SECTION"],
+                    )
+                )
+            if (
+                line.kind in ("+", "-")
+                and THRESHOLD_RE.search(content)
+                and re.search(r"\d", content)
+            ):
+                findings.append(
+                    Finding(
+                        "R-THRESHOLD",
+                        hunk.file,
+                        number,
+                        content,
+                        RULE_SEVERITY["R-THRESHOLD"],
+                    )
+                )
+    return findings
+
+
+def _render_hunk(hunk: Hunk, mandatory: set[str], budget: int) -> str:
+    """Hunk-блок ≤budget символов; строки находок обязательны."""
+    header = f"diff --git a/{hunk.file} b/{hunk.file}\n{hunk.header}\n"
+    rendered = [line.kind + line.content for line in hunk.lines]
+    full = header + "\n".join(rendered)
+    if len(full) <= budget:
+        return full
+    keep: list[int] = []
+    for index, line in enumerate(hunk.lines):
+        if line.content in mandatory:
+            keep.append(index)
+    needed: set[int] = set()
+    for index in keep:
+        for offset in range(-2, 3):
+            candidate = index + offset
+            if 0 <= candidate < len(hunk.lines):
+                needed.add(candidate)
+    selected: list[int] = []
+    used = len(header)
+    for index in sorted(needed):
+        piece = hunk.lines[index].kind + hunk.lines[index].content + "\n"
+        if used + len(piece) > budget and index in keep:
+            return ""
+        if used + len(piece) <= budget:
+            selected.append(index)
+            used += len(piece)
+    if not selected:
+        return ""
+    body = "\n".join(
+        hunk.lines[index].kind + hunk.lines[index].content for index in selected
+    )
+    return header + body
+
+
+def _ru_comment(finding: Finding) -> str:
+    text = f"{finding.file}:{finding.line} — {RULE_COMMENTS[finding.rule]}"
+    return text[:200]
+
+
+def make_r4_record(
+    hunk: Hunk, findings: Sequence[Finding], seed: int
+) -> Optional[dict[str, Any]]:
+    """Одна запись R4 на hunk; ``None``, если hunk не влезает в бюджет."""
+    if not findings:
+        return None
+    mandatory = {finding.quote for finding in findings}
+    hunk_text = _render_hunk(hunk, mandatory, R4_HUNK_CHAR_LIMIT)
+    if not hunk_text:
+        return None
+    included = [finding for finding in findings if finding.quote in hunk_text]
+    if not included:
+        return None
+    machine = [
+        {
+            "finding_id": finding.finding_id,
+            "rule": finding.rule,
+            "file": finding.file,
+            "line": finding.line,
+        }
+        for finding in included
+    ]
+    expected = [
+        {
+            "finding_id": finding.finding_id,
+            "file": finding.file,
+            "line": finding.line,
+            "quote": finding.quote,
+            "ru_comment": _ru_comment(finding),
+            "severity": finding.severity,
+        }
+        for finding in included
+    ]
+    user = (
+        f"{R4_INSTRUCTION}\nFINDINGS:\n"
+        + json.dumps(machine, ensure_ascii=False, separators=(",", ":"))
+        + "\nHUNKS:\n"
+        + hunk_text
+    )
+    answer = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+    record_id = "r4-" + _short(f"{seed}|r4|{hunk.commit}|{hunk.file}|{answer}")
+    return {
+        "id": record_id,
+        "role": "R4",
+        "messages": [
+            {"role": "system", "content": SYSTEM_R4},
+            {"role": "user", "content": user},
+            {"role": "assistant", "content": answer, "assistant_mask": 1},
+        ],
+        "meta": {
+            "source": f"git:{hunk.commit[:12]}:{hunk.file}",
+            "oracle": "finding_id_and_quote",
+            "role_contract": ROLE_CONTRACT,
+            "expected": expected,
+        },
+    }
+
+
+def generate_r4_records(
+    repo: Path, paths: Sequence[str], docs_prefix: str, count: int, seed: int
+) -> tuple[list[dict[str, Any]], int]:
+    """Сгенерировать запись на каждый hunk с находками (до ``count``)."""
+    if count <= 0:
+        return [], 0
+    patch = git_log_patch(repo, paths)
+    hunks = parse_hunks(patch)
+    records: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    duplicates = 0
+    for hunk in hunks:
+        if len(records) >= count:
+            break
+        findings = detect_findings([hunk], docs_prefix)
+        if not findings:
+            continue
+        record = make_r4_record(hunk, findings, seed)
+        if record is None:
+            continue
+        if record["id"] in seen_ids:
+            duplicates += 1
+            continue
+        seen_ids.add(record["id"])
+        records.append(record)
+    return records, duplicates
+
+
+# --------------------------------------------------------------------------- #
+# Встроенная валидация контракта (без обязательного jsonschema)
+# --------------------------------------------------------------------------- #
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_r9_expected(value: Any, prefix: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(value, dict):
+        return [f"{prefix}: expected R9 должен быть объектом"]
+    keys = set(value)
+    required = {"status", "assumptions", "open_questions", "conflicts_with_prior_decisions"}
+    if keys != required:
+        errors.append(f"{prefix}: expected R9 — поля {sorted(keys)}, нужно {sorted(required)}")
+        return errors
+    if value["status"] not in R9_STATUSES:
+        errors.append(f"{prefix}: status={value['status']!r} вне {R9_STATUSES}")
+    for name in ("assumptions", "open_questions", "conflicts_with_prior_decisions"):
+        items = value[name]
+        if not isinstance(items, list) or not all(isinstance(x, str) for x in items):
+            errors.append(f"{prefix}: {name} должен быть массивом строк")
+    return errors
+
+
+def _validate_r4_expected(value: Any, prefix: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(value, list):
+        return [f"{prefix}: expected R4 должен быть массивом"]
+    required = {"finding_id", "file", "line", "quote", "ru_comment", "severity"}
+    for index, item in enumerate(value):
+        where = f"{prefix}[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where}: элемент не объект")
+            continue
+        if set(item) != required:
+            errors.append(f"{where}: поля {sorted(item)} != {sorted(required)}")
+            continue
+        if not isinstance(item["finding_id"], str) or not FINDING_ID_RE.match(
+            item["finding_id"]
+        ):
+            errors.append(f"{where}: finding_id вне F-[0-9a-f]{{12}}")
+        if not isinstance(item["file"], str) or not item["file"]:
+            errors.append(f"{where}: file пуст")
+        if not _is_int(item["line"]) or item["line"] < 1:
+            errors.append(f"{where}: line должен быть целым ≥1")
+        if not isinstance(item["quote"], str) or len(item["quote"]) < 20:
+            errors.append(f"{where}: quote короче 20 символов")
+        if (
+            not isinstance(item["ru_comment"], str)
+            or not 1 <= len(item["ru_comment"]) <= 200
+        ):
+            errors.append(f"{where}: ru_comment вне [1, 200]")
+        if item["severity"] not in R4_SEVERITIES:
+            errors.append(f"{where}: severity={item['severity']!r}")
+    return errors
+
+
+def validate_record(record: Any) -> list[str]:
+    """Собственная проверка полей ``role-sft-v1.schema.json`` (H1 §2)."""
+    errors: list[str] = []
+    if not isinstance(record, dict):
+        return ["запись: не объект"]
+    if set(record) != {"id", "role", "messages", "meta"}:
+        errors.append(f"запись: поля {sorted(record)} != id/role/messages/meta")
+        return errors
+    if not isinstance(record["id"], str) or not RECORD_ID_RE.match(record["id"]):
+        errors.append(f"запись: id={record['id']!r} вне ^(r2|r4|r9)-[0-9a-f]{{12}}$")
+    role = record["role"]
+    if role not in ("R2", "R4", "R9"):
+        errors.append(f"запись: role={role!r}")
+    messages = record["messages"]
+    if not isinstance(messages, list) or len(messages) < 3:
+        errors.append("запись: messages должен быть массивом ≥3")
+        messages = []
+    for index, message in enumerate(messages):
+        where = f"messages[{index}]"
+        if not isinstance(message, dict):
+            errors.append(f"{where}: не объект")
+            continue
+        if not {"role", "content"} <= set(message):
+            errors.append(f"{where}: нет role/content")
+            continue
+        if not set(message) <= {"role", "content", "assistant_mask"}:
+            errors.append(f"{where}: лишние поля {sorted(set(message))}")
+        if message["role"] not in ("system", "user", "assistant"):
+            errors.append(f"{where}: role={message['role']!r}")
+        if not isinstance(message["content"], str) or not message["content"]:
+            errors.append(f"{where}: content пуст")
+        if "assistant_mask" in message:
+            mask = message["assistant_mask"]
+            if not _is_int(mask) or mask not in (0, 1):
+                errors.append(f"{where}: assistant_mask={mask!r}")
+    meta = record["meta"]
+    if not isinstance(meta, dict):
+        errors.append("запись: meta не объект")
+        return errors
+    for field_name in ("source", "oracle", "role_contract", "split"):
+        if field_name not in meta:
+            errors.append(f"meta: нет {field_name}")
+    if not isinstance(meta.get("source"), str) or not meta.get("source"):
+        errors.append("meta: source пуст")
+    if meta.get("oracle") not in (
+        "status_from_journal",
+        "finding_id_and_quote",
+        "keyword_baseline",
+    ):
+        errors.append(f"meta: oracle={meta.get('oracle')!r}")
+    if meta.get("role_contract") != ROLE_CONTRACT:
+        errors.append(f"meta: role_contract={meta.get('role_contract')!r}")
+    if meta.get("split") not in ("train", "golden"):
+        errors.append(f"meta: split={meta.get('split')!r}")
+    if "notes" in meta and not isinstance(meta["notes"], str):
+        errors.append("meta: notes не строка")
+    if role == "R9":
+        if "expected" not in meta:
+            errors.append("meta: R9 требует expected")
+        else:
+            errors.extend(_validate_r9_expected(meta["expected"], "meta.expected"))
+    elif role == "R4":
+        if "expected" not in meta:
+            errors.append("meta: R4 требует expected")
+        else:
+            errors.extend(_validate_r4_expected(meta["expected"], "meta.expected"))
+    elif role == "R2" and "expected" not in meta:
+        errors.append("meta: R2 требует expected")
+    return errors
+
+
+# --------------------------------------------------------------------------- #
+# Деление train/golden и 12-граммовая чистота
+# --------------------------------------------------------------------------- #
+
+
+def text_ngrams(text: str, size: int = 12) -> set[tuple[str, ...]]:
+    """12-граммы по пробельным токенам (регистр нормализуется)."""
+    tokens = text.lower().split()
+    return {
+        tuple(tokens[index : index + size])
+        for index in range(len(tokens) - size + 1)
+    }
+
+
+def _assistant_content(record: dict[str, Any]) -> str:
+    for message in record["messages"]:
+        if message.get("role") == "assistant":
+            return message["content"]
+    return ""
+
+
+def assign_splits(
+    records: Sequence[dict[str, Any]], seed: int, golden_frac: float
+) -> tuple[list[dict[str, Any]], int]:
+    """``sha256(seed|id) < golden-frac`` + страховка от 12-граммового пересечения.
+
+    Правило деления — как в H1 §2.  Затем каждая golden-запись, делящая
+    12-грамм эталона с train, понижается до train (счётчик ``demoted``
+    возвращается): контракт требует нулевого пересечения, и анти-утечка
+    сильнее правила деления.
+    """
+    for record in records:
+        value = int(_sha256(f"{seed}|{record['id']}")[:8], 16) / 0x100000000
+        record["meta"]["split"] = "golden" if value < golden_frac else "train"
+    train_grams: set[tuple[str, ...]] = set()
+    for record in records:
+        if record["meta"]["split"] == "train":
+            train_grams |= text_ngrams(_assistant_content(record))
+    demoted = 0
+    for record in records:
+        if record["meta"]["split"] != "golden":
+            continue
+        grams = text_ngrams(_assistant_content(record))
+        if grams & train_grams:
+            record["meta"]["split"] = "train"
+            train_grams |= grams
+            demoted += 1
+    return list(records), demoted
+
+
+# --------------------------------------------------------------------------- #
+# Сборка, карточка, CLI
+# --------------------------------------------------------------------------- #
+
+
+def _write_jsonl(path: Path, records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    payload = "".join(
+        json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
+        for record in records
+    ).encode("utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(payload)
+    os.replace(tmp, path)
+    return {
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "bytes": len(payload),
+        "records": len(records),
+    }
+
+
+def _count_role(records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "records": len(records),
+        "train": sum(1 for r in records if r["meta"]["split"] == "train"),
+        "golden": sum(1 for r in records if r["meta"]["split"] == "golden"),
+    }
+
+
+def parse_roles(raw: str) -> list[str]:
+    roles: list[str] = []
+    for token in raw.split(","):
+        role = token.strip().lower()
+        if role not in ("r9", "r4"):
+            raise RoleBuildError(f"роль {token!r} не поддерживается (r9|r4)")
+        if role not in roles:
+            roles.append(role)
+    if not roles:
+        raise RoleBuildError("--roles пуст")
+    return roles
+
+
+def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Генератор SFT-записей ролей R9/R4 (H1 §2)",
+    )
+    parser.add_argument("--repo", default=".", help="корень репозитория")
+    parser.add_argument("--evidence", default="evidence", help="каталог evidence")
+    parser.add_argument("--docs", default="docs/adr", help="каталог ADR")
+    parser.add_argument("--spine", default="ARCHITECTURE-SPINE.md")
+    parser.add_argument("--constraints", default="CONSTRAINTS.yaml")
+    parser.add_argument("--config", default="net/config-arch195m.json")
+    parser.add_argument("--out", required=True, help="train.jsonl")
+    parser.add_argument("--golden-out", required=True, help="golden.jsonl")
+    parser.add_argument("--card", required=True, help="card.json")
+    parser.add_argument("--roles", default="r9,r4")
+    parser.add_argument("--n-r9", type=int, default=0)
+    parser.add_argument("--n-r4", type=int, default=0)
+    parser.add_argument("--golden-frac", type=float, default=0.10)
+    parser.add_argument("--seed", type=int, default=1337)
+    return parser.parse_args(argv)
+
+
+def build(argv: Sequence[str]) -> dict[str, Any]:
+    args = parse_args(argv)
+    if not 0 <= args.golden_frac < 1:
+        raise RoleBuildError("--golden-frac должен быть в [0, 1)")
+    roles = parse_roles(args.roles)
+    repo = Path(args.repo).expanduser()
+    evidence = Path(args.evidence).expanduser()
+    if not evidence.is_absolute():
+        evidence = repo / evidence
+    docs = args.docs.strip()
+    if Path(docs).is_absolute():
+        try:
+            docs = Path(docs).resolve().relative_to(repo.resolve()).as_posix()
+        except ValueError as exc:
+            raise RoleBuildError(
+                f"--docs={args.docs!r} вне --repo; для git-пути нужен "
+                "путь относительно корня репозитория"
+            ) from exc
+
+    r9_records: list[dict[str, Any]] = []
+    r4_records: list[dict[str, Any]] = []
+    duplicates = 0
+    skipped_sources = 0
+    total_evidence_files = 0
+    if "r9" in roles and args.n_r9 > 0:
+        journals, skipped_sources, total_evidence_files = extract_r9_journals(
+            evidence, repo
+        )
+        r9_records, r9_duplicates = generate_r9_records(
+            journals, args.n_r9, args.seed
+        )
+        duplicates += r9_duplicates
+    if "r4" in roles and args.n_r4 > 0:
+        paths = [docs, "model", args.spine, args.constraints]
+        r4_records, r4_duplicates = generate_r4_records(
+            repo, paths, docs, args.n_r4, args.seed
+        )
+        duplicates += r4_duplicates
+
+    records = r9_records + r4_records
+    records, demoted = assign_splits(records, args.seed, args.golden_frac)
+    for record in records:
+        errors = validate_record(record)
+        if errors:
+            raise RoleBuildError(
+                f"встроенная валидация схемы: {record.get('id')}: " + "; ".join(errors)
+            )
+    train = sorted(
+        (r for r in records if r["meta"]["split"] == "train"),
+        key=lambda r: r["id"],
+    )
+    golden = sorted(
+        (r for r in records if r["meta"]["split"] == "golden"),
+        key=lambda r: r["id"],
+    )
+    train_out = _write_jsonl(Path(args.out).expanduser(), train)
+    golden_out = _write_jsonl(Path(args.golden_out).expanduser(), golden)
+
+    config_path = Path(args.config).expanduser()
+    config_sha256: Optional[str] = None
+    if config_path.exists():
+        config_sha256 = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    generated = len(records) + duplicates
+
+    r9_ids = [r for r in records if r["role"] == "R9"]
+    r4_ids = [r for r in records if r["role"] == "R4"]
+    r4_rules: dict[str, int] = {}
+    for record in r4_ids:
+        for item in record["meta"]["expected"]:
+            # Правило не входит в контракт ответа: восстанавливаем по тексту
+            # комментария (у каждого детектора своя формулировка).
+            for rule, comment in RULE_COMMENTS.items():
+                if comment[:30] in item["ru_comment"]:
+                    r4_rules[rule] = r4_rules.get(rule, 0) + 1
+                    break
+    card = {
+        "schema": CARD_SCHEMA,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "role_contract": ROLE_CONTRACT,
+        "seed": args.seed,
+        "golden_frac": args.golden_frac,
+        "no_text_included": True,
+        "config_sha256": config_sha256,
+        "skipped_sources": skipped_sources,
+        "evidence_files": total_evidence_files,
+        "duplicates_share": round(duplicates / generated, 6) if generated else 0.0,
+        "golden_demoted_for_ngrams": demoted,
+        "counts": {
+            "total": {
+                "records": len(records),
+                "train": len(train),
+                "golden": len(golden),
+            },
+            "r9": {
+                **_count_role(r9_ids),
+                "hard_negative": sum(
+                    1 for r in r9_ids if r["meta"].get("notes") == "hard_negative"
+                ),
+                "oracle": {
+                    status: sum(
+                        1 for r in r9_ids if r["meta"]["expected"]["status"] == status
+                    )
+                    for status in R9_STATUSES
+                },
+            },
+            "r4": {**_count_role(r4_ids), "rules": r4_rules},
+        },
+        "outputs": {"train": train_out, "golden": golden_out},
+    }
+    card_path = Path(args.card).expanduser()
+    card_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = card_path.with_name(card_path.name + ".tmp")
+    tmp.write_text(
+        json.dumps(card, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    os.replace(tmp, card_path)
+    return card
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    try:
+        card = build(sys.argv[1:] if argv is None else argv)
+    except RoleBuildError as exc:
+        print(f"build_role_sft: {exc}", file=sys.stderr)
+        return 2
+    total = card["counts"]["total"]
+    print(
+        f"build_role_sft: r9={card['counts']['r9']['records']} "
+        f"r4={card['counts']['r4']['records']} train={total['train']} "
+        f"golden={total['golden']} skipped_sources={card['skipped_sources']}",
+        file=sys.stderr,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -44,7 +44,7 @@
 ### R4 (оракул `finding_id_and_quote`)
 
 - Источник — `git log -p` (subprocess, read-only) по `docs/adr`, `model`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`.
-- Правила-детекторы на строках hunk: `R-TODO` (добавлен `TODO|TBD|FIXME`), `R-HOMEPATH` (добавлен абсолютный домашний путь), `R-ADR-SECTION` (удалён заголовок `##` в `docs/adr`), `R-THRESHOLD` (изменена строка с `порог|threshold|≤|≥` и числом).
+- Правила-детекторы на строках hunk: правило незавершённости (маркер незавершённости; литералы и идентификатор — в коде детектора), `R-HOMEPATH` (добавлен абсолютный домашний путь), `R-ADR-SECTION` (удалён заголовок `##` в `docs/adr`), `R-THRESHOLD` (изменена строка с `порог|threshold|≤|≥` и числом).
 - `finding_id = "F-" + sha256(rule|file|line|quote)[:12]`; `quote` — строка hunk (≥20 символов) без ведущего `+/-`.
 - `user` = находки `[{finding_id,rule,file,line}]` + hunks (суммарно ≤4000 символов); `assistant` = массив `[{finding_id,file,line,quote,ru_comment,severity}]`, по одному на находку; `ru_comment` ≤200 символов по-русски, содержит `файл:строку`.
 - Каждая запись несёт `meta.expected` (эталон) и проходит схему.

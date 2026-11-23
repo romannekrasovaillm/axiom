@@ -175,3 +175,9 @@
   property: null
   migration: not_applicable
   reason: "свойство контракта eval-отчёта (объявленный режим квантизации/детерминизма и личность чекпоинта в схеме /2) проверяется тестовым набором инструмента, а не фактом датчика; вне каталога шаблонов — кандидат на шаблон schema_contract после появления сенсора отчётов"
+
+- rule: C-061
+  property: declared_equals_actual
+  params: {declared: {file: net/config-arch195m.json, key: actual_param_count}, actual: {fact: S-002.params_total}}
+  migration: wrapped
+  reason: "ADR↔конфиг↔схема: страж самодостаточен (свой --selftest публикует killed/total 8/8), шаблон применим к обёрнутому факту пары; датчик пару «объявлено в ADR / воспроизведено конфигом» пока не публикует"

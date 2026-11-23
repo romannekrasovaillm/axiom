@@ -822,3 +822,31 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0
+
+  - id: C-061
+    name: "ADR модели обязан быть представим конфигом: объявленные числа совпадают с полями конфига, конфиг проходит validate_config, пиннинг actual_param_count/active_params_per_token в допуске, парный тест пиннинга на месте; selftest с мутантами (невыразимая композиция: shared=0 / tail не кратен 4; дрейф счётчика; отсутствие конфига; отсутствие парного теста; порча числа в ADR; переписанная формулировка = fail-closed)"
+    type: command_succeeds
+    command: 'python3 tools/check_adr_model_expressible.py --selftest && python3 tools/check_adr_model_expressible.py --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_adr_model_expressible.py: карта tools/adr_model_map.yaml (ADR-074 → net/config-arch195m.json, 15 соответствий); selftest 8/8 мутантов; классы находок adr-unverifiable/config-unverifiable/model-unexpressible/model-config-mismatch/model-budget-drift/model-unpinned/map-unverifiable; тест tools/tests/test_check_adr_model_expressible.py. Причина: ADR-071 объявлял 10 слоёв 8K+2M и shared=0 — схема невыразима; правило закрывает класс «ADR объявляет модель, которой нет в конфиге»"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 2.0
+
+  - id: C-062
+    name: "ADR обязан быть решением: обязательные секции содержат утверждения вне HTML-комментариев шаблона (пустое тело/подсказка шаблона/секция в два слова = находка); selftest с мутантами"
+    type: command_succeeds
+    command: 'python3 tools/check_adr_content.py --selftest && python3 tools/check_adr_content.py --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: documentary
+    evidence: "tools/check_adr_content.py: классы adr-section-missing/adr-template/adr-too-short; selftest 5/5; на историческом корпусе 72 ADR находок нет, новые скелеты adr_new краснеют; тест tools/tests/test_check_adr_content.py"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

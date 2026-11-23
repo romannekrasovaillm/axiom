@@ -1,0 +1,32 @@
+# C-061 — карта «ADR модели → конфиг, которым эта модель запускается».
+#
+# Запись ведёт на ADR-074: геометрия ADR-071 (10 слоёв 8K+2M, shared=0, 195,9M/44,3M)
+# невыразима схемой net/config.py и заменена ADR-074 (Amended). Паттерны построены
+# по фактическому тексту ADR-074 §1, колонка «срез (исполнено)»; если формулировка
+# переписана — находка adr-unverifiable, а не молчаливый PASS.
+# Поля записи: id, adr_glob, config, pin_test, tolerance, fields[{config_field,
+# adr_pattern, group, combine, note}]. combine: int (дефолт) | space_thousands.
+version: 1
+
+entries:
+  - id: "ADR-074-3day-slice"
+    adr_glob: "docs/adr/ADR-074-*.md"
+    config: "net/config-arch195m.json"
+    pin_test: "tools/tests/test_config_arch195m.py"
+    tolerance: 0.01
+    fields:
+      - {config_field: "num_layers", adr_pattern: "\\| слои \\| .*? \\| \\*\\*(\\d+) \\(6 KDA \\+ 2 MLA\\)\\*\\*", group: 1, note: "§1, строка «слои», колонка среза"}
+      - {config_field: "num_kda_layers", adr_pattern: "\\| слои \\| .*? \\| \\*\\*\\d+ \\((\\d+) KDA \\+ \\d+ MLA\\)\\*\\*", group: 1, note: "§1, «6 KDA + 2 MLA»"}
+      - {config_field: "num_mla_layers", adr_pattern: "\\| слои \\| .*? \\| \\*\\*\\d+ \\(\\d+ KDA \\+ (\\d+) MLA\\)\\*\\*", group: 1, note: "§1, «6 KDA + 2 MLA»"}
+      - {config_field: "hidden", adr_pattern: "hidden / heads / head_dim \\| (\\d+) / \\d+ / \\d+", group: 1, note: "§1, hidden/heads/head_dim"}
+      - {config_field: "num_heads", adr_pattern: "hidden / heads / head_dim \\| \\d+ / (\\d+) / \\d+", group: 1, note: "§1, hidden/heads/head_dim"}
+      - {config_field: "head_dim", adr_pattern: "hidden / heads / head_dim \\| \\d+ / \\d+ / (\\d+)", group: 1, note: "§1, hidden/heads/head_dim"}
+      - {config_field: "mlp_intermediate", adr_pattern: "\\| mlp_intermediate \\| \\d+ \\| \\*\\*(\\d+)\\*\\*", group: 1, note: "§1, dense слой 0"}
+      - {config_field: "moe_num_routed", adr_pattern: "MoE routed / top-k / shared \\| \\d+ / \\d+ / \\d+ \\| \\*\\*(\\d+) / \\d+ / \\d+\\*\\*", group: 1, note: "§1, routed/top_k/shared"}
+      - {config_field: "moe_top_k", adr_pattern: "MoE routed / top-k / shared \\| \\d+ / \\d+ / \\d+ \\| \\*\\*\\d+ / (\\d+) / \\d+\\*\\*", group: 1, note: "§1, routed/top_k/shared"}
+      - {config_field: "moe_num_shared", adr_pattern: "MoE routed / top-k / shared \\| \\d+ / \\d+ / \\d+ \\| \\*\\*\\d+ / \\d+ / (\\d+)\\*\\*", group: 1, note: "§1, routed/top_k/shared"}
+      - {config_field: "moe_latent_dim", adr_pattern: "latent / expert_int \\| \\d+ / \\d+ \\| \\*\\*(\\d+) / \\d+\\*\\*", group: 1, note: "§1, latent/expert_int"}
+      - {config_field: "moe_expert_intermediate", adr_pattern: "latent / expert_int \\| \\d+ / \\d+ \\| \\*\\*\\d+ / (\\d+)\\*\\*", group: 1, note: "§1, latent/expert_int"}
+      - {config_field: "vocab_size", adr_pattern: "\\| vocab \\| (\\d+) (\\d{3}) \\|", group: 1, combine: "space_thousands", note: "§1, «48 000»"}
+      - {config_field: "actual_param_count", adr_pattern: "\\*\\*Итог \\(исполнено\\):\\*\\* (\\d+),(\\d)M total", group: 1, combine: "decimal_mega", note: "§1, итог исполненного"}
+      - {config_field: "active_params_per_token", adr_pattern: "\\*\\*Итог \\(исполнено\\):\\*\\* \\d+,\\dM total / (\\d+),(\\d)M active", group: 1, combine: "decimal_mega", note: "§1, итог исполненного"}

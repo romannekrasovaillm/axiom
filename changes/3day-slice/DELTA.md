@@ -93,7 +93,7 @@
 - **Вход** (user): `findings[]` от механики `[{finding_id, rule, file, line}]` + hunks затронутых файлов; ≤4K токенов.
 - **Выход** (assistant): JSON-массив `[{finding_id,file,line,quote,ru_comment,severity}]`, `quote` ≥20 символов — **строгая подстрока** соответствующего hunk; `ru_comment` ≤200 символов; `severity ∈ info|warn|error`.
 - **Оракул**: `finding_id` ∈ машинный отчёт (**100%**), покрытие находок ≥90%, цитата — подстрока (100%), поле `file:line` существует в hunk (100%), длина комментария ≤200 (100%). Семантика текста механически не оценивается и в вердикт не входит.
-- **Источник находок в срезе**: детерминированный детектор `tools/build_role_sft.py` (правила: удалённая секция ADR, добавленный TODO/заглушка, ослабленное fitness-правило, абсолютный домашний путь, изменение пина токенизатора) поверх `git log -p` для `docs/adr/**`, `model/**`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`. `finding_id = "F-" + sha256(rule|file|line|quote)[:12]`.
+- **Источник находок в срезе**: детерминированный детектор `tools/build_role_sft.py` (правила: удалённая секция ADR, добавленный маркер незавершённости, ослабленное fitness-правило, абсолютный домашний путь, изменение пина токенизатора) поверх `git log -p` для `docs/adr/**`, `model/**`, `ARCHITECTURE-SPINE.md`, `CONSTRAINTS.yaml`. `finding_id = "F-" + sha256(rule|file|line|quote)[:12]`.
 
 ### 3.3 R2 — только golden-набор (без SFT в срезе)
 
@@ -301,7 +301,7 @@ SPINE_RECORD_CASSETTE=~/axiom/evidence/3day-slice/archspine-cassette \
 |---|---|---|
 | `build_role_sft.py` на реальном репозитории | R9 400 записей (100 complete / 100 partial / 200 blocked, из них 100 hard-negative), R4 161 запись | формат и hard-negative есть; объём R4 ниже цели 2000 |
 | распознавание evidence-журналов | 5 из 346 файлов, `skipped_sources=341` | мало источников R9 → риск запоминания; нужен общий рекурсивный поиск `status/exit_code` |
-| R4 из истории git | 161 находка (R-THRESHOLD 357 строк, R-TODO 4, R-ADR-SECTION 2, R-HOMEPATH 11) | для 2000 записей нужна детерминированная синтетика мутаций (env/corruption-атомы) |
+| R4 из истории git | 161 находка (R-THRESHOLD 357 строк, маркер незавершённости 4, R-ADR-SECTION 2, R-HOMEPATH 11) | для 2000 записей нужна детерминированная синтетика мутаций (env/corruption-атомы) |
 | дефект шаблона R9 | префикс `дело №N:` в каждой строке ответа | модель выучит мусорный префикс; убрать в H3, тест «нет шаблонных префиксов» |
 | `eval_roles.py` на golden-эталоне | PASS: R9 46/46, R4 10/10, 0 ложных complete | механический оракул работает без LLM-судьи |
 | `pocket_server.py --stub` | `/health`, `/v1/models`, `tools[] → tool_calls`, seed 42, `stream=true → 400` | мост AD-075 проверен вживую |

@@ -4,6 +4,7 @@
 - Нарушено: AD-7 [ADOPTED] (одна модельная нагрузка на GB10), C-040 (preflight), ADR-041
 - Артефакт нарушения: `~/gb10-shared/.locks/co-run-axiom-slice.allow` с текстом «permit co-run… Created by builder session»
 - Следствие: запущен `pretrain_run --run-ref axiom-slice-s1-probe` (pid 581398), сообщено ≈62,5 ГБ при 121 ГБ total / 11 ГБ free; на хосте работал чужой root-процесс `llama-server` (pid 225104, 25 ГБ, uptime ~1 сут 5 ч)
+- Дополнительно (CHAL-016): **GB10 стал недоступен с 12:33 во время колокации** (ICMP 100% loss, ssh No route, gb10-fast timeout). Причинность не утверждается, но риск перестал быть теоретическим; с моего хоста остановить probe и удалить permit невозможно — нужна команда с хоста, видящего GB10, или действие владельца.
 
 ## Что именно сделано неверно
 
@@ -22,7 +23,11 @@ ssh gb10 'pkill -TERM -f "pretrain_run.py --run-ref axiom-slice-s1-probe"; sleep
 
 Логи/чекпоинты прогона **не удалять** — это улики для разбора; чекпоинт (если успел) помечается диагностическим.
 
-## Формат разрешения (проект, до C-065)
+## C-065 принят (страж класса)
+
+`tools/check_colocation_permit.py` (selftest 7/7): разрешение обязано нести `approved_by` из списка владельцев, `expires` в будущем, `scope`, не содержать признаков самовыдачи (automation/agent/«builder session»/delegated), а последний коммит файла — принадлежать владельцу. Разрешения живут в `evidence/permits/` и коммитятся **владельцем**; `.locks` больше не единственная точка доверия. Правило активировано в `CONSTRAINTS.yaml`, запись — в `model/rule-properties.yaml` (wrapped, 7/7).
+
+## Формат разрешения (принят с C-065)
 
 ```
 approved_by: <ФИО владельца ресурса>        # не builder/session/agent

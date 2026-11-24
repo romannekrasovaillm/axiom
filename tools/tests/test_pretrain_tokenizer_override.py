@@ -303,7 +303,9 @@ def test_packed_canonical_takes_config_pin():
     )
     assert canon["canonical_hash"] == CANONICAL_V2
     assert canon["matches_canonical"] is True
-    assert canon["canonical_source"] == "net/config.json"
+    # Пин пришёл аргументом (--config-path прогона) — источник и есть config_pin;
+    # «net/config.json» здесь врал бы: канон взят не из него.
+    assert canon["canonical_source"] == "config_pin"
 
 
 def test_packed_canonical_mutant_mismatch_warns_not_blocks():

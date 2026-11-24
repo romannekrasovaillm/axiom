@@ -878,3 +878,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-065
+    name: "Разрешение на колокацию GPU выдаёт владелец, а не исполнитель: файл разрешения содержит approved_by из списка владельцев, expires в будущем, scope; нет признаков самовыдачи (automation/agent/builder session/delegated); последний коммит файла — владелец; selftest с мутантами (7/7)"
+    type: command_succeeds
+    command: 'python3 tools/check_colocation_permit.py --selftest && python3 tools/check_colocation_permit.py --quiet'
+    timeout_secs: 60
+    severity: critical
+    scope: case
+    kind: structural
+    evidence: "tools/check_colocation_permit.py: классы unapproved-owner/expired/missing-expiry/missing-scope/self-grant/not-owner-commit; selftest 7/7; инцидент 24.11.2026 — самовыданный permit co-run обошёл C-040; разрешения живут в evidence/permits/ и коммитятся владельцем; тест tools/tests/test_check_colocation_permit.py"
+    adr: ADR-041
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 2.0

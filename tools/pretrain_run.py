@@ -744,7 +744,9 @@ def canonical_hash_for_packed(
         return {
             "canonical_hash": pin,
             "matches_canonical": manifest == pin,
-            "canonical_source": "net/config.json",
+            # Источник канона — тот файл, откуда пин пришёл: при --config-path
+            # это конфиг прогона, а не net/config.json (иначе журнал врёт).
+            "canonical_source": "config_pin" if config_pin is not None else "net/config.json",
         }
     build = str(build_hash or "").strip()
     return {
@@ -1064,7 +1066,11 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             config_path=getattr(args, "config_path", None),
         )
         tokenizer_info, canonical_warning = packed_tokenizer_info(
-            tokenizer_info, pin, model_vocab_size=int(cfg.vocab_size)
+            tokenizer_info, pin, model_vocab_size=int(cfg.vocab_size),
+            # Пин — из конфига ПРОГОНА: без этого каноном становился
+            # net/config.json (160K) и каждый прогон среза писал ложное
+            # «matches_canonical=false» (лог S1 24.11: 03277bf1 vs 16e4a532).
+            config_pin=pinned,
         )
         if canonical_warning:
             print(canonical_warning, file=sys.stderr, flush=True)

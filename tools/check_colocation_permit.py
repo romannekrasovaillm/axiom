@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C-065 — разрешение на коллокацию GPU выдаёт владелец, а не исполнитель (--selftest).
+"""C-065 — разрешение на колокацию GPU выдаёт владелец, а не исполнитель (--selftest).
 
 Почему страж существует
 -----------------------
@@ -85,8 +85,26 @@ def _git_author(path: Path, root: Path) -> Optional[str]:
     return out or None
 
 
+def _receipt_records(path: Path) -> list[dict[str, Any]]:
+    """Записи квитанции из репозиторного файла: список или объект с messages."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    if isinstance(data, list):
+        return [r for r in data if isinstance(r, dict)]
+    if isinstance(data, dict):
+        messages = data.get("messages") or data.get("records") or [data]
+        return [r for r in messages if isinstance(r, dict)]
+    return []
+
+
 def check_receipt(
-    text: str, where: str, session_log: Optional[Path], window_hours: int
+    text: str,
+    where: str,
+    session_log: Optional[Path],
+    window_hours: int,
+    receipt_file: Optional[Path] = None,
 ) -> list[dict[str, Any]]:
     """Квитанция: разрешение обязано ссылаться на слова владельца, а не на себя.
 
@@ -100,12 +118,48 @@ def check_receipt(
     receipt = _RECEIPT_RE.search(text)
     if receipt is None:
         return [_finding(CLASS_NO_RECEIPT, where, "нет receipt — не сказано, чем подтверждено согласие владельца")]
-    if session_log is None:
-        return out
+    if session_log is None and receipt_file is None:
+        # Квитанция есть, но сверять её не с чем: слово в файле доказательством
+        # не считается (fail-closed) — иначе permit проходит «на слове».
+        quoted = _QUOTED_RE.search(receipt.group(1))
+        what = quoted.group(1).strip() if quoted else receipt.group(1).strip()
+        return [
+            _finding(
+                CLASS_RECEIPT_UNVERIFIABLE,
+                where,
+                f"квитанция {what!r} не сверена ни с журналом сессии, ни с файлом receipts/",
+            )
+        ]
     quoted = _QUOTED_RE.search(receipt.group(1))
     if quoted is None:
         return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, "в receipt нет цитаты владельца")]
     phrase = quoted.group(1).strip()
+
+    # Детерминированный источник: квитанция лежит в репозитории рядом с permit
+    # (evidence/permits/receipts/<run>.json). Журнал сессии — режим аудита:
+    # он живёт в $HOME и на свежем чекауте/в CI отсутствует, а вердикт гейта
+    # не вправе зависеть от окружения (AD-11).
+    if receipt_file is not None:
+        if not receipt_file.is_file():
+            return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, f"нет файла квитанции {receipt_file.name}")]
+        said = any(
+            phrase in str(r.get("content") or "") and str(r.get("kind") or "") == "user"
+            for r in _receipt_records(receipt_file)
+        )
+        if said:
+            return out
+        other = any(
+            phrase in str(r.get("content") or "") and str(r.get("kind") or "") in ("assistant", "tool")
+            for r in _receipt_records(receipt_file)
+        )
+        return [
+            _finding(
+                CLASS_RECEIPT_NOT_OWNER if other else CLASS_RECEIPT_UNVERIFIABLE,
+                where,
+                f"в квитанции {receipt_file.name} нет слов владельца {phrase!r}",
+            )
+        ]
+
     if not session_log.is_file():
         return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, f"журнал сессии {session_log} не найден")]
     owner_said = other_said = False
@@ -116,22 +170,13 @@ def check_receipt(
             record = json.loads(line)
         except json.JSONDecodeError:
             continue
-        # Журналы харнесса кладут текст в content, display_text или text,
-        # а авторство — в kind/type или origin. Ограничиваемся полем самого
-        # сообщения: цитата из reasoning доказательством не считается.
-        content = str(
-            record.get("content")
-            or record.get("display_text")
-            or record.get("text")
-            or ""
-        )
+        content = str(record.get("content") or "")
         if phrase not in content:
-            continue
+            continue  # цитата встречается в reasoning, а не в самом сообщении
         kind = str(record.get("kind") or record.get("type") or "")
-        origin = str(record.get("origin") or "")
-        if kind == "user" or origin == "user":
+        if kind == "user":
             owner_said = True
-        elif kind in ("assistant", "tool") or origin in ("assistant", "tool"):
+        elif kind in ("assistant", "tool"):
             other_said = True
     if owner_said:
         return out
@@ -147,8 +192,12 @@ def check_permit(
     today: date,
     session_log: Optional[Path] = None,
     window_hours: int = 24,
+    receipt_file: Optional[Path] = None,
 ) -> list[dict[str, Any]]:
     text = path.read_text(encoding="utf-8")
+    if receipt_file is None:
+        candidate = path.parent / "receipts" / f"{path.stem}.json"
+        receipt_file = candidate if candidate.is_file() else None
     out: list[dict[str, Any]] = []
     where = str(path)
 
@@ -177,7 +226,7 @@ def check_permit(
     if _SCOPE_RE.search(text) is None:
         out.append(_finding(CLASS_NO_SCOPE, where, "нет scope — не сказано, что именно разрешено"))
 
-    out.extend(check_receipt(text, where, session_log, window_hours))
+    out.extend(check_receipt(text, where, session_log, window_hours, receipt_file))
 
     # Автор коммита проверяется, только если в кейсе есть чужая git-идентичность:
     # агенты коммитят под именем владельца, поэтому сама по себе эта проверка
@@ -270,6 +319,11 @@ def selftest() -> int:
     try:
         (root / "evidence" / "permits").mkdir(parents=True)
         (root / "evidence" / "permits" / "p.allow").write_text(_GOOD, encoding="utf-8")
+        # Квитанция — в репозитории: вердикт не зависит от $HOME и живых журналов.
+        (root / "evidence" / "permits" / "receipts").mkdir()
+        (root / "evidence" / "permits" / "receipts" / "p.json").write_text(
+            '[{"kind": "user", "content": "разрешаю коллокацию"}]', encoding="utf-8"
+        )
         _git_commit(root, "Roman Nekrasov", "permit: колокация разрешена владельцем")
         shutil.rmtree(pristine, ignore_errors=True)
         shutil.copytree(root, pristine)
@@ -308,9 +362,32 @@ def selftest() -> int:
             total += 1
             shutil.rmtree(root)
             shutil.copytree(pristine, root)
+            # режим аудита по журналу: репозиторная квитанция убирается,
+            # иначе она (по приоритету) перекрывает журнал
+            shutil.rmtree(root / "evidence" / "permits" / "receipts", ignore_errors=True)
             (root / "session.jsonl").write_text(_SESSION_LOG, encoding="utf-8")
             mutate(root)
             report = run(root / "evidence" / "permits", root, session_log=root / "session.jsonl")
+            classes = {f["class"] for f in report["findings"]}
+            if report["status"] == "fail" and expected in classes:
+                killed += 1
+            else:
+                print(f"selftest: мутант выжил — {label} (ждали {expected}, нашли {sorted(classes)})")
+
+        # квитанция в репозитории: обязательна и обязана быть словами владельца
+        receipt_file_mutants = [
+            ("m11: нет файла квитанции", lambda r: (r / "evidence/permits/receipts/p.json").unlink(), CLASS_RECEIPT_UNVERIFIABLE),
+            ("m12: квитанция от исполнителя", lambda r: (r / "evidence/permits/receipts/p.json").write_text(
+                '[{"kind": "assistant", "content": "разрешаю коллокацию"}]', encoding="utf-8"), CLASS_RECEIPT_NOT_OWNER),
+            ("m13: в квитанции другая фраза", lambda r: (r / "evidence/permits/receipts/p.json").write_text(
+                '[{"kind": "user", "content": "разрешаю что-то другое"}]', encoding="utf-8"), CLASS_RECEIPT_UNVERIFIABLE),
+        ]
+        for label, mutate, expected in receipt_file_mutants:
+            total += 1
+            shutil.rmtree(root)
+            shutil.copytree(pristine, root)
+            mutate(root)
+            report = run(root / "evidence" / "permits", root)
             classes = {f["class"] for f in report["findings"]}
             if report["status"] == "fail" and expected in classes:
                 killed += 1

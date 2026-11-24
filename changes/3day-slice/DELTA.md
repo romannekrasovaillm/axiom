@@ -50,7 +50,7 @@
 | стадия | токенов | темп (план) | часы | факт |
 |---|---|---|---|---|
 | S0-lite токенизация | 192,5M (D 154,4 + W 38,1) | encode_batch 2,58M ток/с на 12 ядрах (0,48M в один поток); факт 6,42M ток/с на 8 воркерах | 0,1–0,2 ч CPU на 1,8 ГБ + I/O и leak-check; в бюджете 2–3 ч консервативно | **факт 24.11.2026: 24,1 с, 1,13 ГБ текста → 192,5M токенов; сборка корпуса — минуты** (`docs/RESULTS-S0-LITE-2026-11-24.ru.md`) |
-| S1 walking skeleton | 40M | ≥2 000 ток/с | 5,6–14 | G1–G5 |
+| S1 walking skeleton | 10M (305 шагов) | ≥2 000 ток/с | 0,9–1,4 + компиляция | G1–G4; G5 — на первых 6 ч S2 |
 | S2 претрейн | 150M | 2 000–3 000 ток/с | 14–21 | чекпоинты каждые 30 мин |
 | S4 SFT | 6–8M ×2 эпохи | 500–900 ток/с | 3–5 | exact-match/схема |
 | S6 приёмка + S7 shadow | — | — | 4–6 | отчёт |
@@ -161,17 +161,17 @@ ssh gb10 'cd ~/axiom && $PY tools/pretrain_run.py \
   --run-ref axiom-slice-s1 --config-path net/config-arch195m.json \
   --shard-root ~/gb10-shared/datasets/axiom-slice-v1/corpus \
   --tokens-root ~/gb10-shared/datasets/axiom-slice-v1/tokens \
-  --packed --streams D,W --steps 305 --total-steps 1145 \
+  --packed --streams D,W --steps 305 --total-steps 4577 \
   --batch-size 4 --seq-len 8192 --schedule wsd --warmup-ratio 0.01 --decay-ratio 0.10 \
   --out ~/gb10-shared/runs/axiom-slice-s1 --ckpt-dir ~/gb10-shared/checkpoints/axiom-slice-pretrain \
   --checkpoint-every 100 --resume'
 ```
 
-Гейты (закрываются по `metrics.jsonl` + журналу): G1 темп ≥2 000 ток/с; G2 CE-доля ≤40%; G3 пик памяти ≤100 ГиБ; G4 доля каждого эксперта в [1%; 5×среднего] (top-1, 64); G5 дрейф ≤1,3× за 6 ч. **Не прошёл G4 — QB-политика, геометрия не меняется.**
+Гейты (закрываются по `metrics.jsonl` + журналу): G1 темп ≥2 000 ток/с; G2 CE-доля ≤40%; G3 пик памяти ≤100 ГиБ; G4 доля каждого эксперта в [1%; 5×среднего] (top-1, 64); G5 дрейф ≤1,3× — окно 6 ч, снимается на S1→S2 (в S1 окно 1–2 ч). **Не прошёл G4 — QB-политика, геометрия не меняется.**
 
 ### S2 · претрейн до 150M токенов (≈1 145 шагов × 32 768 ток/шаг)
 
-Тот же вызов с `--steps 840` (продолжение), `--ckpt-every-min 30`, `--keep-last 3`. Критерий: `tokens_seen ≥ 150M`, нет NaN, resume после SIGTERM даёт тот же tree_hash.
+Тот же вызов с `--resume` (продолжение до 4 577 шагов = 150M; после S1 остаётся 4 272 шага), `--ckpt-every-min 30`, `--keep-last 3`. Критерий: `tokens_seen ≥ 150M`, нет NaN, resume после SIGTERM даёт тот же tree_hash.
 
 ### S4-данные · R9/R4 (+golden)
 
@@ -252,7 +252,7 @@ SPINE_RECORD_CASSETTE=~/axiom/evidence/3day-slice/archspine-cassette \
 |---|---|---|---|
 | A1 | Конфиг валиден, параметры совпадают с декларацией | точное равенство 199 464 819 / 42 789 356 | `pytest tools/tests/test_config_arch195m.py` |
 | A2 | Срез-корпус без утечки eval | 0 пересечений 12-грамм | `tools/check_eval_leak.py` |
-| A3 | S1 гейты G1–G5 | G1 ≥2 000 ток/с, G2 ≤40%, G3 ≤100 ГиБ, G4 в коридоре, G5 ≤1,3× | `metrics.jsonl`, stage journal |
+| A3 | S1 гейты G1–G4; G5 — на S1→S2 | G1 ≥2 000 ток/с, G2 ≤40%, G3 ≤100 ГиБ, G4 в коридоре, G5 ≤1,3× за 6 ч | `metrics.jsonl`, stage journal |
 | A4 | Претрейн | ≥150M токенов, без NaN, resume-идентичность | чекпоинт + cursor.json |
 | A5 | Данные ролей валидны | 100% по схеме, детерминизм sha256 | `test_build_role_sft.py`, карточка |
 | A6 | R9 | ≥95% валидный JSON; 100% согласие `status`; 0 ложных complete | `evidence/3day-slice/acceptance.json` |

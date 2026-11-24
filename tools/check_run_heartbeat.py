@@ -158,7 +158,9 @@ def check_run(
                 f"heartbeat не обновлялся {int(age)} с (порог {max_age}): фаза {payload.get('phase')!r}, процесс, вероятно, мёртв",
             )
         ]
-    return []
+    # Находки check_cap не теряются на «здоровом» прогоне: свежий heartbeat
+    # снимает только требование heartbeat, а не условие permit.
+    return findings
 
 
 def permit_cap_gib(permit: Path | None) -> Optional[float]:

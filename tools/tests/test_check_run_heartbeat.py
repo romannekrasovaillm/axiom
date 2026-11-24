@@ -108,3 +108,37 @@ def test_permit_cap_within_limit_passes(tmp_path: Path) -> None:
     permit = root / "p.allow"
     permit.write_text("scope: co-run S1; mem_cap_gib=40\n", encoding="utf-8")
     assert guard.run(root / "runs", now=time.time(), permit=permit)["status"] == "pass"
+
+
+def test_fresh_heartbeat_does_not_hide_missing_cap(tmp_path: Path) -> None:
+    """Свежий heartbeat не отменяет проверку permit: кэп обязан быть объявлен."""
+    root = tmp_path / "runs"
+    run = root / "r1"
+    run.mkdir(parents=True)
+    (run / "journal.json").write_text(
+        json.dumps({"schema": "x", "status": "running", "backend": {}}), encoding="utf-8"
+    )
+    (run / "heartbeat.json").write_text(
+        json.dumps({"phase": "compile", "step": 0, "ts": "2026-11-24T21:00:00Z"}), encoding="utf-8"
+    )
+    permit = tmp_path / "p.allow"
+    permit.write_text("scope: co-run; mem_cap_gib=40\n", encoding="utf-8")
+    report = guard.run(root, permit=permit)
+    assert guard.CLASS_CAP_UNKNOWN in {f["class"] for f in report["findings"]}
+
+
+def test_fresh_heartbeat_does_not_hide_cap_overflow(tmp_path: Path) -> None:
+    root = tmp_path / "runs"
+    run = root / "r1"
+    run.mkdir(parents=True)
+    (run / "journal.json").write_text(
+        json.dumps({"schema": "x", "status": "running", "backend": {"mem_cap_gib": 52}}),
+        encoding="utf-8",
+    )
+    (run / "heartbeat.json").write_text(
+        json.dumps({"phase": "step", "step": 1, "ts": "2026-11-24T21:00:00Z"}), encoding="utf-8"
+    )
+    permit = tmp_path / "p.allow"
+    permit.write_text("scope: co-run; mem_cap_gib=40\n", encoding="utf-8")
+    report = guard.run(root, permit=permit)
+    assert guard.CLASS_CAP_NOT_ENFORCED in {f["class"] for f in report["findings"]}

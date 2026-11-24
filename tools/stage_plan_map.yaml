@@ -1,0 +1,43 @@
+# C-070 — карта плана среза: стадии, их окна и цели, гейты и их окна наблюдения.
+#
+# Карта фиксирует объявления ДВУХ документов рядом, чтобы расхождение было
+# находкой, а не тем, что заметит внимательный читатель. Обновлено 24.11 после
+# исправления арифметики (150M = 4 577 шагов, а не 1 145; S1 = 305 шагов).
+version: 1
+
+stages:
+  - id: S1
+    title: "walking skeleton"
+    window_hours: 2.0
+    rate_min: 2000
+    rate_max: 3000
+    declarations:
+      - source: "docs/adr/ADR-074-3-dnevnyy-srez-axiom-arch-poleznost-ranshe.md"
+        where: "§2, строка «1–2 ч | S1 walking skeleton: 305 шагов × 32 768 = 10M токенов»"
+        target_tokens: 10000000
+      - source: "docs/RUNBOOK-3DAY.ru.md"
+        where: "§2, строка «1–2 | S1: 305 шагов × 32 768 ток/шаг ≈ 10M токенов»"
+        target_tokens: 10000000
+  - id: S2
+    title: "претрейн среза"
+    window_hours: 22.0
+    rate_min: 2000
+    rate_max: 3000
+    declarations:
+      - source: "docs/adr/ADR-074-3-dnevnyy-srez-axiom-arch-poleznost-ranshe.md"
+        where: "§2, строка «5–27 ч | S2 претрейн … до 150M токенов»"
+        target_tokens: 150000000
+
+gates:
+  - id: G1
+    title: "темп ≥2 000 ток/с"
+    stage: S1
+    observe_hours: 0.0
+  - id: G5
+    title: "дрейф ≤1,3× за 6 ч — снимается на первых 6 ч S2"
+    stage: S2
+    observe_hours: 6.0
+  - id: G3
+    title: "пик памяти ≤100 ГиБ"
+    stage: S1
+    observe_hours: 0.0

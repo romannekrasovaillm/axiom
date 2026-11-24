@@ -255,7 +255,7 @@ SPINE_RECORD_CASSETTE=~/axiom/evidence/3day-slice/archspine-cassette \
 | A3 | S1 гейты G1–G4; G5 — на S1→S2 | G1 ≥2 000 ток/с, G2 ≤40%, G3 ≤100 ГиБ, G4 в коридоре, G5 ≤1,3× за 6 ч | `metrics.jsonl`, stage journal |
 | A4 | Претрейн | ≥150M токенов, без NaN, resume-идентичность | чекпоинт + cursor.json |
 | A5 | Данные ролей валидны | 100% по схеме, детерминизм sha256 | `test_build_role_sft.py`, карточка |
-| A6 | R9 | ≥95% валидный JSON; 100% согласие `status`; 0 ложных complete | `evidence/3day-slice/acceptance.json` |
+| A6 | R9 | ≥95% валидный JSON; 100% согласие `status`; 0 ложных complete **при m ≥ 30 кейсах с красным гейтом**; печатается односторонняя 95%-граница `1−0.05^(1/m)` | `evidence/3day-slice/acceptance.json` |
 | A7 | R4 | ≥90% покрытие; 100% `finding_id`; 100% цитата-подстрока; ≤200 симв. | там же |
 | A8 | Латентность | ≥130 ток/с медиана; TTFT ≤2 с; вызов ≤90 с | там же (`latency` блок) |
 | A9 | ArchSpine shadow | кассета ≥1 прогона; 0 ложных complete; провайдер виден | журнал ArchSpine + кассета |

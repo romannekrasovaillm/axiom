@@ -920,3 +920,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-070
+    name: "План стадии исполним и однозначен: размер стадии совпадает в ADR и RUNBOOK, цель влезает в окно при заявленном темпе, окно наблюдения гейта не больше окна стадии; selftest 5/5"
+    type: command_succeeds
+    command: 'python3 tools/check_stage_plan.py --selftest && python3 tools/check_stage_plan.py --map tools/stage_plan_map.yaml --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_stage_plan.py + tools/stage_plan_map.yaml: классы declarations-disagree/stage-infeasible/gate-window-exceeds-stage; карта обновлена 24.11 (S1=305 шагов=10M, G5 на S2); selftest 5/5, 6 тестов"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""C-066 — прогон обязан оставить след: heartbeat с фазой, а не «упал и ничего» (--selftest).
+
+Почему страж существует
+-----------------------
+24.11.2026 два прогона S1 на GB10 (``axiom-slice-s1-probe`` и ``probe2``) погибли
+вместе с узлом и не оставили **ни одной** метрики: ``metrics.jsonl`` появляется
+только с первого завершённого шага (``MetricsWriter`` пишет строку на шаг), а
+между стартом и первым шагом лежит JAX-компиляция длиной в десятки минут.
+В результате ``journal.json`` фиксирует старт в 12:20 и больше ничего: нельзя
+отличить «компилируется двадцать пять минут» от «повесился», «упал узел» от
+«упал процесс», и нельзя предъявить доказательство, что шаги вообще начались.
+
+Правило: **пока прогон не завершён, он обязан публиковать heartbeat** —
+файл ``heartbeat.json`` (или строки ``heartbeat.jsonl``), обновляемый не реже
+``--max-age`` секунд, с полем ``phase`` (``compile`` / ``step`` / …). Финальный
+``status`` в ``journal.json`` (``done``/``refused``/``failed``) снимает требование.
+
+Классы находок:
+* ``run-without-terminal-status`` — журнал без терминального статуса и без heartbeat;
+* ``run-heartbeat-stale`` — heartbeat есть, но старше порога (процесс, вероятно, мёртв);
+* ``run-heartbeat-malformed`` — heartbeat без ``phase`` или не читается (fail-closed);
+* ``run-no-journal`` — каталог прогона без журнала (нечем даже датировать).
+
+Порог свежести задаётся ``--max-age`` (по умолчанию 900 с); для аудита
+завершённых прогонов используйте ``--allow-stopped`` (тогда stale не находка,
+но отсутствие следа остаётся находкой).
+
+Запуск::
+
+    python3 tools/check_run_heartbeat.py --runs-dir DIR [--max-age 900] [--json] [--quiet] [--selftest]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Optional
+
+TOOLS_DIR = Path(__file__).resolve().parent
+CASE_DIR = TOOLS_DIR.parent
+
+CLASS_NO_TERMINAL = "run-without-terminal-status"
+CLASS_STALE = "run-heartbeat-stale"
+CLASS_MALFORMED = "run-heartbeat-malformed"
+CLASS_NO_JOURNAL = "run-no-journal"
+CLASS_CAP_NOT_ENFORCED = "permit-cap-not-enforced"
+CLASS_CAP_UNKNOWN = "run-cap-unknown"
+
+#: «absent» НЕ терминальный: это стартовое значение журнала (прогон начался и не закончил).
+TERMINAL = ("done", "refused", "failed", "cancelled")
+DEFAULT_MAX_AGE = 900
+
+
+def _finding(cls: str, where: str, detail: str) -> dict[str, Any]:
+    return {"class": cls, "where": where, "detail": detail}
+
+
+def _read_json(path: Path) -> Optional[dict[str, Any]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _heartbeat(path: Path) -> tuple[Optional[dict[str, Any]], Optional[float]]:
+    """Последняя запись heartbeat: одиночный json или последняя строка jsonl."""
+    if not path.is_file():
+        return None, None
+    try:
+        if path.suffix == ".jsonl":
+            lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if not lines:
+                return None, None
+            return json.loads(lines[-1]), path.stat().st_mtime
+        return json.loads(path.read_text(encoding="utf-8")), path.stat().st_mtime
+    except (OSError, json.JSONDecodeError):
+        return None, None
+
+
+def _declared_cap_gib(journal: dict[str, Any]) -> Optional[float]:
+    """Объявленный в журнале предел памяти процесса, ГиБ.
+
+    Ищется в ``backend``: ``xla_mem_fraction`` (доля от unified-памяти),
+    ``mem_cap_gib`` (прямая величина) или ``xla_flags`` с
+    ``--xla_gpu_memory_limit_slop_factor``/``XLA_PYTHON_CLIENT_MEM_FRACTION``.
+    ``None`` — предел не объявлен, и это отдельная находка, если permit его требует.
+    """
+    backend = journal.get("backend") or {}
+    if not isinstance(backend, dict):
+        return None
+    cap = backend.get("mem_cap_gib")
+    if isinstance(cap, (int, float)):
+        return float(cap)
+    fraction = backend.get("xla_mem_fraction")
+    if isinstance(fraction, (int, float)):
+        return float(fraction) * 121.0  # unified-память GB10, ГиБ
+    flags = str(backend.get("xla_flags") or "")
+    if "MEM_FRACTION" in flags or "memory_limit" in flags:
+        return float("nan")  # объявлено флагами — величину разбирает оператор
+    return None
+
+
+def check_cap(run_dir: Path, journal: dict[str, Any], permit_cap: Optional[float]) -> list[dict[str, Any]]:
+    if permit_cap is None:
+        return []
+    declared = _declared_cap_gib(journal)
+    where = str(run_dir / "journal.json")
+    if declared is None:
+        return [_finding(CLASS_CAP_UNKNOWN, where, f"permit требует mem_cap_gib={permit_cap}, а прогон не объявил предел памяти")]
+    if declared != declared:  # nan: объявлено флагами, величину не сверить
+        return []
+    if declared > permit_cap + 0.01:
+        return [_finding(CLASS_CAP_NOT_ENFORCED, where, f"объявлено {declared:.1f} ГиБ > разрешённых {permit_cap} ГиБ")]
+    return []
+
+
+def check_run(
+    run_dir: Path, now: float, max_age: int, allow_stopped: bool, permit_cap: Optional[float] = None
+) -> list[dict[str, Any]]:
+    journal_path = run_dir / "journal.json"
+    heartbeat_path = next(
+        (p for p in (run_dir / "heartbeat.json", run_dir / "heartbeat.jsonl") if p.is_file()), None
+    )
+    if not journal_path.is_file():
+        return [_finding(CLASS_NO_JOURNAL, str(run_dir), "нет journal.json — прогон нечем датировать")]
+    journal = _read_json(journal_path)
+    if journal is None:
+        return [_finding(CLASS_NO_JOURNAL, str(run_dir), "journal.json не читается (fail-closed)")]
+    findings = check_cap(run_dir, journal, permit_cap)
+    status = str(journal.get("status") or "").strip().lower()
+    if status in TERMINAL:
+        return findings
+
+    payload, mtime = _heartbeat(heartbeat_path) if heartbeat_path else (None, None)
+    if heartbeat_path is None or payload is None:
+        return findings + [
+            _finding(
+                CLASS_NO_TERMINAL,
+                str(run_dir),
+                f"статус {status or 'не объявлен'} (не терминальный) и нет читаемого heartbeat: "
+                "чем закончился прогон — неизвестно",
+            )
+        ]
+    if not str(payload.get("phase") or "").strip():
+        return findings + [_finding(CLASS_MALFORMED, str(heartbeat_path), "heartbeat без поля phase")]
+    age = now - float(mtime or 0)
+    if age > max_age and not allow_stopped:
+        return findings + [
+            _finding(
+                CLASS_STALE,
+                str(heartbeat_path),
+                f"heartbeat не обновлялся {int(age)} с (порог {max_age}): фаза {payload.get('phase')!r}, процесс, вероятно, мёртв",
+            )
+        ]
+    return []
+
+
+def permit_cap_gib(permit: Path | None) -> Optional[float]:
+    """mem_cap_gib из разрешения (``scope: ... mem_cap_gib=40``), иначе None."""
+    if permit is None or not permit.is_file():
+        return None
+    import re
+
+    match = re.search(r"mem_cap_gib\s*=\s*(\d+(?:\.\d+)?)", permit.read_text(encoding="utf-8"))
+    return float(match.group(1)) if match else None
+
+
+def run(
+    runs_dir: Path,
+    now: Optional[float] = None,
+    max_age: int = DEFAULT_MAX_AGE,
+    allow_stopped: bool = False,
+    permit: Path | None = None,
+) -> dict[str, Any]:
+    now = time.time() if now is None else now
+    findings: list[dict[str, Any]] = []
+    if not runs_dir.is_dir():
+        return {"status": "pass", "runs": 0, "findings": findings, "dir": str(runs_dir),
+                "note": "каталога прогонов нет"}
+    runs = sorted(p for p in runs_dir.iterdir() if p.is_dir())
+    cap = permit_cap_gib(permit)
+    for run_dir in runs:
+        findings.extend(check_run(run_dir, now, max_age, allow_stopped, cap))
+    return {
+        "status": "pass" if not findings else "fail",
+        "runs": len(runs),
+        "findings": findings,
+        "dir": str(runs_dir),
+    }
+
+
+# --- selftest ---------------------------------------------------------------
+
+def _write_run(root: Path, *, status: str | None, heartbeat_age: float | None, phase: str = "compile") -> Path:
+    run_dir = root / "runs" / "probe"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    journal = {"schema": "pretrain-run-journal/v1", "run_ref": "probe", "started_at": "2026-11-24T12:20:22"}
+    if status is not None:
+        journal["status"] = status
+    (run_dir / "journal.json").write_text(json.dumps(journal), encoding="utf-8")
+    if heartbeat_age is not None:
+        hb = run_dir / "heartbeat.json"
+        hb.write_text(json.dumps({"phase": phase, "step": 0, "ts": "2026-11-24T12:21:00"}), encoding="utf-8")
+        stamp = time.time() - heartbeat_age
+        import os
+
+        os.utime(hb, (stamp, stamp))
+    return run_dir
+
+
+def selftest() -> int:
+    now = time.time()
+    cases = [
+        ("m1: прогон упал, следа нет", dict(status="absent", heartbeat_age=None), CLASS_NO_TERMINAL),
+        ("m2: прогон идёт, heartbeat есть и свежий", dict(status="running", heartbeat_age=30), None),
+        ("m3: heartbeat устарел (процесс мёртв)", dict(status="running", heartbeat_age=5000), CLASS_STALE),
+        ("m4: терминальный статус снимает требование", dict(status="done", heartbeat_age=None), None),
+        ("m5: heartbeat без phase", dict(status="running", heartbeat_age=30, phase=""), CLASS_MALFORMED),
+    ]
+    holder = Path(tempfile.mkdtemp(prefix="c066-selftest-"))
+    try:
+        killed = total = 0
+        for label, kwargs, expected in cases:
+            total += 1
+            shutil.rmtree(holder / "case", ignore_errors=True)
+            root = holder / "case"
+            root.mkdir()
+            _write_run(root, **{k: v for k, v in kwargs.items()})
+            report = run(root / "runs", now=now)
+            classes = {f["class"] for f in report["findings"]}
+            ok = (report["status"] == "fail" and expected in classes) if expected else (report["status"] == "pass")
+            if ok:
+                killed += 1
+            else:
+                print(f"selftest: сценарий не разобран — {label} (ждали {expected or 'PASS'}, нашли {sorted(classes)})")
+        # permit-условия: кэп памяти должен быть объявлен и не превышать разрешённый
+        cap_cases = [
+            ("m7: permit 40 ГиБ, журнал кэп не объявил", {"platform": "gpu"}, CLASS_CAP_UNKNOWN),
+            ("m8: permit 40 ГиБ, журнал объявил 52 ГиБ", {"xla_mem_fraction": 0.43}, CLASS_CAP_NOT_ENFORCED),
+            ("m9: permit 40 ГиБ, журнал объявил 30 ГиБ", {"mem_cap_gib": 30}, None),
+        ]
+        for label, backend, expected in cap_cases:
+            total += 1
+            shutil.rmtree(holder / "case", ignore_errors=True)
+            root = holder / "case"
+            run_dir = _write_run(root, status="done", heartbeat_age=None)
+            journal = json.loads((run_dir / "journal.json").read_text(encoding="utf-8"))
+            journal["backend"] = backend
+            (run_dir / "journal.json").write_text(json.dumps(journal), encoding="utf-8")
+            permit = root / "p.allow"
+            permit.write_text("scope: co-run S1; mem_cap_gib=40\n", encoding="utf-8")
+            report = run(root / "runs", now=now, permit=permit)
+            classes = {f["class"] for f in report["findings"]}
+            ok = (report["status"] == "fail" and expected in classes) if expected else (report["status"] == "pass")
+            if ok:
+                killed += 1
+            else:
+                print(f"selftest: сценарий не разобран — {label} (ждали {expected or 'PASS'}, нашли {sorted(classes)})")
+
+        # мутант: битый journal
+        total += 1
+        shutil.rmtree(holder / "case", ignore_errors=True)
+        root = holder / "case"
+        (root / "runs" / "probe").mkdir(parents=True)
+        (root / "runs" / "probe" / "journal.json").write_text("{битый", encoding="utf-8")
+        report = run(root / "runs", now=now)
+        if CLASS_NO_JOURNAL in {f["class"] for f in report["findings"]}:
+            killed += 1
+        else:
+            print("selftest: битый journal не пойман")
+        print(f"{killed}/{total} сценариев покрыто")
+        return 0 if killed == total else 1
+    finally:
+        shutil.rmtree(holder, ignore_errors=True)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="C-066: след прогона (heartbeat с фазой)")
+    parser.add_argument("--runs-dir", default=None, help="каталог каталогов прогонов")
+    parser.add_argument("--max-age", type=int, default=DEFAULT_MAX_AGE, help="порог свежести heartbeat, с")
+    parser.add_argument("--allow-stopped", action="store_true", help="не считать stale находкой (аудит завершённых)")
+    parser.add_argument("--permit", default=None, help="разрешение владельца: сверить mem_cap_gib с объявленным в журнале")
+    parser.add_argument("--json", action="store_true", help="вердикт в JSON")
+    parser.add_argument("--quiet", action="store_true", help="только вердикт и находки")
+    parser.add_argument("--selftest", action="store_true", help="проверка проверки: сценарии")
+    args = parser.parse_args(argv)
+
+    if args.selftest:
+        return selftest()
+
+    runs_dir = Path(args.runs_dir) if args.runs_dir else CASE_DIR / "evidence" / "runs"
+    permit = Path(args.permit) if args.permit else None
+    report = run(runs_dir, max_age=args.max_age, allow_stopped=args.allow_stopped, permit=permit)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif not args.quiet or report["status"] == "fail":
+        for finding in report["findings"]:
+            print(f"[{finding['class']}] {finding['detail']} ({finding['where']})")
+        print(f"C-066: {report['status'].upper()} — прогонов {report['runs']}, находок {len(report['findings'])}")
+    return 0 if report["status"] == "pass" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

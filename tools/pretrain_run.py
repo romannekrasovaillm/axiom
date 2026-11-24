@@ -50,6 +50,7 @@ import os
 import platform
 import re
 import statistics
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -1132,6 +1133,66 @@ def memory_cap_violation(block: dict[str, Any]) -> Optional[str]:
     return None
 
 
+# ---------------------------------------------------------------------------
+# H8 (CHAL-024): host-health гейт до старта прогона
+# ---------------------------------------------------------------------------
+
+
+def host_health_gate(run_ref: str, repo_root: Optional[Path]) -> dict[str, Any]:
+    """Fail-closed host-health гейт перед тяжёлой работой (H8, CHAL-024).
+
+    Запускает валидатор ``tools/check_host_health.py`` на отчётах узла
+    (``evidence/host-health``) и требует нулевой код возврата.  Флага обхода
+    нет: отсутствие отчёта для этого ``run_ref``, stale-отчёт, жёсткий сброс,
+    Xid и прочие находки валидатора — отказ старта.  Худший исход гейта —
+    «прогон не начат», а не «начат на непроверенном узле».
+
+    Возвращает вердикт ``{"ok", "returncode", "reason", "command"}``:
+    ``ok=True`` — валидатор прошёл (``reason=""``); ``ok=False`` — причина в
+    ``reason`` (начинается с ``host-health:``), ``returncode`` — код
+    валидатора (``None``, если процесс не запустился).
+    """
+    root = Path(repo_root) if repo_root is not None else CASE_DIR
+    command = [
+        sys.executable,
+        str(root / "tools" / "check_host_health.py"),
+        "--dir",
+        str(root / "evidence" / "host-health"),
+        "--run-ref",
+        str(run_ref),
+        "--quiet",
+    ]
+    try:
+        proc = subprocess.run(command, capture_output=True, text=True, check=False)
+    except OSError as exc:
+        return {
+            "ok": False,
+            "returncode": None,
+            "reason": (
+                "host-health: проверка не запустилась "
+                f"({type(exc).__name__}: {exc}) — старт запрещён"
+            ),
+            "command": command,
+        }
+    if proc.returncode == 0:
+        return {"ok": True, "returncode": 0, "reason": "", "command": command}
+    details = "\n".join(
+        part.strip() for part in (proc.stdout, proc.stderr) if part and part.strip()
+    )
+    if len(details) > 4000:
+        details = details[:4000] + "…"
+    reason = (
+        f"host-health: гейт не пройден (код {proc.returncode}), прогон не начат"
+        + (f": {details}" if details else " (валидатор не дал вывода)")
+    )
+    return {
+        "ok": False,
+        "returncode": proc.returncode,
+        "reason": reason,
+        "command": command,
+    }
+
+
 def _declare_phase(
     heartbeat: Heartbeat, journal: dict[str, Any], phase: str, step: Optional[int] = None
 ) -> None:
@@ -1259,6 +1320,23 @@ def _execute_traced(
     )
     _write_journal(journal, out_dir, journal_path=journal_path)
     heartbeat.start("start")
+
+    # H8 (CHAL-024): host-health гейт — fail-closed до любой тяжёлой работы.
+    # Отчёт узла коммитится до запуска; отсутствие отчёта для этого run_ref и
+    # любая находка валидатора останавливают прогон до сборки токенизатора.
+    # Обхода флагом нет: непроверенный узел — не повод начинать прогон.
+    host_gate = host_health_gate(args.run_ref, repo_root)
+    journal["host_health"] = {
+        "gate": "passed" if host_gate["ok"] else "refused",
+        "run_ref": args.run_ref,
+        "returncode": host_gate.get("returncode"),
+    }
+    if not host_gate["ok"]:
+        journal["status"] = "refused"
+        journal["refusal"] = host_gate["reason"]
+        _write_journal(journal, out_dir, journal_path=journal_path)
+        print(f"[pretrain] ОТКАЗ: {host_gate['reason']}", file=sys.stderr, flush=True)
+        return journal, False
 
     # H9b.2: кэп памяти проверяется до тяжёлой части — fraction × MemTotal не
     # может превышать бюджет прогона.  Отказ — status=failed с причиной.

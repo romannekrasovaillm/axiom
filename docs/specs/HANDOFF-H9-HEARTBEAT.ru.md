@@ -52,3 +52,12 @@ python3 tools/check_run_heartbeat.py --selftest
 ```
 
 Финальный git-коммит обязателен.
+
+## Дополнение H9b (CHAL-026/027) — пережить kill -9 и объявить кэп
+
+1. **journal.json атомарно и durable**: писать не только `os.replace`, а `tmp → write → flush → os.fsync(file) → os.replace → fsync(dir)`; иначе при жёстком сбросе останется пустой/старый journal. То же для heartbeat.
+2. **Кэп в журнале**: `journal["backend"]["mem_cap_gib"]` и `journal["backend"]["xla_mem_fraction"]`; значения — фактические: `mem_cap_gib` из `AXIOM_MEM_CAP_GIB` (дефолт 40), `xla_mem_fraction` из `XLA_PYTHON_CLIENT_MEM_FRACTION`. Если `fraction × MemTotal > cap` — отказ старта (`PocketError`-подобный), журнал `status=failed` с причиной. `MemTotal` из `/proc/meminfo`.
+3. **XLA env до импорта JAX**: выставить `os.environ["XLA_PYTHON_CLIENT_MEM_FRACTION"]` в самом начале `main()`/`execute()` до первого импорта `net.*` (если JAX уже импортирован — зафиксировать в журнале `backend.xla_env_too_late=true`, не притворяться).
+4. **determinism_pinned**: если `NET_GATE_PROFILE=1` — `true` и `determinism_source="NET_GATE_PROFILE"`; иначе `false` и `metrics_comparable=false` (G1 — только для конкретного незапинненного запуска).
+5. **Тест kill -9**: subprocess запускает маленький скрипт, который стартует `Heartbeat(phase="compile")` и спит; родитель убивает SIGKILL; затем `check_run_heartbeat.py --runs-dir <tmp> --max-age 1` обязан дать `run-heartbeat-stale` (а не «следа нет»), `heartbeat.json` парсится, `phase=="compile"`. Без JAX и без pretrain-тестов.
+6. **Приёмка**: `python3 -m pytest tools/tests/test_run_heartbeat.py -q` и `python3 tools/check_run_heartbeat.py --selftest` — зелёные; тяжёлые pretrain-тесты в этом пакете НЕ запускать.

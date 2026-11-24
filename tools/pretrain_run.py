@@ -1070,7 +1070,9 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             # Пин — из конфига ПРОГОНА: без этого каноном становился
             # net/config.json (160K) и каждый прогон среза писал ложное
             # «matches_canonical=false» (лог S1 24.11: 03277bf1 vs 16e4a532).
-            config_pin=pinned,
+            # Патч ревьюера ссылался на несуществующую переменную pinned;
+            # конфиг-пин лежит в tokenizer_info["config_pin"] (backend_block).
+            config_pin=tokenizer_info.get("config_pin"),
         )
         if canonical_warning:
             print(canonical_warning, file=sys.stderr, flush=True)

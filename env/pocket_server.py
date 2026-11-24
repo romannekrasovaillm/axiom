@@ -210,7 +210,15 @@ def parse_tool_call(text: str) -> Optional[dict[str, Any]]:
 def compose_message(text: str, had_tools: bool) -> tuple[dict[str, Any], str]:
     """Сообщение ассистента и ``finish_reason`` по тексту генерации."""
     call = parse_tool_call(text)
-    message: dict[str, Any] = {"role": "assistant", "content": text}
+    # Разобранный вызов НЕ остаётся в content: иначе харнесс получит
+    # одновременно tool_calls и тот же вызов прозой, отдаст прозу в историю
+    # следующего запроса (OutMessage.content сериализуется всегда) — модель
+    # увидит собственный вызов дважды, а в чате появится служебный JSON.
+    # Стрипается ровно распознанный блок; нераспознанный (fail-closed) остаётся.
+    visible = text
+    if call is not None:
+        visible = _TOOL_CALL_RE.sub("", text).strip()
+    message: dict[str, Any] = {"role": "assistant", "content": visible}
     if call is not None:
         message["tool_calls"] = [call]
     elif had_tools:

@@ -45,6 +45,7 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import math
 import os
 import platform
 import re
@@ -66,9 +67,20 @@ import jax_preflight  # noqa: E402
 jax_preflight.ensure_mem_fraction()
 
 import run_sft_smoke as sft_stage  # noqa: E402 — источник общих хелперов стадий
+from run_heartbeat import Heartbeat, atomic_write_json  # noqa: E402 — H9 (C-066)
 
 #: Схема журнала прогона.
 JOURNAL_SCHEMA = "pretrain-run-journal/v1"
+
+#: H9b (CHAL-027): бюджет памяти прогона, ГиБ (env ``AXIOM_MEM_CAP_GIB``, дефолт 40).
+MEM_CAP_ENV = "AXIOM_MEM_CAP_GIB"
+DEFAULT_MEM_CAP_GIB = 40.0
+
+#: H9b: источник ``MemTotal`` — проверка fraction × MemTotal ≤ cap идёт до старта.
+MEMINFO_PATH = Path("/proc/meminfo")
+
+#: Терминальные статусы журнала (H9b): ``running`` до конца не доживает.
+TERMINAL_STATUSES = ("done", "failed", "refused")
 
 #: Дефолтный пиковый LR по стадии (ADR-055): pretrain — прежний 1e-2,
 #: midtrain — политика мидтрейна 1e-3.  Явный ``--lr`` сильнее дефолта.
@@ -386,11 +398,20 @@ def backend_block(tokenizer, cfg, repo_root: Optional[Path]) -> dict[str, Any]:
     block["xla_flags"] = os.environ.get("XLA_FLAGS", "")
     block["tokenizer_hash"] = tokenizer.vocab_hash()
     block["vocab_size"] = int(cfg.vocab_size)
+    # H9b (CHAL-026): детерминизм — политика, а не догадка.  Пиннинг объявлен
+    # гейтовым профилем (NET_GATE_PROFILE=1, ADR-013); без него числа между
+    # запусками несопоставимы, и это видно полем metrics_comparable, а не
+    # подразумевается.  ``determinism_source`` называет источник пина.
+    determinism_pinned = bool(conftest.gate_profile())
+    block["determinism_pinned"] = determinism_pinned
+    block["determinism_source"] = "NET_GATE_PROFILE" if determinism_pinned else None
+    block["metrics_comparable"] = determinism_pinned
     block["note"] = (
         "детерминизм XLA включается гейтовым профилем (NET_GATE_PROFILE=1, "
         "ADR-013): без него побитовая воспроизводимость между процессами на GPU "
         "не гарантируется — расхождение на 1e-4 после нескольких шагов это "
-        "выбор ядер, а не ошибка resume"
+        "выбор ядер, а не ошибка resume; metrics_comparable=false — числа G1 "
+        "годится только для этого конкретного незапинненного запуска"
     )
     return block
 
@@ -1003,11 +1024,191 @@ def apply_ce_chunk_tokens(cfg, ce_chunk_tokens: Optional[int]):
     return dataclasses.replace(cfg, ce_chunk_tokens=ce_chunk_tokens)
 
 
-def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
-    """Исполнить прогон; вернуть (журнал, успех).  Журнал пишется всегда."""
-    from net import train_loop as tl
-    from net.model import loss_impl as _loss_impl
+# ---------------------------------------------------------------------------
+# H9b: XLA-фракция до импорта JAX и кэп памяти прогона
+# ---------------------------------------------------------------------------
 
+
+def ensure_xla_mem_fraction_env() -> tuple[str, bool]:
+    """H9b.3: выставить ``XLA_PYTHON_CLIENT_MEM_FRACTION`` до импорта ``net.*``.
+
+    XLA читает переменную при инициализации рантайма, поэтому значение, выстав­
+    ленное после ``import jax``, уже не действует.  Функция вызывается в начале
+    ``main()`` (до ``parse_args`` — тот тянет ``net.config``) и в начале
+    ``execute()``.  Модульный ``jax_preflight.ensure_mem_fraction()`` делает то же
+    на импорте; здесь важен **факт**: возвращается и признак «JAX уже импорти­
+    рован», который уезжает в журнал как ``backend.xla_env_too_late`` — если
+    поздно, это фиксируется, а не выдаётся за применённый пиннинг.
+    """
+    too_late = "jax" in sys.modules
+    if not os.environ.get(jax_preflight.ENV_VAR):
+        os.environ[jax_preflight.ENV_VAR] = jax_preflight.DEFAULT_MEM_FRACTION
+    return os.environ[jax_preflight.ENV_VAR], too_late
+
+
+def mem_total_gib(path: Path = MEMINFO_PATH) -> Optional[float]:
+    """``MemTotal`` из ``/proc/meminfo`` в ГиБ; ``None`` — ядра/файла нет."""
+    try:
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemTotal:"):
+                return float(line.split()[1]) / (1024.0 * 1024.0)
+    except (OSError, IndexError, ValueError):
+        return None
+    return None
+
+
+def resolve_mem_cap_gib() -> float:
+    """Кэп памяти прогона: env ``AXIOM_MEM_CAP_GIB`` (дефолт 40 ГиБ, CHAL-027)."""
+    raw = os.environ.get(MEM_CAP_ENV)
+    if raw is None or not str(raw).strip():
+        return DEFAULT_MEM_CAP_GIB
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise StageRefused(f"{MEM_CAP_ENV} не число: {raw!r}") from exc
+    if not math.isfinite(value) or value < 0:
+        raise StageRefused(f"{MEM_CAP_ENV} должен быть конечным числом >= 0: {raw!r}")
+    return value
+
+
+def resolve_xla_mem_fraction() -> Optional[float]:
+    """Фактическая ``XLA_PYTHON_CLIENT_MEM_FRACTION``; ``None`` — не объявлена."""
+    raw = os.environ.get(jax_preflight.ENV_VAR)
+    if raw is None or not str(raw).strip():
+        return None
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise StageRefused(
+            f"{jax_preflight.ENV_VAR} не число: {raw!r}"
+        ) from exc
+    if not math.isfinite(value) or value < 0:
+        raise StageRefused(
+            f"{jax_preflight.ENV_VAR} должен быть конечным числом >= 0: {raw!r}"
+        )
+    return value
+
+
+def memory_cap_block(*, xla_env_too_late: bool) -> dict[str, Any]:
+    """Журнальный блок кэпа: фактические значения, а не намерения (H9b.2)."""
+    cap = resolve_mem_cap_gib()
+    fraction = resolve_xla_mem_fraction()
+    total = mem_total_gib()
+    reserved = (
+        round(fraction * total, 2)
+        if fraction is not None and total is not None
+        else None
+    )
+    return {
+        "mem_cap_gib": cap,
+        "xla_mem_fraction": fraction,
+        "mem_total_gib": round(total, 2) if total is not None else None,
+        "mem_reserved_gib": reserved,
+        "xla_env_too_late": bool(xla_env_too_late),
+        "note": (
+            "H9b/CHAL-027: mem_cap_gib — бюджет памяти прогона (env "
+            f"{MEM_CAP_ENV}, дефолт {DEFAULT_MEM_CAP_GIB:g}); xla_mem_fraction — "
+            "фактическая XLA_PYTHON_CLIENT_MEM_FRACTION; mem_reserved_gib = "
+            "fraction × MemTotal — проверяется ≤ кэпа до старта"
+        ),
+    }
+
+
+def memory_cap_violation(block: dict[str, Any]) -> Optional[str]:
+    """Причина отказа старта или ``None``: fraction × MemTotal > cap (H9b.2)."""
+    cap = block.get("mem_cap_gib")
+    fraction = block.get("xla_mem_fraction")
+    total = block.get("mem_total_gib")
+    reserved = block.get("mem_reserved_gib")
+    if cap is None or fraction is None or total is None or reserved is None:
+        return None
+    if float(reserved) > float(cap) + 1e-9:
+        return (
+            f"кэп памяти: xla_mem_fraction {float(fraction):g} × MemTotal "
+            f"{float(total):g} ГиБ = {float(reserved):g} ГиБ > {MEM_CAP_ENV} "
+            f"{float(cap):g} ГиБ — старт запрещён (H9b/CHAL-027): уменьшите "
+            f"{jax_preflight.ENV_VAR} или поднимите кэп"
+        )
+    return None
+
+
+def _declare_phase(
+    heartbeat: Heartbeat, journal: dict[str, Any], phase: str, step: Optional[int] = None
+) -> None:
+    """Объявить фазу сразу в heartbeat-файле и в журнале (H9 §2.2)."""
+    journal["phase"] = phase
+    heartbeat.set_phase(phase, step)
+
+
+def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
+    """Исполнить прогон; вернуть (журнал, успех).  Журнал пишется всегда.
+
+    H9/H9b: пока прогон не завершён, он публикует ``heartbeat.json`` с фазой
+    (``start``/``tokenizer``/``scan``/``compile``/``step``); журнал стартует со
+    ``status="running"`` и обязан закончиться терминальным ``done``/``failed``/
+    ``refused``.  Финальная запись heartbeat делается в ``finally`` — даже если
+    тело прогона выбросило исключение.
+    """
+    ensure_xla_mem_fraction_env()
+    state: dict[str, Any] = {}
+    try:
+        return _execute_traced(args, state)
+    except StageRefused as exc:  # отказ политики вне локальных try — всё равно след
+        journal = state.get("journal")
+        if journal is None:
+            raise
+        journal["status"] = "refused"
+        journal.setdefault("phase", "start")
+        journal["refusal"] = str(exc)
+        try:
+            _write_journal(
+                journal, state["out_dir"], journal_path=state["journal_path"]
+            )
+        except Exception:  # журнал уже не записать — не маскируем исходную ошибку
+            pass
+        print(f"[pretrain] ОТКАЗ: {exc}", file=sys.stderr, flush=True)
+        return journal, False
+    except Exception as exc:  # исключение вне обработанных путей — след всё равно
+        journal = state.get("journal")
+        if journal is None:
+            raise
+        journal["status"] = "failed"
+        journal.setdefault("phase", "start")
+        journal["refusal"] = f"сбой вне обработанных путей: {type(exc).__name__}: {exc}"
+        try:
+            _write_journal(
+                journal, state["out_dir"], journal_path=state["journal_path"]
+            )
+        except Exception:  # журнал уже не записать — не маскируем исходную ошибку
+            pass
+        print(
+            f"[pretrain] ОШИБКА вне обработанных путей: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return journal, False
+    finally:
+        heartbeat = state.get("heartbeat")
+        if heartbeat is not None:
+            journal = state.get("journal") or {}
+            status = str(journal.get("status") or "")
+            if status not in TERMINAL_STATUSES:
+                status = "failed"
+            try:
+                heartbeat.stop("done" if status == "done" else "failed")
+            except Exception as exc:  # heartbeat уже не записать — причина видна
+                print(
+                    f"[pretrain] ВНИМАНИЕ: heartbeat не остановлен чисто: {exc}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+
+
+def _execute_traced(
+    args: argparse.Namespace, state: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """Тело прогона: heartbeat стартует сразу после каталога, журнал — до него."""
+    _xla_fraction, xla_env_too_late = ensure_xla_mem_fraction_env()
     started = time.time()
     repo_root = sft_stage.detect_repo_root()
     paths = resolve_paths(args)
@@ -1015,8 +1216,6 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     out_dir = paths["out_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
     journal_path = paths["journal_path"]
-    # К2 решается до сборки модели: vocab модели обязан покрыть id из .bin (см. ниже).
-    packed = resolve_packed(args, paths["tokens_root"], streams)
 
     # H1: явный --decay-ratio запрещает авто-уменьшение под объём Q; дефолт (0.05)
     # может быть уменьшен, если decay-окно шире шарда (иначе Q исчерпается на финише).
@@ -1028,7 +1227,10 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         # Стадия из argv + блок политики (ADR-055): прежние ключи журнала
         # сохранены, policy — аддитивное поле.
         **stage_journal_fields(args),
-        "status": "absent",
+        # H9 (C-066): стартовое состояние видно сразу — прогон идёт, фаза start.
+        # Терминальными являются только done/failed/refused (см. TERMINAL_STATUSES).
+        "status": "running",
+        "phase": "start",
         "scale": "smoke",
         "run_ref": args.run_ref,
         "started_at": datetime.now(timezone.utc).isoformat(),
@@ -1043,9 +1245,48 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         },
     }
 
+    # H9 §2.1: сразу после создания out_dir (до сборки токенизатора) — heartbeat,
+    # durable-журнал со status=running/phase=start и запуск потока обновлений.
+    # С этого момента «упал и ничего не оставил» больше не состояние прогона.
+    heartbeat = Heartbeat(out_dir, args.run_ref)
+    state.update(
+        {
+            "journal": journal,
+            "heartbeat": heartbeat,
+            "out_dir": out_dir,
+            "journal_path": journal_path,
+        }
+    )
+    _write_journal(journal, out_dir, journal_path=journal_path)
+    heartbeat.start("start")
+
+    # H9b.2: кэп памяти проверяется до тяжёлой части — fraction × MemTotal не
+    # может превышать бюджет прогона.  Отказ — status=failed с причиной.
+    memory_cap = memory_cap_block(xla_env_too_late=xla_env_too_late)
+    cap_reason = memory_cap_violation(memory_cap)
+    if cap_reason is not None:
+        journal["status"] = "failed"
+        journal["refusal"] = cap_reason
+        # Блок плоский (как в обычном пути): страж сверяет backend.mem_cap_gib
+        # с permit и на отказном прогоне тоже.
+        journal["backend"] = dict(memory_cap)
+        _write_journal(journal, out_dir, journal_path=journal_path)
+        print(f"[pretrain] ОТКАЗ: {cap_reason}", file=sys.stderr, flush=True)
+        return journal, False
+
+    # Импорт net.* — после того как heartbeat и журнал уже на диске (H9b.3:
+    # XLA-фракция выставлена в начале execute(); здесь только след).
+    from net import train_loop as tl
+    from net.model import loss_impl as _loss_impl
+
+    # К2 решается до сборки модели: vocab модели обязан покрыть id из .bin (см. ниже).
+    packed = resolve_packed(args, paths["tokens_root"], streams)
+
+    _declare_phase(heartbeat, journal, "tokenizer")
     try:
         tokenizer, cfg, tokenizer_info = build_tokenizer_and_config(args)
     except Exception as exc:  # токенизатор не собрался — прогон не начат
+        journal["status"] = "failed"
         journal["refusal"] = f"токенизатор/конфиг: {exc}"
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ: {exc}", file=sys.stderr, flush=True)
@@ -1060,6 +1301,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         try:
             pin = _packed_tokenizer_pin(tl, paths["tokens_root"], streams, args.decay_stream)
         except tl.PretrainDataError as exc:
+            journal["status"] = "refused"
             journal["refusal"] = f"данные: {exc}"
             _write_journal(journal, out_dir, journal_path=journal_path)
             print(f"[pretrain] ОТКАЗ данных: {exc}", file=sys.stderr, flush=True)
@@ -1114,6 +1356,9 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         ).hexdigest()
 
     journal["backend"] = backend_block(tokenizer, cfg, repo_root)
+    # H9b.2: фактические значения кэпа памяти и момент XLA-фракции — в тот же
+    # блок, что платформа/детерминизм: страж сверяет объявленный предел с permit.
+    journal["backend"].update(memory_cap)
     # Хеш токенизатора в блоке бэкенда обязан называть тот, чем размечены данные.
     journal["backend"]["tokenizer_hash"] = tokenizer_info["hash"]
     if not journal["backend"].get("determinism_pinned"):
@@ -1135,6 +1380,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             "estimate_path": sft_stage.repo_rel(paths["budget_path"], repo_root),
             "verdict": str(exc),
         }
+        journal["status"] = "refused"
         journal["refusal"] = str(exc)
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ сметы: {exc}", file=sys.stderr, flush=True)
@@ -1153,6 +1399,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             "прогон упирается в память активаций (урок OOM 956 ГиБ). "
             "Явное --no-grad-checkpointing для l3-full запрещено."
         )
+        journal["status"] = "refused"
         journal["refusal"] = reason
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ: {reason}", file=sys.stderr, flush=True)
@@ -1163,6 +1410,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     ckpt_manager = tl.CheckpointManager(paths["ckpt_dir"], keep_last=args.keep_last)
     if args.resume and ckpt_manager.latest() is None:
         reason = f"--resume: в {sft_stage.repo_rel(paths['ckpt_dir'], repo_root)} нет чекпойнтов"
+        journal["status"] = "refused"
         journal["refusal"] = reason
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ: {reason}", file=sys.stderr, flush=True)
@@ -1186,6 +1434,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 f"({sft_stage.repo_rel(q_manifest, repo_root)}) — decay-фаза не разложена "
                 "в .bin; пересоберите tokens или запустите с --no-packed"
             )
+            journal["status"] = "refused"
             journal["refusal"] = reason
             _write_journal(journal, out_dir, journal_path=journal_path)
             print(f"[pretrain] ОТКАЗ данных: {reason}", file=sys.stderr, flush=True)
@@ -1207,30 +1456,32 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     # accumulation on, a step consumes ~``accum_tokens`` tokens, i.e.
     # ``ceil(accum_tokens / seq_len)`` sequences.
     if args.micro_batch is not None and int(args.micro_batch) < 1:
-        print(
-            f"[pretrain] ОТКАЗ: --micro-batch должен быть >= 1, "
-            f"получено {args.micro_batch}",
-            file=sys.stderr,
-            flush=True,
-        )
+        reason = f"--micro-batch должен быть >= 1, получено {args.micro_batch}"
+        journal["status"] = "refused"
+        journal["refusal"] = reason
+        _write_journal(journal, out_dir, journal_path=journal_path)
+        print(f"[pretrain] ОТКАЗ: {reason}", file=sys.stderr, flush=True)
         return journal, False
     if int(args.accum_tokens) < 0:
-        print(
-            f"[pretrain] ОТКАЗ: --accum-tokens должен быть >= 0 (0 = выключено), "
-            f"получено {args.accum_tokens}",
-            file=sys.stderr,
-            flush=True,
+        reason = (
+            f"--accum-tokens должен быть >= 0 (0 = выключено), "
+            f"получено {args.accum_tokens}"
         )
+        journal["status"] = "refused"
+        journal["refusal"] = reason
+        _write_journal(journal, out_dir, journal_path=journal_path)
+        print(f"[pretrain] ОТКАЗ: {reason}", file=sys.stderr, flush=True)
         return journal, False
     if int(args.transition_steps) < 0:
         # Конструктор загрузчика отвергает отрицательное окно ValueError-ом;
         # CLI-путь обязан отказать так же явно, а не падать трассировкой.
-        print(
-            f"[pretrain] ОТКАЗ: --transition-steps должен быть >= 0, "
-            f"получено {args.transition_steps}",
-            file=sys.stderr,
-            flush=True,
+        reason = (
+            f"--transition-steps должен быть >= 0, получено {args.transition_steps}"
         )
+        journal["status"] = "refused"
+        journal["refusal"] = reason
+        _write_journal(journal, out_dir, journal_path=journal_path)
+        print(f"[pretrain] ОТКАЗ: {reason}", file=sys.stderr, flush=True)
         return journal, False
     loader_batch = int(args.micro_batch) if args.micro_batch else int(args.batch_size)
     planned_batch = int(args.batch_size)
@@ -1257,6 +1508,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             + ". Продолжать другим сидом/долей/источником/режимом оптимизатора "
             "значило бы выдать другую траекторию за ту же (H4)"
         )
+        journal["status"] = "refused"
         journal["refusal"] = reason
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ resume: {reason}", file=sys.stderr, flush=True)
@@ -1294,6 +1546,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 f"{pin_source} {pinned[:16]}…: данные размечены не каноническим "
                 "BPE (ADR-4) — пересоберите tokens/ каноническим токенизатором"
             )
+            journal["status"] = "refused"
             journal["refusal"] = reason
             _write_journal(journal, out_dir, journal_path=journal_path)
             print(f"[pretrain] ОТКАЗ данных: {reason}", file=sys.stderr, flush=True)
@@ -1316,6 +1569,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                     f"явный --decay-ratio {decay_ratio} не влезает в Q: {decay_plan.reason}. "
                     "Уменьшите --decay-ratio или возьмите шард Q больше (H1)"
                 )
+                journal["status"] = "refused"
                 journal["refusal"] = reason
                 _write_journal(journal, out_dir, journal_path=journal_path)
                 print(f"[pretrain] ОТКАЗ данных: {reason}", file=sys.stderr, flush=True)
@@ -1342,6 +1596,8 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
     # --- К5: файл-стоп килл-свитча (argv → env STOP_FILE → курсор) ---------
     stop_file = resolve_stop_file(args, cursor_run)
 
+    # H9 §2.2: скан данных — манифесты шардов читаются как контракт до цикла.
+    _declare_phase(heartbeat, journal, "scan")
     try:
         if packed:
             loader = tl.PackedTokenLoader(
@@ -1375,6 +1631,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 transition_steps=transition_steps,
             )
     except tl.PretrainDataError as exc:
+        journal["status"] = "refused"
         journal["refusal"] = f"данные: {exc}"
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОТКАЗ данных: {exc}", file=sys.stderr, flush=True)
@@ -1430,6 +1687,19 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
 
     # --- цикл -------------------------------------------------------------
     manager = ckpt_manager
+    # H9 §2.3: колбэк шага вешает след на цикл.  Первый успешный шаг объявляет
+    # фазу ``step`` (компиляция кончилась — шаги пошли), следующие только
+    # обновляют номер: metrics.jsonl ещё может не быть (пишется на шаге), а
+    # heartbeat уже честно говорит «шагаю с N».
+    step_state = {"announced": False}
+
+    def on_step(step: int) -> None:
+        if not step_state["announced"]:
+            step_state["announced"] = True
+            _declare_phase(heartbeat, journal, "step", step)
+        else:
+            heartbeat.set_step(step)
+
     train_config = tl.TrainConfig(
         steps=args.steps,
         total_steps=args.total_steps,
@@ -1458,6 +1728,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         ns_steps=args.ns_steps,
         legacy_muon_all_2d=bool(args.legacy_muon_all_2d),
         phase_profile=bool(args.phase_profile),
+        on_step=on_step,
     )
     journal["loop"] = {
         "steps_requested": args.steps,
@@ -1529,6 +1800,9 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         flush=True,
     )
 
+    # H9 §2.2: перед циклом — фаза compile: первый шаг компилирует jit-граф, и
+    # именно это окно (десятки минут) раньше не оставляло следа.
+    _declare_phase(heartbeat, journal, "compile")
     try:
         result = tl.train(
             cfg,
@@ -1539,15 +1813,24 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
             loader=loader,
         )
     except Exception as exc:  # прогон не состоялся — причина в журнал
+        journal["status"] = "failed"
         journal["refusal"] = f"цикл: {type(exc).__name__}: {exc}"
         _write_journal(journal, out_dir, journal_path=journal_path)
         print(f"[pretrain] ОШИБКА цикла: {exc}", file=sys.stderr, flush=True)
         return journal, False
 
+    # H9b: терминальный статус журнала — done, только если нога действительно
+    # исполнилась; нулевые шаги/обрыв по данным — failed с причиной.
+    ok = result.steps_done > 0 and not _hard_failure(result)
+    if not ok:
+        journal["refusal"] = (
+            "прогон не исполнен: "
+            + (result.stop_reason or "ни одного шага не исполнено")
+        )
     stats = loader.stats()
     journal.update(
         {
-            "status": "executed" if result.steps_done > 0 else "absent",
+            "status": "done" if ok else "failed",
             "scale": "smoke" if args.steps <= 200 else "run",
             "steps_done": result.steps_done,
             "start_step": result.start_step,
@@ -1606,7 +1889,7 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         f"tree_hash={result.tree_hash[:16]}…, остановка: {result.stop_reason or 'по плану'}",
         flush=True,
     )
-    return journal, result.steps_done > 0 and not _hard_failure(result)
+    return journal, ok
 
 
 def _hard_failure(result) -> bool:
@@ -1673,7 +1956,12 @@ def absolute_path_leaks(journal: dict[str, Any]) -> list[str]:
 def _write_journal(
     journal: dict[str, Any], out_dir: Path, *, journal_path: Path | None = None
 ) -> Path:
-    """Записать журнал, сняв абсолютные пути; утечка после снятия — дефект."""
+    """Записать журнал durable-путём (H9b): tmp → fsync(file) → replace → fsync(dir).
+
+    Прежний путь (``tmp.write_text`` + ``replace``) переживал падение процесса,
+    но не жёсткий сброс узла: без fsync файла после kill -9 мог остаться пустой
+    или старый журнал.  Поэтому запись идёт тем же примитивом, что heartbeat.
+    """
     repo_root = sft_stage.detect_repo_root()
     journal = portable_paths(journal, repo_root)
     leaks = absolute_path_leaks(journal)
@@ -1681,13 +1969,13 @@ def _write_journal(
         journal["path_leaks"] = leaks
     path = Path(journal_path) if journal_path is not None else out_dir / "journal.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(journal, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(path)
+    atomic_write_json(path, journal, indent=1)
     return path
 
 
 def main(argv: Optional[Iterable[str]] = None) -> int:
+    # H9b.3: XLA-фракция — до первого импорта net.* (parse_args читает net.config).
+    ensure_xla_mem_fraction_env()
     args = parse_args(argv)
     jax_preflight.gate_or_exit()  # ADR-041: состояние стенда до реального прогона
     journal, ok = execute(args)

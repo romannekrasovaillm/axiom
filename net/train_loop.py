@@ -3430,6 +3430,12 @@ class TrainConfig:
     #: Muon», embeddings/LM head включительно) — для честного сравнения «до/после»
     #: на одной ревизии кода.  ``False`` — решение ADR-048 (emb/head -> AdamW).
     legacy_muon_all_2d: bool = False
+    #: H9 (C-066): колбэк успешного шага — получает абсолютный номер шага
+    #: (1-based, тот же ``step``, что в ``metrics.jsonl``).  Раннер вешает сюда
+    #: heartbeat: первый вызов объявляет фазу ``step``, следующие обновляют номер
+    #: шага, пока ``metrics.jsonl``/чекпойнты ещё не появились.  ``None`` —
+    #: поведение цикла не меняется ни на байт.
+    on_step: Callable[[int], None] | None = None
 
 
 @dataclass
@@ -4254,6 +4260,11 @@ def train(
                 metrics.log(record)
         else:
             record = None
+        # H9 (C-066): след успешного шага — сразу после metrics.log (или сразу
+        # после шага, если журнала метрик нет).  Колбэк синхронный и не влияет
+        # на числа шага; без него (None) этот блок — no-op, цикл прежний.
+        if train_config.on_step is not None:
+            train_config.on_step(int(absolute))
         if async_metrics:
             # Am.21: шаг становится в окно; строку пишет сброс, когда известны
             # значения окна.  KPI-носитель сохраняет пошаговую гранулярность

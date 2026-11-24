@@ -1,0 +1,5 @@
+approved_by: Roman Nekrasov
+approved_at: 2026-11-24T13:10:00+03:00
+expires: 2026-11-25
+scope: co-run S1 probe <=30 steps; mem_cap_gib=40; llama-server not restarted
+receipt: owner approval in chat 2026-11-24 ("разрешаю коллокацию")

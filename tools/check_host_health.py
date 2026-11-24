@@ -74,6 +74,7 @@ FINDING_THERMAL = "host-thermal"
 FINDING_MEMORY = "host-memory"
 FINDING_GUARDIAN = "host-guardian-degraded"
 FINDING_AER = "host-aer-growth"
+FINDING_RUN_MISMATCH = "host-health-run-mismatch"
 
 #: Полный реестр классов находок (10) — контракт HANDOFF-H8 §2.
 FINDING_CLASSES = (
@@ -329,6 +330,7 @@ def evaluate_dir(
     max_age_hours: float = DEFAULT_MAX_AGE_HOURS,
     headroom_gib: float = DEFAULT_HEADROOM_GIB,
     now: datetime | None = None,
+    run_ref: str | None = None,
 ) -> list[Finding]:
     """Проверяет все ``*.json``-отчёты каталога; пусто = PASS.
 
@@ -374,6 +376,7 @@ def evaluate_dir(
         ]
 
     findings: list[Finding] = []
+    matched = 0
     for path in reports:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -382,6 +385,15 @@ def evaluate_dir(
                 _unverifiable(str(path), f"отчёт не читается как JSON: {exc}")
             )
             continue
+        if run_ref is not None:
+            # Отчёт обязан относиться к ЗАПУСКАЕМОМУ прогону: чужой (пусть и
+            # чистый) отчёт не открывает дверь новому запуску. Отчёт другого
+            # прогона не участвует и в PASS-подтверждениях, и в находках — он
+            # просто не про этот запуск.
+            declared = str((data or {}).get("run_ref") or "")
+            if declared != run_ref:
+                continue
+            matched += 1
         findings.extend(
             check_report(
                 data,
@@ -389,6 +401,15 @@ def evaluate_dir(
                 now=now,
                 max_age_hours=max_age_hours,
                 headroom_gib=headroom_gib,
+            )
+        )
+    if run_ref is not None and matched == 0:
+        findings.append(
+            Finding(
+                FINDING_RUN_MISMATCH,
+                str(directory),
+                f"нет отчёта host-health для прогона {run_ref!r}: "
+                "чужой отчёт не считается подтверждением",
             )
         )
     return findings
@@ -547,6 +568,23 @@ def run_selftest() -> int:
             )
         )
 
+        # Привязка к прогону: чужой отчёт не открывает дверь новому запуску.
+        foreign = evaluate_dir(
+            baseline_dir, now=now, run_ref="другой-прогон"
+        )
+        checks.append(
+            (
+                "чужой run_ref — host-health-run-mismatch",
+                any(f.cls == FINDING_RUN_MISMATCH for f in foreign),
+            )
+        )
+        own = evaluate_dir(
+            baseline_dir,
+            now=now,
+            run_ref=str(_healthy_report(now).get("run_ref")),
+        )
+        checks.append(("свой run_ref — находок нет", own == []))
+
         killed = 0
         for number, (name, setup, expected) in enumerate(mutants):
             case = root / f"mutant-{number}"
@@ -616,6 +654,11 @@ def main(argv: list[str] | None = None) -> int:
         help=f"запас памяти сверх mem_cap_gib, ГиБ (по умолчанию {DEFAULT_HEADROOM_GIB:g})",
     )
     parser.add_argument(
+        "--run-ref",
+        default=None,
+        help="отчёт обязан относиться к этому прогону (иначе host-health-run-mismatch)",
+    )
+    parser.add_argument(
         "--selftest",
         action="store_true",
         help="прогнать мутанты контракта (≥13) во временном каталоге",
@@ -645,6 +688,7 @@ def main(argv: list[str] | None = None) -> int:
             args.dir,
             max_age_hours=args.max_age_hours,
             headroom_gib=args.headroom_gib,
+            run_ref=args.run_ref,
         )
     except InputError as exc:
         return _input_error(str(exc), args.json)

@@ -45,6 +45,7 @@ def test_slice_config_loads_and_validates() -> None:
 
 
 def test_composition_is_six_kda_two_mla() -> None:
+    pytest.importorskip("jax")
     from net.config import load_config
     from net.model import layer_kinds
 

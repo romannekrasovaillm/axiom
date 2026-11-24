@@ -14,7 +14,7 @@
 - [ ] Манифест токенизатора приведён к схеме `axiom-pretrain-tokenizer/1` (S0a-манифест имеет `axiom-tokenizer-manifest/1`): `python3` скрипт-адаптер из `docs/RESULTS-S0-LITE-2026-11-24.ru.md` §2; исходный манифест сохраняется рядом.
 - [ ] В окружении стоят `tokenizers` и `zstandard` (pretokenize требует оба; в `~/venv-axiom-0112` `zstandard` доустановлен 24.11).
 - [ ] Шарды среза после H6 можно не сжимать: `pretokenize.py` читает plain `.jsonl` и корневой `manifest.json`.
-- [ ] `--target-bytes` посчитан по миксу: RU ≈1,8 ГБ / EN ≈0,8 ГБ / код ≈0,65 ГБ на 180–200M токенов (замер 2,36 тыс. ток/с на ядро, 4,4 симв./токен для RU).
+- [ ] `--target-bytes` посчитан по миксу: RU ≈1,8 ГБ / EN ≈0,8 ГБ / код ≈0,65 ГБ на 180–200M токенов (замер 24.11: 2,58M ток/с на 12 ядрах / 0,48M ток/с в один поток, 4,4 симв./токен для RU; факт S0-lite — 192,5M токенов за 24,1 с на 8 воркерах).
 - [ ] Тесты пакетов H1/H2 зелёные: `$PY -m pytest tools/tests/test_config_arch195m.py tools/tests/test_build_role_sft.py tools/tests/test_pocket_server.py tools/tests/test_eval_roles.py -q`.
 - [ ] Заведён каталог прогона `~/gb10-shared/runs/axiom-slice-{s1,sft}/` и `evidence/3day-slice/`.
 

@@ -880,15 +880,15 @@ constraints:
     effort_hours: 1.0
 
   - id: C-065
-    name: "Разрешение на колокацию GPU выдаёт владелец, а не исполнитель: файл разрешения содержит approved_by из списка владельцев, expires в будущем, scope; нет признаков самовыдачи (automation/agent/builder session/delegated); последний коммит файла — владелец; selftest с мутантами (7/7)"
+    name: "Разрешение на колокацию GPU (снятие запрета AD-7/C-040) выдаётся владельцем: approved_by из списка владельцев, expires в будущем, scope заполнен, receipt с цитатой владельца, цитата машинно сверяется с журналом сессии (только kind=user), нет признаков самовыдачи (automation/agent/builder session/delegated/self-issued); файл закоммичен владельцем (слабая проверка); selftest с мутантами (10/10)"
     type: command_succeeds
-    command: 'python3 tools/check_colocation_permit.py --selftest && python3 tools/check_colocation_permit.py --quiet'
+    command: 'python3 tools/check_colocation_permit.py --selftest && S=$(grep -lE '("origin":"user"|"kind": ?"user").*разрешаю коллокацию|разрешаю коллокацию.*("origin":"user"|"kind": ?"user")' "$HOME"/.arch-harness/sessions/*.jsonl 2>/dev/null | tail -1); python3 tools/check_colocation_permit.py --owner "Roman Nekrasov" --session-log "${S:-/nonexistent-session.jsonl}" --quiet'
     timeout_secs: 60
     severity: critical
     scope: case
     kind: structural
-    evidence: "tools/check_colocation_permit.py: классы unapproved-owner/expired/missing-expiry/missing-scope/self-grant/not-owner-commit; selftest 7/7; инцидент 24.11.2026 — самовыданный permit co-run обошёл C-040; разрешения живут в evidence/permits/ и коммитятся владельцем; тест tools/tests/test_check_colocation_permit.py"
-    adr: ADR-041
+    evidence: "tools/check_colocation_permit.py: классы permit-self-issued/permit-without-owner/permit-without-expiry/permit-expired/permit-without-scope/permit-without-receipt/permit-receipt-unverifiable/permit-receipt-not-owner/permit-not-owner-commit; квитанция сверяется с журналом сессии (цитата среди kind=user); selftest 10/10; инцидент 24.11.2026 — permit «Created: by builder session» снял страж C-040; тест tools/tests/test_check_colocation_permit.py"
+    adr: ADR-074
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0

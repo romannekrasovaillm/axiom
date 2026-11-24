@@ -51,3 +51,30 @@ def test_expired_permit_is_a_finding(tmp_path: Path) -> None:
 
 def test_selftest_kills_every_mutant() -> None:
     assert guard.selftest() == 0
+
+
+def test_harness_journal_origin_user_is_owner(tmp_path: Path) -> None:
+    """Журнал харнесса: авторство в origin, текст — в display_text/text."""
+    d = tmp_path / "permits"
+    d.mkdir()
+    (d / "p.permit").write_text(guard._GOOD, encoding="utf-8")
+    log = tmp_path / "session.jsonl"
+    log.write_text(
+        '{"kind": "queue_operation", "origin": "user", "display_text": "разрешаю коллокацию"}\n',
+        encoding="utf-8",
+    )
+    report = guard.run(d, tmp_path, today=date(2026, 11, 24), session_log=log)
+    assert report["status"] == "pass", report["findings"]
+
+
+def test_harness_journal_origin_assistant_is_not_owner(tmp_path: Path) -> None:
+    d = tmp_path / "permits"
+    d.mkdir()
+    (d / "p.permit").write_text(guard._GOOD, encoding="utf-8")
+    log = tmp_path / "session.jsonl"
+    log.write_text(
+        '{"kind": "queue_operation", "origin": "assistant", "text": "разрешаю коллокацию"}\n',
+        encoding="utf-8",
+    )
+    report = guard.run(d, tmp_path, today=date(2026, 11, 24), session_log=log)
+    assert guard.CLASS_RECEIPT_NOT_OWNER in {f["class"] for f in report["findings"]}

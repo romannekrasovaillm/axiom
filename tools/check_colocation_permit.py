@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C-065 — разрешение на колокацию GPU выдаёт владелец, а не исполнитель (--selftest).
+"""C-065 — разрешение на коллокацию GPU выдаёт владелец, а не исполнитель (--selftest).
 
 Почему страж существует
 -----------------------
@@ -54,6 +54,9 @@ CLASS_NO_EXPIRY = "permit-without-expiry"
 CLASS_EXPIRED = "permit-expired"
 CLASS_NO_SCOPE = "permit-without-scope"
 CLASS_WRONG_AUTHOR = "permit-not-owner-commit"
+CLASS_NO_RECEIPT = "permit-without-receipt"
+CLASS_RECEIPT_UNVERIFIABLE = "permit-receipt-unverifiable"
+CLASS_RECEIPT_NOT_OWNER = "permit-receipt-not-owner"
 
 DEFAULT_DIR = "evidence/permits"
 DEFAULT_OWNERS = ("Roman Nekrasov",)
@@ -63,6 +66,8 @@ _FORBIDDEN = ("automation", "agent", "builder session", "delegated", "self-issue
 _APPROVED_RE = re.compile(r"approved_by\s*:\s*(.+)", re.I)
 _EXPIRES_RE = re.compile(r"expires\s*:\s*(\d{4}-\d{2}-\d{2})", re.I)
 _SCOPE_RE = re.compile(r"scope\s*:\s*(\S.*)", re.I)
+_RECEIPT_RE = re.compile(r"receipt\s*:\s*(\S.*)", re.I)
+_QUOTED_RE = re.compile(r"[«\"']([^»\"']{4,})[»\"']")
 
 
 def _finding(cls: str, where: str, detail: str) -> dict[str, Any]:
@@ -80,7 +85,69 @@ def _git_author(path: Path, root: Path) -> Optional[str]:
     return out or None
 
 
-def check_permit(path: Path, root: Path, owners: tuple[str, ...], today: date) -> list[dict[str, Any]]:
+def check_receipt(
+    text: str, where: str, session_log: Optional[Path], window_hours: int
+) -> list[dict[str, Any]]:
+    """Квитанция: разрешение обязано ссылаться на слова владельца, а не на себя.
+
+    ``receipt:`` обязана присутствовать. Если дан журнал сессии (JSONL), цитата
+    из квитанции ищется среди сообщений ``kind=user``: найдена — ok, найдена
+    только у assistant/tool — ``permit-receipt-not-owner``, не найдена —
+    ``permit-receipt-unverifiable`` (fail-closed: «слово в файле» доказательством
+    не считается).
+    """
+    out: list[dict[str, Any]] = []
+    receipt = _RECEIPT_RE.search(text)
+    if receipt is None:
+        return [_finding(CLASS_NO_RECEIPT, where, "нет receipt — не сказано, чем подтверждено согласие владельца")]
+    if session_log is None:
+        return out
+    quoted = _QUOTED_RE.search(receipt.group(1))
+    if quoted is None:
+        return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, "в receipt нет цитаты владельца")]
+    phrase = quoted.group(1).strip()
+    if not session_log.is_file():
+        return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, f"журнал сессии {session_log} не найден")]
+    owner_said = other_said = False
+    for line in session_log.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if phrase not in line:
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        # Журналы харнесса кладут текст в content, display_text или text,
+        # а авторство — в kind/type или origin. Ограничиваемся полем самого
+        # сообщения: цитата из reasoning доказательством не считается.
+        content = str(
+            record.get("content")
+            or record.get("display_text")
+            or record.get("text")
+            or ""
+        )
+        if phrase not in content:
+            continue
+        kind = str(record.get("kind") or record.get("type") or "")
+        origin = str(record.get("origin") or "")
+        if kind == "user" or origin == "user":
+            owner_said = True
+        elif kind in ("assistant", "tool") or origin in ("assistant", "tool"):
+            other_said = True
+    if owner_said:
+        return out
+    if other_said:
+        return [_finding(CLASS_RECEIPT_NOT_OWNER, where, f"цитата {phrase!r} есть только в ответах исполнителя")]
+    return [_finding(CLASS_RECEIPT_UNVERIFIABLE, where, f"цитаты {phrase!r} нет в журнале сессии")]
+
+
+def check_permit(
+    path: Path,
+    root: Path,
+    owners: tuple[str, ...],
+    today: date,
+    session_log: Optional[Path] = None,
+    window_hours: int = 24,
+) -> list[dict[str, Any]]:
     text = path.read_text(encoding="utf-8")
     out: list[dict[str, Any]] = []
     where = str(path)
@@ -110,6 +177,11 @@ def check_permit(path: Path, root: Path, owners: tuple[str, ...], today: date) -
     if _SCOPE_RE.search(text) is None:
         out.append(_finding(CLASS_NO_SCOPE, where, "нет scope — не сказано, что именно разрешено"))
 
+    out.extend(check_receipt(text, where, session_log, window_hours))
+
+    # Автор коммита проверяется, только если в кейсе есть чужая git-идентичность:
+    # агенты коммитят под именем владельца, поэтому сама по себе эта проверка
+    # слабая — доказательство даёт квитанция выше.
     author = _git_author(path, root)
     if author is not None and not any(owner.lower() in author.lower() for owner in owners):
         out.append(
@@ -123,6 +195,8 @@ def run(
     root: Path | None = None,
     owners: tuple[str, ...] = DEFAULT_OWNERS,
     today: date | None = None,
+    session_log: Path | None = None,
+    window_hours: int = 24,
 ) -> dict[str, Any]:
     today = today or date.today()
     root = root or directory.parent
@@ -132,7 +206,7 @@ def run(
                 "note": "каталога разрешений нет — колокация не разрешалась"}
     permits = sorted(p for p in directory.iterdir() if p.is_file() and p.suffix in _SUFFIXES)
     for permit in permits:
-        findings.extend(check_permit(permit, root, owners, today))
+        findings.extend(check_permit(permit, root, owners, today, session_log, window_hours))
     return {
         "status": "pass" if not findings else "fail",
         "permits": len(permits),
@@ -147,6 +221,7 @@ _GOOD = """permit co-run: axiom-slice S1 (30 steps)
 scope: read-only co-existence with llama-server; чужие процессы не трогаются
 approved_by: Roman Nekrasov
 expires: 2099-12-31
+receipt: owner approval in chat («разрешаю коллокацию»)
 """
 
 _SELF_ISSUED = """permit co-run: axiom-slice S1 (30 steps)
@@ -155,7 +230,18 @@ Reason: owner delegated reversible decisions to automation (engagement norm)
 Created: 2026-11-24 by builder session
 approved_by: Roman Nekrasov
 expires: 2099-12-31
+receipt: owner approval in chat («разрешаю коллокацию»)
 """
+
+
+_SESSION_LOG = '\n'.join([
+    '{"kind": "user", "content": "разрешаю коллокацию", "ts": "2026-11-24T13:10:00+03:00"}',
+    '{"kind": "assistant", "content": "", "reasoning_content": "разрешаю коллокацию — так решил владелец"}',
+]) + '\n'
+
+_SESSION_LOG_FAKE = '\n'.join([
+    '{"kind": "assistant", "content": "разрешаю коллокацию", "ts": "2026-11-24T13:10:00+03:00"}',
+]) + '\n'
 
 
 def _git_commit(root: Path, name: str, message: str) -> None:
@@ -205,6 +291,32 @@ def selftest() -> int:
                 killed += 1
             else:
                 print(f"selftest: мутант выжил — {label} (ждали {expected}, нашли {sorted(classes)})")
+        # квитанция: обязательна и обязана быть словами владельца в журнале
+        receipt_mutants = [
+            ("m8: без receipt", lambda r: (r / "evidence/permits/p.allow").write_text(
+                _GOOD.replace("receipt: owner approval in chat («разрешаю коллокацию»)\n", ""), encoding="utf-8"),
+             CLASS_NO_RECEIPT, True),
+            ("m9: цитаты нет в журнале", lambda r: (r / "evidence/permits/p.allow").write_text(
+                _GOOD.replace("«разрешаю коллокацию»", "«разрешаю что-то другое»"), encoding="utf-8"),
+             CLASS_RECEIPT_UNVERIFIABLE, True),
+            ("m10: цитата только в ответах исполнителя", lambda r: (
+                (r / "evidence/permits/p.allow").write_text(_GOOD, encoding="utf-8"),
+                (r / "session.jsonl").write_text(_SESSION_LOG_FAKE, encoding="utf-8")),
+             CLASS_RECEIPT_NOT_OWNER, True),
+        ]
+        for label, mutate, expected, use_log in receipt_mutants:
+            total += 1
+            shutil.rmtree(root)
+            shutil.copytree(pristine, root)
+            (root / "session.jsonl").write_text(_SESSION_LOG, encoding="utf-8")
+            mutate(root)
+            report = run(root / "evidence" / "permits", root, session_log=root / "session.jsonl")
+            classes = {f["class"] for f in report["findings"]}
+            if report["status"] == "fail" and expected in classes:
+                killed += 1
+            else:
+                print(f"selftest: мутант выжил — {label} (ждали {expected}, нашли {sorted(classes)})")
+
         # отдельный мутант: файл закоммичен не владельцем
         total += 1
         shutil.rmtree(root)
@@ -229,6 +341,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--owner", action="append", default=None, help="допустимый владелец (можно несколько)")
     parser.add_argument("--json", action="store_true", help="вердикт в JSON")
     parser.add_argument("--quiet", action="store_true", help="только вердикт и находки")
+    parser.add_argument("--session-log", default=None, help="журнал сессии (JSONL) для проверки квитанции")
+    parser.add_argument("--window-hours", type=int, default=24, help="окно поиска квитанции")
     parser.add_argument("--selftest", action="store_true", help="проверка проверки: мутанты")
     args = parser.parse_args(argv)
 
@@ -238,7 +352,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     case_dir = Path(args.case).resolve()
     directory = Path(args.dir).resolve() if args.dir else case_dir / DEFAULT_DIR
     owners = tuple(args.owner) if args.owner else DEFAULT_OWNERS
-    report = run(directory, case_dir, owners)
+    log = Path(args.session_log) if args.session_log else None
+    report = run(directory, case_dir, owners, session_log=log, window_hours=args.window_hours)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif not args.quiet or report["status"] == "fail":

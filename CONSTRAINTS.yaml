@@ -934,3 +934,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-071
+    name: "Журнал прогона обязан объявлять XLA-окружение: xla_preallocate (bool), xla_autotune_level (целое), xla_compile_cache (путь|bool) и предел памяти; иначе серия A/B компиляции недоказуема; selftest 7/7"
+    type: command_succeeds
+    command: 'python3 tools/check_run_env_pin.py --selftest && python3 tools/check_run_env_pin.py --runs-dir evidence/runs --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_run_env_pin.py: класс run-env-unpinned; selftest 7/7, 6 тестов; продюсер — tools/pretrain_run.py memory_cap_block (xla_preallocate/xla_autotune_level/xla_autotune_source/xla_compile_cache + mem cap); на журнале probe1 — 4 находки"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

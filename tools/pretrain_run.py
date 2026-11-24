@@ -1090,6 +1090,32 @@ def resolve_xla_mem_fraction() -> Optional[float]:
     return value
 
 
+def xla_autotune_level() -> tuple[int, str]:
+    """Уровень autotune XLA и его источник (C-071): флаг из XLA_FLAGS или дефолт JAX."""
+    flags = os.environ.get("XLA_FLAGS", "")
+    match = re.search(r"--xla_gpu_autotune_level=(\d+)", flags)
+    if match:
+        return int(match.group(1)), "XLA_FLAGS"
+    return 4, "jax_default"
+
+
+def xla_preallocate_enabled() -> bool:
+    """``XLA_PYTHON_CLIENT_PREALLOCATE`` как bool; не задан — дефолт JAX (true)."""
+    raw = os.environ.get("XLA_PYTHON_CLIENT_PREALLOCATE")
+    if raw is None or not str(raw).strip():
+        return True
+    return str(raw).strip().lower() not in ("false", "0", "no", "off")
+
+
+def xla_compile_cache_path() -> Any:
+    """Каталог compile-cache (C-071): env или False, если кэш не включён."""
+    for name in ("JAX_COMPILATION_CACHE_DIR", "JAX_PERSISTENT_CACHE_DIR"):
+        value = os.environ.get(name)
+        if value and str(value).strip():
+            return str(value).strip()
+    return False
+
+
 def memory_cap_block(*, xla_env_too_late: bool) -> dict[str, Any]:
     """Журнальный блок кэпа: фактические значения, а не намерения (H9b.2)."""
     cap = resolve_mem_cap_gib()
@@ -1106,6 +1132,12 @@ def memory_cap_block(*, xla_env_too_late: bool) -> dict[str, Any]:
         "mem_total_gib": round(total, 2) if total is not None else None,
         "mem_reserved_gib": reserved,
         "xla_env_too_late": bool(xla_env_too_late),
+        # C-071: XLA-окружение обязано быть объявлено — иначе серия A/B
+        # «дефолты / preallocate / autotune / оба» недоказуема.
+        "xla_preallocate": xla_preallocate_enabled(),
+        "xla_autotune_level": xla_autotune_level()[0],
+        "xla_autotune_source": xla_autotune_level()[1],
+        "xla_compile_cache": xla_compile_cache_path(),
         "note": (
             "H9b/CHAL-027: mem_cap_gib — бюджет памяти прогона (env "
             f"{MEM_CAP_ENV}, дефолт {DEFAULT_MEM_CAP_GIB:g}); xla_mem_fraction — "

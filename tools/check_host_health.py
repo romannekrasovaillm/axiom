@@ -16,7 +16,8 @@
   * ``host-health-stale``        — отчёт старше ``--max-age-hours``;
   * ``host-hard-reset``          — загрузка завершилась без ``systemd-shutdown``
     (``clean_shutdown=false``) — жёсткий отказ;
-  * ``host-short-boot``          — загрузка короче 5 минут;
+  * ``host-short-boot``          — короткая (<5 мин) загрузка без
+    ``systemd-shutdown``; штатная короткая перезагрузка — не дефект;
   * ``host-xid``                 — ``xid_count > 0``;
   * ``host-thermal``             — ``thermal_ok != true``;
   * ``host-memory``              — ``mem_available_gib < mem_cap_gib + headroom``;
@@ -26,10 +27,14 @@
 Договор: 0 — PASS, 1 — FAIL, 2 — ошибка входа. Ложный зелёный запрещён:
 отсутствие отчёта — FAIL, а не «проверять нечего».
 
+Окно (H8b): ``host-hard-reset`` и ``host-short-boot`` рассматривают только
+загрузки, чей ``end`` не старше ``generated_at - max_age_hours``; загрузки
+вне окна не участвуют ни в находках, ни в PASS-подтверждениях.
+
 Запуск (из каталога кейса)::
 
     python3 tools/check_host_health.py --dir evidence/host-health --quiet
-    python3 tools/check_host_health.py --selftest        # ≥8 мутантов, killed/total
+    python3 tools/check_host_health.py --selftest        # ≥13 мутантов, killed/total
 """
 
 from __future__ import annotations
@@ -51,7 +56,8 @@ DEFAULT_DIR = Path("evidence/host-health")
 DEFAULT_MAX_AGE_HOURS = 24.0
 DEFAULT_HEADROOM_GIB = 10.0
 
-#: Порог «короткой загрузки» (HANDOFF-H8 §2).
+#: Порог «короткой загрузки» (HANDOFF-H8 §2): находка — только если загрузка
+#: ещё и без ``systemd-shutdown`` (HANDOFF-H8b §2).
 SHORT_BOOT_SECONDS = 5 * 60
 
 EXIT_PASS = 0
@@ -249,11 +255,17 @@ def check_report(
             )
         )
 
+    # Окно (H8b §1): загрузки с ``end`` старше ``generated_at - max_age_hours``
+    # не участвуют ни в находках, ни в PASS-подтверждениях.
+    window_start = generated_at - timedelta(hours=max_age_hours)
     for boot in boots:
         start = boot["start"]
         end = boot["end"]
         if start is None or end is None:
             continue
+        if end < window_start:
+            continue
+        duration = (end - start).total_seconds()
         if boot["clean_shutdown"] is False:
             findings.append(
                 Finding(
@@ -263,16 +275,18 @@ def check_report(
                     f"(жёсткий отказ): {start.isoformat()} — {end.isoformat()}",
                 )
             )
-        duration = (end - start).total_seconds()
-        if duration < SHORT_BOOT_SECONDS:
-            findings.append(
-                Finding(
-                    FINDING_SHORT_BOOT,
-                    path,
-                    f"загрузка {boot['index']} короче 5 мин: "
-                    f"{duration / 60:.1f} мин ({start.isoformat()} — {end.isoformat()})",
+            # H8b §2: короткая загрузка — дефект только без штатного shutdown;
+            # штатная короткая перезагрузка любой длительности — не находка.
+            if duration < SHORT_BOOT_SECONDS:
+                findings.append(
+                    Finding(
+                        FINDING_SHORT_BOOT,
+                        path,
+                        f"загрузка {boot['index']} короче 5 мин без "
+                        f"systemd-shutdown: {duration / 60:.1f} мин "
+                        f"({start.isoformat()} — {end.isoformat()})",
+                    )
                 )
-            )
 
     if numbers["xid_count"] > 0:
         findings.append(
@@ -408,7 +422,8 @@ def _healthy_report(now: datetime) -> dict[str, Any]:
 
 
 def run_selftest() -> int:
-    """Мутанты контракта: ≥8, каждый обязан быть убит своим классом.
+    """Мутанты контракта: ≥13; каждый либо убит своим классом, либо обязан
+    остаться PASS (штатная короткая загрузка, старая загрузка вне окна).
 
     Печатает построчный вердикт и финальный счёт ``killed/total`` — этот счёт
     читает ``tools/properties/mutate.py`` (wrapped-страж, ADR-039).
@@ -444,7 +459,8 @@ def run_selftest() -> int:
     missing_host = _healthy_report(now)
     del missing_host["host"]
 
-    mutants: list[tuple[str, Any, str]] = [
+    #: expected=None — мутант обязан остаться PASS (ни одной находки).
+    mutants: list[tuple[str, Any, str | None]] = [
         ("каталог пуст", empty_dir, FINDING_MISSING),
         ("отчёт не читается как JSON", broken_json, FINDING_UNVERIFIABLE),
         ("битая схема", write(with_boot(schema="axiom-host-health/0")), FINDING_UNVERIFIABLE),
@@ -465,14 +481,39 @@ def run_selftest() -> int:
             FINDING_HARD_RESET,
         ),
         (
-            "короткая загрузка (<5 мин)",
+            "короткая грязная загрузка (<5 мин, clean_shutdown=false)",
             write(
                 with_boot_field(
                     start=(now - timedelta(minutes=30)).isoformat(timespec="seconds"),
                     end=(now - timedelta(minutes=28)).isoformat(timespec="seconds"),
+                    clean_shutdown=False,
                 )
             ),
             FINDING_SHORT_BOOT,
+        ),
+        (
+            "короткая загрузка с clean_shutdown=true — PASS",
+            write(
+                with_boot_field(
+                    start=(now - timedelta(minutes=30)).isoformat(timespec="seconds"),
+                    end=(now - timedelta(minutes=28)).isoformat(timespec="seconds"),
+                    clean_shutdown=True,
+                )
+            ),
+            None,
+        ),
+        (
+            "старая аварийная загрузка вне окна — PASS",
+            write(
+                with_boot_field(
+                    start=(now - timedelta(hours=48, minutes=2)).isoformat(
+                        timespec="seconds"
+                    ),
+                    end=(now - timedelta(hours=48)).isoformat(timespec="seconds"),
+                    clean_shutdown=False,
+                )
+            ),
+            None,
         ),
         ("Xid в журнале", write(with_boot(xid_count=2)), FINDING_XID),
         ("перегрев", write(with_boot(thermal_ok=False)), FINDING_THERMAL),
@@ -512,10 +553,15 @@ def run_selftest() -> int:
             case.mkdir()
             setup(case)
             findings = evaluate_dir(case, now=now)
-            classes = {finding.cls for finding in findings}
-            ok = expected in classes
+            if expected is None:
+                ok = not findings
+                label = f"мутант «{name}» остаётся PASS"
+            else:
+                classes = {finding.cls for finding in findings}
+                ok = expected in classes
+                label = f"мутант «{name}» убит классом {expected}"
             killed += int(ok)
-            checks.append((f"мутант «{name}» убит классом {expected}", ok))
+            checks.append((label, ok))
 
     failed = [name for name, ok in checks if not ok]
     for name, ok in checks:
@@ -572,7 +618,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--selftest",
         action="store_true",
-        help="прогнать мутанты контракта (≥8) во временном каталоге",
+        help="прогнать мутанты контракта (≥13) во временном каталоге",
     )
     parser.add_argument(
         "--quiet",

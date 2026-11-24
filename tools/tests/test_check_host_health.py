@@ -1,9 +1,14 @@
-"""Тесты стража host-health (tools/check_host_health.py, H8).
+"""Тесты стража host-health (tools/check_host_health.py, H8/H8b).
 
 Покрытие HANDOFF-H8 §3: здоровый отчёт → PASS; каждый мутант краснеет:
 пустой/отсутствующий каталог, stale, будущая дата, битая схема, короткая
-загрузка, hard reset, Xid, память, guardian, AER. Сеть, journalctl и pytest
-фикстуры не нужны: тесты — обычные функции на временных каталогах.
+загрузка, hard reset, Xid, память, guardian, AER.
+
+H8b: загрузки вне окна ``generated_at - max_age_hours`` не участвуют в
+находках (старый hard reset не краснеет); ``host-short-boot`` — только при
+``clean_shutdown=false``, штатная короткая перезагрузка — PASS. Сеть,
+journalctl и pytest-фикстуры не нужны: тесты — обычные функции на временных
+каталогах.
 """
 
 from __future__ import annotations
@@ -250,16 +255,37 @@ def test_hard_reset_fails() -> None:
         assert chh.FINDING_HARD_RESET in _classes(_check(directory))
 
 
-def test_short_boot_fails() -> None:
+def _report_with_boot(start: datetime, end: datetime, clean: bool) -> dict:
+    report = _healthy()
+    report["boots"][0].update(
+        start=_iso(start), end=_iso(end), clean_shutdown=clean
+    )
+    return report
+
+
+def test_short_dirty_boot_fails() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         directory = Path(tmp)
         start = NOW - timedelta(minutes=30)
-        report = _healthy()
-        report["boots"][0].update(
-            start=_iso(start), end=_iso(start + timedelta(minutes=2))
+        _write(
+            directory,
+            _report_with_boot(start, start + timedelta(seconds=25), clean=False),
         )
-        _write(directory, report)
-        assert chh.FINDING_SHORT_BOOT in _classes(_check(directory))
+        classes = _classes(_check(directory))
+        assert chh.FINDING_SHORT_BOOT in classes
+        assert chh.FINDING_HARD_RESET in classes
+
+
+def test_short_clean_boot_passes() -> None:
+    # H8b §2: штатная короткая перезагрузка (25 с, clean_shutdown=true) — не дефект.
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        start = NOW - timedelta(minutes=30)
+        _write(
+            directory,
+            _report_with_boot(start, start + timedelta(seconds=25), clean=True),
+        )
+        assert _check(directory) == []
 
 
 def test_five_minute_boot_is_not_short() -> None:
@@ -272,6 +298,60 @@ def test_five_minute_boot_is_not_short() -> None:
         )
         _write(directory, report)
         assert _check(directory) == []
+
+
+# --- окно --max-age-hours (H8b §1) -------------------------------------------
+
+
+def test_hard_reset_outside_window_passes() -> None:
+    # H8b §1: загрузка с end раньше generated_at - 24 ч не участвует вовсе,
+    # даже будучи короткой и аварийной.
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        start = NOW - timedelta(hours=50)
+        _write(
+            directory,
+            _report_with_boot(start, start + timedelta(minutes=2), clean=False),
+        )
+        assert _check(directory) == []
+
+
+def test_window_is_anchored_to_generated_at() -> None:
+    # Отчёт сгенерирован 20 ч назад: загрузка 30 ч назад (25 ч до now) ещё
+    # в окне отчёта (cutoff = generated_at - 24 ч = now - 44 ч) → hard reset.
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        start = NOW - timedelta(hours=30)
+        report = _report_with_boot(
+            start, start + timedelta(minutes=40), clean=False
+        )
+        report["generated_at"] = _iso(NOW - timedelta(hours=20))
+        _write(directory, report)
+        assert chh.FINDING_HARD_RESET in _classes(_check(directory))
+
+
+def test_boot_ending_exactly_at_window_edge_participates() -> None:
+    # «Не старше» — включительно: end == generated_at - max_age_hours в окне.
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        end = NOW - timedelta(minutes=5) - timedelta(hours=24)
+        _write(
+            directory,
+            _report_with_boot(end - timedelta(minutes=10), end, clean=False),
+        )
+        assert chh.FINDING_HARD_RESET in _classes(_check(directory))
+
+
+def test_window_respects_max_age_option() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        start = NOW - timedelta(hours=10)
+        _write(
+            directory,
+            _report_with_boot(start, start + timedelta(minutes=40), clean=False),
+        )
+        assert chh.FINDING_HARD_RESET in _classes(_check(directory, max_age_hours=12.0))
+        assert _check(directory, max_age_hours=6.0) == []
 
 
 # --- host-xid / host-thermal -------------------------------------------------
@@ -392,7 +472,7 @@ def test_input_error_non_positive_max_age() -> None:
 # --- selftest ----------------------------------------------------------------
 
 
-def test_selftest_green_and_at_least_eight_mutants() -> None:
+def test_selftest_green_and_at_least_thirteen_mutants() -> None:
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = chh.run_selftest()
@@ -401,5 +481,17 @@ def test_selftest_green_and_at_least_eight_mutants() -> None:
     matches = re.findall(r"(\d+)\s*/\s*(\d+)", text)
     assert matches, "selftest не публикует счёт killed/total"
     killed, total = (int(value) for value in matches[-1])
-    assert total >= 8
+    assert total >= 13
     assert killed == total
+
+
+def test_selftest_covers_passthrough_mutants() -> None:
+    # H8b §3: два PASS-мутанта (короткая чистая загрузка, старая загрузка
+    # вне окна) обязаны присутствовать в selftest, а не только в тестах.
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = chh.run_selftest()
+    text = out.getvalue()
+    assert code == chh.EXIT_PASS, text
+    assert "короткая загрузка с clean_shutdown=true" in text
+    assert "старая аварийная загрузка вне окна" in text

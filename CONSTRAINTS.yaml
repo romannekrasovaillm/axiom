@@ -906,3 +906,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0
+
+  - id: C-069
+    name: "Merge в main, приносящий защищённые пути (env/, tools/, net/, CONSTRAINTS.yaml), обязан нести трейлеры Reviewed-by: spine-arch reviewer и Verdict: PASS (CONCERNS — только с Exception); проверка после точки заморозки 8fca29a3; selftest 4/4"
+    type: command_succeeds
+    command: 'python3 tools/check_merge_discipline.py --selftest && python3 tools/check_merge_discipline.py --repo . --range 8fca29a3..HEAD --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_merge_discipline.py: merge без Reviewed-by/Verdict (PASS|CONCERNS+Exception) при защищённых путях = находка; на истории cf494a79..main — 4 реальные находки (d32f5bbf, 1eff99d6, 83db75fa, c1332b25), поэтому диапазон начинается с точки заморозки 8fca29a3; тест tools/tests/test_check_merge_discipline.py"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 1.0

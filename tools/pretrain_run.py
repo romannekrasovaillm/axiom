@@ -743,7 +743,9 @@ def canonical_hash_for_packed(
     if pin:
         return {
             "canonical_hash": pin,
-            "matches_canonical": manifest == pin,
+            # Пин может быть префиксом (конвенция sft_stage.tokenizer_hash_matches);
+            # равенство строк давало ложный дрейф при совпадающем пине.
+            "matches_canonical": sft_stage.tokenizer_hash_matches(manifest, pin),
             # Источник канона — тот файл, откуда пин пришёл: при --config-path
             # это конфиг прогона, а не net/config.json (иначе журнал врёт).
             "canonical_source": "config_pin" if config_pin is not None else "net/config.json",
@@ -781,7 +783,11 @@ def packed_tokenizer_info(
     canonical_name = (
         "пин net/config.json"
         if declared
-        else "токенизатор сборки (пин net/config.json не объявлен)"
+        else (
+            "пин конфига прогона"
+            if canon["canonical_source"] == "config_pin"
+            else "токенизатор сборки (пин net/config.json не объявлен)"
+        )
     )
     info = {
         "hash": str(pin["hash"]),

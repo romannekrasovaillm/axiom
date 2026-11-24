@@ -158,8 +158,9 @@ def check_run(
                 f"heartbeat не обновлялся {int(age)} с (порог {max_age}): фаза {payload.get('phase')!r}, процесс, вероятно, мёртв",
             )
         ]
-    # Находки check_cap не теряются на «здоровом» прогоне: свежий heartbeat
-    # снимает только требование heartbeat, а не условие permit.
+    # Здоровый прогон не отменяет находок о условии разрешения: без этой строки
+    # свежий heartbeat «съедал» run-cap-unknown и permit-cap-not-enforced
+    # (дефект нашёл Builder, 24.11; регресс — test_healthy_run_keeps_cap_findings).
     return findings
 
 

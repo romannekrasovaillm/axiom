@@ -205,3 +205,9 @@
   params: null
   migration: wrapped
   reason: "самовыдача разрешения на колокацию — запрещённое состояние (safety); полная миграция потребует факта «permit подписан владельцем», датчик его не публикует; сейчас счёт из --selftest 7/7"
+
+- rule: C-066
+  property: liveness
+  params: null
+  migration: wrapped
+  reason: "прогон обязан публиковать heartbeat и объявленный кэп: страж самодостаточен (--selftest 9/9); полная миграция потребует факта «heartbeat свежий», датчик его не публикует; сейчас счёт из --selftest"

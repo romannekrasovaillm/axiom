@@ -126,7 +126,8 @@ def test_writes_are_atomic_and_json_parsable(tmp_path: Path) -> None:
         heartbeat.start("scan")
         for step in range(5):
             heartbeat.set_step(step)
-        assert list(tmp_path.glob("*.tmp")) == []
+        # Пока поток жив, *.tmp — законная транзитная стадия записи; проверять
+        # их отсутствие можно только после stop() (иначе тест гоняется с писателем).
         payload = _read(tmp_path / HEARTBEAT)
         assert payload["step"] == 4
         assert payload["phase"] == "scan"

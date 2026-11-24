@@ -892,3 +892,17 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 2.0
+
+  - id: C-066
+    name: "Прогон обязан оставить след: пока journal не в терминальном статусе — heartbeat с phase не реже порога; при permit кэп памяти объявлен в backend (mem_cap_gib/xla_mem_fraction) и не больше разрешённого; selftest 9/9"
+    type: command_succeeds
+    command: 'python3 tools/check_run_heartbeat.py --selftest && P=$(ls evidence/permits/*.permit 2>/dev/null | head -1); python3 tools/check_run_heartbeat.py --runs-dir evidence/runs ${P:+--permit "$P"} --quiet'
+    timeout_secs: 60
+    severity: high
+    scope: case
+    kind: structural
+    evidence: "tools/check_run_heartbeat.py: классы run-no-journal/run-without-terminal-status/run-heartbeat-stale/run-heartbeat-malformed/run-cap-unknown/permit-cap-not-enforced; selftest 9/9; продюсер tools/run_heartbeat.py в pretrain_run (journal durable, heartbeat ≤30 с, backend.mem_cap_gib/xla_mem_fraction, отказ при fraction×MemTotal>cap); тесты tools/tests/test_check_run_heartbeat.py + test_run_heartbeat.py (21 passed)"
+    adr: ADR-074
+    owner: "архитектор"
+    expiry: "2027-01-31"
+    effort_hours: 2.0

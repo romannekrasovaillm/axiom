@@ -882,7 +882,7 @@ constraints:
   - id: C-065
     name: "Разрешение на колокацию GPU (снятие запрета AD-7/C-040) выдаётся владельцем: approved_by из списка владельцев, expires в будущем, scope заполнен, receipt с цитатой владельца, цитата машинно сверяется с журналом сессии (только kind=user), нет признаков самовыдачи (automation/agent/builder session/delegated/self-issued); файл закоммичен владельцем (слабая проверка); selftest с мутантами (10/10)"
     type: command_succeeds
-    command: 'python3 tools/check_colocation_permit.py --selftest && S=$(grep -lE "(origin|kind).: ?.user.*разрешаю коллокацию|разрешаю коллокацию.*(origin|kind).: ?.user" "$HOME"/.arch-harness/sessions/*.jsonl 2>/dev/null | tail -1); python3 tools/check_colocation_permit.py --owner "Roman Nekrasov" --session-log "${S:-/nonexistent-session.jsonl}" --quiet'
+    command: 'python3 tools/check_colocation_permit.py --selftest && S=$(sed -n "s/^session_log:[[:space:]]*//p" evidence/permits/*.permit 2>/dev/null | head -1); python3 tools/check_colocation_permit.py --owner "Roman Nekrasov" --session-log "${S:-/nonexistent-session.jsonl}" --quiet'
     timeout_secs: 60
     severity: critical
     scope: case

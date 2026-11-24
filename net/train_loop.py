@@ -2207,6 +2207,14 @@ class MetricsWriter:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with open(self.path, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            # H8c: ``close()`` сбрасывает буферы процесса в page cache ОС, но не
+            # сам page cache на диск — при жёстком отказе/потере питания хвост
+            # journal остаётся невидимым (два отказа GB10 не оставили ни одной
+            # метрики).  ``flush()``+``fsync`` делают строку шага durable до
+            # возврата из ``log()``; цена — один sync на шаг (шаг секунды/минуты),
+            # приемлемо.  Формат строки, схема и ``read()`` не меняются.
+            handle.flush()
+            os.fsync(handle.fileno())
 
     @staticmethod
     def read(path: str | Path) -> list[dict]:

@@ -41,6 +41,7 @@ CLI::
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -51,7 +52,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator, Sequence
+from typing import Any, Iterable, Iterator, Sequence
 
 TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:  # запуск и как скрипта, и как модуля тестов
@@ -65,6 +66,12 @@ TOKENIZER_SCHEMA = "axiom-pretrain-tokenizer/1"
 #: Имя файла-артефакта: то, чей sha256 становится ``tokenizer_hash``.
 TOKENIZER_FILE = "tokenizer.model"
 MANIFEST_FILE = "tokenizer-manifest.json"
+
+#: Корневой манифест срез-корпуса (выход ``tools/build_slice_corpus.py``, H1).
+SLICE_CORPUS_MANIFEST_FILE = "manifest.json"
+
+#: Схема корневого манифеста срез-корпуса (H1 §1; читается как fallback в H6).
+SLICE_CORPUS_SCHEMA = "axiom-slice-corpus/1"
 
 #: Формат файла-артефакта (HF ``tokenizers`` сериализует модель в JSON).
 TOKENIZER_FORMAT = "tokenizers-json/v1"
@@ -135,6 +142,74 @@ def shard_manifest_path(shard_root: str | os.PathLike[str], stream: str) -> Path
     return root / stream / f"manifest-{stream.lower()}.json"
 
 
+def _read_manifest_json(path: Path, what: str) -> dict[str, Any]:
+    """Прочитать json-манифест; ошибки чтения, разбора и формы — ``CorpusError``."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise CorpusError(f"{what} не читается: {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise CorpusError(f"{what} не разбирается: {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise CorpusError(f"{what} — не объект json: {path}")
+    return data
+
+
+def _slice_shard_path(root: Path, stream: str, file: str) -> Path:
+    """Путь шарда срез-корпуса: ``<root>/<S>/<file>`` или ``<root>/<file>``.
+
+    ``tools/build_slice_corpus.py`` кладёт в манифест ``file = "<S>/shard-…"``
+    уже с каталогом потока, а спецификация H6 пишет путь как ``<root>/<S>/<file>``.
+    Принимаются оба вида записи; файла нет ни по одному — отказ (не пропуск):
+    иначе выборка и претокенизация молча теряют документы.
+    """
+    candidates = (root / stream / file, root / file)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise CorpusError(
+        f"шард из манифеста отсутствует: {file} "
+        f"(нет ни {candidates[0]}, ни {candidates[1]})"
+    )
+
+
+def _slice_stream_shards(
+    root: Path, stream: str, manifest_path: Path, data: dict[str, Any]
+) -> list[CorpusShard]:
+    """Шарды потока из корневого манифеста ``axiom-slice-corpus/1`` (стык H1 → H6).
+
+    Схема сверяется до чтения шардов: чужой манифест — отказ, а не «прочитаем
+    как получится».  Пути и счётчики (``sha256``, ``bytes``, ``records``,
+    ``approx_tokens``) берутся из манифеста, как и требует H6 §1.
+    """
+    schema = data.get("schema")
+    if schema != SLICE_CORPUS_SCHEMA:
+        raise CorpusError(
+            f"схема корневого манифеста {schema!r} != {SLICE_CORPUS_SCHEMA!r}: "
+            f"{manifest_path}"
+        )
+    streams_data = data.get("streams")
+    state = streams_data.get(stream) if isinstance(streams_data, dict) else None
+    items = state.get("shards") if isinstance(state, dict) else None
+    if not items:
+        raise CorpusError(f"в манифесте нет шардов потока {stream}: {manifest_path}")
+    shards: list[CorpusShard] = []
+    for item in sorted(items, key=lambda entry: entry["file"]):
+        path = _slice_shard_path(root, stream, str(item["file"]))
+        shards.append(
+            CorpusShard(
+                stream=stream,
+                file=str(item["file"]),
+                path=path,
+                sha256=str(item.get("sha256", "")),
+                approx_tokens=int(item.get("approx_tokens", 0)),
+                bytes=int(item.get("bytes", path.stat().st_size)),
+                records=int(item.get("records", 0)),
+            )
+        )
+    return shards
+
+
 def load_corpus_shards(
     shard_root: str | os.PathLike[str], streams: Sequence[str] = ("W", "C")
 ) -> list[CorpusShard]:
@@ -143,35 +218,63 @@ def load_corpus_shards(
     Порядок фиксирован (сортировка по имени): выборка и её хеш не должны
     зависеть от порядка обхода каталога.  Отсутствующий шард из манифеста —
     отказ, а не пропуск: иначе поедет и выборка, и претокенизация.
+
+    Манифест потока (``<root>/<S>/manifest-<s>.json``, контракт
+    ``prep_pretrain``) — основной путь; его поведение не меняется.  Если его
+    нет, но в корне лежит ``manifest.json`` схемы ``axiom-slice-corpus/1``
+    (выход ``tools/build_slice_corpus.py``), шарды потока берутся из него —
+    так S0-lite-срез читается без ручных адаптеров (H6).
     """
+    root = Path(os.path.expanduser(os.fspath(shard_root)))
     shards: list[CorpusShard] = []
     for stream in streams:
-        manifest = shard_manifest_path(shard_root, stream)
-        try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
-        except OSError as exc:
-            raise CorpusError(f"манифест шарда не читается: {manifest}: {exc}") from exc
-        except json.JSONDecodeError as exc:
-            raise CorpusError(f"манифест шарда не разбирается: {manifest}: {exc}") from exc
-        items = data.get("shards") or []
-        if not items:
-            raise CorpusError(f"в манифесте нет шардов: {manifest}")
-        for item in sorted(items, key=lambda entry: entry["file"]):
-            path = manifest.parent / item["file"]
-            if not path.is_file():
-                raise CorpusError(f"шард из манифеста отсутствует: {path}")
-            shards.append(
-                CorpusShard(
-                    stream=stream,
-                    file=str(item["file"]),
-                    path=path,
-                    sha256=str(item.get("sha256", "")),
-                    approx_tokens=int(item.get("approx_tokens", 0)),
-                    bytes=int(item.get("bytes", path.stat().st_size)),
-                    records=int(item.get("records", 0)),
+        manifest = shard_manifest_path(root, stream)
+        if manifest.is_file():
+            data = _read_manifest_json(manifest, "манифест шарда")
+            items = data.get("shards") or []
+            if not items:
+                raise CorpusError(f"в манифесте нет шардов: {manifest}")
+            for item in sorted(items, key=lambda entry: entry["file"]):
+                path = manifest.parent / item["file"]
+                if not path.is_file():
+                    raise CorpusError(f"шард из манифеста отсутствует: {path}")
+                shards.append(
+                    CorpusShard(
+                        stream=stream,
+                        file=str(item["file"]),
+                        path=path,
+                        sha256=str(item.get("sha256", "")),
+                        approx_tokens=int(item.get("approx_tokens", 0)),
+                        bytes=int(item.get("bytes", path.stat().st_size)),
+                        records=int(item.get("records", 0)),
+                    )
                 )
+            continue
+        root_manifest = root / SLICE_CORPUS_MANIFEST_FILE
+        if not root_manifest.is_file():
+            raise CorpusError(
+                f"манифест шарда не читается: {manifest}: файла нет, "
+                f"корневого {root_manifest} тоже нет"
             )
+        data = _read_manifest_json(root_manifest, "корневой манифест")
+        shards.extend(_slice_stream_shards(root, stream, root_manifest, data))
     return shards
+
+
+def _iter_jsonl_texts(
+    stream: Iterable[str], text_keys: Sequence[str]
+) -> Iterator[str]:
+    """Тексты jsonl-строк (одна строка в памяти); невалидная строка — ``""``."""
+    for line in stream:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            yield ""
+            continue
+        yield _record_text(record, text_keys)
 
 
 def iter_shard_texts(
@@ -179,7 +282,12 @@ def iter_shard_texts(
     *,
     text_keys: Sequence[str] = DEFAULT_TEXT_KEYS,
 ) -> Iterator[str]:
-    """Поток текстов одного ``.jsonl.zst`` шарда (одна строка в памяти).
+    """Поток текстов одного шарда: ``.jsonl.zst``, ``.jsonl.gz`` или plain jsonl.
+
+    Контракт ``prep_pretrain`` — ``.jsonl.zst`` (zstd-ридер прежний).
+    Срез-корпус S0-lite (``tools/build_slice_corpus.py``) пишет несжатые
+    ``shard-*.jsonl`` и, если задано, ``.jsonl.gz``: их читает stdlib, и
+    ``zstandard`` остаётся обязательным только для ``.zst``.
 
     Поле текста берётся первым непустым из ``text_keys`` (``text`` у W и C,
     ``content`` — форма записи источников кода, см. ``common.hm_get``).
@@ -187,21 +295,21 @@ def iter_shard_texts(
     счётчики пропусков возвращает вызывающий код через ``ShardReadStats``, чтобы
     потери не были молчаливыми.
     """
-    import zstandard as zstd
+    name = shard.path.name
+    if name.endswith(".jsonl.zst"):
+        import zstandard as zstd
 
-    with open(shard.path, "rb") as handle:
-        reader = zstd.ZstdDecompressor().stream_reader(handle)
-        text_stream = io.TextIOWrapper(reader, encoding="utf-8", newline="\n")
-        for line in text_stream:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError:
-                yield ""
-                continue
-            yield _record_text(record, text_keys)
+        with open(shard.path, "rb") as handle:
+            reader = zstd.ZstdDecompressor().stream_reader(handle)
+            text_stream = io.TextIOWrapper(reader, encoding="utf-8", newline="\n")
+            yield from _iter_jsonl_texts(text_stream, text_keys)
+        return
+    if name.endswith(".jsonl.gz"):
+        with gzip.open(shard.path, "rt", encoding="utf-8", newline="\n") as text_stream:
+            yield from _iter_jsonl_texts(text_stream, text_keys)
+        return
+    with open(shard.path, "r", encoding="utf-8", newline="\n") as text_stream:
+        yield from _iter_jsonl_texts(text_stream, text_keys)
 
 
 def _record_text(record: Any, text_keys: Sequence[str]) -> str:

@@ -33,7 +33,10 @@ export XLA_FLAGS="--xla_gpu_autotune_level=0 --xla_cpu_multi_thread_eigen=false 
 Проверка по одному (не всё сразу), каждый — 2 шага, внешняя телеметрия + heartbeat:
 1. `PREALLOCATE=false` только;
 2. `autotune=0` только;
-3. ограничение CPU-потоков компиляции.
+3. ограничение CPU-потоков компиляции;
+4. `JAX_COMPILATION_CACHE_DIR=~/gb10-shared/jax-compile-cache` — повторный прогон не платит полную компиляцию (именно на ней умирали probe1/3/5).
+
+Первый блок после компиляции — **B=1, 2 шага**: проверить путь «компиляция → шаг → metrics.jsonl → heartbeat», и только потом поднимать B/seq.
 
 ## 3. Питание и часы (если поддерживается на GB10)
 

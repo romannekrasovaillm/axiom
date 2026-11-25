@@ -15,7 +15,10 @@
   * ``/proc/uptime`` — ``current_uptime_min``;
   * ``dmesg`` (fallback ``journalctl -k``) — тяжёлые события ядра;
   * ``~/experiments/mem_guardian.log`` — последняя строка ``OK`` → ``normal``;
-  * AER-correctable — только опцией ``--aer-count`` (0, если доступа нет).
+  * AER-correctable — только опцией ``--aer-count`` (0, если доступа нет);
+  * ``~/gb10-shared/runs/*/journal.json`` (H14) — GPU-прогоны текущей
+    загрузки: ``backend.platform == "gpu"`` и
+    ``started_at >= boot_started_at``.
 
 Семантика полей, выбранная этим коллектором (HANDOFF-H8 даёт схему, но не
 разложение счётчиков):
@@ -31,14 +34,27 @@
   * ``mem_cap_gib`` — бюджет памяти прогона: ``--mem-cap-gib``, env
     ``AXIOM_MEM_CAP_GIB`` или константа 40 ГиБ (cap из permit 24.11).
 
+Поля H14 (правило «один GPU-прогон на загрузку»):
+
+  * ``boot_started_at`` — начало текущей загрузки (последняя строка
+    ``journalctl --list-boots``, т. е. загрузка с максимальным индексом);
+  * ``gpu_runs_since_boot`` — число каталогов в ``--runs-dir`` (по умолчанию
+    ``~/gb10-shared/runs``), у которых ``journal.json`` читается как
+    JSON-объект, ``backend.platform == "gpu"`` и ``started_at >=
+    boot_started_at``. Отсутствие журнала у старых каталогов прогоном не
+    считается; отсутствующий ``--runs-dir`` — тоже ноль прогонов;
+  * ``gpu_touched_since_boot`` = ``gpu_runs_since_boot > 0``.
+
 Отказ с кодом 2 (пустой отчёт запрещён): не Linux, нет ``journalctl``,
-журнал не дал ни одной загрузки, не читаются ``/proc``-файлы или не
-выполнилась команда сбора.
+журнал не дал ни одной загрузки, не читаются ``/proc``-файлы, каталог
+прогонов существует, но не читается, или не выполнилась команда сбора.
 
 Запуск (на узле)::
 
     python3 tools/host_health_report.py --run-ref axiom-slice-s1
     python3 tools/host_health_report.py --run-ref axiom-slice-s1 --aer-count 0
+    python3 tools/host_health_report.py --run-ref axiom-slice-s1 \
+        --runs-dir ~/gb10-shared/runs
 """
 
 from __future__ import annotations
@@ -61,6 +77,15 @@ SCHEMA = "axiom-host-health/1"
 DEFAULT_OUT_DIR = Path("evidence/host-health")
 DEFAULT_GUARDIAN_LOG = Path.home() / "experiments" / "mem_guardian.log"
 DEFAULT_MEM_CAP_GIB = 40.0
+
+#: Каталог прогонов на общем диске (H14): ``<run>/journal.json``.
+DEFAULT_RUNS_DIR = Path.home() / "gb10-shared" / "runs"
+
+#: Имя журнала прогона внутри каталога прогона.
+RUN_JOURNAL_NAME = "journal.json"
+
+#: Платформа JAX-устройства, означающая GPU-прогон.
+GPU_PLATFORM = "gpu"
 
 #: Сколько завершённых загрузок окна попадает в отчёт.
 WINDOW_BOOTS = 3
@@ -263,11 +288,90 @@ def guardian_mode(path: Path | str) -> str:
         return "unknown"
 
 
+def latest_boot_start(boots: list[BootEntry]) -> datetime:
+    """Начало текущей (последней) загрузки — максимальный индекс списка.
+
+    ``journalctl --list-boots`` печатает текущую загрузку последней строкой с
+    индексом 0; максимальный индекс устойчив и к иной сортировке вывода.
+    """
+    if not boots:
+        raise CollectorError(
+            "journalctl --list-boots не дал ни одной загрузки — "
+            "boot_started_at не определён"
+        )
+    return max(boots, key=lambda boot: boot.index).start
+
+
+def parse_run_started_at(raw: object) -> datetime | None:
+    """``started_at`` журнала прогона → aware-datetime; не читается → ``None``.
+
+    Журналы пишутся ``datetime.now(timezone.utc).isoformat()``; метка без
+    смещения трактуется как локальное время узла — как и метки
+    ``journalctl`` в :func:`_parse_boot_ts`.
+    """
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip()
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        value = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        value = value.replace(tzinfo=datetime.now().astimezone().tzinfo)
+    return value
+
+
+def count_gpu_runs_since_boot(
+    runs_dir: Path | str, boot_started_at: datetime
+) -> int:
+    """Число GPU-прогонов в ``runs_dir``, начатых не раньше ``boot_started_at``.
+
+    Прогоном считается каталог, где ``journal.json`` читается как JSON-объект,
+    ``backend.platform == "gpu"`` и ``started_at`` разбирается и не раньше
+    начала загрузки (HANDOFF-H14 §1). Каталоги без журнала, с нечитаемым
+    журналом, с чужой платформой или со старым ``started_at`` не считаются.
+    Отсутствующий ``runs_dir`` — ноль прогонов (свежий узел); существующий,
+    но нечитаемый — ``CollectorError``: отчёт без честного счёта запрещён.
+    """
+    runs_dir = Path(runs_dir)
+    try:
+        entries = list(runs_dir.iterdir())
+    except FileNotFoundError:
+        return 0
+    except OSError as exc:
+        raise CollectorError(f"не читается --runs-dir {runs_dir}: {exc}") from exc
+
+    count = 0
+    for entry in entries:
+        if not entry.is_dir():
+            continue
+        try:
+            data = json.loads(
+                (entry / RUN_JOURNAL_NAME).read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        backend = data.get("backend")
+        if not isinstance(backend, dict) or backend.get("platform") != GPU_PLATFORM:
+            continue
+        started = parse_run_started_at(data.get("started_at"))
+        if started is None or started < boot_started_at:
+            continue
+        count += 1
+    return count
+
+
 def build_report(
     *,
     run_ref: str,
     host: str,
     boots: list[dict],
+    boot_started_at: datetime,
+    gpu_runs_since_boot: int,
     current_uptime_min: int,
     mem_available_gib: float,
     mem_cap_gib: float,
@@ -285,6 +389,9 @@ def build_report(
         "host": host,
         "run_ref": run_ref,
         "boots": boots,
+        "boot_started_at": boot_started_at.isoformat(timespec="seconds"),
+        "gpu_runs_since_boot": gpu_runs_since_boot,
+        "gpu_touched_since_boot": gpu_runs_since_boot > 0,
         "current_uptime_min": current_uptime_min,
         "mem_available_gib": mem_available_gib,
         "mem_cap_gib": mem_cap_gib,
@@ -347,13 +454,14 @@ def read_proc(path: Path | str) -> str:
         raise CollectorError(f"не читается {path}: {exc}") from exc
 
 
-def collect_boots() -> list[dict]:
-    """Загрузки окна из journalctl с признаком штатного завершения."""
+def collect_boot_data() -> tuple[list[dict], datetime]:
+    """Загрузки окна и начало текущей загрузки — из одного вызова journalctl."""
     parsed = parse_list_boots(run_command(["journalctl", "--list-boots", "--no-pager"]))
     if not parsed:
         raise CollectorError(
             "journalctl --list-boots не дал ни одной загрузки — пустой отчёт запрещён"
         )
+    boot_started_at = latest_boot_start(parsed)
     boots: list[dict] = []
     for boot in select_window_boots(parsed):
         journal = run_command(
@@ -367,7 +475,7 @@ def collect_boots() -> list[dict]:
                 "clean_shutdown": has_clean_shutdown(journal),
             }
         )
-    return boots
+    return boots, boot_started_at
 
 
 def read_kernel_log() -> str:
@@ -400,16 +508,21 @@ def collect_report(
     run_ref: str,
     host: str,
     out_dir: Path,
+    runs_dir: Path,
     mem_cap_gib: float,
     guardian_log: Path,
     aer_count: int,
 ) -> Path:
     """Полный сбор и запись отчёта; любые отказы — ``CollectorError``."""
     meminfo = parse_meminfo(read_proc("/proc/meminfo"))
+    boots, boot_started_at = collect_boot_data()
+    gpu_runs_since_boot = count_gpu_runs_since_boot(runs_dir, boot_started_at)
     report = build_report(
         run_ref=run_ref,
         host=host,
-        boots=collect_boots(),
+        boots=boots,
+        boot_started_at=boot_started_at,
+        gpu_runs_since_boot=gpu_runs_since_boot,
         current_uptime_min=parse_uptime_min(read_proc("/proc/uptime")),
         mem_available_gib=kib_to_gib(meminfo["MemAvailable"]),
         mem_cap_gib=mem_cap_gib,
@@ -459,6 +572,13 @@ def main(argv: list[str] | None = None) -> int:
         help=f"лог mem_guardian (по умолчанию {DEFAULT_GUARDIAN_LOG})",
     )
     parser.add_argument(
+        "--runs-dir",
+        type=Path,
+        default=DEFAULT_RUNS_DIR,
+        help="каталог прогонов для счёта GPU-churn "
+        f"(по умолчанию {DEFAULT_RUNS_DIR})",
+    )
+    parser.add_argument(
         "--aer-count",
         type=int,
         default=0,
@@ -487,6 +607,7 @@ def main(argv: list[str] | None = None) -> int:
             run_ref=args.run_ref,
             host=args.host or socket.gethostname() or "unknown",
             out_dir=args.out_dir,
+            runs_dir=args.runs_dir,
             mem_cap_gib=mem_cap_gib,
             guardian_log=args.guardian_log,
             aer_count=args.aer_count,

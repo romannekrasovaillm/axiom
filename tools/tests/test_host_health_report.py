@@ -1,10 +1,14 @@
-"""Тесты коллектора host-health (tools/host_health_report.py, H8).
+"""Тесты коллектора host-health (tools/host_health_report.py, H8/H14).
 
 Покрытие HANDOFF-H8 §3: парсеры на текстовых фикстурах —
 ``journalctl --list-boots`` → boots; наличие ``systemd-shutdown`` →
 ``clean_shutdown``; ``MemAvailable`` → ГиБ; dmesg-строки → Xid/thermal/OOM;
 лог guardian → mode. Никаких вызовов journalctl из тестов: тесты — обычные
 функции на текстовых фикстурах и временных каталогах.
+
+H14 §3: счёт GPU-прогонов с начала загрузки по ``--runs-dir`` — каталоги с
+``journal.json`` (``backend.platform == "gpu"``, ``started_at >=
+boot_started_at``); прогоны до загрузки и каталоги без журнала не считаются.
 """
 
 from __future__ import annotations
@@ -210,7 +214,7 @@ def test_guardian_mode_missing_file_is_unknown() -> None:
 # --- отчёт и его совместимость с валидатором --------------------------------
 
 
-def _fixture_report(now: datetime) -> dict:
+def _fixture_report(now: datetime, gpu_runs_since_boot: int = 0) -> dict:
     start = now - timedelta(hours=2)
     end = start + timedelta(minutes=30)
     return hhr.build_report(
@@ -224,6 +228,8 @@ def _fixture_report(now: datetime) -> dict:
                 "clean_shutdown": True,
             }
         ],
+        boot_started_at=now - timedelta(minutes=5),
+        gpu_runs_since_boot=gpu_runs_since_boot,
         current_uptime_min=12,
         mem_available_gib=86.1,
         mem_cap_gib=40.0,
@@ -241,6 +247,9 @@ def test_build_report_matches_schema() -> None:
     assert report["generated_at"] == "2026-11-24T13:55:00+00:00"
     assert report["host"] == "spark-44c3"
     assert report["run_ref"] == "axiom-slice-s1"
+    assert report["boot_started_at"] == "2026-11-24T13:50:00+00:00"
+    assert report["gpu_runs_since_boot"] == 0
+    assert report["gpu_touched_since_boot"] is False
     assert report["current_uptime_min"] == 12
     assert report["mem_available_gib"] == 86.1
     assert report["mem_cap_gib"] == 40.0
@@ -254,6 +263,9 @@ def test_build_report_matches_schema() -> None:
         "host",
         "run_ref",
         "boots",
+        "boot_started_at",
+        "gpu_runs_since_boot",
+        "gpu_touched_since_boot",
         "current_uptime_min",
         "mem_available_gib",
         "mem_cap_gib",
@@ -262,6 +274,14 @@ def test_build_report_matches_schema() -> None:
         "thermal_ok",
         "mem_guardian_mode",
     }
+
+
+def test_build_report_gpu_touched_follows_runs() -> None:
+    now = datetime(2026, 11, 24, 13, 55, 0, tzinfo=timezone.utc)
+    assert _fixture_report(now, gpu_runs_since_boot=0)["gpu_touched_since_boot"] is False
+    report = _fixture_report(now, gpu_runs_since_boot=3)
+    assert report["gpu_runs_since_boot"] == 3
+    assert report["gpu_touched_since_boot"] is True
 
 
 def test_built_report_passes_validator() -> None:
@@ -277,6 +297,224 @@ def test_write_report_names_file_by_run_ref() -> None:
         path = hhr.write_report(report, Path(tmp) / "evidence", "axiom-slice-s1")
         assert path == Path(tmp) / "evidence" / "axiom-slice-s1.json"
         assert json.loads(path.read_text(encoding="utf-8"))["schema"] == hhr.SCHEMA
+
+
+# --- H14: GPU-прогоны с начала загрузки --------------------------------------
+
+BOOT_START = datetime(2026, 11, 24, 13, 55, 0, tzinfo=timezone(timedelta(hours=3)))
+
+
+def _write_run(
+    runs_dir: Path,
+    name: str,
+    *,
+    platform: str | None = "gpu",
+    started_at: str | None = "2026-11-24T14:05:00+03:00",
+    journal: bool = True,
+    raw_journal: str | None = None,
+) -> Path:
+    """Каталог прогона с ``journal.json`` (или без/битым — для негативов)."""
+    run = runs_dir / name
+    run.mkdir(parents=True)
+    if not journal:
+        return run
+    if raw_journal is not None:
+        (run / hhr.RUN_JOURNAL_NAME).write_text(raw_journal, encoding="utf-8")
+        return run
+    payload: dict = {"run_ref": name, "started_at": started_at}
+    if platform is not None:
+        payload["backend"] = {"platform": platform}
+    (run / hhr.RUN_JOURNAL_NAME).write_text(
+        json.dumps(payload, ensure_ascii=False), encoding="utf-8"
+    )
+    return run
+
+
+def test_count_gpu_runs_only_started_after_boot() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        runs = Path(tmp) / "runs"
+        _write_run(runs, "before", started_at="2026-11-24T13:54:59+03:00")
+        _write_run(runs, "at-boot", started_at="2026-11-24T13:55:00+03:00")
+        _write_run(runs, "after", started_at="2026-11-24T14:10:00+03:00")
+        # Граница включительна: ровно в момент загрузки — уже прогон.
+        assert hhr.count_gpu_runs_since_boot(runs, BOOT_START) == 2
+
+
+def test_count_gpu_runs_ignores_non_gpu_missing_and_broken_journals() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        runs = Path(tmp) / "runs"
+        _write_run(runs, "gpu-ok")
+        _write_run(runs, "cpu", platform="cpu")
+        _write_run(runs, "no-platform", platform=None)
+        _write_run(runs, "no-journal", journal=False)
+        _write_run(runs, "broken", raw_journal="{не json")
+        _write_run(runs, "not-object", raw_journal="[1, 2, 3]")
+        _write_run(runs, "no-started-at", started_at=None)
+        _write_run(runs, "bad-started-at", started_at="вчера")
+        (runs / "plain-file.json").write_text("{}", encoding="utf-8")
+        assert hhr.count_gpu_runs_since_boot(runs, BOOT_START) == 1
+
+
+def test_count_gpu_runs_missing_dir_is_zero() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        assert hhr.count_gpu_runs_since_boot(Path(tmp) / "absent", BOOT_START) == 0
+
+
+def test_count_gpu_runs_unreadable_dir_raises() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "runs"
+        path.write_text("not a dir", encoding="utf-8")
+        try:
+            hhr.count_gpu_runs_since_boot(path, BOOT_START)
+        except hhr.CollectorError:
+            return
+        raise AssertionError("ожидался CollectorError для --runs-dir-файла")
+
+
+def test_latest_boot_start_is_current_boot() -> None:
+    latest = hhr.latest_boot_start(hhr.parse_list_boots(BOOTS_TEXT))
+    assert (latest.hour, latest.minute, latest.second) == (13, 55, 0)
+    try:
+        hhr.latest_boot_start([])
+    except hhr.CollectorError:
+        return
+    raise AssertionError("пустой список загрузок должен давать CollectorError")
+
+
+def test_parse_run_started_at_handles_offsets_and_z() -> None:
+    expected = datetime(2026, 11, 24, 11, 5, tzinfo=timezone.utc)
+    assert hhr.parse_run_started_at("2026-11-24T14:05:00+03:00") == expected
+    assert hhr.parse_run_started_at("2026-11-24T11:05:00Z") == expected
+    assert hhr.parse_run_started_at(None) is None
+    assert hhr.parse_run_started_at("") is None
+    assert hhr.parse_run_started_at("не-дата") is None
+
+
+def test_default_runs_dir_is_shared_runs() -> None:
+    assert hhr.DEFAULT_RUNS_DIR == Path.home() / "gb10-shared" / "runs"
+
+
+def _patch_collection(fake_run, fake_read_proc):
+    return (
+        mock.patch.object(hhr, "run_command", side_effect=fake_run),
+        mock.patch.object(hhr, "read_proc", side_effect=fake_read_proc),
+        mock.patch.object(hhr, "guardian_mode", return_value="normal"),
+    )
+
+
+def test_collect_report_wires_gpu_churn_fields() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        runs = root / "runs"
+        _write_run(runs, "after-boot", started_at="2026-11-24T14:05:00+03:00")
+        _write_run(runs, "before-boot", started_at="2026-11-24T12:00:00+03:00")
+        _write_run(
+            runs,
+            "cpu-run",
+            platform="cpu",
+            started_at="2026-11-24T14:30:00+03:00",
+        )
+
+        def fake_run(argv: list[str], timeout: int = hhr.COMMAND_TIMEOUT_S) -> str:
+            if "--list-boots" in argv:
+                return BOOTS_ISO_TEXT
+            if argv[0] == "dmesg":
+                return "[    0.000000] Booting Linux on physical CPU 0x0\n"
+            return "systemd-shutdown[1]: Powering off.\n"
+
+        def fake_read_proc(path: Path | str) -> str:
+            if str(path) == "/proc/meminfo":
+                return MEMINFO_TEXT
+            if str(path) == "/proc/uptime":
+                return "720.0 1.0\n"
+            raise AssertionError(f"неожиданный proc-файл: {path}")
+
+        run_patch, proc_patch, guardian_patch = _patch_collection(
+            fake_run, fake_read_proc
+        )
+        with run_patch, proc_patch, guardian_patch:
+            path = hhr.collect_report(
+                run_ref="axiom-slice-s1",
+                host="spark-44c3",
+                out_dir=root / "evidence",
+                runs_dir=runs,
+                mem_cap_gib=40.0,
+                guardian_log=root / "guardian.log",
+                aer_count=0,
+            )
+
+        report = json.loads(path.read_text(encoding="utf-8"))
+        assert report["boot_started_at"] == "2026-11-24T13:55:00+03:00"
+        assert report["gpu_runs_since_boot"] == 1
+        assert report["gpu_touched_since_boot"] is True
+        findings = chh.check_report(
+            report, str(path), now=datetime.now(timezone.utc)
+        )
+        assert [finding.cls for finding in findings] == [chh.FINDING_GPU_CHURN]
+
+
+def test_main_passes_runs_dir_to_collect_report() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        captured: dict = {}
+        runs_dir = Path(tmp) / "custom-runs"
+
+        def fake_collect_report(**kwargs):
+            captured.update(kwargs)
+            return Path(tmp) / "report.json"
+
+        with mock.patch.object(hhr, "environment_error", return_value=None), \
+                mock.patch.object(
+                    hhr, "collect_report", side_effect=fake_collect_report
+                ):
+            code, out, _ = _run_main(
+                [
+                    "--run-ref",
+                    "axiom-slice-s1",
+                    "--out-dir",
+                    tmp,
+                    "--runs-dir",
+                    str(runs_dir),
+                ]
+            )
+        assert code == hhr.EXIT_OK
+        assert captured["runs_dir"] == runs_dir
+        assert "отчёт записан" in out
+
+
+def test_main_refuses_when_runs_dir_is_not_a_directory() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        runs_file = Path(tmp) / "runs"
+        runs_file.write_text("x", encoding="utf-8")
+
+        def fake_run(argv: list[str], timeout: int = hhr.COMMAND_TIMEOUT_S) -> str:
+            if "--list-boots" in argv:
+                return BOOTS_ISO_TEXT
+            return "systemd-shutdown[1]: Powering off.\n"
+
+        def fake_read_proc(path: Path | str) -> str:
+            if str(path) == "/proc/meminfo":
+                return MEMINFO_TEXT
+            return "720.0 1.0\n"
+
+        run_patch, proc_patch, guardian_patch = _patch_collection(
+            fake_run, fake_read_proc
+        )
+        with run_patch, proc_patch, guardian_patch, mock.patch.object(
+            hhr, "environment_error", return_value=None
+        ):
+            code, _, err = _run_main(
+                [
+                    "--run-ref",
+                    "axiom-slice-s1",
+                    "--out-dir",
+                    tmp,
+                    "--runs-dir",
+                    str(runs_file),
+                ]
+            )
+        assert code == hhr.EXIT_REFUSED
+        assert "runs-dir" in err
+        assert list(Path(tmp).glob("*.json")) == []
 
 
 # --- отказ с кодом 2 (пустой отчёт запрещён) --------------------------------

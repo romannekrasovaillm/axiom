@@ -1,4 +1,4 @@
-"""Тесты стража host-health (tools/check_host_health.py, H8/H8b).
+"""Тесты стража host-health (tools/check_host_health.py, H8/H8b/H14).
 
 Покрытие HANDOFF-H8 §3: здоровый отчёт → PASS; каждый мутант краснеет:
 пустой/отсутствующий каталог, stale, будущая дата, битая схема, короткая
@@ -6,9 +6,12 @@
 
 H8b: загрузки вне окна ``generated_at - max_age_hours`` не участвуют в
 находках (старый hard reset не краснеет); ``host-short-boot`` — только при
-``clean_shutdown=false``, штатная короткая перезагрузка — PASS. Сеть,
-journalctl и pytest-фикстуры не нужны: тесты — обычные функции на временных
-каталогах.
+``clean_shutdown=false``, штатная короткая перезагрузка — PASS.
+
+H14: ``gpu_runs_since_boot > 0`` → ``host-gpu-churn`` (один GPU-прогон на
+загрузку); отсутствие полей H14 → ``host-health-unverifiable`` (fail-closed).
+Сеть, journalctl и pytest-фикстуры не нужны: тесты — обычные функции на
+временных каталогах.
 """
 
 from __future__ import annotations
@@ -35,6 +38,7 @@ ALL_CLASSES = {
     "host-memory",
     "host-guardian-degraded",
     "host-aer-growth",
+    "host-gpu-churn",
 }
 
 
@@ -58,6 +62,9 @@ def _healthy(now: datetime = NOW, **overrides) -> dict:
                 "clean_shutdown": True,
             }
         ],
+        "boot_started_at": _iso(now - timedelta(hours=3)),
+        "gpu_runs_since_boot": 0,
+        "gpu_touched_since_boot": False,
         "current_uptime_min": 12,
         "mem_available_gib": 86,
         "mem_cap_gib": 40,
@@ -100,9 +107,9 @@ def _dynamic_report(**overrides) -> dict:
 # --- контракт классов --------------------------------------------------------
 
 
-def test_finding_classes_contract_has_exactly_ten() -> None:
+def test_finding_classes_contract_has_exactly_eleven() -> None:
     assert set(chh.FINDING_CLASSES) == ALL_CLASSES
-    assert len(chh.FINDING_CLASSES) == 10
+    assert len(chh.FINDING_CLASSES) == 11
 
 
 def test_exit_code_contract() -> None:
@@ -413,6 +420,130 @@ def test_aer_growth_fails() -> None:
         assert _classes(_check(directory)) == {chh.FINDING_AER}
 
 
+# --- host-gpu-churn (H14) ----------------------------------------------------
+
+
+def test_zero_gpu_runs_passes() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(
+            directory,
+            _healthy(gpu_runs_since_boot=0, gpu_touched_since_boot=False),
+        )
+        assert _check(directory) == []
+
+
+def test_one_gpu_run_fails_with_churn() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(
+            directory,
+            _healthy(gpu_runs_since_boot=1, gpu_touched_since_boot=True),
+        )
+        findings = _check(directory)
+        assert _classes(findings) == {chh.FINDING_GPU_CHURN}
+        assert "gpu_runs_since_boot=1" in findings[0].message
+        assert "reboot перед длинным прогоном" in findings[0].message
+
+
+def test_multiple_gpu_runs_message_names_count() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(
+            directory,
+            _healthy(gpu_runs_since_boot=3, gpu_touched_since_boot=True),
+        )
+        findings = _check(directory)
+        assert _classes(findings) == {chh.FINDING_GPU_CHURN}
+        assert "gpu_runs_since_boot=3" in findings[0].message
+
+
+def test_missing_gpu_runs_field_is_unverifiable() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        report = _healthy()
+        del report["gpu_runs_since_boot"]
+        _write(directory, report)
+        assert _classes(_check(directory)) == {chh.FINDING_UNVERIFIABLE}
+
+
+def test_missing_boot_started_at_is_unverifiable() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        report = _healthy()
+        del report["boot_started_at"]
+        _write(directory, report)
+        assert _classes(_check(directory)) == {chh.FINDING_UNVERIFIABLE}
+
+
+def test_missing_gpu_touched_field_is_unverifiable() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        report = _healthy()
+        del report["gpu_touched_since_boot"]
+        _write(directory, report)
+        assert _classes(_check(directory)) == {chh.FINDING_UNVERIFIABLE}
+
+
+def test_negative_gpu_runs_is_unverifiable() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(
+            directory,
+            _healthy(gpu_runs_since_boot=-1, gpu_touched_since_boot=False),
+        )
+        assert _classes(_check(directory)) == {chh.FINDING_UNVERIFIABLE}
+
+
+def test_non_integer_gpu_runs_is_unverifiable() -> None:
+    for value in (1.0, True, "1", None):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            _write(
+                directory,
+                _healthy(gpu_runs_since_boot=value, gpu_touched_since_boot=True),
+            )
+            assert _classes(_check(directory)) == {
+                chh.FINDING_UNVERIFIABLE
+            }, f"gpu_runs_since_boot={value!r}"
+
+
+def test_inconsistent_gpu_touched_is_unverifiable() -> None:
+    for runs, touched in ((1, False), (0, True)):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            _write(
+                directory,
+                _healthy(
+                    gpu_runs_since_boot=runs, gpu_touched_since_boot=touched
+                ),
+            )
+            assert _classes(_check(directory)) == {
+                chh.FINDING_UNVERIFIABLE
+            }, f"runs={runs}, touched={touched}"
+
+
+def test_naive_boot_started_at_is_unverifiable() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(directory, _healthy(boot_started_at="2026-11-24T10:00:00"))
+        assert _classes(_check(directory)) == {chh.FINDING_UNVERIFIABLE}
+
+
+def test_gpu_churn_fails_cli_json() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        directory = Path(tmp)
+        _write(
+            directory,
+            _dynamic_report(gpu_runs_since_boot=1, gpu_touched_since_boot=True),
+        )
+        code, out, _ = _run_main(["--dir", str(directory), "--json"])
+        payload = json.loads(out)
+        assert code == chh.EXIT_FAIL
+        assert payload["status"] == "fail"
+        assert payload["findings"][0]["class"] == chh.FINDING_GPU_CHURN
+
+
 # --- агрегация и CLI-контракт ------------------------------------------------
 
 
@@ -472,7 +603,7 @@ def test_input_error_non_positive_max_age() -> None:
 # --- selftest ----------------------------------------------------------------
 
 
-def test_selftest_green_and_at_least_thirteen_mutants() -> None:
+def test_selftest_green_and_at_least_seventeen_mutants() -> None:
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = chh.run_selftest()
@@ -481,13 +612,14 @@ def test_selftest_green_and_at_least_thirteen_mutants() -> None:
     matches = re.findall(r"(\d+)\s*/\s*(\d+)", text)
     assert matches, "selftest не публикует счёт killed/total"
     killed, total = (int(value) for value in matches[-1])
-    assert total >= 13
+    assert total >= 17
     assert killed == total
 
 
 def test_selftest_covers_passthrough_mutants() -> None:
-    # H8b §3: два PASS-мутанта (короткая чистая загрузка, старая загрузка
-    # вне окна) обязаны присутствовать в selftest, а не только в тестах.
+    # H8b §3 + H14 §2: PASS-мутанты (короткая чистая загрузка, старая загрузка
+    # вне окна, ноль GPU-прогонов, прогоны до начала загрузки) обязаны
+    # присутствовать в selftest, а не только в тестах.
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         code = chh.run_selftest()
@@ -495,3 +627,18 @@ def test_selftest_covers_passthrough_mutants() -> None:
     assert code == chh.EXIT_PASS, text
     assert "короткая загрузка с clean_shutdown=true" in text
     assert "старая аварийная загрузка вне окна" in text
+    assert "0 GPU-прогонов — PASS" in text
+    assert "boot_started_at сброшен: прогоны до него не считаются — PASS" in text
+
+
+def test_selftest_covers_gpu_churn_mutants() -> None:
+    # H14 §2: убивающие мутанты churn и отсутствия поля — в selftest.
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = chh.run_selftest()
+    text = out.getvalue()
+    assert code == chh.EXIT_PASS, text
+    assert "1 GPU-прогон в загрузке" in text
+    assert chh.FINDING_GPU_CHURN in text
+    assert "нет поля gpu_runs_since_boot" in text
+    assert "нет поля boot_started_at" in text

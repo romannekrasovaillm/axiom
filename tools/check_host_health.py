@@ -8,11 +8,11 @@
 узле коллектор ``tools/host_health_report.py`` в
 ``evidence/host-health/<run-ref>.json`` и коммитит до запуска.
 
-Классы находок (10, контракт HANDOFF-H8 §2):
+Классы находок (11, контракт HANDOFF-H8 §2 и HANDOFF-H14 §2):
 
   * ``host-health-missing``      — каталог пуст / нет ни одного отчёта;
   * ``host-health-unverifiable`` — схема/поля/даты не читаются,
-    ``generated_at`` в будущем;
+    ``generated_at`` в будущем, нет полей H14 (fail-closed);
   * ``host-health-stale``        — отчёт старше ``--max-age-hours``;
   * ``host-hard-reset``          — загрузка завершилась без ``systemd-shutdown``
     (``clean_shutdown=false``) — жёсткий отказ;
@@ -22,7 +22,9 @@
   * ``host-thermal``             — ``thermal_ok != true``;
   * ``host-memory``              — ``mem_available_gib < mem_cap_gib + headroom``;
   * ``host-guardian-degraded``   — ``mem_guardian_mode != "normal"``;
-  * ``host-aer-growth``          — ``aer_correctable_delta > 0``.
+  * ``host-aer-growth``          — ``aer_correctable_delta > 0``;
+  * ``host-gpu-churn``           — ``gpu_runs_since_boot > 0`` (H14: один
+    GPU-прогон на загрузку, перед длинным прогоном — reboot).
 
 Договор: 0 — PASS, 1 — FAIL, 2 — ошибка входа. Ложный зелёный запрещён:
 отсутствие отчёта — FAIL, а не «проверять нечего».
@@ -34,7 +36,7 @@
 Запуск (из каталога кейса)::
 
     python3 tools/check_host_health.py --dir evidence/host-health --quiet
-    python3 tools/check_host_health.py --selftest        # ≥13 мутантов, killed/total
+    python3 tools/check_host_health.py --selftest        # ≥17 мутантов, killed/total
 """
 
 from __future__ import annotations
@@ -74,9 +76,10 @@ FINDING_THERMAL = "host-thermal"
 FINDING_MEMORY = "host-memory"
 FINDING_GUARDIAN = "host-guardian-degraded"
 FINDING_AER = "host-aer-growth"
+FINDING_GPU_CHURN = "host-gpu-churn"
 FINDING_RUN_MISMATCH = "host-health-run-mismatch"
 
-#: Полный реестр классов находок (10) — контракт HANDOFF-H8 §2.
+#: Полный реестр классов находок (11) — контракт HANDOFF-H8 §2 + H14 §2.
 FINDING_CLASSES = (
     FINDING_MISSING,
     FINDING_UNVERIFIABLE,
@@ -88,6 +91,7 @@ FINDING_CLASSES = (
     FINDING_MEMORY,
     FINDING_GUARDIAN,
     FINDING_AER,
+    FINDING_GPU_CHURN,
 )
 
 
@@ -231,10 +235,32 @@ def check_report(
     if not isinstance(guardian_mode, str) or not guardian_mode.strip():
         problems.append("mem_guardian_mode должен быть непустой строкой")
 
+    # H14 §2: поля GPU-churn обязательны; отчёт без них (старая схема) —
+    # unverifiable, а не молчаливый PASS (fail-closed).
+    try:
+        parse_timestamp(data.get("boot_started_at"))
+    except ValueError as exc:
+        problems.append(f"boot_started_at: {exc}")
+
+    gpu_runs: int | None = data.get("gpu_runs_since_boot")
+    if not isinstance(gpu_runs, int) or isinstance(gpu_runs, bool):
+        problems.append("поле gpu_runs_since_boot должно быть целым")
+        gpu_runs = None
+    elif gpu_runs < 0:
+        problems.append("поле gpu_runs_since_boot не может быть отрицательным")
+        gpu_runs = None
+
+    gpu_touched = data.get("gpu_touched_since_boot")
+    if not isinstance(gpu_touched, bool):
+        problems.append("gpu_touched_since_boot должен быть bool")
+    elif gpu_runs is not None and gpu_touched != (gpu_runs > 0):
+        problems.append("gpu_touched_since_boot не согласован с gpu_runs_since_boot")
+
     if problems:
         return [_unverifiable(path, "; ".join(problems))]
 
     assert generated_at is not None  # доказано структурной проверкой выше
+    assert gpu_runs is not None  # доказано структурной проверкой выше
     if generated_at > now:
         return [
             _unverifiable(
@@ -318,6 +344,16 @@ def check_report(
                 FINDING_AER,
                 path,
                 f"aer_correctable_delta={numbers['aer_correctable_delta']:g} > 0",
+            )
+        )
+    if gpu_runs > 0:
+        findings.append(
+            Finding(
+                FINDING_GPU_CHURN,
+                path,
+                f"gpu_runs_since_boot={gpu_runs}: GPU уже запускался в этой "
+                "загрузке — правило «один GPU-прогон на загрузку»: "
+                "reboot перед длинным прогоном",
             )
         )
 
@@ -432,6 +468,9 @@ def _healthy_report(now: datetime) -> dict[str, Any]:
                 "clean_shutdown": True,
             }
         ],
+        "boot_started_at": (now - timedelta(hours=3)).isoformat(timespec="seconds"),
+        "gpu_runs_since_boot": 0,
+        "gpu_touched_since_boot": False,
         "current_uptime_min": 12,
         "mem_available_gib": 86,
         "mem_cap_gib": 40,
@@ -443,8 +482,9 @@ def _healthy_report(now: datetime) -> dict[str, Any]:
 
 
 def run_selftest() -> int:
-    """Мутанты контракта: ≥13; каждый либо убит своим классом, либо обязан
-    остаться PASS (штатная короткая загрузка, старая загрузка вне окна).
+    """Мутанты контракта: ≥17; каждый либо убит своим классом, либо обязан
+    остаться PASS (штатная короткая загрузка, старая загрузка вне окна,
+    ноль GPU-прогонов, прогоны до начала загрузки).
 
     Печатает построчный вердикт и финальный счёт ``killed/total`` — этот счёт
     читает ``tools/properties/mutate.py`` (wrapped-страж, ADR-039).
@@ -479,6 +519,12 @@ def run_selftest() -> int:
 
     missing_host = _healthy_report(now)
     del missing_host["host"]
+
+    missing_gpu_runs = _healthy_report(now)
+    del missing_gpu_runs["gpu_runs_since_boot"]
+
+    missing_boot_started = _healthy_report(now)
+    del missing_boot_started["boot_started_at"]
 
     #: expected=None — мутант обязан остаться PASS (ни одной находки).
     mutants: list[tuple[str, Any, str | None]] = [
@@ -549,6 +595,44 @@ def run_selftest() -> int:
             FINDING_GUARDIAN,
         ),
         ("рост AER-correctable", write(with_boot(aer_correctable_delta=5)), FINDING_AER),
+        (
+            "1 GPU-прогон в загрузке",
+            write(with_boot(gpu_runs_since_boot=1, gpu_touched_since_boot=True)),
+            FINDING_GPU_CHURN,
+        ),
+        (
+            "0 GPU-прогонов — PASS",
+            write(with_boot(gpu_runs_since_boot=0, gpu_touched_since_boot=False)),
+            None,
+        ),
+        (
+            "boot_started_at сброшен: прогоны до него не считаются — PASS",
+            write(
+                with_boot(
+                    boot_started_at=(now - timedelta(minutes=10)).isoformat(
+                        timespec="seconds"
+                    ),
+                    gpu_runs_since_boot=0,
+                    gpu_touched_since_boot=False,
+                )
+            ),
+            None,
+        ),
+        (
+            "нет поля gpu_runs_since_boot",
+            write(missing_gpu_runs),
+            FINDING_UNVERIFIABLE,
+        ),
+        (
+            "нет поля boot_started_at",
+            write(missing_boot_started),
+            FINDING_UNVERIFIABLE,
+        ),
+        (
+            "gpu_touched_since_boot расходится с числом прогонов",
+            write(with_boot(gpu_runs_since_boot=1, gpu_touched_since_boot=False)),
+            FINDING_UNVERIFIABLE,
+        ),
     ]
 
     checks: list[tuple[str, bool]] = []
@@ -661,7 +745,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--selftest",
         action="store_true",
-        help="прогнать мутанты контракта (≥13) во временном каталоге",
+        help="прогнать мутанты контракта (≥17) во временном каталоге",
     )
     parser.add_argument(
         "--quiet",

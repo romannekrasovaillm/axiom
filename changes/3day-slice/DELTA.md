@@ -51,10 +51,10 @@
 |---|---|---|---|---|
 | S0-lite токенизация | 192,5M (D 154,4 + W 38,1) | encode_batch 2,58M ток/с на 12 ядрах (0,48M в один поток); факт 6,42M ток/с на 8 воркерах | 0,1–0,2 ч CPU на 1,8 ГБ + I/O и leak-check; в бюджете 2–3 ч консервативно | **факт 24.11.2026: 24,1 с, 1,13 ГБ текста → 192,5M токенов; сборка корпуса — минуты** (`docs/RESULTS-S0-LITE-2026-11-24.ru.md`) |
 | S1 walking skeleton | 10M (305 шагов) | ≥2 000 ток/с | 0,9–1,4 + компиляция | G1–G4; G5 — на первых 6 ч S2 |
-| S2 претрейн | 150M | 2 000–3 000 ток/с | 14–21 | чекпоинты каждые 30 мин |
+| S2 претрейн (ADR-076) | **40M = 1 221 шаг** | 380–411 ток/с (замер) | **27–29** | чекпоинты каждые 100 шагов; 150M отложен |
 | S4 SFT | 6–8M ×2 эпохи | 500–900 ток/с | 3–5 | exact-match/схема |
 | S6 приёмка + S7 shadow | — | — | 4–6 | отчёт |
-| **итого** | | | **29–49 ч** из 72 | буфер 23–43 ч |
+| **итого (v0, 40M)** | | | **~37–40 ч** из 72 | буфер 30+ ч; 150M — после профилирования шага |
 
 Резерв на сбой: `--resume` с последнего чекпоинта; при G1 <2 000 ток/с бюджет S2 урезается до 100M (ADR-074 §5).
 
@@ -161,7 +161,7 @@ ssh gb10 'cd ~/axiom && $PY tools/pretrain_run.py \
   --run-ref axiom-slice-s1 --config-path net/config-arch195m.json \
   --shard-root ~/gb10-shared/datasets/axiom-slice-v1/corpus \
   --tokens-root ~/gb10-shared/datasets/axiom-slice-v1/tokens \
-  --packed --streams D,W --steps 305 --total-steps 4577 \
+  --packed --streams D,W --steps 305 --total-steps 1221 \
   --batch-size 4 --seq-len 8192 --schedule wsd --warmup-ratio 0.01 --decay-ratio 0.10 \
   --out ~/gb10-shared/runs/axiom-slice-s1 --ckpt-dir ~/gb10-shared/checkpoints/axiom-slice-pretrain \
   --checkpoint-every 100 --resume'
@@ -171,7 +171,7 @@ ssh gb10 'cd ~/axiom && $PY tools/pretrain_run.py \
 
 ### S2 · претрейн до 150M токенов (≈1 145 шагов × 32 768 ток/шаг)
 
-Тот же вызов с `--resume` (продолжение до 4 577 шагов = 150M; после S1 остаётся 4 272 шага), `--ckpt-every-min 30`, `--keep-last 3`. Критерий: `tokens_seen ≥ 150M`, нет NaN, resume после SIGTERM даёт тот же tree_hash.
+Тот же вызов с `--resume` (продолжение до 1 221 шага = **40M**, ADR-076; после S1 остаётся 916 шагов), `--ckpt-every-min 30`, `--keep-last 3`. Критерий: `tokens_seen ≥ 40M` (ADR-076; 150M — цель после оптимизации), нет NaN, resume после SIGTERM даёт тот же tree_hash.
 
 ### S4-данные · R9/R4 (+golden)
 

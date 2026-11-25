@@ -1308,14 +1308,16 @@ def execute(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
                 )
             # H9b: журнал пишется ПОСЛЕДНИМ — после остановки heartbeat. Иначе
             # исключение между ними оставляет heartbeat=done, а journal=running.
-            try:
-                _write_journal(journal, out_dir, journal_path=state.get("journal_path"))
-            except Exception as exc:  # журнал уже не записать — причина видна
-                print(
-                    f"[pretrain] ВНИМАНИЕ: журнал не перезаписан в finally: {exc}",
-                    file=sys.stderr,
-                    flush=True,
-                )
+            out_dir_final = state.get("out_dir")
+            if out_dir_final is not None:
+                try:
+                    _write_journal(journal, out_dir_final, journal_path=state.get("journal_path"))
+                except Exception as exc:  # журнал уже не записать — причина видна
+                    print(
+                        f"[pretrain] ВНИМАНИЕ: журнал не перезаписан в finally: {exc}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
 
 
 def _execute_traced(

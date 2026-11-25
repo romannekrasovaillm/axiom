@@ -1185,6 +1185,13 @@ def host_health_gate(run_ref: str, repo_root: Optional[Path]) -> dict[str, Any]:
     валидатора (``None``, если процесс не запустился).
     """
     root = Path(repo_root) if repo_root is not None else CASE_DIR
+    # Окно pre-run health: по умолчанию 24 ч (продакшн-прогон), для
+    # диагностической матрицы допускается короткое окно (напр. 0.1 ч), и оно
+    # пишется в журнал — это явная настройка, а не скрытый обход.
+    try:
+        max_age_hours = float(os.environ.get("AXIOM_HOST_HEALTH_MAX_AGE_H", "24"))
+    except ValueError:
+        max_age_hours = 24.0
     command = [
         sys.executable,
         str(root / "tools" / "check_host_health.py"),
@@ -1192,6 +1199,8 @@ def host_health_gate(run_ref: str, repo_root: Optional[Path]) -> dict[str, Any]:
         str(root / "evidence" / "host-health"),
         "--run-ref",
         str(run_ref),
+        "--max-age-hours",
+        str(max_age_hours),
         "--quiet",
     ]
     try:
@@ -1205,9 +1214,11 @@ def host_health_gate(run_ref: str, repo_root: Optional[Path]) -> dict[str, Any]:
                 f"({type(exc).__name__}: {exc}) — старт запрещён"
             ),
             "command": command,
+            "max_age_hours": max_age_hours,
         }
     if proc.returncode == 0:
-        return {"ok": True, "returncode": 0, "reason": "", "command": command}
+        return {"ok": True, "returncode": 0, "reason": "", "command": command,
+                "max_age_hours": max_age_hours}
     details = "\n".join(
         part.strip() for part in (proc.stdout, proc.stderr) if part and part.strip()
     )
@@ -1372,6 +1383,7 @@ def _execute_traced(
         "gate": "passed" if host_gate["ok"] else "refused",
         "run_ref": args.run_ref,
         "returncode": host_gate.get("returncode"),
+        "max_age_hours": host_gate.get("max_age_hours"),
     }
     if not host_gate["ok"]:
         journal["status"] = "refused"

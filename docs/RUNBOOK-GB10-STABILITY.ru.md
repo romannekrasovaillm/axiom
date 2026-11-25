@@ -8,6 +8,36 @@
 
 Сейчас узел не отвечает ни по Wi-Fi `192.168.101.3`, ни по проводу `10.55.0.2`. Пока нет SSH — никакие настройки не применить. Проверить физически: LED питания/сети, монитор, `ip a` на консоли, `nmcli device status`.
 
+## 0a. Своп и earlyoom (применено 25.11, требует подтверждения после загрузки)
+
+Факт: `mem_guardian` 15:07–15:10 фиксировал `MemAvailable=0 kB` при 143 ГиБ свободного свопа; `earlyoom` был с дефолтами `-m 10 -s 10` — условие «mem И swap ниже порога» при свободном свопе не выполнялось, OOM-kill не срабатывал, узел уходил в трэш вместо отказа процесса.
+
+Применено (переживает ребут конфигами):
+
+```bash
+sudo swapoff -a
+sudo systemctl mask swap.img.swap swapfile.swap      # /etc/systemd/system/*.swap → /dev/null
+echo 'vm.swappiness=1' | sudo tee /etc/sysctl.d/99-gb10-mem.conf
+sudo tee /etc/default/earlyoom <<EOF
+EARLYOOM_ARGS="-m 8 -s 100 -r 60"   # memory-only: swap-условие всегда истинно
+EOF
+sudo systemctl restart earlyoom
+```
+
+Проверка после загрузки:
+
+```bash
+swapon --show            # пусто
+free -g | tail -1        # подкачка 0
+systemctl is-enabled swap.img.swap swapfile.swap   # masked
+systemctl is-active earlyoom; grep EARLYOOM_ARGS /etc/default/earlyoom
+sysctl vm.swappiness     # 1
+```
+
+Осталось после подъёма: закомментировать swap-строки в `/etc/fstab` (страховка от `swapon -a`), проверить, что `earlyoom` реально убивает при `MemAvailable < 8%` (тест на безопасном процессе), и записать это в журнал.
+
+Важно: swap-off **не отменяет** матрицу флагов — matrix A (defaults) упал и со свопом off; это два независимых класса (трэш памяти и autotune/preallocate на компиляции).
+
 ## 1. Диагностика после загрузки (обязательно до прогона)
 
 ```bash

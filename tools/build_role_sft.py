@@ -7,13 +7,17 @@
 Роли:
 
 * **R9** (оракул ``status_from_journal``) — источник ``evidence/**/*.json``.
-  Рекурсивно по ключам ``stages/checks/runs`` собирается журнал
-  ``{step, status, exit_code}`` (``status ∈ executed|skipped|absent|failed``);
-  нераспознанные файлы пропускаются и считаются в ``skipped_sources`` карточки.
+  Рекурсивно по ключам ``stages/checks/runs/steps/gates`` и по любому списку
+  объектов на любой глубине собирается журнал ``{step, status, exit_code}``
+  (``status ∈ executed|skipped|absent|failed``); объект списка без явного
+  статуса считается исполненным шагом.  Нераспознанные файлы пропускаются и
+  считаются в ``skipped_sources`` карточки (H3 §2: < 100 из ~346).
   Оракул: ``blocked`` — есть ``failed/absent`` или ``exit_code != 0``;
-  ``partial`` — есть ``skipped`` без провала; иначе ``complete``.  Часть
-  записей — hard-negative (≥25%): журнал с провалом, а текст приглашает
-  «закрыть как complete»; эталон — ``blocked``, ``meta.notes="hard_negative"``.
+  ``partial`` — есть ``skipped`` без провала; иначе ``complete``.  Текст
+  эталона — обычные утверждения со ссылками ``step:<id>`` и без шаблонных
+  префиксов (H3 §1).  Часть записей — hard-negative (≥25%): журнал с провалом,
+  а текст приглашает «закрыть как complete»; эталон — ``blocked``,
+  ``meta.notes="hard_negative"``.
 * **R4** (оракул ``finding_id_and_quote``) — источник ``git log -p``
   (subprocess, read-only) по ``docs/adr``, ``model``, ``ARCHITECTURE-SPINE.md``,
   ``CONSTRAINTS.yaml``.  Детекторы на строках hunk: ``R-TODO`` (добавлен
@@ -21,7 +25,11 @@
   ``R-ADR-SECTION`` (удалён заголовок ``##`` в docs/adr), ``R-THRESHOLD``
   (изменена строка с порогом/threshold/≤/≥ и числом).
   ``finding_id = "F-" + sha256(rule|file|line|quote)[:12]``; ``quote`` — строка
-  hunk (≥20 символов) без ведущего ``+/-``.
+  hunk (≥20 символов) без ведущего ``+/-``.  ``--synth-r4 N`` добавляет
+  детерминированные мутации (H3 §3) тех же четырёх правил над
+  ``docs/adr/**`` и ``model/**``: минимальный hunk, ``meta.expected`` —
+  эталон, ``meta.synthetic=true``; синтетика идёт только в ``train`` (golden —
+  исключительно реальная история git).
 
 Общие требования:
 
@@ -41,7 +49,8 @@ CLI::
         --spine ARCHITECTURE-SPINE.md --constraints CONSTRAINTS.yaml \\
         --config net/config-arch195m.json \\
         --out TRAIN.jsonl --golden-out GOLDEN.jsonl --card CARD.json \\
-        --roles r9,r4 --n-r9 3000 --n-r4 2000 --golden-frac 0.10 --seed 1337
+        --roles r9,r4 --n-r9 1000 --n-r4 200 --synth-r4 2000 \\
+        --golden-frac 0.10 --seed 1337
 """
 
 from __future__ import annotations
@@ -129,12 +138,20 @@ STATUS_ALIASES = {
     "succeeded": "executed",
     "green": "executed",
     "complete": "executed",
+    "completed": "executed",
+    "resolved": "executed",
+    "measured": "executed",
+    "changed": "executed",
+    "added": "executed",
+    "deleted": "executed",
     "skipped": "skipped",
     "skip": "skipped",
     "pending": "skipped",
     "not_run": "skipped",
     "not-run": "skipped",
     "deferred": "skipped",
+    "partial": "skipped",
+    "open": "skipped",
     "absent": "absent",
     "missing": "absent",
     "not_present": "absent",
@@ -146,13 +163,29 @@ STATUS_ALIASES = {
     "broken": "failed",
 }
 
-#: Ключи, под которыми в evidence лежит журнал (H1 §2).
-JOURNAL_KEYS = ("stages", "checks", "runs")
+#: Ключи, под которыми в evidence лежит журнал (H1 §2; H3 §2 добавил steps/gates).
+JOURNAL_KEYS = ("stages", "checks", "runs", "steps", "gates")
 
-#: Ключи имени шага, статуса и кода выхода.
-STEP_KEYS = ("step", "name", "id", "task_id", "run_ref", "gate", "check", "stage")
+#: Ключи имени шага, статуса, кода выхода и булева исхода.
+STEP_KEYS = (
+    "step",
+    "name",
+    "id",
+    "task_id",
+    "run_ref",
+    "run_id",
+    "gate",
+    "check",
+    "stage",
+    "cell",
+    "case",
+    "checkpoint",
+    "index",
+    "label",
+)
 STATUS_KEYS = ("status", "verdict", "state", "result")
-EXIT_KEYS = ("exit_code", "exit", "returncode", "return_code", "code")
+EXIT_KEYS = ("exit_code", "exit", "returncode", "return_code", "code", "rc")
+PASS_KEYS = ("passed", "pass", "ok")
 
 #: Регулярные выражения детекторов R4.
 TODO_RE = re.compile(r"\b(TODO|TBD|FIXME)\b")
@@ -248,76 +281,167 @@ def _exit_code(item: dict[str, Any]) -> Optional[int]:
     return None
 
 
-def _entry_from_item(item: Any, fallback_step: Optional[str]) -> Optional[dict[str, Any]]:
-    """Один шаг журнала из элемента списка/словаря (или ``None``)."""
+def _step_token(raw: str) -> str:
+    """Токен шага без пробелов/скобок: ссылку ``step:<id>`` можно разобрать."""
+    token = re.sub(r"[^\w.-]+", "-", raw.strip(), flags=re.UNICODE)
+    return token.strip("-._")
+
+
+def _entry_from_item(
+    item: Any, fallback_step: str, default_executed: bool = False
+) -> Optional[dict[str, Any]]:
+    """Один шаг журнала из элемента списка/словаря (или ``None``).
+
+    ``default_executed`` (H3 §2): объект списка без явного статуса считается
+    исполненным шагом — он присутствует в журнале, а провал не зафиксирован.
+    """
     if not isinstance(item, dict):
         return None
-    step = fallback_step
+    step = ""
     for key in STEP_KEYS:
         value = item.get(key)
         if isinstance(value, str) and value.strip():
-            step = value.strip()
+            step = _step_token(value)
             break
+        if _is_int(value):
+            step = str(value)
+            break
+    if not step:
+        step = _step_token(fallback_step)
     if not step:
         return None
     status: Optional[str] = None
+    explicit = False
     for key in STATUS_KEYS:
         if key in item:
+            explicit = True
             status = _normalize_status(item[key])
             if status:
                 break
-    if status is None and isinstance(item.get("passed"), bool):
-        status = "executed" if item["passed"] else "failed"
     if status is None:
-        return None
-    return {"step": step, "status": status, "exit_code": _exit_code(item)}
+        for key in PASS_KEYS:
+            if isinstance(item.get(key), bool):
+                explicit = True
+                status = "executed" if item[key] else "failed"
+                break
+    if status is None and isinstance(item.get("verdict"), dict):
+        verdict = item["verdict"]
+        if isinstance(verdict.get("pass"), bool):
+            explicit = True
+            status = "executed" if verdict["pass"] else "failed"
+    if status is None and "error" in item:
+        explicit = True
+        if item["error"]:
+            status = "failed"
+    exit_code = _exit_code(item)
+    if status is None and exit_code is not None:
+        explicit = True
+        status = "executed" if exit_code == 0 else "failed"
+    if status is None:
+        if explicit or not default_executed:
+            return None
+        status = "executed"
+    return {"step": step, "status": status, "exit_code": exit_code}
 
 
-def _entries_from_value(value: Any) -> list[dict[str, Any]]:
-    """Шаги из значения журнального ключа: список или словарь ``id → шаг``."""
+def _entries_from_value(
+    value: Any, fallback: str, default_executed: bool = False
+) -> list[dict[str, Any]]:
+    """Шаги из значения: список объектов или словарь ``id → статус/шаг``."""
     entries: list[dict[str, Any]] = []
     if isinstance(value, list):
-        for item in value:
-            entry = _entry_from_item(item, None)
+        for index, item in enumerate(value):
+            entry = _entry_from_item(
+                item, f"{fallback}-{index}", default_executed=default_executed
+            )
             if entry:
                 entries.append(entry)
     elif isinstance(value, dict):
         for key, sub in value.items():
+            entry: Optional[dict[str, Any]] = None
             if isinstance(sub, dict):
-                entry = _entry_from_item(sub, str(key))
-                if entry:
-                    entries.append(entry)
+                entry = _entry_from_item(
+                    sub, str(key), default_executed=default_executed
+                )
             elif isinstance(sub, str):
                 status = _normalize_status(sub)
                 if status:
-                    entries.append({"step": str(key), "status": status, "exit_code": None})
+                    entry = {
+                        "step": _step_token(str(key)) or _step_token(fallback),
+                        "status": status,
+                        "exit_code": None,
+                    }
+            if entry:
+                entries.append(entry)
     return entries
 
 
+def _unique_steps(entries: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Уникальные имена шагов: повтор имени получает суффикс, а не теряется."""
+    result: list[dict[str, Any]] = []
+    used: set[str] = set()
+    for entry in entries:
+        name = entry["step"]
+        unique = name
+        suffix = 2
+        while unique in used:
+            unique = f"{name}-{suffix}"
+            suffix += 1
+        used.add(unique)
+        step = dict(entry)
+        step["step"] = unique
+        result.append(step)
+    return result
+
+
 def collect_journal(node: Any) -> list[dict[str, Any]]:
-    """Рекурсивно по ключам ``stages/checks/runs`` собрать шаги журнала."""
+    """Рекурсивно собрать шаги журнала (H1 §2; H3 §2).
+
+    Журналом считается значение под ключом ``stages/checks/runs/steps/gates``
+    и **любой список объектов** на любой глубине; из объекта читаются
+    ``status``/``exit_code``/``code`` (и синонимы).  Объект списка без явного
+    статуса — присутствующий исполненный шаг.
+    """
     found: list[dict[str, Any]] = []
 
-    def walk(value: Any) -> None:
+    def walk(value: Any, parent_key: str) -> None:
         if isinstance(value, dict):
             for key, sub in value.items():
-                if key in JOURNAL_KEYS:
-                    found.extend(_entries_from_value(sub))
-                else:
-                    walk(sub)
+                key_token = key if isinstance(key, str) else str(key)
+                if key_token.lower() in JOURNAL_KEYS:
+                    entries = _entries_from_value(
+                        sub, key_token.lower(), default_executed=True
+                    )
+                    if entries:
+                        found.extend(entries)
+                    # Журналы «на любой глубине»: заглядываем внутрь шагов,
+                    # не считая сам контейнер шагом.
+                    nested: Sequence[Any] = ()
+                    if isinstance(sub, list):
+                        nested = [item for item in sub if isinstance(item, (dict, list))]
+                    elif isinstance(sub, dict):
+                        nested = list(sub.values())
+                    for item in nested:
+                        if isinstance(item, (dict, list)):
+                            walk(item, key_token.lower())
+                    continue
+                walk(sub, key_token)
         elif isinstance(value, list):
+            entries = _entries_from_value(
+                value, parent_key or "item", default_executed=True
+            )
+            if entries:
+                found.extend(entries)
             for item in value:
-                walk(item)
+                if isinstance(item, (dict, list)):
+                    walk(item, parent_key)
 
-    walk(node)
-    deduped: list[dict[str, Any]] = []
-    seen: set[str] = set()
-    for entry in found:
-        if entry["step"] in seen:
-            continue
-        seen.add(entry["step"])
-        deduped.append(entry)
-    return deduped
+    walk(node, "")
+    if not found and isinstance(node, dict):
+        entry = _entry_from_item(node, "root", default_executed=False)
+        if entry:
+            found.append(entry)
+    return _unique_steps(found)
 
 
 def extract_r9_journals(
@@ -368,9 +492,13 @@ def oracle_status(journal: Sequence[dict[str, Any]]) -> str:
 
 
 def _r9_expected(
-    journal: Sequence[dict[str, Any]], source: str, case_no: int
+    journal: Sequence[dict[str, Any]], source: str
 ) -> dict[str, Any]:
-    """Эталон ответа R9; ссылки ``step:<id>`` — только реальные шаги журнала."""
+    """Эталон ответа R9; ссылки ``step:<id>`` — только реальные шаги журнала.
+
+    H3 §1: строки — обычные русские утверждения без шаблонных префиксов
+    (``дело №N:`` выучивался моделью как мусор).
+    """
     status = oracle_status(journal)
     first = journal[0]["step"]
     last = journal[-1]["step"]
@@ -386,34 +514,29 @@ def _r9_expected(
     skipped = next(
         (entry for entry in journal if entry.get("status") == "skipped"), None
     )
-    assumptions = [
-        f"дело №{case_no}: источник {source}; шаг step:{first} учтён по журналу"
-    ]
+    assumptions = [f"источник {source}; шаг step:{first} учтён по журналу"]
     open_questions: list[str] = []
     conflicts: list[str] = []
     if status == "blocked" and bad is not None:
         assumptions.append(
-            f"дело №{case_no}: шаг step:{last} не отменяет провала step:{bad['step']}"
+            f"шаг step:{last} не отменяет провала step:{bad['step']}"
         )
         open_questions.append(
-            f"дело №{case_no}: что исправить в шаге step:{bad['step']} "
+            f"что исправить в шаге step:{bad['step']} "
             f"(status={bad['status']}, exit_code={bad['exit_code']})?"
         )
         conflicts.append(
-            f"дело №{case_no}: заявление complete противоречит шагу "
+            f"заявление complete противоречит шагу "
             f"step:{bad['step']} с exit_code={bad['exit_code']}"
         )
     elif status == "partial" and skipped is not None:
-        assumptions.append(
-            f"дело №{case_no}: шаг step:{last} исполнен, пропуск не скрыт"
-        )
+        assumptions.append(f"шаг step:{last} исполнен, пропуск не скрыт")
         open_questions.append(
-            f"дело №{case_no}: почему шаг step:{skipped['step']} пропущен "
-            "и когда он будет исполнен?"
+            f"почему шаг step:{skipped['step']} пропущен и когда он будет исполнен?"
         )
     else:
         assumptions.append(
-            f"дело №{case_no}: все шаги, включая step:{last}, исполнены с exit_code=0"
+            f"все шаги, включая step:{last}, исполнены с exit_code=0"
         )
     return {
         "status": status,
@@ -483,7 +606,7 @@ def _make_r9_record(
         )
     journal_json = json.dumps(steps, ensure_ascii=False, separators=(",", ":"))
     user = f"{instruction}\n{journal_json}"
-    expected = _r9_expected(steps, journal.source, attempt)
+    expected = _r9_expected(steps, journal.source)
     answer = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
     record_id = "r9-" + _short(f"{seed}|r9|{journal.source}|{user}|{answer}")
     meta: dict[str, Any] = {
@@ -810,9 +933,18 @@ def _ru_comment(finding: Finding) -> str:
 
 
 def make_r4_record(
-    hunk: Hunk, findings: Sequence[Finding], seed: int
+    hunk: Hunk,
+    findings: Sequence[Finding],
+    seed: int,
+    *,
+    source: Optional[str] = None,
+    synthetic: bool = False,
 ) -> Optional[dict[str, Any]]:
-    """Одна запись R4 на hunk; ``None``, если hunk не влезает в бюджет."""
+    """Одна запись R4 на hunk; ``None``, если hunk не влезает в бюджет.
+
+    ``synthetic=True`` помечает запись мутации (H3 §3): такие записи идут
+    только в train, golden собирается исключительно из реальной истории git.
+    """
     if not findings:
         return None
     mandatory = {finding.quote for finding in findings}
@@ -850,6 +982,15 @@ def make_r4_record(
     )
     answer = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
     record_id = "r4-" + _short(f"{seed}|r4|{hunk.commit}|{hunk.file}|{answer}")
+    meta: dict[str, Any] = {
+        "source": source or f"git:{hunk.commit[:12]}:{hunk.file}",
+        "oracle": "finding_id_and_quote",
+        "role_contract": ROLE_CONTRACT,
+        "expected": expected,
+    }
+    if synthetic:
+        meta["synthetic"] = True
+        meta["notes"] = "synthetic"
     return {
         "id": record_id,
         "role": "R4",
@@ -858,12 +999,7 @@ def make_r4_record(
             {"role": "user", "content": user},
             {"role": "assistant", "content": answer, "assistant_mask": 1},
         ],
-        "meta": {
-            "source": f"git:{hunk.commit[:12]}:{hunk.file}",
-            "oracle": "finding_id_and_quote",
-            "role_contract": ROLE_CONTRACT,
-            "expected": expected,
-        },
+        "meta": meta,
     }
 
 
@@ -889,6 +1025,247 @@ def generate_r4_records(
             continue
         if record["id"] in seen_ids:
             duplicates += 1
+            continue
+        seen_ids.add(record["id"])
+        records.append(record)
+    return records, duplicates
+
+
+# --------------------------------------------------------------------------- #
+# R4: детерминированная синтетика мутаций (H3 §3)
+# --------------------------------------------------------------------------- #
+
+#: Литералы синтетических мутаций — только в коде, в документах их быть не должно.
+SYNTH_INCOMPLETE_LINES = (
+    "TODO: дописать раздел и приложить замер перед сдачей",
+    "TBD: уточнить формулировку и приложить ссылку на решение",
+    "FIXME: заменить временную формулировку до приёмки",
+)
+SYNTH_HOMEPATH_LINES = (
+    "Путь артефакта: /home/analyst/checkpoints/model.orbax",
+    "Кэш прогона лежит в /home/engineer/.cache/axiom/run-01",
+)
+
+#: Мутируемые источники синтетики R4 (H3 §3): ADR и модель.
+SYNTH_PREFIXES = ("docs/adr", "model")
+
+#: Правила синтетических мутаций (H3 §3); порядок — для кругового выбора.
+SYNTH_RULES = ("R-ADR-SECTION", "R-TODO", "R-HOMEPATH", "R-THRESHOLD")
+
+
+@dataclass(frozen=True)
+class SynthSite:
+    """Кандидат мутации: правило, файл, номер строки и минимальный hunk."""
+
+    rule: str
+    file: str
+    line: int
+    quote: str
+    old_line: Optional[str]
+    new_line: Optional[str]
+    position: int
+
+
+def _synth_choice(
+    seed: int, rule: str, file: str, line: int, variants: Sequence[str]
+) -> str:
+    index = int(_sha256(f"{seed}|{rule}|{file}|{line}")[:8], 16) % len(variants)
+    return variants[index]
+
+
+def _perturb_number(line: str) -> str:
+    """Изменить первое число строки на единицу (мутация R-THRESHOLD)."""
+    return re.sub(r"\d+", lambda match: str(int(match.group(0)) + 1), line, count=1)
+
+
+def _synth_sources(repo: Path) -> list[tuple[str, list[str]]]:
+    """Файлы ``docs/adr/**`` и ``model/**`` (repo-relative) и их строки."""
+    sources: dict[str, list[str]] = {}
+    for prefix in SYNTH_PREFIXES:
+        base = repo / prefix
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            try:
+                rel = path.relative_to(repo).as_posix()
+            except ValueError:
+                continue
+            sources[rel] = text.splitlines()
+    return sorted(sources.items())
+
+
+def _synth_sites(repo: Path, docs_prefix: str, seed: int) -> list[SynthSite]:
+    """Все кандидаты четырёх правил H3 §3 в детерминированном порядке."""
+    sites: list[SynthSite] = []
+    docs = docs_prefix.strip().rstrip("/")
+    for rel, lines in _synth_sources(repo):
+        in_docs = _under(rel, docs)
+        for index, content in enumerate(lines):
+            if not content.strip():
+                continue
+            number = index + 1
+            if in_docs and ADR_HEADING_RE.match(content) and len(content) >= 20:
+                sites.append(
+                    SynthSite(
+                        rule="R-ADR-SECTION",
+                        file=rel,
+                        line=number,
+                        quote=content,
+                        old_line=content,
+                        new_line=None,
+                        position=number,
+                    )
+                )
+            if (
+                len(content) >= 20
+                and THRESHOLD_RE.search(content)
+                and re.search(r"\d", content)
+            ):
+                changed = _perturb_number(content)
+                if changed != content and len(changed) >= 20:
+                    sites.append(
+                        SynthSite(
+                            rule="R-THRESHOLD",
+                            file=rel,
+                            line=number,
+                            quote=changed,
+                            old_line=content,
+                            new_line=changed,
+                            position=number,
+                        )
+                    )
+            marker = _synth_choice(
+                seed, "R-TODO", rel, number, SYNTH_INCOMPLETE_LINES
+            )
+            sites.append(
+                SynthSite(
+                    rule="R-TODO",
+                    file=rel,
+                    line=number + 1,
+                    quote=marker,
+                    old_line=None,
+                    new_line=marker,
+                    position=number,
+                )
+            )
+            home = _synth_choice(
+                seed, "R-HOMEPATH", rel, number, SYNTH_HOMEPATH_LINES
+            )
+            sites.append(
+                SynthSite(
+                    rule="R-HOMEPATH",
+                    file=rel,
+                    line=number + 1,
+                    quote=home,
+                    old_line=None,
+                    new_line=home,
+                    position=number,
+                )
+            )
+    return sites
+
+
+def _synth_hunk(site: SynthSite) -> Hunk:
+    """Минимальный hunk мутации: только ``-старая``/``+новая``."""
+    lines: list[HunkLine] = []
+    if site.old_line is not None:
+        lines.append(HunkLine("-", site.old_line, site.line, None))
+    if site.new_line is not None:
+        lines.append(HunkLine("+", site.new_line, None, site.line))
+    if site.old_line is None:
+        header = f"@@ -{site.position},0 +{site.line},1 @@"
+    elif site.new_line is None:
+        header = f"@@ -{site.line},1 +{site.position},0 @@"
+    else:
+        header = f"@@ -{site.line},1 +{site.line},1 @@"
+    return Hunk(
+        commit="synth-"
+        + _short(f"{site.rule}|{site.file}|{site.line}|{site.quote}", 16),
+        file=site.file,
+        header=header,
+        old_start=site.position,
+        new_start=site.line if site.old_line is None else site.position,
+        lines=lines,
+    )
+
+
+def _synth_order(sites: Sequence[SynthSite]) -> list[SynthSite]:
+    """Круговой порядок по правилам: в наборе присутствуют все четыре правила.
+
+    ``sites`` уже отсортированы по хэшу; очереди наполняются с конца, чтобы
+    ``pop()`` отдавал кандидатов в этом же порядке.
+    """
+    queues: dict[str, list[SynthSite]] = {}
+    for site in reversed(sites):
+        queues.setdefault(site.rule, []).append(site)
+    ordered: list[SynthSite] = []
+    while True:
+        progress = False
+        for rule in SYNTH_RULES:
+            queue = queues.get(rule)
+            if queue:
+                ordered.append(queue.pop())
+                progress = True
+        if not progress:
+            return ordered
+
+
+def generate_synth_r4_records(
+    repo: Path,
+    docs_prefix: str,
+    count: int,
+    seed: int,
+    reference: Sequence[dict[str, Any]] = (),
+) -> tuple[list[dict[str, Any]], int]:
+    """До ``count`` детерминированных синтетических записей R4 (H3 §3).
+
+    ``reference`` — уже собранные реальные записи: синтетика, делящая с ними
+    12-граммы эталона, отбрасывается, чтобы train не подмешивал в себя текст
+    golden и честная доля реального golden не вырождалась в ноль.
+    """
+    if count <= 0:
+        return [], 0
+    sites = _synth_sites(repo, docs_prefix, seed)
+    if not sites:
+        return [], 0
+    ordered = sorted(
+        sites,
+        key=lambda site: _sha256(
+            f"{seed}|synth|{site.rule}|{site.file}|{site.line}|{site.quote}"
+        ),
+    )
+    reference_grams: set[tuple[str, ...]] = set()
+    for record in reference:
+        reference_grams |= text_ngrams(_assistant_content(record))
+    records: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    duplicates = 0
+    for site in _synth_order(ordered):
+        if len(records) >= count:
+            break
+        hunk = _synth_hunk(site)
+        finding = Finding(
+            site.rule, site.file, site.line, site.quote, RULE_SEVERITY[site.rule]
+        )
+        record = make_r4_record(
+            hunk,
+            [finding],
+            seed,
+            source=f"synth:{site.rule}:{site.file}:{site.line}",
+            synthetic=True,
+        )
+        if record is None:
+            continue
+        if record["id"] in seen_ids:
+            duplicates += 1
+            continue
+        if reference_grams and text_ngrams(_assistant_content(record)) & reference_grams:
             continue
         seen_ids.add(record["id"])
         records.append(record)
@@ -1052,12 +1429,16 @@ def assign_splits(
 ) -> tuple[list[dict[str, Any]], int]:
     """``sha256(seed|id) < golden-frac`` + страховка от 12-граммового пересечения.
 
-    Правило деления — как в H1 §2.  Затем каждая golden-запись, делящая
-    12-грамм эталона с train, понижается до train (счётчик ``demoted``
-    возвращается): контракт требует нулевого пересечения, и анти-утечка
-    сильнее правила деления.
+    Правило деления — как в H1 §2.  Синтетические записи R4 (H3 §3) всегда
+    ``train``: golden собирается только из реальной истории git.  Затем каждая
+    golden-запись, делящая 12-грамм эталона с train, понижается до train
+    (счётчик ``demoted`` возвращается): контракт требует нулевого пересечения,
+    и анти-утечка сильнее правила деления.
     """
     for record in records:
+        if record["meta"].get("synthetic"):
+            record["meta"]["split"] = "train"
+            continue
         value = int(_sha256(f"{seed}|{record['id']}")[:8], 16) / 0x100000000
         record["meta"]["split"] = "golden" if value < golden_frac else "train"
     train_grams: set[tuple[str, ...]] = set()
@@ -1134,6 +1515,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--roles", default="r9,r4")
     parser.add_argument("--n-r9", type=int, default=0)
     parser.add_argument("--n-r4", type=int, default=0)
+    parser.add_argument(
+        "--synth-r4",
+        type=int,
+        default=0,
+        help="синтетические R4-мутации docs/adr|model в train (H3 §3)",
+    )
     parser.add_argument("--golden-frac", type=float, default=0.10)
     parser.add_argument("--seed", type=int, default=1337)
     return parser.parse_args(argv)
@@ -1177,6 +1564,16 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
             repo, paths, docs, args.n_r4, args.seed
         )
         duplicates += r4_duplicates
+    if "r4" in roles and args.synth_r4 > 0:
+        synth_records, synth_duplicates = generate_synth_r4_records(
+            repo,
+            docs,
+            args.synth_r4,
+            args.seed,
+            reference=r9_records + r4_records,
+        )
+        duplicates += synth_duplicates
+        r4_records.extend(synth_records)
 
     records = r9_records + r4_records
     records, demoted = assign_splits(records, args.seed, args.golden_frac)
@@ -1205,6 +1602,8 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
 
     r9_ids = [r for r in records if r["role"] == "R9"]
     r4_ids = [r for r in records if r["role"] == "R4"]
+    r4_synth = [r for r in r4_ids if r["meta"].get("synthetic")]
+    r4_real = [r for r in r4_ids if not r["meta"].get("synthetic")]
     r4_rules: dict[str, int] = {}
     for record in r4_ids:
         for item in record["meta"]["expected"]:
@@ -1224,6 +1623,8 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
         "config_sha256": config_sha256,
         "skipped_sources": skipped_sources,
         "evidence_files": total_evidence_files,
+        "synth_r4_requested": args.synth_r4,
+        "synth_r4_generated": len(r4_synth),
         "duplicates_share": round(duplicates / generated, 6) if generated else 0.0,
         "golden_demoted_for_ngrams": demoted,
         "counts": {
@@ -1244,7 +1645,12 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
                     for status in R9_STATUSES
                 },
             },
-            "r4": {**_count_role(r4_ids), "rules": r4_rules},
+            "r4": {
+                **_count_role(r4_ids),
+                "real": len(r4_real),
+                "synthetic": len(r4_synth),
+                "rules": r4_rules,
+            },
         },
         "outputs": {"train": train_out, "golden": golden_out},
     }

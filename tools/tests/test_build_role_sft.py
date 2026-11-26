@@ -32,6 +32,7 @@ import atexit
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -691,6 +692,386 @@ def test_card_counts_and_skipped_sources() -> None:
         "R-ADR-SECTION",
         "R-THRESHOLD",
     }
+
+
+# --------------------------------------------------------------------------- #
+# R2 (H15): реальная история → golden, детерминированные мутации → train
+# --------------------------------------------------------------------------- #
+
+N_R2 = 12
+N_SYNTH_R2 = 12
+R2_ID_RE = re.compile(r"^r2-[0-9a-f]{12}$")
+
+_R2: dict | None = None
+
+
+def _r2_ledger_payloads() -> list[dict]:
+    """Синтетический журнал режимов: реальные пары + строки вне области R2."""
+    rows: list[dict] = []
+    stamp = 0
+
+    def add(
+        mode: str,
+        step: str,
+        tool: str,
+        *,
+        verdict: str = "ok",
+        channel: str = "native",
+        source: str = "agent",
+        args_hash: str | None = None,
+    ) -> None:
+        nonlocal stamp
+        stamp += 1
+        row = {
+            "mode": mode,
+            "step": step,
+            "tool": tool,
+            "channel": channel,
+            "verdict": verdict,
+            "ts": f"2026-01-01T00:{stamp // 60:02d}:{stamp % 60:02d}Z",
+            "source": source,
+        }
+        if args_hash is not None:
+            row["args_hash"] = args_hash
+        rows.append(row)
+
+    for index in range(8):
+        add("design", "read_file", "read_file")
+    for _ in range(4):
+        add("design", "write_file", "write_file")
+    for _ in range(4):
+        add("design", "web_search", "web_search")
+    for _ in range(3):
+        add("design", "subagent_wait", "subagent_wait")
+    for _ in range(2):
+        add("design", "adr_new", "adr_new")
+    for _ in range(8):
+        add("orchestrate", "grep", "grep")
+    for _ in range(5):
+        add("orchestrate", "glob", "glob")
+    for _ in range(6):
+        add("orchestrate", "read_file", "read_file")
+    for _ in range(3):
+        add("orchestrate", "mode_status", "mode_status")
+    for _ in range(8):
+        add("reverse_discovery", "web_fetch", "web_fetch")
+    for _ in range(4):
+        add("reverse_discovery", "significance_score", "significance_score")
+    for _ in range(3):
+        add("reverse_discovery", "subagent_wait", "subagent_wait")
+    # Реальная пара с аргументным следом «{}» — единственный доказуемый вид.
+    add(
+        "orchestrate",
+        "subagent_list",
+        "subagent_list",
+        args_hash=roles.EMPTY_ARGS_SHA256,
+    )
+    # Инструмент вне allowlist режима design (в yaml его нет).
+    add("design", "harness_run", "harness_run")
+    # Строки вне области R2: skipped, cli, error, mode_finished.
+    add("design", "handoff_create", "handoff_create", channel="skipped")
+    add("design", "gate", "cli", channel="via_cli", verdict="invoked", source="cli")
+    add("orchestrate", "read_file", "read_file", verdict="error")
+    add("orchestrate", "glob", "glob", verdict="error")
+    add("design", "mode_finished", "mode", channel="skipped", verdict="finished",
+        source="mode")
+    return rows
+
+
+def _make_r2_sources(sandbox: Path, repo: Path) -> tuple[Path, Path]:
+    ledger = repo / ".arch-handoff" / "mode-ledger.jsonl"
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    ledger.write_text(
+        "\n".join(
+            json.dumps(row, ensure_ascii=False) for row in _r2_ledger_payloads()
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    modes = sandbox / "modes"
+    modes.mkdir()
+    _write(
+        modes / "design.yaml",
+        "mode: design\nsteps:\n"
+        "  - tool: read_file\n  - tool: write_file\n  - tool: web_search\n"
+        "  - tool: subagent_wait\n  - tool: adr_new\n",
+    )
+    _write(
+        modes / "orchestrate.yaml",
+        "mode: orchestrate\nsteps:\n"
+        "  - tool: grep\n  - tool: glob\n  - tool: read_file\n"
+        "  - tool: mode_status\n  - tool: subagent_list\n",
+    )
+    _write(
+        modes / "reverse_discovery.yaml",
+        "mode: reverse_discovery\nsteps:\n"
+        "  - tool: web_fetch\n  - tool: significance_score\n"
+        "  - tool: subagent_wait\n",
+    )
+    return ledger, modes
+
+
+def _run_r2_build(sandbox: Path, out_dir: Path) -> subprocess.CompletedProcess:
+    ledger = sandbox / "repo" / ".arch-handoff" / "mode-ledger.jsonl"
+    modes = sandbox / "modes"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return subprocess.run(
+        [
+            sys.executable,
+            str(TOOL),
+            "--repo", str(sandbox / "repo"),
+            "--roles", "r2",
+            "--n-r2", str(N_R2),
+            "--synth-r2", str(N_SYNTH_R2),
+            "--ledger", str(ledger),
+            "--modes-dir", str(modes),
+            "--out", str(out_dir / "train.jsonl"),
+            "--golden-out", str(out_dir / "golden.jsonl"),
+            "--card", str(out_dir / "card.json"),
+            "--seed", str(SEED),
+        ],
+        cwd=str(REPO_ROOT),
+        env=_sandbox_env(),
+        capture_output=True,
+        text=True,
+    )
+
+
+def _r2_build() -> dict:
+    global _R2
+    if _R2 is not None:
+        return _R2
+    build = _build()
+    sandbox = _SANDBOX
+    assert sandbox is not None
+    _make_r2_sources(sandbox, sandbox / "repo")
+    first = sandbox / "r2-first"
+    proc = _run_r2_build(sandbox, first)
+    assert proc.returncode == 0, proc.stderr
+    second = sandbox / "r2-second"
+    proc = _run_r2_build(sandbox, second)
+    assert proc.returncode == 0, proc.stderr
+    train = _read_jsonl(first / "train.jsonl")
+    golden = _read_jsonl(first / "golden.jsonl")
+    _R2 = {
+        "sandbox": sandbox,
+        "first": first,
+        "second": second,
+        "train": train,
+        "golden": golden,
+        "records": train + golden,
+        "card": json.loads((first / "card.json").read_text(encoding="utf-8")),
+        "ledger": sandbox / "repo" / ".arch-handoff" / "mode-ledger.jsonl",
+    }
+    return _R2
+
+
+def _ledger_tool_by_line(path: Path) -> dict[int, dict]:
+    mapping: dict[int, dict] = {}
+    for index, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if line.strip():
+            mapping[index] = json.loads(line)
+    return mapping
+
+
+def test_r2_golden_is_real_history_only() -> None:
+    build = _r2_build()
+    ledger = _ledger_tool_by_line(build["ledger"])
+    assert len(build["golden"]) == N_R2
+    for record in build["golden"]:
+        meta = record["meta"]
+        assert record["role"] == "R2"
+        assert meta["split"] == "golden"
+        assert not meta.get("synthetic"), "golden обязан быть без синтетики"
+        assert meta["oracle"] == "keyword_baseline"
+        assert R2_ID_RE.match(record["id"])
+        source = meta["source"]
+        assert source.startswith(".arch-handoff/mode-ledger.jsonl:")
+        line = int(source.rsplit(":", 1)[1])
+        real = ledger[line]
+        assert real["verdict"] == "ok"
+        assert real["channel"] == "native"
+        expected = meta["expected"]
+        assert set(expected) == {"name", "arguments"}
+        assert expected["name"] == real["tool"]
+        assert expected["arguments"] == {}
+        assert meta["arguments_evidence"] in ("empty_hash", "not_recorded")
+        # Имя инструмента не должно утекать в реплику: иначе задача вырождена.
+        user = _user(record)
+        utterance = user.split("Реплика архитектора: «", 1)[1].rstrip("»")
+        assert real["tool"] not in utterance
+
+
+def test_r2_synthetic_only_in_train() -> None:
+    build = _r2_build()
+    synth = [record for record in build["records"] if record["meta"].get("synthetic")]
+    assert len(synth) == N_SYNTH_R2
+    assert all(record["meta"]["split"] == "train" for record in synth)
+    assert all(record["meta"].get("notes") == "synthetic" for record in synth)
+    assert all(record["meta"]["expected"] is None for record in synth)
+    assert all(_assistant(record) == "null" for record in synth)
+    rules = {record["meta"]["mutation"] for record in synth}
+    assert rules == {
+        "tool_outside_allowlist",
+        "extra_argument_field",
+        "wrong_argument_type",
+    }
+    for record in synth:
+        assert "#synth:" in record["meta"]["source"]
+    golden = [record for record in build["records"] if record["meta"]["split"] == "golden"]
+    assert all(not record["meta"].get("synthetic") for record in golden)
+
+
+def test_r2_golden_and_train_are_disjoint() -> None:
+    build = _r2_build()
+    assert {record["id"] for record in build["golden"]}.isdisjoint(
+        record["id"] for record in build["train"]
+    )
+    assert {r["messages"][1]["content"] for r in build["golden"]}.isdisjoint(
+        r["messages"][1]["content"] for r in build["train"]
+    )
+    ids = [record["id"] for record in build["records"]]
+    assert len(ids) == len(set(ids)), "дубли id в наборе R2"
+
+
+def test_r2_records_validate_against_schema() -> None:
+    build = _r2_build()
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    try:
+        import jsonschema  # type: ignore
+    except ImportError:  # pragma: no cover - зависит от окружения
+        jsonschema = None
+    else:
+        schema = dict(schema)
+        schema["$id"] = "urn:axiom:role-sft-v1"
+    assert build["records"]
+    for record in build["records"]:
+        errors = roles.validate_record(record)
+        assert not errors, (record.get("id"), errors)
+        if jsonschema is not None:
+            jsonschema.validate(record, schema)
+        assert record["meta"]["role_contract"] == "axiom/role-sft-v1"
+        assert record["messages"][2].get("assistant_mask") == 1
+
+
+def test_r2_rebuild_is_byte_deterministic() -> None:
+    build = _r2_build()
+    for name in ("train.jsonl", "golden.jsonl"):
+        assert (build["first"] / name).read_bytes() == (
+            build["second"] / name
+        ).read_bytes(), name
+    first = json.loads((build["first"] / "card.json").read_text(encoding="utf-8"))
+    second = json.loads((build["second"] / "card.json").read_text(encoding="utf-8"))
+    first.pop("created_at")
+    second.pop("created_at")
+    assert first == second
+
+
+def test_r2_records_have_no_absolute_paths() -> None:
+    build = _r2_build()
+    sandbox = str(build["sandbox"])
+    home = str(Path.home())
+    for record in build["records"]:
+        payload = json.dumps(record, ensure_ascii=False)
+        assert sandbox not in payload, record["id"]
+        assert home not in payload, record["id"]
+        assert "/home/" not in payload, record["id"]
+        assert "\\home\\" not in payload, record["id"]
+
+
+def test_r2_allowlist_and_exclusions() -> None:
+    card = _r2_build()["card"]
+    sources = card["r2_sources"]
+    assert card["schema"] == "axiom-role-sft-card/1"
+    assert sources["allowlist_source"] == "modes_dir"
+    assert sources["modes"]["design"] == 5
+    assert sources["allowlist_violations"] == 1
+    assert sources["excluded"]["skipped_channel"] == 2
+    assert sources["excluded"]["non_mcp_tool"] == 1
+    assert sources["excluded"]["verdict_error"] == 2
+    assert sources["eligible_events"] + sum(sources["excluded"].values()) == (
+        sources["ledger_lines"]
+    )
+    assert sources["golden_real"] == N_R2
+    assert card["counts"]["r2"]["synthetic"] == N_SYNTH_R2
+    mutations = card["counts"]["r2"]["mutations"]
+    assert set(mutations) == {
+        "tool_outside_allowlist",
+        "extra_argument_field",
+        "wrong_argument_type",
+    }
+    assert all(count > 0 for count in mutations.values())
+    assert sum(mutations.values()) == N_SYNTH_R2
+    assert card["scale"]["r2_acceptance_n"] == N_R2
+    assert "не бюджет" in card["scale"]["note"] or "а не бюджет" in card["scale"]["note"]
+    assert card["license"]["ledger"]
+    assert card["license"]["modes_dir"]
+
+
+def test_r2_does_not_change_r9_r4_records() -> None:
+    """H3-регрессия: добавление R2 не меняет записи R9/R4 байт-в-байт."""
+    legacy = _build()
+    build = _r2_build()
+    sandbox = build["sandbox"]
+    out_dir = sandbox / "combined"
+    out_dir.mkdir()
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(TOOL),
+            "--repo", str(sandbox / "repo"),
+            "--evidence", str(sandbox / "evidence"),
+            "--docs", "docs/adr",
+            "--spine", "ARCHITECTURE-SPINE.md",
+            "--constraints", "CONSTRAINTS.yaml",
+            "--config", str(CONFIG_PATH),
+            "--roles", "r9,r4,r2",
+            "--n-r9", str(N_R9),
+            "--n-r4", str(N_R4),
+            "--synth-r4", str(N_SYNTH),
+            "--n-r2", str(N_R2),
+            "--synth-r2", str(N_SYNTH_R2),
+            "--ledger", str(sandbox / "repo" / ".arch-handoff" / "mode-ledger.jsonl"),
+            "--modes-dir", str(sandbox / "modes"),
+            "--golden-frac", str(GOLDEN_FRAC),
+            "--out", str(out_dir / "train.jsonl"),
+            "--golden-out", str(out_dir / "golden.jsonl"),
+            "--card", str(out_dir / "card.json"),
+            "--seed", str(SEED),
+        ],
+        cwd=str(REPO_ROOT),
+        env=_sandbox_env(),
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    combined = _read_jsonl(out_dir / "train.jsonl") + _read_jsonl(
+        out_dir / "golden.jsonl"
+    )
+    legacy_r94 = sorted(
+        (r for r in legacy["records"] if r["role"] in ("R9", "R4")),
+        key=lambda r: r["id"],
+    )
+    combined_r94 = sorted(
+        (r for r in combined if r["role"] in ("R9", "R4")), key=lambda r: r["id"]
+    )
+    assert combined_r94 == legacy_r94
+    assert any(record["role"] == "R2" for record in combined)
+
+
+def test_r2_validator_rejects_broken_expected() -> None:
+    record = json.loads(json.dumps(_r2_build()["records"][0]))
+    record["meta"]["expected"] = {"name": "read_file"}
+    assert roles.validate_record(record)
+    record = json.loads(json.dumps(_r2_build()["records"][0]))
+    record["meta"]["expected"] = {"name": "read_file", "arguments": {}, "extra": 1}
+    assert roles.validate_record(record)
+    record = json.loads(json.dumps(_r2_build()["records"][0]))
+    record["meta"]["expected"] = {"name": "", "arguments": {}}
+    assert roles.validate_record(record)
+    record = json.loads(json.dumps(_r2_build()["records"][0]))
+    record["meta"]["oracle"] = "status_from_journal"
+    assert roles.validate_record(record)
 
 
 def test_validator_rejects_broken_records() -> None:

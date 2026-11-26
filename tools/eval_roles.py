@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Механическая приёмка ролей R9/R4 (DELTA §3.1–3.2, §5; AD-2 — без судьи-LLM).
+"""Механическая приёмка ролей R9/R4/R2 (DELTA §3.1–3.2, §5; AD-2 — без судьи-LLM).
 
 Офлайн или поверх живого фасада ``env/pocket_server.py``:
 
@@ -16,6 +16,13 @@
   ``quote_substring`` (цитата — подстрока строки hunk без ведущего ``+/-``),
   ``comment_len_ok`` (≤200), ``line_exists`` (``file:line`` есть в находке/
   hunk);
+  R2 — ``schema_valid`` (``$defs/r2_call``: ``null | {name, arguments}``),
+  ``tool_choice_accuracy`` против эталона, детерминированная keyword-база
+  «реплика → инструмент» (без модели, AD-2/C-039), доля null-отказов,
+  число сочинённых полей; победа над базой — >2 SE (Wilson 95%).  Если модель
+  не задана (``--base-url``/``--stub-responses`` отсутствуют), для R2
+  измеряется сама keyword-база: отчёт помечается ``subject=keyword_baseline``
+  и победа модели над базой не заявляется (``not_measured``);
 
 * считает латентность (TTFT из ``x_axiom_ttft_ms`` или время первого ответа,
   ``tokens_per_sec``, ``call_seconds``; медиана и p95) и применяет пороги
@@ -54,7 +61,7 @@ from typing import Any, Optional
 
 SCHEMA = "axiom-role-acceptance/1"
 ROLE_CONTRACT = "axiom/role-sft-v1"
-SUPPORTED_ROLES = ("r9", "r4")
+SUPPORTED_ROLES = ("r9", "r4", "r2")
 STATUS_ENUM = {"complete", "partial", "blocked"}
 R9_KEYS = {
     "status",
@@ -63,8 +70,14 @@ R9_KEYS = {
     "conflicts_with_prior_decisions",
 }
 R4_KEYS = {"finding_id", "file", "line", "quote", "ru_comment", "severity"}
+R2_KEYS = {"name", "arguments"}
 SEVERITY_ENUM = {"info", "warn", "error"}
 FINDING_ID_RE = re.compile(r"^F-[0-9a-f]{12}$")
+
+#: Маркеры R2-записи: реплика и входные контракты разбираются механически.
+R2_UTTERANCE_RE = re.compile(r"Реплика архитектора:\s*«([^»]*)»")
+R2_ALLOWLIST_RE = re.compile(r"Разрешённые инструменты:\s*([^\n]+)")
+R2_SCHEMAS_RE = re.compile(r"Схемы инструментов:\s*([^\n]+)")
 
 #: Пороги DELTA §5 (A6–A8).
 THRESHOLDS_R9 = {
@@ -81,6 +94,109 @@ THRESHOLDS_R4 = {
     "comment_len_ok": 1.0,
     "line_exists": 1.0,
 }
+#: Пороги приёмки R2 (ROLES-IN-ARCHSPINE §7): валидность схемы, точность
+#: выбора инструмента против keyword-базы при n≥150 и победа >2 SE.
+THRESHOLDS_R2 = {
+    "schema_valid": 0.90,
+    "tool_choice_accuracy": 0.80,
+    "invented_fields": 0,
+    "n_min": 150,
+    "win_se": 2.0,
+}
+
+#: Z-квантиль 95% (двусторонний) для интервала Уилсона.
+WILSON_Z = 1.959963984540054
+
+#: Детерминированная keyword-база «реплика → инструмент» (без модели).
+#: Сопоставление — по нормализованным фразам; вес фразы — число слов.
+R2_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("read_file", ("прочитай файл", "прочти файл", "открой файл", "содержимое файла")),
+    ("write_file", ("запиши текст", "создай файл", "сохрани результат")),
+    ("edit_file", ("отредактируй файл", "исправь в файле", "внеси правку")),
+    ("grep", ("найди в коде", "поищи по файлам", "просканируй код", "вхождения")),
+    ("glob", ("перечисли файлы", "список файлов", "под маску", "шаблону имени",
+              "образцом имени")),
+    ("web_fetch", ("загрузи страницу", "содержимое страницы", "получи содержимое страницы")),
+    ("web_search", ("поищи в интернете", "найди в сети", "веб-поиск")),
+    ("mode_resolve", ("определи какой режим", "разреши режим", "выбери режим")),
+    ("mode_status", ("статус текущего режима", "состояние режима",
+                     "о состоянии режима")),
+    ("adr_new", ("создай новый adr", "заведи adr", "новый adr",
+                 "подготовь новый adr")),
+    ("adr_registry", ("реестр adr", "список решений", "пересобери список")),
+    ("adr_drift", ("дрейф adr", "расхождения принятых решений")),
+    ("significance_score", ("оцени значимость", "оценку значимости",
+                            "насколько значимо")),
+    ("subagent_run", ("запусти субагента", "делегируй", "передай задачу")),
+    ("subagent_wait", ("дождись завершения субагента", "ожидай результата",
+                       "дождись ответа")),
+    ("subagent_list", ("перечисли запущенных субагентов", "список активных агентов",
+                       "перечень субагентов")),
+    ("tool_search", ("найди подходящий инструмент", "подбери инструмент",
+                     "инструмент по описанию")),
+    ("skill_search", ("найди подходящий навык", "поищи навык", "навык из каталога")),
+    ("skill_load", ("загрузи нужный навык", "подключи навык",
+                    "активируй сохранённый навык")),
+    ("kb_search", ("базе знаний", "справочнике", "базу знаний")),
+    ("spine_lint", ("линтер архитектуры", "проверь spine", "spine линт")),
+    ("fitness_check", ("проверку fitness", "фитнес проверку",
+                       "проверку фитнес правил")),
+    ("harness_run", ("прогон харнесса", "harness прогон")),
+    ("architect_review", ("архитектурное ревью", "ревью архитектора",
+                          "обзор архитектуры")),
+    ("handoff_create", ("handoff пакет", "пакет передачи", "подготовь handoff")),
+    ("model_query", ("запрос к модели", "спроси модель", "запрос к llm")),
+    ("constraints_harvest", ("собери ограничения", "выпиши все ограничения",
+                             "урожай ограничений")),
+    ("reverse_survey", ("обратное исследование", "обзорный обход репозитория",
+                        "обследуй репозиторий")),
+    ("gaps_to_inbox", ("найди пробелы", "собери пробелы", "определи пробелы")),
+    ("discovery_run", ("прогон discovery", "выполни обнаружение",
+                       "discovery прогон")),
+    ("recover", ("восстанови режим", "продолжи работу после сбоя",
+                 "восстановление состояния")),
+    ("rubric_evaluate", ("оцени рубрику", "оценку рубрики", "оценку по рубрике")),
+    ("doc_outline", ("план документа", "оглавление документа",
+                     "структуры документа")),
+)
+
+#: Запасной каталог типов аргументов, когда в user-сообщении схем нет.
+R2_FALLBACK_FIELDS: dict[str, tuple[str, ...]] = {
+    "read_file": ("path", "offset", "limit"),
+    "write_file": ("path", "content"),
+    "edit_file": ("path", "old_string", "new_string"),
+    "grep": ("pattern", "path"),
+    "glob": ("pattern",),
+    "web_fetch": ("url",),
+    "web_search": ("query",),
+    "mode_resolve": ("mode",),
+    "mode_status": ("mode",),
+    "adr_new": ("title", "context"),
+    "adr_registry": (),
+    "adr_drift": ("path",),
+    "significance_score": ("text",),
+    "subagent_run": ("prompt",),
+    "subagent_wait": ("ids",),
+    "subagent_list": (),
+    "tool_search": ("query",),
+    "skill_search": ("query",),
+    "skill_load": ("name",),
+    "kb_search": ("query",),
+    "spine_lint": ("path",),
+    "fitness_check": ("path",),
+    "harness_run": ("command",),
+    "architect_review": ("path",),
+    "handoff_create": ("task",),
+    "model_query": ("prompt",),
+    "constraints_harvest": ("path",),
+    "reverse_survey": ("path",),
+    "gaps_to_inbox": ("path",),
+    "discovery_run": ("path",),
+    "recover": (),
+    "rubric_evaluate": ("path",),
+    "doc_outline": ("title",),
+}
+
 TARGET_TOKENS_PER_SEC = 130.0
 MAX_TTFT_MS = 2000.0
 DEFAULT_TIMEOUT_SECS = 90.0
@@ -154,13 +270,18 @@ def load_golden(path: Path, roles: list[str], n: int) -> dict[str, list[dict[str
     for index, record in enumerate(records, start=1):
         _validate_record(record, f"{path}:{index}")
         role = str(record["role"]).lower()
-        if role in ("r9", "r4") and "expected" not in record["meta"]:
+        if role in ("r9", "r4", "r2") and "expected" not in record["meta"]:
             # Оракул обязателен для каждой записи роли, даже вне выборки --n:
             # golden по контракту не бывает без эталона, а молчаливый пропуск
             # маскировал бы дефект набора.
             raise InputError(
                 f"{path}:{index}: golden-запись {record['id']} без meta.expected "
                 "— оракул приёмки отсутствует (молчаливый пропуск запрещён)"
+            )
+        if role == "r2" and not valid_r2_call(record["meta"]["expected"]):
+            raise InputError(
+                f"{path}:{index}: meta.expected {record['id']} не по $defs/r2_call "
+                "(null | {name, arguments})"
             )
         if role not in selected:
             continue
@@ -186,6 +307,14 @@ def load_stub_responses(path: Path) -> dict[str, dict[str, Any]]:
             raise InputError(f"{path}:{index}: дубль id {record_id} в stub-ответах")
         responses[record_id] = entry
     return responses
+
+
+def record_user_text(record: dict[str, Any]) -> str:
+    """User-сообщение записи (вход роли, без эталона)."""
+    for message in record["messages"]:
+        if isinstance(message, dict) and message.get("role") == "user":
+            return str(message.get("content", ""))
+    return ""
 
 
 def request_messages(record: dict[str, Any]) -> list[dict[str, str]]:
@@ -485,6 +614,177 @@ def valid_r4_item(item: Any) -> bool:
     return True
 
 
+def valid_r2_call(parsed: Any) -> bool:
+    """``$defs/r2_call``: ``null`` либо ``{name, arguments}`` без лишних полей."""
+    if parsed is None:
+        return True
+    if not isinstance(parsed, dict) or set(parsed) != R2_KEYS:
+        return False
+    name = parsed.get("name")
+    if not isinstance(name, str) or not name:
+        return False
+    return isinstance(parsed.get("arguments"), dict)
+
+
+# ---------------------------------------------------------------------------
+# R2: keyword-база «реплика → инструмент» (детерминированно, без модели)
+# ---------------------------------------------------------------------------
+
+
+def extract_r2_utterance(user_text: str) -> str:
+    """Реплика архитектора из user-сообщения (маркер ``«…»``)."""
+    match = R2_UTTERANCE_RE.search(user_text)
+    if match:
+        return match.group(1)
+    # Маркера нет (ручная запись): репликой считаем последнюю непустую строку.
+    for line in reversed(user_text.splitlines()):
+        stripped = line.strip()
+        if stripped:
+            return stripped
+    return ""
+
+
+def extract_r2_allowlist(user_text: str) -> set[str]:
+    """Allowlist режима из user-сообщения (пустое множество — не задан)."""
+    match = R2_ALLOWLIST_RE.search(user_text)
+    if not match:
+        return set()
+    names: set[str] = set()
+    for token in match.group(1).split(","):
+        name = token.strip()
+        if re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+            names.add(name)
+    return names
+
+
+def _split_top_level(body: str) -> list[str]:
+    """Разбить ``a{x,y}, b{z}`` по запятым верхнего уровня."""
+    parts: list[str] = []
+    depth = 0
+    current: list[str] = []
+    for char in body:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth = max(depth - 1, 0)
+        if char == "," and depth == 0:
+            parts.append("".join(current).strip())
+            current = []
+            continue
+        current.append(char)
+    if current:
+        parts.append("".join(current).strip())
+    return [part for part in parts if part]
+
+
+def extract_r2_schemas(user_text: str) -> dict[str, set[str]]:
+    """Схемы аргументов ``name{field:type, ...}`` из user-сообщения."""
+    match = R2_SCHEMAS_RE.search(user_text)
+    if not match:
+        return {}
+    schemas: dict[str, set[str]] = {}
+    for entry in _split_top_level(match.group(1)):
+        if "{" not in entry or "}" not in entry:
+            continue
+        name, inner = entry.split("{", 1)
+        name = name.strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+            continue
+        fields: set[str] = set()
+        for part in inner.rsplit("}", 1)[0].split(","):
+            if ":" not in part:
+                continue
+            field = part.split(":", 1)[0].strip()
+            if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", field):
+                fields.add(field)
+        schemas[name] = fields
+    return schemas
+
+
+def _normalize_ru(text: str) -> str:
+    lowered = text.lower().replace("ё", "е")
+    return re.sub(r"[^0-9a-zа-я]+", " ", lowered).strip()
+
+
+_NORMALIZED_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = tuple(
+    (tool, tuple(_normalize_ru(phrase) for phrase in phrases))
+    for tool, phrases in R2_KEYWORDS
+)
+
+
+def keyword_baseline_call(user_text: str) -> Optional[dict[str, Any]]:
+    """Детерминированная keyword-база «реплика → инструмент» (AD-2: без модели).
+
+    Кандидаты сужаются allowlist'ом режима из user-сообщения; побеждает
+    инструмент с наибольшим суммарным весом совпавших фраз (вес — число слов),
+    при равенстве — лексикографически первый.  Нет совпадений — ``None``
+    (fail-closed, как у роли).
+    """
+    utterance = _normalize_ru(extract_r2_utterance(user_text))
+    if not utterance:
+        return None
+    allowlist = extract_r2_allowlist(user_text)
+    best_tool: Optional[str] = None
+    best_score = 0.0
+    for tool, phrases in _NORMALIZED_KEYWORDS:
+        if allowlist and tool not in allowlist:
+            continue
+        score = 0.0
+        for phrase in phrases:
+            if phrase and f" {phrase} " in f" {utterance} ":
+                score += len(phrase.split())
+        if score <= 0:
+            continue
+        if score > best_score or (
+            score == best_score
+            and best_tool is not None
+            and tool < best_tool
+        ):
+            best_tool = tool
+            best_score = score
+    if best_tool is None:
+        return None
+    return {"name": best_tool, "arguments": {}}
+
+
+def count_invented_fields(
+    parsed: Any, schemas: dict[str, set[str]]
+) -> int:
+    """Сколько полей ``arguments`` не описано схемой инструмента (сочинённые)."""
+    if not isinstance(parsed, dict):
+        return 0
+    name = parsed.get("name")
+    arguments = parsed.get("arguments")
+    if not isinstance(name, str) or not isinstance(arguments, dict):
+        return 0
+    if name in schemas:
+        allowed = schemas[name]
+    else:
+        allowed = set(R2_FALLBACK_FIELDS.get(name, ()))
+    return sum(1 for field in arguments if field not in allowed)
+
+
+def wilson_interval(
+    successes: int, total: int, z: float = WILSON_Z
+) -> tuple[float, float, float]:
+    """Интервал Уилсона 95%: ``(low, p, high)``; при n=0 — нули."""
+    if total <= 0:
+        return (0.0, 0.0, 0.0)
+    p = successes / total
+    denominator = 1.0 + z * z / total
+    centre = (p + z * z / (2 * total)) / denominator
+    half = (
+        z
+        * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total))
+        / denominator
+    )
+    return (
+        round(max(0.0, centre - half), 6),
+        round(p, 6),
+        round(min(1.0, centre + half), 6),
+    )
+
+
 def parse_content(content: str) -> tuple[bool, Any]:
     """Строгий разбор ответа: JSON и ничего вокруг (контракт роли)."""
     try:
@@ -628,6 +928,129 @@ def evaluate_r4(samples: list[dict[str, Any]]) -> dict[str, Any]:
         and metrics["line_exists"] >= THRESHOLDS_R4["line_exists"]
     )
     return metrics
+
+
+def evaluate_r2(
+    samples: list[dict[str, Any]], subject: str = "model"
+) -> dict[str, Any]:
+    """R2: схема, выбор инструмента против keyword-базы, null-доля, поля.
+
+    ``subject="keyword_baseline"`` — офлайн-режим без модели: измеряется сама
+    база, победа модели над базой не заявляется (``win=None``).
+    """
+    total = len(samples)
+    json_valid = 0
+    schema_valid = 0
+    tool_hits = 0
+    null_pred = 0
+    null_expected = 0
+    invented = 0
+    errors = 0
+    baseline_hits = 0
+    baseline_null = 0
+    for sample in samples:
+        if sample.get("error"):
+            errors += 1
+        user_text = sample["user_text"]
+        expected = sample["expected"]
+        expected_name = (
+            expected.get("name") if isinstance(expected, dict) else None
+        )
+        schemas = extract_r2_schemas(user_text)
+        parsed_ok, parsed = parse_content(sample["content"])
+        if parsed_ok:
+            json_valid += 1
+        if parsed_ok and valid_r2_call(parsed):
+            schema_valid += 1
+        if parsed_ok and parsed is None:
+            # Отказ — только валидный JSON null; битый ответ отказом не считается.
+            null_pred += 1
+        if expected is None:
+            null_expected += 1
+        if expected is None:
+            tool_hits += int(parsed_ok and parsed is None)
+        else:
+            tool_hits += int(
+                isinstance(parsed, dict) and parsed.get("name") == expected_name
+            )
+        invented += count_invented_fields(parsed, schemas)
+        baseline = keyword_baseline_call(user_text)
+        if baseline is None:
+            baseline_null += 1
+            baseline_hits += int(expected is None)
+        else:
+            baseline_hits += int(
+                expected is not None and baseline.get("name") == expected_name
+            )
+
+    accuracy = _ratio(tool_hits, total)
+    baseline_accuracy = _ratio(baseline_hits, total)
+    low, _, high = wilson_interval(tool_hits, total)
+    base_low, _, base_high = wilson_interval(baseline_hits, total)
+    se = (
+        round(math.sqrt(accuracy * (1.0 - accuracy) / total), 6)
+        if total
+        else 0.0
+    )
+    base_se = (
+        round(
+            math.sqrt(baseline_accuracy * (1.0 - baseline_accuracy) / total),
+            6,
+        )
+        if total
+        else 0.0
+    )
+    delta = round(accuracy - baseline_accuracy, 6)
+    se_delta = round(math.sqrt(se * se + base_se * base_se), 6)
+    if subject == "keyword_baseline":
+        win: Optional[bool] = None
+        win_note = (
+            "subject=keyword_baseline: модель не измерялась (нет "
+            "--base-url/--stub-responses), победа >2 SE не заявляется"
+        )
+    else:
+        win = bool(delta > 0 and delta > THRESHOLDS_R2["win_se"] * se_delta)
+        win_note = (
+            f"delta={delta} > {THRESHOLDS_R2['win_se']}*SE({se_delta})"
+            if win
+            else f"delta={delta} <= {THRESHOLDS_R2['win_se']}*SE({se_delta})"
+        )
+    schema_rate = _ratio(schema_valid, total)
+    accuracy_ok = accuracy >= THRESHOLDS_R2["tool_choice_accuracy"]
+    passed = bool(
+        schema_rate >= THRESHOLDS_R2["schema_valid"]
+        and accuracy_ok
+        and total >= THRESHOLDS_R2["n_min"]
+        and invented <= THRESHOLDS_R2["invented_fields"]
+        and (win is None or win)
+    )
+    return {
+        "subject": subject,
+        "json_valid": _ratio(json_valid, total),
+        "schema_valid": schema_rate,
+        "tool_choice_accuracy": accuracy,
+        "se": se,
+        "wilson_95": [low, high],
+        "n": total,
+        "errors": errors,
+        "null_share": _ratio(null_pred, total),
+        "expected_null_share": _ratio(null_expected, total),
+        "invented_fields": invented,
+        "baseline": {
+            "accuracy": baseline_accuracy,
+            "se": base_se,
+            "wilson_95": [base_low, base_high],
+            "null_share": _ratio(baseline_null, total),
+        },
+        "delta_vs_baseline": {
+            "accuracy": delta,
+            "se": se_delta,
+            "threshold_se": THRESHOLDS_R2["win_se"],
+            "win": win,
+            "note": win_note,
+        },
+        "passed": passed,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -900,14 +1323,23 @@ def collect_samples(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Механическая приёмка ролей R9/R4 (DELTA §3, §5)"
+        description="Механическая приёмка ролей R9/R4/R2 (DELTA §3, §5; H15)"
     )
-    parser.add_argument("--base-url", default="http://127.0.0.1:8099/v1")
+    parser.add_argument(
+        "--base-url",
+        default=None,
+        help="фасад сервера; без него и без --stub-responses роль R2 "
+        "измеряется сама keyword-базой (модель не вызывается)",
+    )
     parser.add_argument("--model", default="axiom-arch-slice")
     parser.add_argument("--golden", required=True)
     parser.add_argument("--roles", default="r9,r4")
     parser.add_argument("--n", type=int, default=150)
-    parser.add_argument("--out", required=True)
+    parser.add_argument(
+        "--out",
+        default=None,
+        help="артефакт приёмки (если не задан — только вывод в stdout)",
+    )
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECS)
     parser.add_argument(
         "--stub-responses",
@@ -956,14 +1388,42 @@ def main(argv: Optional[list[str]] = None) -> int:
             if args.stub_responses is not None
             else None
         )
-        samples, latency_samples, server_seed = collect_samples(
-            selected,
-            stub_responses=stub_responses,
-            base_url=args.base_url,
-            model=args.model,
-            seed=args.seed,
-            timeout=args.timeout,
-        )
+        offline = args.base_url is None and stub_responses is None
+        if offline:
+            if set(roles) - {"r2"}:
+                raise InputError(
+                    "без --base-url/--stub-responses механическая приёмка "
+                    "возможна только для R2 (keyword-база); ролям R9/R4 "
+                    "нужны ответы сервера или кассеты"
+                )
+            samples = {
+                "r2": [
+                    {
+                        "id": record["id"],
+                        "content": json.dumps(
+                            keyword_baseline_call(record_user_text(record)),
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        ),
+                        "error": None,
+                        "expected": record["meta"]["expected"],
+                        "user_text": record_user_text(record),
+                    }
+                    for record in selected["r2"]
+                ]
+            }
+            latency_samples: list[dict[str, Any]] = []
+            server_seed: Optional[int] = None
+        else:
+            samples, latency_samples, server_seed = collect_samples(
+                selected,
+                stub_responses=stub_responses,
+                base_url=args.base_url,
+                model=args.model,
+                seed=args.seed,
+                timeout=args.timeout,
+            )
+        subject = "keyword_baseline" if offline else "model"
 
         roles_out: dict[str, dict[str, Any]] = {}
         role_verdicts: list[bool] = []
@@ -973,6 +1433,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         if "r4" in roles:
             roles_out["R4"] = evaluate_r4(samples["r4"])
             role_verdicts.append(roles_out["R4"]["passed"])
+        if "r2" in roles:
+            roles_out["R2"] = evaluate_r2(samples["r2"], subject=subject)
+            role_verdicts.append(roles_out["R2"]["passed"])
 
         latency = latency_summary(latency_samples)
         latency["source"] = (
@@ -988,6 +1451,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             thresholds["r9"] = dict(THRESHOLDS_R9)
         if "r4" in roles:
             thresholds["r4"] = dict(THRESHOLDS_R4)
+        if "r2" in roles:
+            thresholds["r2"] = dict(THRESHOLDS_R2)
         thresholds["latency"] = {
             "tokens_per_sec": TARGET_TOKENS_PER_SEC,
             "ttft_ms": MAX_TTFT_MS,
@@ -1008,21 +1473,31 @@ def main(argv: Optional[list[str]] = None) -> int:
             "model": args.model,
             "seed": int(server_seed if server_seed is not None else args.seed),
             "n": sum(len(items) for items in samples.values()),
+            "measuring": {
+                "subject": subject,
+                "model_measured": not offline,
+                "answers_source": (
+                    "stub"
+                    if stub_responses is not None
+                    else ("server" if args.base_url is not None else "none")
+                ),
+            },
             "roles": roles_out,
             "latency": latency,
             "thresholds": thresholds,
             "verdict": verdict,
         }
 
-        out_path = Path(args.out)
-        try:
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(
-                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-        except OSError as exc:
-            raise InputError(f"не пишется {out_path}: {exc}") from exc
+        if args.out:
+            out_path = Path(args.out)
+            try:
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(
+                    json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+            except OSError as exc:
+                raise InputError(f"не пишется {out_path}: {exc}") from exc
 
         sys.stdout.write(
             f"eval_roles: {verdict} "
@@ -1032,6 +1507,23 @@ def main(argv: Optional[list[str]] = None) -> int:
             )
             + f" latency={latency['source']}:{'n/a' if latency_pass is None else ('pass' if latency_pass else 'fail')}\n"
         )
+        if "r2" in roles:
+            r2 = roles_out["R2"]
+            win = r2["delta_vs_baseline"]["win"]
+            win_text = "not_measured" if win is None else ("yes" if win else "no")
+            sys.stdout.write(
+                "eval_roles: r2 "
+                f"subject={r2['subject']} n={r2['n']} "
+                f"schema_valid={r2['schema_valid']:.6f} "
+                f"tool_choice_accuracy={r2['tool_choice_accuracy']:.6f} "
+                f"se={r2['se']:.6f} "
+                f"wilson95=[{r2['wilson_95'][0]:.6f},{r2['wilson_95'][1]:.6f}] "
+                f"null_share={r2['null_share']:.6f} "
+                f"expected_null_share={r2['expected_null_share']:.6f} "
+                f"invented_fields={r2['invented_fields']} "
+                f"baseline_accuracy={r2['baseline']['accuracy']:.6f} "
+                f"win_over_baseline={win_text}\n"
+            )
         return 0 if verdict == "PASS" else 1
     except InputError as exc:
         sys.stderr.write(f"eval_roles: {exc}\n")

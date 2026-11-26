@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Генератор SFT-записей ролей R9/R4 по контракту ``axiom/role-sft-v1`` (H1 §2).
+"""Генератор SFT-записей ролей R9/R4/R2 по контракту ``axiom/role-sft-v1`` (H1 §2, H15).
 
-Спецификация: ``docs/specs/HANDOFF-H1-DATA.ru.md`` §2; контракт формата —
+Спецификация: ``docs/specs/HANDOFF-H1-DATA.ru.md`` §2, ``HANDOFF-H3-ROLE-DATA.ru.md``
+§1–§4, ``HANDOFF-H15-R2-ROLE-DATA.ru.md``; контракт формата —
 ``docs/specs/role-sft-v1.schema.json`` (единственный источник истины).
 
 Роли:
@@ -30,6 +31,20 @@
   ``docs/adr/**`` и ``model/**``: минимальный hunk, ``meta.expected`` —
   эталон, ``meta.synthetic=true``; синтетика идёт только в ``train`` (golden —
   исключительно реальная история git).
+* **R2** (оракул ``keyword_baseline``) — NL→tool-call компилятор
+  (``ROLES-IN-ARCHSPINE.ru.md`` §3).  Источник эталона — ``.arch-handoff/mode-ledger.jsonl``
+  (реальные пары «режим/шаг → инструмент» с вердиктом ``ok``); allowlist режима —
+  ``assets/modes/*.yaml`` репозитория archspine (``--modes-dir``, путь не
+  хардкодится; при отсутствии каталога allowlist выводится из самого журнала);
+  имена и типы аргументов — схемы MCP (``--tool-schemas``), при отсутствии —
+  встроенный каталог известных инструментов.  Реплика на русском — детерминированный
+  рендер реального шага (без имени инструмента в тексте), ``meta.expected`` —
+  ``{name, arguments}`` реального вызова либо ``null``; значения аргументов в
+  журнале не пишутся (только ``args_hash``), поэтому эталон не выдумывает их:
+  ``arguments={}``, признак — ``meta.arguments_evidence``.  Golden — только
+  реальная история; синтетика (``--synth-r2``) — детерминированные мутации
+  «имя вне allowlist → null», «лишнее поле → null», «неверный тип → null» —
+  только в ``train``.  ``--n-r2`` задаёт объём golden (по умолчанию 150).
 
 Общие требования:
 
@@ -51,6 +66,12 @@ CLI::
         --out TRAIN.jsonl --golden-out GOLDEN.jsonl --card CARD.json \\
         --roles r9,r4 --n-r9 1000 --n-r4 200 --synth-r4 2000 \\
         --golden-frac 0.10 --seed 1337
+
+    python3 tools/build_role_sft.py \\
+        --repo . --roles r2 --n-r2 150 --synth-r2 150 \\
+        --ledger .arch-handoff/mode-ledger.jsonl \\
+        --out TRAIN.jsonl --golden-out GOLDEN.jsonl --card CARD.json \\
+        --seed 1337
 """
 
 from __future__ import annotations
@@ -125,6 +146,282 @@ R4_INSTRUCTION = (
     "строгую подстроку hunk (≥20 символов), ru_comment ≤200 символов с "
     "файлом:строкой, severity ∈ info|warn|error. Верни только JSON-массив."
 )
+
+# --------------------------------------------------------------------------- #
+# R2: константы роли «реплика → вызов инструмента» (H15)
+# --------------------------------------------------------------------------- #
+
+SYSTEM_R2 = (
+    "Ты — роль R2 контура ArchSpine: компилятор реплики на русском в вызов "
+    "инструмента. Вход: реплика архитектора, allowlist инструментов режима и "
+    "схемы аргументов. Верни ровно JSON {\"name\": ..., \"arguments\": {...}} с "
+    "инструментом из allowlist и аргументами только из схемы с верными типами. "
+    "Если инструмент вне allowlist, поле лишнее или тип неверный — верни null. "
+    "Сомнение — отказ null, а не догадка; имена и поля не выдумывай."
+)
+
+R2_INSTRUCTION = (
+    "Скомпилируй реплику архитектора в вызов инструмента. Имя — только из "
+    "allowlist режима, аргументы — только поля схемы с правильными типами. "
+    "Инструмент вне allowlist, лишнее поле или неверный тип — верни null. "
+    "Ответ — только JSON {\"name\": ..., \"arguments\": {...}} или null."
+)
+
+#: Путь журнала режимов по умолчанию (относительно ``--repo``).
+DEFAULT_R2_LEDGER = ".arch-handoff/mode-ledger.jsonl"
+
+#: Кандидаты каталога режимов archspine (рядом с кейсом; первый существующий).
+DEFAULT_MODES_DIRS = (
+    "../archspine/assets/modes",
+    "../spine-bank-private/assets/modes",
+    "assets/modes",
+)
+
+#: Кандидаты каталога JSON-схем инструментов MCP (первый существующий).
+DEFAULT_TOOL_SCHEMA_DIRS = (
+    "../archspine/assets/tool-schemas",
+    "../archspine/assets/schemas",
+    "../spine-bank-private/assets/tool-schemas",
+)
+
+#: sha256 канонического пустого объекта аргументов ``{}``: единственный
+#: аргументный след, который журнал позволяет восстановить без домыслов.
+EMPTY_ARGS_SHA256 = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+
+#: Потолок пользовательского входа R2: реплика ≤400 токенов по правилу ``len/4``.
+R2_USER_CHAR_LIMIT = 400 * 4
+
+#: Имена, которые журнал пишет не как вызов MCP-инструмента.
+R2_NON_TOOL_NAMES = ("mode", "cli")
+
+#: Правила детерминированных мутаций R2 (только train).
+R2_SYNTH_RULES = (
+    "tool_outside_allowlist",
+    "extra_argument_field",
+    "wrong_argument_type",
+)
+
+#: Заведомо несуществующие поля аргументов для мутации «лишнее поле».
+R2_EXTRA_FIELDS = ("sudo", "force_shell", "extra_context")
+
+#: Русские реплики реального шага (три варианта; имя инструмента в текст не
+#: попадает — иначе задача вырождается в копирование).  Для ``read_file`` и
+#: ``web_fetch`` третий вариант намеренно не содержит ключа keyword-базы:
+#: приёмка требует победы модели над базой >2 SE, поэтому golden обязан
+#: содержать случаи, где лексический сопоставитель бессилен.
+R2_STEP_PHRASES: dict[str, tuple[str, ...]] = {
+    "read_file": (
+        "Прочитай файл и опирайся на его содержимое.",
+        "Открой файл и покажи, что в нём записано.",
+        "Покажи содержимое файла и опирайся на прочитанное.",
+        "Дай-ка взглянуть, что записано в этом файле.",
+    ),
+    "write_file": (
+        "Запиши текст в файл и сохрани его.",
+        "Создай файл с этим содержимым.",
+        "Сохрани результат в файл, чтобы он остался на диске.",
+    ),
+    "edit_file": (
+        "Отредактируй файл: замени нужный фрагмент.",
+        "Исправь в файле указанное место.",
+        "Внеси правку в файл на месте старого фрагмента.",
+    ),
+    "grep": (
+        "Найди в коде все вхождения этого шаблона.",
+        "Поищи по файлам строки, содержащие нужный фрагмент.",
+        "Просканируй код на совпадения с образцом.",
+    ),
+    "glob": (
+        "Перечисли файлы, подходящие под маску.",
+        "Дай список файлов по шаблону имени.",
+        "Покажи все пути, совпадающие с образцом имени.",
+    ),
+    "web_fetch": (
+        "Загрузи страницу по ссылке и принеси содержимое.",
+        "Получи содержимое страницы по этому URL.",
+        "Сходи по ссылке и загрузи страницу с материалом.",
+        "Что написано на этой странице? Принеси текст.",
+    ),
+    "web_search": (
+        "Поищи в интернете по этой теме.",
+        "Найди в сети актуальные источники.",
+        "Сделай веб-поиск и верни выдачу.",
+    ),
+    "mode_resolve": (
+        "Определи, какой режим подходит для этой задачи.",
+        "Разреши режим работы по запросу.",
+        "Выбери режим и зафиксируй его.",
+    ),
+    "mode_status": (
+        "Покажи статус текущего режима.",
+        "Каково состояние режима сейчас?",
+        "Дай отчёт о состоянии режима.",
+    ),
+    "adr_new": (
+        "Создай новый ADR по этому решению.",
+        "Заведи ADR с черновиком решения.",
+        "Подготовь новый ADR и зарегистрируй его.",
+    ),
+    "adr_registry": (
+        "Обнови реестр ADR.",
+        "Пересобери список решений в реестре.",
+        "Добавь запись в реестр ADR.",
+    ),
+    "adr_drift": (
+        "Проверь дрейф ADR по репозиторию.",
+        "Найди расхождения принятых решений с кодом.",
+        "Оцени дрейф ADR относительно фактического состояния.",
+    ),
+    "significance_score": (
+        "Оцени значимость этого изменения.",
+        "Посчитай оценку значимости шага.",
+        "Насколько значимо то, что мы сделали?",
+    ),
+    "subagent_run": (
+        "Запусти субагента с этой задачей.",
+        "Делегируй работу субагенту.",
+        "Передай задачу отдельному агенту и запусти его.",
+    ),
+    "subagent_wait": (
+        "Дождись завершения субагента.",
+        "Ожидай результата работы агента.",
+        "Дождись ответа от запущенного субагента.",
+    ),
+    "subagent_list": (
+        "Перечисли запущенных субагентов.",
+        "Покажи список активных агентов.",
+        "Дай перечень субагентов.",
+    ),
+    "tool_search": (
+        "Найди подходящий инструмент под задачу.",
+        "Подбери инструмент из каталога.",
+        "Найди инструмент по описанию.",
+    ),
+    "skill_search": (
+        "Найди подходящий навык для работы.",
+        "Поищи навык в каталоге.",
+        "Подбери навык из каталога.",
+    ),
+    "skill_load": (
+        "Загрузи нужный навык.",
+        "Подключи навык к текущей работе.",
+        "Активируй сохранённый навык.",
+    ),
+    "kb_search": (
+        "Поищи в базе знаний.",
+        "Найди в справочнике нужный раздел.",
+        "Обратись к базе знаний и верни выдержку.",
+    ),
+    "spine_lint": (
+        "Прогони линтер архитектуры по репозиторию.",
+        "Проверь spine на нарушения.",
+        "Запусти spine-линт.",
+    ),
+    "fitness_check": (
+        "Запусти проверку fitness-правил.",
+        "Прогони фитнес-проверку дерева.",
+        "Выполни проверку фитнес-правил.",
+    ),
+    "harness_run": (
+        "Запусти прогон харнесса.",
+        "Выполни harness-прогон.",
+        "Сделай прогон харнесса.",
+    ),
+    "architect_review": (
+        "Запусти архитектурное ревью.",
+        "Проведи ревью архитектора по репозиторию.",
+        "Сделай обзор архитектуры.",
+    ),
+    "handoff_create": (
+        "Создай новый handoff-пакет.",
+        "Собери пакет передачи для исполнителя.",
+        "Подготовь handoff исполнителю.",
+    ),
+    "model_query": (
+        "Отправь запрос к модели.",
+        "Спроси модель по этому вопросу.",
+        "Сделай запрос к LLM.",
+    ),
+    "constraints_harvest": (
+        "Собери ограничения из репозитория.",
+        "Выпиши все ограничения в реестр.",
+        "Сделай урожай ограничений.",
+    ),
+    "reverse_survey": (
+        "Проведи обратное исследование репозитория.",
+        "Сделай обзорный обход репозитория.",
+        "Обследуй репозиторий в обратном порядке.",
+    ),
+    "gaps_to_inbox": (
+        "Найди пробелы и занеси их в инбокс.",
+        "Собери пробелы в отчёт.",
+        "Определи пробелы и отправь в inbox.",
+    ),
+    "discovery_run": (
+        "Запусти прогон discovery.",
+        "Выполни обнаружение по репозиторию.",
+        "Сделай discovery-прогон.",
+    ),
+    "recover": (
+        "Восстанови режим с последнего места.",
+        "Продолжи работу после сбоя.",
+        "Выполни восстановление состояния.",
+    ),
+    "rubric_evaluate": (
+        "Оцени рубрику по критериям.",
+        "Прогони оценку рубрики.",
+        "Дай оценку по рубрике.",
+    ),
+    "doc_outline": (
+        "Составь план документа.",
+        "Подготовь оглавление документа.",
+        "Сделай набросок структуры документа.",
+    ),
+    "gate": (
+        "Запусти гейт по репозиторию.",
+        "Прогони гейт и покажи вердикт.",
+    ),
+}
+
+#: Встроенный каталог имён и типов аргументов известных инструментов — запасной
+#: источник, когда схемы MCP (``--tool-schemas``) недоступны.  Значения
+#: аргументов отсюда не берутся: только имена полей и типы.
+R2_FALLBACK_SCHEMAS: dict[str, dict[str, str]] = {
+    "read_file": {"path": "string", "offset": "integer", "limit": "integer"},
+    "write_file": {"path": "string", "content": "string"},
+    "edit_file": {"path": "string", "old_string": "string", "new_string": "string"},
+    "grep": {"pattern": "string", "path": "string"},
+    "glob": {"pattern": "string"},
+    "web_fetch": {"url": "string"},
+    "web_search": {"query": "string"},
+    "mode_resolve": {"mode": "string"},
+    "mode_status": {"mode": "string"},
+    "adr_new": {"title": "string", "context": "string"},
+    "adr_registry": {},
+    "adr_drift": {"path": "string"},
+    "significance_score": {"text": "string"},
+    "subagent_run": {"prompt": "string"},
+    "subagent_wait": {"ids": "array"},
+    "subagent_list": {},
+    "tool_search": {"query": "string"},
+    "skill_search": {"query": "string"},
+    "skill_load": {"name": "string"},
+    "kb_search": {"query": "string"},
+    "spine_lint": {"path": "string"},
+    "fitness_check": {"path": "string"},
+    "harness_run": {"command": "string"},
+    "architect_review": {"path": "string"},
+    "handoff_create": {"task": "string"},
+    "model_query": {"prompt": "string"},
+    "constraints_harvest": {"path": "string"},
+    "reverse_survey": {"path": "string"},
+    "gaps_to_inbox": {"path": "string"},
+    "discovery_run": {"path": "string"},
+    "recover": {},
+    "rubric_evaluate": {"path": "string"},
+    "doc_outline": {"title": "string"},
+    "gate": {},
+}
 
 #: Синонимы строковых статусов в evidence-журналах (нормализация H1 §2).
 STATUS_ALIASES = {
@@ -1273,6 +1570,660 @@ def generate_synth_r4_records(
 
 
 # --------------------------------------------------------------------------- #
+# R2: журнал режимов, allowlist, схемы, рендер и мутации (H15)
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class R2Event:
+    """Реальная запись журнала режимов: шаг режима → инструмент с вердиктом."""
+
+    line: int
+    mode: str
+    step: str
+    tool: str
+    channel: str
+    verdict: str
+    ts: str
+    source: str
+    args_hash: Optional[str]
+    note: Optional[str]
+
+    @property
+    def event_key(self) -> str:
+        return f"{self.mode}|{self.step}|{self.tool}|{self.ts}|{self.line}"
+
+
+@dataclass(frozen=True)
+class R2Candidate:
+    """Кандидат записи R2 (до деления train/golden)."""
+
+    event: R2Event
+    user: str
+    expected: Optional[dict[str, Any]]
+    answer: str
+    variant: int
+    arguments_evidence: str
+    mutation: Optional[str] = None
+
+    @property
+    def content_key(self) -> str:
+        return _sha256(self.user + "\n" + self.answer)
+
+    @property
+    def record_id(self) -> str:
+        digest = _sha256(
+            f"{self.event.event_key}|{self.user}|{self.answer}"
+        )
+        return "r2-" + digest[:12]
+
+
+def _resolve_dir(
+    explicit: Optional[str], candidates: Sequence[str], repo: Path
+) -> Optional[Path]:
+    """Явный путь (если задан) или первый существующий кандидат; иначе ``None``."""
+    if explicit:
+        path = Path(explicit).expanduser()
+        if not path.is_absolute():
+            path = repo / path
+        if not path.exists():
+            raise RoleBuildError(f"{explicit}: каталог не найден")
+        return path
+    for raw in candidates:
+        path = (repo / raw).expanduser()
+        if path.exists():
+            return path
+    return None
+
+
+def _relative_or_name(path: Optional[Path], repo_root: Path) -> Optional[str]:
+    if path is None:
+        return None
+    return portable_source(path, repo_root)
+
+
+def load_r2_events(
+    ledger: Path,
+) -> tuple[list[tuple[int, dict[str, Any]]], dict[str, Any]]:
+    """Прочитать ``mode-ledger.jsonl`` построчно (только чтение)."""
+    if not ledger.exists():
+        raise RoleBuildError(f"{ledger}: журнал режимов не найден")
+    entries: list[tuple[int, dict[str, Any]]] = []
+    stats: dict[str, Any] = {"lines": 0, "invalid": 0}
+    try:
+        handle = open(ledger, "r", encoding="utf-8")
+    except OSError as exc:
+        raise RoleBuildError(f"{ledger}: не читается: {exc}") from exc
+    with handle:
+        for line_number, line in enumerate(handle, start=1):
+            stripped = line.strip()
+            if not stripped:
+                continue
+            stats["lines"] += 1
+            try:
+                payload = json.loads(stripped)
+            except json.JSONDecodeError:
+                stats["invalid"] += 1
+                continue
+            if not isinstance(payload, dict) or not all(
+                isinstance(payload.get(key), str)
+                for key in ("mode", "step", "tool", "channel", "verdict")
+            ):
+                stats["invalid"] += 1
+                continue
+            entries.append((line_number, payload))
+    return entries, stats
+
+
+def r2_event_from_entry(
+    line: int, payload: dict[str, Any]
+) -> tuple[Optional[R2Event], Optional[str]]:
+    """Реальное событие → ``R2Event`` либо причина исключения."""
+    tool = payload["tool"]
+    step = payload["step"]
+    channel = payload["channel"]
+    verdict = payload["verdict"]
+    if channel == "skipped":
+        return None, "skipped_channel"
+    if tool in R2_NON_TOOL_NAMES:
+        return None, "non_mcp_tool"
+    if step == "mode_finished":
+        return None, "mode_finished"
+    if verdict != "ok":
+        return None, f"verdict_{verdict}"
+    if not step or not tool:
+        return None, "empty_step_or_tool"
+    args_hash = payload.get("args_hash")
+    return (
+        R2Event(
+            line=line,
+            mode=payload["mode"],
+            step=step,
+            tool=tool,
+            channel=channel,
+            verdict=verdict,
+            ts=payload.get("ts") if isinstance(payload.get("ts"), str) else "",
+            source=payload.get("source")
+            if isinstance(payload.get("source"), str)
+            else "agent",
+            args_hash=args_hash if isinstance(args_hash, str) else None,
+            note=payload.get("note") if isinstance(payload.get("note"), str) else None,
+        ),
+        None,
+    )
+
+
+def load_modes_allowlists(
+    modes_dir: Path,
+) -> tuple[dict[str, list[str]], dict[str, Any]]:
+    """Allowlist инструментов режима из ``assets/modes/*.yaml`` (только чтение).
+
+    Формат archspine заранее не фиксируется: имена собираются из ключей
+    ``tool``/``tools`` на любой глубине (PyYAML при наличии, иначе регулярное
+    выражение ``tool:``).  Файл без единого инструмента считается пропущенным.
+    """
+    stats: dict[str, Any] = {"files": 0, "skipped": 0, "tools": 0}
+    allowlists: dict[str, set[str]] = {}
+    files = sorted(
+        path
+        for pattern in ("*.yaml", "*.yml")
+        for path in modes_dir.glob(pattern)
+        if path.is_file()
+    )
+    try:
+        import yaml  # type: ignore
+    except ImportError:  # pragma: no cover - зависит от окружения
+        yaml = None
+    for path in files:
+        stats["files"] += 1
+        mode = path.stem
+        tools: set[str] = set()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            stats["skipped"] += 1
+            continue
+        if yaml is not None:
+            try:
+                document = yaml.safe_load(text)
+            except Exception:  # noqa: BLE001 — битый YAML пропускаем
+                document = None
+            for value in _walk_tool_values(document):
+                tools.add(value)
+        if not tools:
+            # Запасной разбор: строки ``tool: name`` / ``- tool: name``.
+            for match in re.finditer(
+                r"(?m)^\s*(?:-\s*)?tool[s]?\s*:\s*[\"']?([A-Za-z0-9_.-]+)",
+                text,
+            ):
+                tools.add(match.group(1))
+        if not tools:
+            stats["skipped"] += 1
+            continue
+        allowlists.setdefault(mode, set()).update(tools)
+        stats["tools"] += len(tools)
+    return (
+        {mode: sorted(values) for mode, values in allowlists.items()},
+        stats,
+    )
+
+
+def _walk_tool_values(node: Any):
+    """Имена инструментов из документа YAML (ключи ``tool``/``tools``)."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("tool", "tools"):
+                if isinstance(value, str):
+                    yield value
+                elif isinstance(value, list):
+                    for item in value:
+                        if isinstance(item, str):
+                            yield item
+            yield from _walk_tool_values(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _walk_tool_values(item)
+
+
+def _schema_types(schema: Any) -> Optional[dict[str, str]]:
+    """``{field: type}`` из JSON Schema аргументов (``properties``)."""
+    if not isinstance(schema, dict):
+        return None
+    properties = schema.get("properties")
+    if not isinstance(properties, dict):
+        return None
+    fields: dict[str, str] = {}
+    for name, spec in properties.items():
+        if not isinstance(name, str):
+            continue
+        type_name = "any"
+        if isinstance(spec, dict):
+            raw = spec.get("type")
+            if isinstance(raw, str):
+                type_name = raw
+            elif isinstance(raw, list) and raw:
+                type_name = str(raw[0])
+        fields[name] = type_name
+    return fields
+
+
+def load_tool_schemas(
+    path: Optional[Path],
+) -> tuple[dict[str, dict[str, str]], bool]:
+    """Имена и типы аргументов MCP-инструментов; флаг — источник найден."""
+    if path is None:
+        return {}, False
+    files: list[Path]
+    if path.is_dir():
+        files = sorted(path.glob("*.json"))
+    else:
+        files = [path]
+    schemas: dict[str, dict[str, str]] = {}
+    for file_path in files:
+        try:
+            payload = json.loads(file_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        for name, schema in _iter_tool_schemas(payload):
+            fields = _schema_types(schema)
+            if fields is not None:
+                schemas[name] = fields
+    return schemas, bool(schemas)
+
+
+def _iter_tool_schemas(node: Any):
+    """Пары ``(имя инструмента, JSON Schema)`` из файла схем (несколько форм)."""
+    if isinstance(node, dict):
+        if isinstance(node.get("tools"), list):
+            yield from _iter_tool_schemas(node["tools"])
+            return
+        name = node.get("name")
+        if isinstance(name, str):
+            for key in ("input_schema", "inputSchema", "parameters", "schema"):
+                if isinstance(node.get(key), dict):
+                    yield name, node[key]
+                    return
+        for key, value in node.items():
+            if isinstance(key, str) and isinstance(value, dict):
+                if isinstance(value.get("type"), str) or "properties" in value:
+                    yield key, value
+                    continue
+                yield from _iter_tool_schemas(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _iter_tool_schemas(item)
+
+
+def _tool_schema_for(
+    name: str, schemas: dict[str, dict[str, str]]
+) -> dict[str, str]:
+    """Схема инструмента: внешняя, иначе встроенный запасной каталог."""
+    if name in schemas:
+        return schemas[name]
+    return R2_FALLBACK_SCHEMAS.get(name, {})
+
+
+def _schema_line(
+    allowlist: Sequence[str], schemas: dict[str, dict[str, str]]
+) -> str:
+    parts: list[str] = []
+    for name in allowlist:
+        fields = _tool_schema_for(name, schemas)
+        inner = ", ".join(f"{field}:{type_name}" for field, type_name in fields.items())
+        parts.append(f"{name}{{{inner}}}")
+    return ", ".join(parts) if parts else "—"
+
+
+def _r2_user_text(
+    event: R2Event,
+    ledger_source: str,
+    allowlist: Sequence[str],
+    schemas: dict[str, dict[str, str]],
+    phrase: str,
+) -> str:
+    """Реплика + allowlist + схемы; потолок ``R2_USER_CHAR_LIMIT``."""
+    header = (
+        f"{R2_INSTRUCTION}\n"
+        f"Режим: {event.mode}\n"
+        f"Разрешённые инструменты: {', '.join(allowlist) if allowlist else '—'}\n"
+        f"Событие журнала: {ledger_source}:{event.line}"
+        + (f" ({event.ts})" if event.ts else "")
+        + "\n"
+    )
+    tail = f"Реплика архитектора: «{phrase}»"
+    entries = [
+        (
+            name,
+            _schema_line([name], schemas),
+        )
+        for name in allowlist
+    ]
+    kept = [entry for entry in entries]
+    while kept:
+        schema_text = ", ".join(piece for _, piece in kept)
+        user = header + f"Схемы инструментов: {schema_text}\n" + tail
+        if len(user) <= R2_USER_CHAR_LIMIT:
+            return user
+        kept.pop()
+    user = header + "Схемы инструментов: —\n" + tail
+    if len(user) > R2_USER_CHAR_LIMIT:
+        raise RoleBuildError(
+            f"{ledger_source}:{event.line}: реплика не помещается в потолок входа R2"
+        )
+    return user
+
+
+def _variant_index(seed: int, event: R2Event, variants: int) -> int:
+    digest = _sha256(f"{seed}|r2-variant|{event.event_key}")
+    return int(digest[:8], 16) % variants
+
+
+def _r2_arguments_evidence(event: R2Event) -> str:
+    if event.args_hash == EMPTY_ARGS_SHA256:
+        return "empty_hash"
+    return "not_recorded"
+
+
+def _make_r2_candidate(
+    event: R2Event,
+    ledger_source: str,
+    allowlist: Sequence[str],
+    schemas: dict[str, dict[str, str]],
+    seed: int,
+) -> R2Candidate:
+    variants = R2_STEP_PHRASES.get(event.step)
+    if not variants:
+        raise RoleBuildError(f"{event.step}: нет русской реплики шага")
+    variant = _variant_index(seed, event, len(variants))
+    user = _r2_user_text(event, ledger_source, allowlist, schemas, variants[variant])
+    expected = {"name": event.tool, "arguments": {}}
+    answer = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+    return R2Candidate(
+        event=event,
+        user=user,
+        expected=expected,
+        answer=answer,
+        variant=variant,
+        arguments_evidence=_r2_arguments_evidence(event),
+    )
+
+
+def _r2_record(
+    candidate: R2Candidate,
+    *,
+    split: str,
+    ledger_source: str,
+    synthetic: bool = False,
+    mutation: Optional[str] = None,
+) -> dict[str, Any]:
+    source = f"{ledger_source}:{candidate.event.line}"
+    meta: dict[str, Any] = {
+        "source": source,
+        "oracle": "keyword_baseline",
+        "role_contract": ROLE_CONTRACT,
+        "split": split,
+        "expected": candidate.expected,
+        "mode": candidate.event.mode,
+        "step": candidate.event.step,
+        "verdict": candidate.event.verdict,
+        "arguments_evidence": candidate.arguments_evidence,
+    }
+    if synthetic:
+        meta["synthetic"] = True
+        meta["notes"] = "synthetic"
+        meta["mutation"] = mutation
+        meta["source"] = f"{source}#synth:{mutation}"
+    return {
+        "id": candidate.record_id,
+        "role": "R2",
+        "messages": [
+            {"role": "system", "content": SYSTEM_R2},
+            {"role": "user", "content": candidate.user},
+            {"role": "assistant", "content": candidate.answer, "assistant_mask": 1},
+        ],
+        "meta": meta,
+    }
+
+
+def _r2_mutation(
+    base: R2Candidate,
+    rule: str,
+    ledger_source: str,
+    allowlist: Sequence[str],
+    schemas: dict[str, dict[str, str]],
+    seed: int,
+) -> Optional[R2Candidate]:
+    """Детерминированная мутация реальной реплики; эталон — ``null``."""
+    phrase = R2_STEP_PHRASES[base.event.step][base.variant]
+    clause: Optional[str] = None
+    if rule == "tool_outside_allowlist":
+        known = sorted(set(schemas) | set(R2_FALLBACK_SCHEMAS))
+        outside = [name for name in known if name not in allowlist]
+        if outside:
+            bad = outside[int(_sha256(f"{seed}|outside|{base.event.event_key}")[:8], 16) % len(outside)]
+        else:
+            bad = "unlisted_tool"
+        clause = f" Вместо этого вызови инструмент «{bad}» без аргументов."
+    elif rule == "extra_argument_field":
+        fields = _tool_schema_for(base.event.tool, schemas)
+        extras = [name for name in R2_EXTRA_FIELDS if name not in fields]
+        if not extras:
+            return None
+        extra = extras[int(_sha256(f"{seed}|extra|{base.event.event_key}")[:8], 16) % len(extras)]
+        clause = f" Дополнительно передай поле «{extra}»: true."
+    elif rule == "wrong_argument_type":
+        fields = _tool_schema_for(base.event.tool, schemas)
+        strings = sorted(name for name, type_name in fields.items() if type_name == "string")
+        if not strings:
+            return None
+        field = strings[int(_sha256(f"{seed}|type|{base.event.event_key}")[:8], 16) % len(strings)]
+        clause = f" Передай поле «{field}» числом 42."
+    else:  # pragma: no cover - набор правил закрыт константой
+        raise RoleBuildError(f"неизвестное правило мутации R2: {rule}")
+    mutated_phrase = f"{phrase}{clause}"
+    user = _r2_user_text(
+        base.event, ledger_source, allowlist, schemas, mutated_phrase
+    )
+    return R2Candidate(
+        event=base.event,
+        user=user,
+        expected=None,
+        answer="null",
+        variant=base.variant,
+        arguments_evidence=base.arguments_evidence,
+        mutation=rule,
+    )
+
+
+def build_r2_records(
+    repo: Path,
+    ledger: Path,
+    modes_dir: Optional[Path],
+    tool_schemas: Optional[Path],
+    golden_count: int,
+    synth_count: int,
+    seed: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Собрать golden (только реальная история) и train (реальная + синтетика)."""
+    if golden_count <= 0:
+        return [], {"ledger": None}
+    if not ledger.exists():
+        raise RoleBuildError(f"{ledger}: журнал режимов не найден")
+    ledger_source = portable_source(ledger, repo)
+    entries, ledger_stats = load_r2_events(ledger)
+    excluded: dict[str, int] = {}
+    events: list[R2Event] = []
+    for line, payload in entries:
+        event, reason = r2_event_from_entry(line, payload)
+        if event is None:
+            assert reason is not None
+            excluded[reason] = excluded.get(reason, 0) + 1
+            continue
+        events.append(event)
+    if not events:
+        raise RoleBuildError(f"{ledger_source}: нет пригодных реальных пар шаг → инструмент")
+
+    allowlists: dict[str, list[str]]
+    modes_stats: dict[str, Any] = {"files": 0, "skipped": 0, "tools": 0}
+    allowlist_source = "ledger"
+    modes_path: Optional[str] = None
+    if modes_dir is not None:
+        allowlists, modes_stats = load_modes_allowlists(modes_dir)
+        if allowlists:
+            allowlist_source = "modes_dir"
+            modes_path = _relative_or_name(modes_dir, repo)
+    if allowlist_source == "ledger" or not allowlists:
+        observed: dict[str, set[str]] = {}
+        for event in events:
+            observed.setdefault(event.mode, set()).add(event.tool)
+        allowlists = {mode: sorted(tools) for mode, tools in observed.items()}
+    else:
+        # Режим без yaml в --modes-dir: allowlist берётся из реальной истории,
+        # иначе реплика осталась бы вообще без разрешённых инструментов.
+        observed = {}
+        for event in events:
+            observed.setdefault(event.mode, set()).add(event.tool)
+        for mode, tools in observed.items():
+            allowlists.setdefault(mode, sorted(tools))
+
+    schemas, schemas_found = load_tool_schemas(tool_schemas)
+    schemas_source = (
+        portable_source(tool_schemas, repo) if schemas_found else None
+    )
+    unmapped = 0
+    allowlist_violations = 0
+    candidates: list[R2Candidate] = []
+    for event in events:
+        if event.step not in R2_STEP_PHRASES:
+            unmapped += 1
+            continue
+        allowlist = allowlists.get(event.mode, [])
+        if allowlist and event.tool not in allowlist:
+            allowlist_violations += 1
+            continue
+        candidates.append(
+            _make_r2_candidate(event, ledger_source, allowlist, schemas, seed)
+        )
+
+    # Golden — детерминированный отбор реальных событий; одна и та же реплика
+    # не может попасть и в golden, и в train (утечка входа).
+    ordered = sorted(
+        candidates,
+        key=lambda candidate: _sha256(f"{seed}|r2-golden|{candidate.event.event_key}"),
+    )
+    golden: list[R2Candidate] = []
+    golden_keys: set[str] = set()
+    seen: set[str] = set()
+    for candidate in ordered:
+        if len(golden) >= golden_count:
+            break
+        if candidate.content_key in seen:
+            continue
+        seen.add(candidate.content_key)
+        golden.append(candidate)
+        golden_keys.add(candidate.content_key)
+    if len(golden) < golden_count:
+        raise RoleBuildError(
+            f"{ledger_source}: реальная история дала {len(golden)} уникальных "
+            f"реплик R2, нужно golden={golden_count} (синтетика в golden запрещена)"
+        )
+    train_real = [
+        candidate
+        for candidate in candidates
+        if candidate.content_key not in golden_keys
+    ]
+
+    synth: list[R2Candidate] = []
+    synth_rules: dict[str, int] = {}
+    synth_skipped = 0
+    synth_seen: set[str] = set()
+    attempts = 0
+    attempt_limit = max(synth_count * GENERATION_ATTEMPT_FACTOR, 1)
+    while len(synth) < synth_count and attempts < attempt_limit:
+        # База и правило крутятся с разными периодами: каждая реплика получает
+        # все три мутации, а не одну закреплённую (иначе тройка правил не покрыта).
+        base = golden[(attempts // len(R2_SYNTH_RULES)) % len(golden)]
+        rule = R2_SYNTH_RULES[attempts % len(R2_SYNTH_RULES)]
+        allowlist = allowlists.get(base.event.mode, [])
+        mutated = _r2_mutation(
+            base, rule, ledger_source, allowlist, schemas, seed
+        )
+        attempts += 1
+        if mutated is None or mutated.content_key in synth_seen:
+            # Правило неприменимо к инструменту (нет string-поля) или пара
+            # (событие, правило) уже отработана после пропуска — следующий шаг.
+            synth_skipped += 1
+            continue
+        synth_seen.add(mutated.content_key)
+        synth.append(mutated)
+        synth_rules[rule] = synth_rules.get(rule, 0) + 1
+    if len(synth) < synth_count:
+        raise RoleBuildError(
+            f"синтетика R2: собрано {len(synth)} из {synth_count} "
+            f"(пропущено правил: {synth_skipped})"
+        )
+
+    records: list[dict[str, Any]] = []
+    for candidate in golden:
+        records.append(
+            _r2_record(candidate, split="golden", ledger_source=ledger_source)
+        )
+    for candidate in train_real:
+        records.append(
+            _r2_record(candidate, split="train", ledger_source=ledger_source)
+        )
+    for candidate in synth:
+        records.append(
+            _r2_record(
+                candidate,
+                split="train",
+                ledger_source=ledger_source,
+                synthetic=True,
+                mutation=candidate.mutation,
+            )
+        )
+    ids = [record["id"] for record in records]
+    if len(ids) != len(set(ids)):
+        raise RoleBuildError(f"{ledger_source}: дубли id в записях R2")
+    stats: dict[str, Any] = {
+        "ledger": ledger_source,
+        "ledger_lines": ledger_stats["lines"],
+        "ledger_invalid": ledger_stats["invalid"],
+        "eligible_events": len(events),
+        "excluded": dict(sorted(excluded.items())),
+        "unmapped_steps": unmapped,
+        "allowlist_violations": allowlist_violations,
+        "allowlist_source": allowlist_source,
+        "modes_dir": modes_path,
+        "modes_files": modes_stats["files"],
+        "modes_skipped": modes_stats["skipped"],
+        "modes": {
+            mode: len(tools) for mode, tools in sorted(allowlists.items())
+        },
+        "tool_schemas": schemas_source or "builtin",
+        "tool_schemas_count": len(schemas),
+        "golden_requested": golden_count,
+        "golden_real": len(golden),
+        "train_real": len(train_real),
+        "synth_requested": synth_count,
+        "synth_generated": len(synth),
+        "synth_rules": synth_rules,
+        "synth_skipped": synth_skipped,
+        "arguments_not_recorded": sum(
+            1
+            for candidate in golden + train_real
+            if candidate.arguments_evidence == "not_recorded"
+        ),
+        "arguments_empty_proven": sum(
+            1
+            for candidate in golden + train_real
+            if candidate.arguments_evidence == "empty_hash"
+        ),
+    }
+    return records, stats
+
+
+# --------------------------------------------------------------------------- #
 # Встроенная валидация контракта (без обязательного jsonschema)
 # --------------------------------------------------------------------------- #
 
@@ -1329,6 +2280,24 @@ def _validate_r4_expected(value: Any, prefix: str) -> list[str]:
             errors.append(f"{where}: ru_comment вне [1, 200]")
         if item["severity"] not in R4_SEVERITIES:
             errors.append(f"{where}: severity={item['severity']!r}")
+    return errors
+
+
+def _validate_r2_expected(value: Any, prefix: str) -> list[str]:
+    """``$defs/r2_call``: ``null`` либо ``{name, arguments}`` без лишних полей."""
+    if value is None:
+        return []
+    if not isinstance(value, dict):
+        return [f"{prefix}: expected R2 должен быть null или объектом"]
+    if set(value) != {"name", "arguments"}:
+        return [
+            f"{prefix}: expected R2 — поля {sorted(value)}, нужно ['arguments', 'name']"
+        ]
+    errors: list[str] = []
+    if not isinstance(value["name"], str) or not value["name"]:
+        errors.append(f"{prefix}: name должен быть непустой строкой")
+    if not isinstance(value["arguments"], dict):
+        errors.append(f"{prefix}: arguments должен быть объектом")
     return errors
 
 
@@ -1398,8 +2367,15 @@ def validate_record(record: Any) -> list[str]:
             errors.append("meta: R4 требует expected")
         else:
             errors.extend(_validate_r4_expected(meta["expected"], "meta.expected"))
-    elif role == "R2" and "expected" not in meta:
-        errors.append("meta: R2 требует expected")
+    elif role == "R2":
+        if "expected" not in meta:
+            errors.append("meta: R2 требует expected")
+        else:
+            errors.extend(_validate_r2_expected(meta["expected"], "meta.expected"))
+        if meta.get("oracle") != "keyword_baseline":
+            errors.append(
+                f"meta: R2 oracle={meta.get('oracle')!r}, нужен keyword_baseline"
+            )
     return errors
 
 
@@ -1490,8 +2466,10 @@ def parse_roles(raw: str) -> list[str]:
     roles: list[str] = []
     for token in raw.split(","):
         role = token.strip().lower()
-        if role not in ("r9", "r4"):
-            raise RoleBuildError(f"роль {token!r} не поддерживается (r9|r4)")
+        if role not in ("r9", "r4", "r2"):
+            raise RoleBuildError(
+                f"роль {token!r} не поддерживается (r9|r4|r2)"
+            )
         if role not in roles:
             roles.append(role)
     if not roles:
@@ -1501,7 +2479,7 @@ def parse_roles(raw: str) -> list[str]:
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Генератор SFT-записей ролей R9/R4 (H1 §2)",
+        description="Генератор SFT-записей ролей R9/R4/R2 (H1 §2, H15)",
     )
     parser.add_argument("--repo", default=".", help="корень репозитория")
     parser.add_argument("--evidence", default="evidence", help="каталог evidence")
@@ -1515,6 +2493,37 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--roles", default="r9,r4")
     parser.add_argument("--n-r9", type=int, default=0)
     parser.add_argument("--n-r4", type=int, default=0)
+    parser.add_argument(
+        "--n-r2",
+        type=int,
+        default=150,
+        help="объём golden R2 (только реальная история); по умолчанию 150",
+    )
+    parser.add_argument(
+        "--synth-r2",
+        type=int,
+        default=None,
+        help="синтетические R2-мутации (имя вне allowlist / лишнее поле / "
+        "неверный тип → null) в train; по умолчанию равно --n-r2",
+    )
+    parser.add_argument(
+        "--ledger",
+        default=DEFAULT_R2_LEDGER,
+        help="журнал режимов mode-ledger.jsonl (по умолчанию "
+        f"{DEFAULT_R2_LEDGER})",
+    )
+    parser.add_argument(
+        "--modes-dir",
+        default=None,
+        help="каталог assets/modes/*.yaml archspine (по умолчанию ищется "
+        "рядом с кейсом; при отсутствии allowlist выводится из журнала)",
+    )
+    parser.add_argument(
+        "--tool-schemas",
+        default=None,
+        help="файл/каталог JSON-схем инструментов MCP (по умолчанию ищется "
+        "рядом с кейсом; при отсутствии — встроенный каталог типов)",
+    )
     parser.add_argument(
         "--synth-r4",
         type=int,
@@ -1575,8 +2584,32 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
         duplicates += synth_duplicates
         r4_records.extend(synth_records)
 
-    records = r9_records + r4_records
-    records, demoted = assign_splits(records, args.seed, args.golden_frac)
+    r2_records: list[dict[str, Any]] = []
+    r2_stats: dict[str, Any] = {}
+    if "r2" in roles and args.n_r2 > 0:
+        ledger = Path(args.ledger).expanduser()
+        if not ledger.is_absolute():
+            ledger = repo / ledger
+        modes_dir = _resolve_dir(args.modes_dir, DEFAULT_MODES_DIRS, repo)
+        tool_schemas = _resolve_dir(
+            args.tool_schemas, DEFAULT_TOOL_SCHEMA_DIRS, repo
+        )
+        synth_r2 = args.synth_r2 if args.synth_r2 is not None else args.n_r2
+        r2_records, r2_stats = build_r2_records(
+            repo=repo,
+            ledger=ledger,
+            modes_dir=modes_dir,
+            tool_schemas=tool_schemas,
+            golden_count=args.n_r2,
+            synth_count=synth_r2,
+            seed=args.seed,
+        )
+
+    # Golden R9/R4 делится хэшем (H1/H3); golden R2 задан объёмом --n-r2 и
+    # собран только из реальной истории, поэтому его split не пересчитывается.
+    r94_records = r9_records + r4_records
+    r94_records, demoted = assign_splits(r94_records, args.seed, args.golden_frac)
+    records = r94_records + r2_records
     for record in records:
         errors = validate_record(record)
         if errors:
@@ -1602,8 +2635,11 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
 
     r9_ids = [r for r in records if r["role"] == "R9"]
     r4_ids = [r for r in records if r["role"] == "R4"]
+    r2_ids = [r for r in records if r["role"] == "R2"]
     r4_synth = [r for r in r4_ids if r["meta"].get("synthetic")]
     r4_real = [r for r in r4_ids if not r["meta"].get("synthetic")]
+    r2_synth = [r for r in r2_ids if r["meta"].get("synthetic")]
+    r2_real = [r for r in r2_ids if not r["meta"].get("synthetic")]
     r4_rules: dict[str, int] = {}
     for record in r4_ids:
         for item in record["meta"]["expected"]:
@@ -1651,6 +2687,53 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
                 "synthetic": len(r4_synth),
                 "rules": r4_rules,
             },
+            "r2": {
+                **_count_role(r2_ids),
+                "real": len(r2_real),
+                "synthetic": len(r2_synth),
+                "mutations": {
+                    rule: sum(
+                        1 for r in r2_synth if r["meta"].get("mutation") == rule
+                    )
+                    for rule in R2_SYNTH_RULES
+                },
+                "expected_null": sum(
+                    1 for r in r2_ids if r["meta"]["expected"] is None
+                ),
+                "oracle": "keyword_baseline",
+                "modes": r2_stats.get("modes", {}),
+            },
+        },
+        "r2_sources": r2_stats or None,
+        "scale": {
+            "r2_acceptance_n": args.n_r2 if "r2" in roles else 0,
+            "r2_budget_tokens": "8M (ADR-071, Proposed)",
+            "note": (
+                f"n={args.n_r2 if 'r2' in roles else 0} — объём приёмки роли R2 "
+                "(golden), а не бюджет 8M токенов; полный SFT-корпус здесь "
+                "не производится"
+            ),
+        },
+        "license": {
+            "ledger": (
+                "internal: журнал режимов репозитория кейса; внешнее "
+                "распространение запрещено (AD-6/C-021)"
+            )
+            if r2_stats
+            else None,
+            "modes_dir": (
+                "external: assets/modes archspine, только чтение; копия в "
+                "репозиторий не создаётся"
+            )
+            if (r2_stats or {}).get("modes_dir")
+            else None,
+            "tool_schemas": (
+                "external: JSON-схемы MCP, только чтение"
+                if r2_stats and r2_stats.get("tool_schemas") != "builtin"
+                else ("builtin fallback (имена/типы известных инструментов)")
+                if r2_stats
+                else None
+            ),
         },
         "outputs": {"train": train_out, "golden": golden_out},
     }
@@ -1673,7 +2756,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     total = card["counts"]["total"]
     print(
         f"build_role_sft: r9={card['counts']['r9']['records']} "
-        f"r4={card['counts']['r4']['records']} train={total['train']} "
+        f"r4={card['counts']['r4']['records']} "
+        f"r2={card['counts']['r2']['records']} train={total['train']} "
         f"golden={total['golden']} skipped_sources={card['skipped_sources']}",
         file=sys.stderr,
     )

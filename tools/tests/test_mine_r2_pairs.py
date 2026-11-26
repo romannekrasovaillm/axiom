@@ -444,6 +444,13 @@ def test_all_records_valid_by_contract(tmp_path):
                 encoding="utf-8"
             )
         )
+        # Относительный ``$id`` ("axiom/role-sft-v1") заставляет старый
+        # jsonschema разрешать "#/$defs/..." как внешний документ и лезть в
+        # сеть.  Сеть запрещена (H1), поэтому для локальной проверки подменяем
+        # только идентификатор документа на URN — как в
+        # test_build_role_sft.py; правила схемы остаются теми, что в файле.
+        schema = dict(schema)
+        schema["$id"] = "urn:axiom:role-sft-v1"
         for record in all_records:
             jsonschema.validate(record, schema)
     except ImportError:

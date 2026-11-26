@@ -398,21 +398,43 @@ class TokenizerV2:
 
 
 def detect_repo_root(cwd: Optional[Path] = None) -> Optional[Path]:
-    """Корень git-репозитория (``git rev-parse --show-toplevel``) или None."""
+    """Корень git-репозитория (``git rev-parse --show-toplevel``) или None.
+
+    В рабочих деревьях роя git-метаданные могут быть недоступны (``.git``
+    ссылается на отсутствующий gitdir).  Тогда корень берётся по месту самого
+    инструмента (``tools/build_sft_mix.py`` → корень чекаута): иначе стражи
+    C-032/C-033 молча пропускают копии в рабочем дереве (fail-open, AD-10).
+    """
+    script_root = Path(__file__).resolve().parent.parent
     try:
         proc = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
             capture_output=True,
             text=True,
             timeout=30,
-            cwd=str(cwd or Path(__file__).resolve().parent.parent),
+            cwd=str(cwd or script_root),
         )
     except (OSError, subprocess.SubprocessError):
-        return None
+        return _fallback_repo_root(cwd, script_root)
     if proc.returncode != 0:
-        return None
+        return _fallback_repo_root(cwd, script_root)
     root = (proc.stdout or "").strip()
-    return Path(root).resolve() if root else None
+    return Path(root).resolve() if root else _fallback_repo_root(cwd, script_root)
+
+
+def _fallback_repo_root(
+    cwd: Optional[Path], script_root: Path
+) -> Optional[Path]:
+    """Корень чекаута по месту инструмента, если git-метаданные недоступны."""
+    candidate = Path(cwd) if cwd is not None else script_root
+    try:
+        candidate = candidate.resolve()
+    except OSError:
+        return None
+    if (candidate / "tools" / "build_sft_mix.py").is_file():
+        return candidate
+    return None
+
 
 
 def shared_root() -> Path:

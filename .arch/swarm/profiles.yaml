@@ -1,0 +1,112 @@
+schema: spine/swarm-profiles/v1
+# allow_paths = фактический состав репозитория Axiom (R-15, 22.11): кода в src/ нет —
+# дельта живёт в tools/ и net/, решения в docs/, датчики в evidence/facts/.
+# Прежняя рамка src/** не пересекалась ни с одним существующим каталогом: implementation-инстансы
+# не могли записать ни строки кода, integration — писал обзоры в несуществующий src/reviews/.
+profiles:
+- id: claude-code
+  adapter: claude-code
+  role: implementation
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: qwen-code
+  adapter: qwen-code
+  role: adversarial
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: openclaw
+  adapter: openclaw
+  role: integration
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: openclaw-audit
+  adapter: openclaw
+  role: integration
+  acceptance: audit_report
+  allow_paths:
+  - reports/swarm/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: hermes
+  adapter: hermes
+  role: implementation
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: theseus
+  adapter: theseus
+  role: implementation
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: codewhale
+  adapter: codewhale
+  role: implementation
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: spine
+  adapter: spine
+  role: spine
+  acceptance: repository_gate
+  allow_paths:
+  - tools/**
+  - net/**
+  - docs/reviews/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600
+- id: kimi-code
+  adapter: kimi-code
+  role: verification
+  acceptance: repository_gate
+  allow_paths:
+  - docs/reviews/**
+  - evidence/facts/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 600

@@ -1,0 +1,44 @@
+{
+ "schema": "axiom-run-fact/1",
+ "run_ref": "axiom-40m",
+ "kind": "final-checkpoint-resume",
+ "date": "2026-11-26",
+ "owner_signature": "подпись владельца 2026-11-26, пункт 4 (финальный чекпоинт на шаге 1221)",
+ "trigger": "политика checkpoint_every=100 не сохраняет финальный шаг; последний чекпоинт первой ноги — step-00001200",
+ "command": {
+  "steps": 21,
+  "total_steps": 1221,
+  "resume": true,
+  "checkpoint_every": 3,
+  "keep_last": 3,
+  "note": "checkpoint_every=3 выбран так, чтобы 1221 % 3 == 0 и финальный шаг попал в сохранение; в validate_resume_pins checkpoint_every не пинится"
+ },
+ "precondition": {
+  "host_health_gate": "отчёт обновлён перед запуском (первый запуск отказан: возраст 36,9 ч при пороге 0,05 ч)",
+  "first_attempt": "refused by host-health, прогон не начат"
+ },
+ "result": {
+  "status": "done",
+  "leg_steps": 21,
+  "steps_total": 1221,
+  "tokens_seen": 40009728,
+  "loss_last": 2.8724722862243652,
+  "wall_clock_s": 1780.801,
+  "checkpoint": "step-00001221",
+  "checkpoint_bytes": 1610612736,
+  "cursor_step": 1221,
+  "cursor_tokens_total": 40009728,
+  "tree_hash_leg": "499b5dea",
+  "tree_hash_cursor": "feda38cc"
+ },
+ "caveats": [
+  "XLA-детерминизм не запиннен (NET_GATE_PROFILE=1): побитовая воспроизводимость между процессами не гарантируется, поэтому tree_hash resumed-ноги не обязан совпадать с hash, который первая нога напечатала в журнале (c2e7102a).",
+  "Финальное состояние первой ноги никогда не сохранялось; чекпоинт step-00001221 продолжает линию от step-00001200, а не восстанавливает утраченный файл.",
+  "keep_last=3: в каталоге остаются step-00001215/1218/1221; step-00001200 вытеснен."
+ ],
+ "artifacts": [
+  "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (meta.json, params, opt_state)",
+  "~/gb10-shared/runs/axiom-40m/journal.json (status=done)",
+  "~/gb10-shared/runs/axiom-40m/heartbeat.json (status=done, step=1221)"
+ ]
+}

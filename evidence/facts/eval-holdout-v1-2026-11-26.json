@@ -1,0 +1,32 @@
+{
+ "schema": "axiom-eval-holdout-fact/1",
+ "date": "2026-11-26",
+ "decision": "подпись владельца 2026-11-26, п.3 (дизайн holdout принят как написан)",
+ "file": "~/gb10-shared/datasets/eval/eval_holdout-v1.jsonl",
+ "sha256": "2772e424efa9fbfa9f8f17c89e90dfd0cc2ed5f12b1731abc70c7aa139c76b57",
+ "bytes": 18209250,
+ "texts": 2760,
+ "seed": 1337,
+ "ngram": 12,
+ "share": 0.05,
+ "min_texts": 2000,
+ "sources": [
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00002.jsonl",
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00003.jsonl"
+ ],
+ "excluded": [
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00001.jsonl",
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/W/shard-00001.jsonl"
+ ],
+ "deviation_from_signed": {
+  "signed": "sources = корпус среза, exclusion = потреблённые токены",
+  "actual": "sources = НЕчитанные шарды D/2+D/3, exclusion = потреблённые шарды D/1+W/1",
+  "why": "eval_holdout не умеет исключать диапазон потреблённых токенов: при исключении целых потрeблённых шардов из того же шарда выжило 11 документов из 15 559 (корпус дублирован); обход — брать шарды, которые прогон вообще не читал (journal.data_consumed: shard_index=0 у D и W), что даёт нулевое пересечение по построению",
+  "verification_status": "S-016 не вынесен: сенсор wrap_eval_leak запускает аудит с timeout=120 с, аудит на ~114M токенов требует >34 мин (измерено); факт помечен unverified, число не подставлено"
+ },
+ "side_findings": [
+  "domain_eval_v3.txt дал 1 кандидата и он отброшен по 12-граммному пересечению с потреблёнными шардами — существующий доменный eval пересекается с претрейном (риск AD-12)",
+  "архивный ~/gb10-shared/datasets/eval_holdout.jsonl (июль, 500 записей) не имеет карточки/провенанса и как пиннутый набор непригоден"
+ ],
+ "next": "offer-37: параметр таймаута сенсора + корректная причина; eval_holdout --exclude-consumed (диапазон токенов)"
+}

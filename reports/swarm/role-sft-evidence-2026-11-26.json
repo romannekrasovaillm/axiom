@@ -1,0 +1,90 @@
+{
+  "schema": "axiom/swarm-role-sft-audit/1",
+  "date": "2026-11-26",
+  "mission_id": "chat-0dd9bb77",
+  "offer_id": "offer-4",
+  "producer": "openclaw-audit",
+  "head": "4afd2264",
+  "seed": 1337,
+  "report": "reports/swarm/AUDIT-REPORT.md",
+  "mainline_build": {
+    "repo": "~/axiom",
+    "records": {"total": 3916, "train": 3716, "golden": 200},
+    "r9": {"records": 1000, "train": 961, "golden": 39, "hard_negative": 250},
+    "r4": {"records": 2170, "train": 2159, "golden": 11, "real": 170, "synthetic": 2000},
+    "r2": {"records": 746, "train": 596, "golden": 150, "real": 596, "synthetic": 150, "expected_null": 150, "golden_expected_null": 0},
+    "sha256": {
+      "train": "e63543295101f8427c2fcd6fd00cb312a05f370d254ace75b5067f6dc7774fae",
+      "golden": "f9a585528e28bf4741779441a371353d0e84da75d5f63a51737a6c9076a9974b"
+    },
+    "deterministic_rebuild": true,
+    "schema_invalid": 0,
+    "golden_train_id_overlap": 0,
+    "evidence_files": 586,
+    "skipped_sources": 126,
+    "golden_demoted_for_ngrams": 56,
+    "duplicates_share": 0.0,
+    "no_text_included": true,
+    "estimated_tokens_len4": {"r2": 274910, "r9": 404040, "r4": 865020, "total": 1543970}
+  },
+  "max_real_yield": {
+    "command": "--roles r9,r4 --n-r9 5000 --n-r4 5000 --synth-r4 0",
+    "r9": {"records": 5000, "train": 4851, "golden": 149, "duplicates_share": 0.15232, "unique_user_texts_train": 4208},
+    "r4": {"records": 170, "train": 159, "golden": 11, "real": 170, "synthetic": 0}
+  },
+  "eval_offline": {
+    "command": "eval_roles.py --golden GOLDEN --roles r2 --n 150",
+    "verdict": "PASS",
+    "exit_code": 0,
+    "subject": "keyword_baseline",
+    "tool_choice_accuracy": 0.906667,
+    "expected_null_share": 0.0,
+    "win_over_baseline": "not_measured",
+    "h15_expected": "not_measured",
+    "h15_status_match": false
+  },
+  "h15_branch": {
+    "commit": "c8fb79ed",
+    "branch": "arch/claude-code-1795662842418551723-1755705-1",
+    "merged_to_head": false,
+    "tests_passed": 43,
+    "r2_records": 231,
+    "r2_golden": 9,
+    "r2_real": 76,
+    "r2_synthetic": 150,
+    "golden_real_success": 2,
+    "golden_real_null": 2,
+    "golden_mutations": 5,
+    "golden_shortfall": 141,
+    "sessions_files": 0,
+    "eval_offline_verdict": "NOT_MEASURED",
+    "eval_offline_status": "not_measured"
+  },
+  "source_gap": {
+    "mode_ledger_lines": 657,
+    "mode_ledger_eligible_events": 597,
+    "mode_ledger_in_worktree": false,
+    "mode_ledger_in_git": false,
+    "r2_arguments_not_recorded": 591,
+    "r2_arguments_empty_proven": 5,
+    "modes_dir": null,
+    "tool_schemas": "builtin",
+    "tool_schemas_count": 0,
+    "session_store_documented": "~/.arch-ml/sessions",
+    "session_store_documented_files": 633,
+    "session_store_pinned": false
+  },
+  "stage_set": {
+    "manifest_versions": ["v1"],
+    "sft_roles_present": false,
+    "a4_manifest": "tools/a4_manifest.py",
+    "a4_pipeline": "tools/run_a4_pipeline.py"
+  },
+  "role_contract_schema": {
+    "role_contract": "axiom/role-sft-v1",
+    "split_enum": ["train", "golden"],
+    "golden_refusal_supported": false
+  },
+  "blockers": ["F-01", "F-02", "F-03", "F-04"],
+  "verdict": "CONCERNS"
+}

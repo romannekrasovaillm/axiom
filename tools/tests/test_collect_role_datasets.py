@@ -453,3 +453,262 @@ def test_scale_reports_records_needed_for_budget(snapshots: dict) -> None:
         scale["records_for_budget"] - scale["train_records"]
     )
     assert 0.0 < scale["covered_frac"] < 1.0
+
+
+def _make_miner_ledger(path: Path) -> Path:
+    """Журнал режимов с инструментами, совпадающими с позитивными парами сессий."""
+    tools = ["read_file", "write_file", "mode_resolve"]
+    rows = []
+    for index, tool in enumerate(tools * 4):
+        rows.append(
+            {
+                "mode": "design",
+                "step": tool,
+                "tool": tool,
+                "channel": "native",
+                "verdict": "ok",
+                "ts": f"2026-01-01T00:00:{index:02d}Z",
+                "source": "agent",
+            }
+        )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _make_sessions(root: Path, positives: int = 40, refusals: int = 4) -> Path:
+    """Журналы сессий: реальные пары «реплика → вызов» (positive + refusal)."""
+    sessions = root / "sessions"
+    sessions.mkdir()
+    replicas = [
+        "Спроектируй платёжный шлюз к СБП и перечисли шаги",
+        "Составь план миграции данных и согласуй его с командой",
+        "Проверь текущий режим и верни статус одним словом",
+        "Разбери по шагам подключение нового хранилища",
+    ]
+    tools = ["read_file", "write_file", "mode_resolve", "read_file"]
+    args = [
+        {"path": "docs/adr/ADR-001.md", "offset": 0, "limit": 12},
+        {"path": "docs/adr/ADR-002.md", "content": "текст"},
+        {"mode": "design"},
+        {"path": "docs/adr/ADR-003.md"},
+    ]
+    for index in range(positives):
+        i = index % len(replicas)
+        arg = json.loads(json.dumps(args[i]))
+        if "limit" in arg:
+            # Разные аргументы, чтобы ответы не совпали: иначе 12-граммовая
+            # дедупликация демотирует golden-пары.
+            arg["limit"] = 10 + index
+        replica = f"{replicas[i]} (вариант {index})"
+        session = sessions / f"pos-{index:03d}.jsonl"
+        session.write_text(
+            "\n".join(
+                [
+                    json.dumps(
+                        {"kind": "user", "content": replica, "ts": "2026-01-01T00:00:00Z"},
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        {
+                            "kind": "assistant",
+                            "tool_calls": [{"name": tools[i], "arguments": arg}],
+                            "ts": "2026-01-01T00:00:01Z",
+                        },
+                        ensure_ascii=False,
+                    ),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    for index in range(refusals):
+        session = sessions / f"ref-{index:03d}.jsonl"
+        session.write_text(
+            "\n".join(
+                [
+                    json.dumps(
+                        {
+                            "kind": "user",
+                            "content": f"Запусти диагностику хоста и пришли вывод консоли (вариант {index})",
+                            "ts": "2026-01-01T00:00:00Z",
+                        },
+                        ensure_ascii=False,
+                    ),
+                    json.dumps(
+                        {
+                            "kind": "assistant",
+                            "tool_calls": [{"name": "bash", "arguments": {"command": "ls -la"}}],
+                            "ts": "2026-01-01T00:00:01Z",
+                        },
+                        ensure_ascii=False,
+                    ),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    return sessions
+
+
+def test_r2_mined_from_sessions(tmp_path: Path) -> None:
+    """Стык добытчика R2 со входом стадии: --r2-sessions → r2/train.jsonl снапшота."""
+    root = tmp_path / "mined"
+    root.mkdir()
+    repo = _make_repo(root)
+    _make_evidence(repo)
+    ledger = _make_miner_ledger(root / "mode-ledger.jsonl")
+    sessions = _make_sessions(root)
+    out_root = root / "datasets"
+
+    cmd = [
+        sys.executable,
+        str(TOOL),
+        "--repo",
+        str(repo),
+        "--roles",
+        "r2",
+        "--out-root",
+        str(out_root),
+        "--snapshot",
+        "mined",
+        "--seed",
+        "1337",
+        "--golden-frac",
+        "0.5",
+        "--n-r9",
+        "0",
+        "--n-r4",
+        "0",
+        "--synth-r4",
+        "0",
+        "--n-r2",
+        "0",
+        "--synth-r2",
+        "0",
+        "--ledger",
+        str(ledger),
+        "--r2-sessions",
+        str(sessions),
+        "--r2-refusal-min",
+        "2",
+        "--quiet",
+    ]
+    proc = subprocess.run(
+        cmd, capture_output=True, text=True, env=_env(repo.parent), timeout=900
+    )
+    assert proc.returncode == 0, proc.stderr
+
+    snapshot = out_root / "mined"
+    train = _read_jsonl(snapshot / "r2" / "train.jsonl")
+    golden = _read_jsonl(snapshot / "r2" / "golden.jsonl")
+    refusal = _read_jsonl(snapshot / "r2" / "golden_refusal.jsonl")
+    manifest = _read_json(snapshot / "manifest.json")
+
+    assert train, "R2 train из сессий обязан быть непустым"
+    assert golden, "R2 golden из сессий обязан быть непустым"
+    assert refusal, "R2 golden_refusal из сессий обязан быть непустым"
+    assert manifest["builder_card"] is None, "чистый mined-R2 не пишет builder/card.json"
+    assert manifest["r2_miner_card"] is not None
+    assert manifest["r2_miner_card"]["counts"]["source"] == "mine_r2_pairs"
+
+    # A4: golden — реальные дословные реплики, без синтетики и шаблонов.
+    for record in golden:
+        assert not record["meta"].get("synthetic")
+        assert record["meta"]["source"].startswith("~")
+        assert "Реплика архитектора:" in record["messages"][1]["content"]
+
+    # A5: отказный сплит — только синтетика с null-эталоном.
+    for record in refusal:
+        assert record["meta"]["synthetic"] is True
+        assert record["meta"]["expected"] is None
+
+    # Реальные отказы (инструмент вне allowlist) попадают в train/golden.
+    all_records = train + golden
+    assert any(r["meta"].get("expected") is None for r in all_records)
+
+    verify = subprocess.run(
+        [sys.executable, str(TOOL), "--verify", str(snapshot)],
+        capture_output=True,
+        text=True,
+        env=_env(repo.parent),
+        timeout=600,
+    )
+    assert verify.returncode == 0, verify.stderr
+    assert "verify OK" in verify.stderr
+
+
+def test_r2_mined_alongside_built_roles(tmp_path: Path) -> None:
+    """Смешанный прогон: R2 из сессий + R9 из evidence в одном снапшоте."""
+    root = tmp_path / "mixed"
+    root.mkdir()
+    repo = _make_repo(root)
+    _make_evidence(repo)
+    ledger = _make_miner_ledger(root / "mode-ledger.jsonl")
+    sessions = _make_sessions(root, positives=200, refusals=10)
+    out_root = root / "datasets"
+
+    cmd = [
+        sys.executable,
+        str(TOOL),
+        "--repo",
+        str(repo),
+        "--roles",
+        "r2,r9",
+        "--out-root",
+        str(out_root),
+        "--snapshot",
+        "mixed",
+        "--seed",
+        "1337",
+        "--golden-frac",
+        "0.10",
+        "--n-r9",
+        "40",
+        "--n-r4",
+        "0",
+        "--synth-r4",
+        "0",
+        "--n-r2",
+        "0",
+        "--synth-r2",
+        "0",
+        "--ledger",
+        str(ledger),
+        "--r2-sessions",
+        str(sessions),
+        "--r2-refusal-min",
+        "20",
+        "--quiet",
+    ]
+    proc = subprocess.run(
+        cmd, capture_output=True, text=True, env=_env(repo.parent), timeout=900
+    )
+    assert proc.returncode == 0, proc.stderr
+
+    snapshot = out_root / "mixed"
+    manifest = _read_json(snapshot / "manifest.json")
+    r2_card = _read_json(snapshot / "r2" / "card.json")
+    r9_card = _read_json(snapshot / "r9" / "card.json")
+
+    assert manifest["builder_card"] is not None
+    assert set(manifest["builder_card"]["records"]) == {"r9"}
+    assert manifest["r2_miner_card"] is not None
+    assert r2_card["sources"]["r2_source"] == "mine_r2_pairs"
+    assert r9_card["sources"]["r2_source"] == "build_role_sft"
+    assert any("сессий" in lic for lic in r2_card["sources"]["licenses"])
+    assert (snapshot / "r2" / "golden_refusal.jsonl").is_file()
+    assert not (snapshot / "r9" / "golden_refusal.jsonl").exists()
+
+    verify = subprocess.run(
+        [sys.executable, str(TOOL), "--verify", str(snapshot)],
+        capture_output=True,
+        text=True,
+        env=_env(repo.parent),
+        timeout=600,
+    )
+    assert verify.returncode == 0, verify.stderr
+    assert "verify OK" in verify.stderr

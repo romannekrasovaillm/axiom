@@ -25,7 +25,7 @@ jsonl на все роли и карточку без хешей файлов: �
     <out-root>/<snapshot>/
       manifest.json           # axiom-role-datasets/1: роли, хеши, варианты V1/V2
       builder/card.json       # сырая карточка производителя (provenance)
-      r2/train.jsonl  r2/golden.jsonl  r2/card.json
+      r2/train.jsonl  r2/golden.jsonl  r2/golden_refusal.jsonl  r2/card.json
       r9/train.jsonl  r9/golden.jsonl  r9/card.json
       r4/train.jsonl  r4/golden.jsonl  r4/card.json
       mix/train.jsonl         # V1: объединённый train (V2 — файлы ролей)
@@ -33,6 +33,16 @@ jsonl на все роли и карточку без хешей файлов: �
 ``golden`` пишется рядом, но в обучение не идёт никогда: манифест объявляет
 ``stage.train_only = true``, каждый файл карточки помечен сплитом, а
 ``golden ∩ train`` проверяется по id и по содержимому ответа.
+
+Роль R2: живой источник — сессии, не журнал режимов
+---------------------------------------------------
+Журнал режимов (``--ledger`` → ``build_role_sft --roles r2``) даёт единицы
+уникальных реплик и не закрывает golden-квоту — путь мёртв.  Живой источник —
+журналы сессий харнесса: ``--r2-sessions <dir>`` переключает роль R2 на добытчик
+``tools/mine_r2_pairs.py`` (реальные пары «реплика → вызов», дословный golden A4,
+реальные отказы ``null`` A5, синтетические null-мутации — отдельным сплитом
+``r2/golden_refusal.jsonl``).  В этом режиме роль R2 в ``builder/card.json`` не
+входит, её карточка — ``builder/miner-card.json`` (см. ``manifest.r2_miner_card``).
 
 Бюджет
 ------
@@ -48,6 +58,11 @@ CLI::
 
     python3 tools/collect_role_datasets.py --verify \\
         ~/gb10-shared/datasets/roles/roles-v1-s1337
+
+    # R2 из живых журналов сессий (стык добытчика со входом стадии):
+    python3 tools/collect_role_datasets.py --repo . --roles r2,r9 \\
+        --r2-sessions ~/.arch-harness/sessions --ledger ~/axiom/.arch-handoff/mode-ledger.jsonl \\
+        --n-r9 1000 --out-root ~/gb10-shared/datasets/roles
 
 Датасеты в репозиторий не пишутся (C-032/C-033): канонический ``out-root`` —
 сетевой диск, каталог внутри репозитория отклоняется без ``--allow-in-repo``.
@@ -74,6 +89,11 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import build_role_sft as roles  # noqa: E402
+
+# Добытчик реальных пар R2 из журналов сессий (стык с этим слоем — offer про
+# «mined-пары → r2/train.jsonl»): когда задан --r2-sessions, роль R2 собирается
+# не из журнала режимов (dead path), а из реальных сессий.
+import mine_r2_pairs  # noqa: E402
 
 
 class CollectError(RuntimeError):
@@ -148,6 +168,13 @@ LICENSES = {
         "(meta.synthetic=true, только train)",
     ],
 }
+
+#: Лицензия живых журналов сессий для R2 (mine_r2_pairs): добавляется, когда
+#: роль R2 собрана из сессий, а не из журнала режимов.
+SESSION_LICENSE = (
+    "internal: журналы сессий харнесса (mine_r2_pairs), AD-6/C-021 — "
+    "внешнее распространение запрещено"
+)
 
 #: Признаки секретов: при находке сборка падает (записи — тоже артефакт).
 SECRET_PATTERNS = (
@@ -361,6 +388,71 @@ def _validate_bundle(
     }
 
 
+def _refusal_violations(
+    refusal: Sequence[dict[str, Any]],
+    train: Sequence[dict[str, Any]],
+    golden: Sequence[dict[str, Any]],
+) -> list[str]:
+    """Нарушения сплита ``golden_refusal`` (A5): пусто — сплит корректен."""
+    golden_ids = {str(record.get("id")) for record in golden}
+    train_ids = {str(record.get("id")) for record in train}
+    seen_ids: set[str] = set()
+    problems: list[str] = []
+    for record in refusal:
+        record_id = record.get("id", "?")
+        for problem in roles.validate_record(record):
+            problems.append(f"{record_id}: схема: {problem}")
+        if record.get("role") != "R2":
+            problems.append(f"{record_id}: роль {record.get('role')!r} вместо 'R2'")
+        meta = record.get("meta")
+        if not isinstance(meta, dict):
+            problems.append(f"{record_id}: нет meta")
+            continue
+        if meta.get("split") != "golden":
+            problems.append(
+                f"{record_id}: split={meta.get('split')!r} вместо 'golden'"
+            )
+        if not meta.get("synthetic"):
+            problems.append(
+                f"{record_id}: синтетический отказ обязан нести meta.synthetic=true"
+            )
+        elif str(record_id) in golden_ids:
+            problems.append(f"{record_id}: синтетика попала в golden (A5)")
+        if str(record_id) in train_ids:
+            problems.append(f"{record_id}: golden_refusal ∩ train по id")
+        if str(record_id) in seen_ids:
+            problems.append(f"{record_id}: повтор id в golden_refusal")
+        seen_ids.add(str(record_id))
+        if "expected" not in meta or meta["expected"] is not None:
+            problems.append(f"{record_id}: эталон отказа обязан быть явным null")
+        blob = json.dumps(record, ensure_ascii=False)
+        if _scan_secrets(blob):
+            problems.append(f"{record_id}: секреты в записи")
+        # Политика путей — как в _validate_bundle: домашние/стендовые пути в
+        # meta.source недопустимы (H3 A3); id R2 всегда префиксован "r2-",
+        # поэтому коллизия с записями других ролей исключена схемой id.
+        if _scan_abs_paths(f"{record_id} {meta.get('source', '')}"):
+            problems.append(f"{record_id}: абсолютный путь в meta")
+    return problems
+
+
+def _check_refusal_records(
+    refusal: Sequence[dict[str, Any]],
+    train: Sequence[dict[str, Any]],
+    golden: Sequence[dict[str, Any]],
+) -> None:
+    """Сплит ``golden_refusal``: синтетические null-мутации, не пересекаются с golden.
+
+    A5 (H15 §5): отказы хранятся отдельным файлом, в golden-файл не попадают.
+    Записи схемы-валидны (``meta.split=golden``), но обязаны быть помечены
+    ``meta.synthetic=true`` — это единственный легальный путь синтетики в этот
+    сплит; реальные отказы живут в golden.
+    """
+    problems = _refusal_violations(refusal, train, golden)
+    if problems:
+        raise CollectError("r2/golden_refusal: " + "; ".join(problems))
+
+
 # --------------------------------------------------------------------------- #
 # Бюджетная арифметика
 # --------------------------------------------------------------------------- #
@@ -415,7 +507,10 @@ def _scale(
 # --------------------------------------------------------------------------- #
 
 
-def _builder_argv(args: argparse.Namespace, staging: Path) -> list[str]:
+def _builder_argv(
+    args: argparse.Namespace, staging: Path, roles_override: Sequence[str] | None = None
+) -> list[str]:
+    selected = list(roles_override) if roles_override is not None else list(args.selected_roles)
     argv = [
         "--repo",
         str(args.repo),
@@ -430,7 +525,7 @@ def _builder_argv(args: argparse.Namespace, staging: Path) -> list[str]:
         "--config",
         str(args.config),
         "--roles",
-        ",".join(args.selected_roles),
+        ",".join(selected),
         "--out",
         str(staging / "train.jsonl"),
         "--golden-out",
@@ -472,6 +567,43 @@ def _install_snapshot(staged: Path, target: Path) -> None:
     os.replace(staged, target)
 
 
+def _mine_r2(args: argparse.Namespace, staging: Path) -> dict[str, Any]:
+    """Добыть R2 из журналов сессий (``mine_r2_pairs``) в staging; вернуть карточку.
+
+    Стык добытчика реальных пар R2 с входом стадии ``sft_roles``: роль R2 больше
+    не собирается из журнала режимов (путь мёртв — уникальных реплик не хватает),
+    а из реальных пар «реплика → вызов» сессий харнесса.
+    """
+    argv = [
+        "--repo",
+        str(args.repo),
+        "--sessions",
+        str(args.r2_sessions),
+        "--ledger",
+        str(args.ledger),
+        "--out",
+        str(staging / "r2-miner-train.jsonl"),
+        "--golden-out",
+        str(staging / "r2-miner-golden.jsonl"),
+        "--refusal-out",
+        str(staging / "r2-miner-refusal.jsonl"),
+        "--card",
+        str(staging / "r2-miner-card.json"),
+        "--golden-frac",
+        str(args.golden_frac),
+        "--refusal-min",
+        str(args.r2_refusal_min),
+        "--replica-char-limit",
+        str(args.r2_replica_char_limit),
+        "--seed",
+        str(args.seed),
+    ]
+    try:
+        return mine_r2_pairs.mine(argv)
+    except mine_r2_pairs.MinerError as exc:
+        raise CollectError(f"R2 из сессий: {exc}") from exc
+
+
 def collect(args: argparse.Namespace) -> dict[str, Any]:
     repo = Path(args.repo).expanduser()
     out_root = Path(args.out_root).expanduser()
@@ -495,13 +627,46 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
     staging = Path(tempfile.mkdtemp(prefix=".collect-", dir=out_root))
     staged = Path(tempfile.mkdtemp(prefix=".snapshot-", dir=out_root))
     try:
-        builder_card = roles.build(_builder_argv(args, staging))
-        train_all = _load_jsonl(staging / "train.jsonl")
-        golden_all = _load_jsonl(staging / "golden.jsonl")
+        mined_r2 = bool(args.r2_sessions) and "r2" in args.selected_roles
+        builder_roles = [
+            role for role in args.selected_roles if not (mined_r2 and role == "r2")
+        ]
+        builder_card: Optional[dict[str, Any]] = None
+        miner_card: Optional[dict[str, Any]] = None
+        train_all: list[dict[str, Any]] = []
+        golden_all: list[dict[str, Any]] = []
+        r2_refusal: list[dict[str, Any]] = []
+        producer_counts: dict[str, dict[str, Any]] = {}
+
+        if builder_roles:
+            builder_card = roles.build(_builder_argv(args, staging, builder_roles))
+            for role_key in builder_roles:
+                producer_counts[role_key] = builder_card["counts"][role_key]
+            train_all = _load_jsonl(staging / "train.jsonl")
+            golden_all = _load_jsonl(staging / "golden.jsonl")
+
+        if mined_r2:
+            miner_card = _mine_r2(args, staging)
+            producer_counts["r2"] = {
+                "source": "mine_r2_pairs",
+                "records": miner_card["counts"]["total_records"],
+                "train": miner_card["counts"]["train"],
+                "golden": miner_card["counts"]["golden"],
+                "golden_refusal": miner_card["counts"]["golden_refusal"],
+                "golden_positives": miner_card["counts"]["golden_positives"],
+                "golden_real_refusals": miner_card["counts"]["golden_real_refusals"],
+                "real_refusals": miner_card["counts"]["real_refusals"],
+                "pairs_classified": miner_card["pairs_classified"],
+            }
+            train_all += _load_jsonl(staging / "r2-miner-train.jsonl")
+            golden_all += _load_jsonl(staging / "r2-miner-golden.jsonl")
+            r2_refusal = _load_jsonl(staging / "r2-miner-refusal.jsonl")
+
         if not train_all and not golden_all:
             raise CollectError(
                 "производитель не дал ни одной записи: задайте объёмы явно "
-                "(--n-r9, --n-r4, --synth-r4, --n-r2, --synth-r2) — "
+                "(--n-r9, --n-r4, --synth-r4, --n-r2, --synth-r2, либо "
+                "--r2-sessions с реальными журналами) — "
                 "«как есть» датасет не собирается"
             )
 
@@ -543,8 +708,18 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
                 "train": _write_jsonl(role_dir / "train.jsonl", train, staged),
                 "golden": _write_jsonl(role_dir / "golden.jsonl", golden, staged),
             }
+            if role_key == "r2" and r2_refusal:
+                # A5 (H15 §5): синтетические null-мутации — отдельным сплитом,
+                # в golden-файл не попадают; схема-валидны (meta.split=golden).
+                _check_refusal_records(r2_refusal, train, golden)
+                files["golden_refusal"] = _write_jsonl(
+                    role_dir / "golden_refusal.jsonl", r2_refusal, staged
+                )
             scale = _scale(role_key, train, golden)
-            builder_counts = builder_card["counts"][role_key]
+            builder_counts = producer_counts[role_key]
+            role_licenses = list(LICENSES[role_key])
+            if role_key == "r2" and miner_card is not None:
+                role_licenses.append(SESSION_LICENSE)
             card = {
                 "schema": CARD_SCHEMA,
                 "role": role_key.upper(),
@@ -566,11 +741,17 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
                     "golden": len(golden),
                     "golden_excluded_from_training": True,
                     "overlap_ids": 0,
+                    "golden_refusal": len(r2_refusal) if role_key == "r2" else 0,
                 },
                 "sources": {
                     "builder_card_sha256": "",
                     "builder_counts": builder_counts,
-                    "licenses": LICENSES[role_key],
+                    "r2_source": (
+                        "mine_r2_pairs"
+                        if role_key == "r2" and miner_card is not None
+                        else "build_role_sft"
+                    ),
+                    "licenses": role_licenses,
                 },
                 # Проекция под `stage-journal.json` §3 (SFT-ROLES-STAGE.delta):
                 # стадия не должна изобретать ключи карточки заново.
@@ -578,7 +759,7 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
                     "sha256": files["train"]["sha256"],
                     "train": len(train),
                     "golden_excluded": len(golden),
-                    "licenses": LICENSES[role_key],
+                    "licenses": role_licenses,
                     "tokens_estimate": scale["tokens_train_estimate"],
                     "note": (
                         "sha256 — хеш train-файла (golden в прогон не идёт); "
@@ -632,8 +813,16 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
             raise CollectError("mix: в объединённый train попал не train-сплит")
         mix_files = _write_jsonl(staged / "mix" / "train.jsonl", mix_records, staged)
 
-        builder_card_path = staged / "builder" / "card.json"
-        builder_written = _write_json(builder_card_path, builder_card, staged)
+        builder_written: Optional[dict[str, Any]] = None
+        miner_written: Optional[dict[str, Any]] = None
+        if builder_card is not None:
+            builder_written = _write_json(
+                staged / "builder" / "card.json", builder_card, staged
+            )
+        if miner_card is not None:
+            miner_written = _write_json(
+                staged / "builder" / "miner-card.json", miner_card, staged
+            )
 
         selected = [role for role in ROLE_ORDER if role in role_entries]
         budget_total = sum(ROLE_BUDGETS[role] for role in selected) + (
@@ -710,29 +899,49 @@ def collect(args: argparse.Namespace) -> dict[str, Any]:
                 "absolute_paths_content": overall_checks["absolute_paths_content"],
                 "schema_invalid_files": overall_checks["schema_invalid_files"],
             },
-            "builder_card": {
-                "path": "builder/card.json",
-                "sha256": builder_written["sha256"],
-                "records": {
-                    "r2": builder_card["counts"]["r2"]["records"],
-                    "r9": builder_card["counts"]["r9"]["records"],
-                    "r4": builder_card["counts"]["r4"]["records"],
-                },
-                "skipped_sources": builder_card.get("skipped_sources"),
-                "golden_demoted_for_ngrams": builder_card.get(
-                    "golden_demoted_for_ngrams"
-                ),
-            },
+            "builder_card": (
+                {
+                    "path": "builder/card.json",
+                    "sha256": builder_written["sha256"],
+                    "records": {
+                        role: builder_card["counts"][role]["records"]
+                        for role in builder_roles
+                    },
+                    "skipped_sources": builder_card.get("skipped_sources"),
+                    "golden_demoted_for_ngrams": builder_card.get(
+                        "golden_demoted_for_ngrams"
+                    ),
+                }
+                if builder_written is not None
+                else None
+            ),
+            "r2_miner_card": (
+                {
+                    "path": "builder/miner-card.json",
+                    "sha256": miner_written["sha256"],
+                    "counts": producer_counts.get("r2"),
+                    "pairs_classified": miner_card["pairs_classified"],
+                }
+                if miner_written is not None
+                else None
+            ),
             "license": "internal: контур кейса, внешнее распространение запрещено (AD-6/C-021)",
         }
 
         # Карточки ссылаются на хеш карточки производителя: правим после записи.
         for role in selected:
+            producer_ref = (
+                miner_written
+                if role == "r2" and miner_written is not None
+                else builder_written
+            )
+            if producer_ref is None:
+                continue
             role_card = json.loads(
                 (staged / role / "card.json").read_text(encoding="utf-8")
             )
-            role_card["builder_card_sha256"] = builder_written["sha256"]
-            role_card["sources"]["builder_card_sha256"] = builder_written["sha256"]
+            role_card["builder_card_sha256"] = producer_ref["sha256"]
+            role_card["sources"]["builder_card_sha256"] = producer_ref["sha256"]
             written = _write_json(staged / role / "card.json", role_card, staged)
             role_entries[role]["card_sha256"] = written["sha256"]
 
@@ -812,6 +1021,29 @@ def verify_snapshot(snapshot_dir: Path) -> dict[str, Any]:
                     f"{meta.get('records')}"
                 )
             loaded[split] = records
+        refusal_meta = (card.get("files") or {}).get("golden_refusal")
+        refusal_count = 0
+        if refusal_meta:
+            path = snapshot_dir / str(refusal_meta.get("path"))
+            if not path.exists():
+                violations.append(
+                    f"{role_key}/golden_refusal: нет файла {refusal_meta.get('path')}"
+                )
+            else:
+                payload = path.read_bytes()
+                if _sha256_bytes(payload) != refusal_meta.get("sha256"):
+                    violations.append(f"{role_key}/golden_refusal: sha256 файла не совпал")
+                refusal_records = _load_jsonl(path)
+                refusal_count = len(refusal_records)
+                if refusal_count != refusal_meta.get("records"):
+                    violations.append(
+                        f"{role_key}/golden_refusal: записей {refusal_count} "
+                        f"вместо {refusal_meta.get('records')}"
+                    )
+                for problem in _refusal_violations(
+                    refusal_records, loaded.get("train", []), loaded.get("golden", [])
+                ):
+                    violations.append(f"{role_key}: {problem}")
         train = loaded.get("train", [])
         golden = loaded.get("golden", [])
         train_by_role[role_key] = train
@@ -823,6 +1055,10 @@ def verify_snapshot(snapshot_dir: Path) -> dict[str, Any]:
             violations.append(f"{role_key}: card.splits.train не совпал с файлом")
         if splits.get("golden") != len(golden):
             violations.append(f"{role_key}: card.splits.golden не совпал с файлом")
+        if (splits.get("golden_refusal") or 0) != refusal_count:
+            violations.append(
+                f"{role_key}: card.splits.golden_refusal не совпал с файлом"
+            )
         scale = _scale(role_key, train, golden)
         tokens_by_role[role_key] = scale["tokens_train_estimate"]
         if (card.get("scale") or {}).get("tokens_train_estimate") != scale[
@@ -917,6 +1153,14 @@ def verify_snapshot(snapshot_dir: Path) -> dict[str, Any]:
             "builder_card"
         ].get("sha256"):
             violations.append("builder/card.json: sha256 не совпал")
+    if manifest.get("r2_miner_card"):
+        miner_path = snapshot_dir / str(manifest["r2_miner_card"].get("path"))
+        if not miner_path.exists():
+            violations.append("builder/miner-card.json отсутствует")
+        elif _sha256_bytes(miner_path.read_bytes()) != manifest[
+            "r2_miner_card"
+        ].get("sha256"):
+            violations.append("builder/miner-card.json: sha256 не совпал")
 
     return {
         "ok": not violations,
@@ -973,6 +1217,24 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--synth-r2", type=int, default=None)
     parser.add_argument(
         "--ledger", default=".arch-handoff/mode-ledger.jsonl", help="журнал режимов R2"
+    )
+    parser.add_argument(
+        "--r2-sessions",
+        default=None,
+        help="каталог журналов сессий *.jsonl — добывать R2 из реальных пар "
+        "«реплика → вызов» (mine_r2_pairs) вместо журнала режимов",
+    )
+    parser.add_argument(
+        "--r2-refusal-min",
+        type=int,
+        default=50,
+        help="минимальный размер сплита golden_refusal R2 (H15 §5 A5)",
+    )
+    parser.add_argument(
+        "--r2-replica-char-limit",
+        type=int,
+        default=500,
+        help="потолок длины дословной реплики R2 в символах (H15 §5 A4)",
     )
     parser.add_argument("--modes-dir", default=None)
     parser.add_argument("--tool-schemas", default=None)

@@ -948,3 +948,16 @@ constraints:
     owner: "архитектор"
     expiry: "2027-01-31"
     effort_hours: 1.0
+
+  - id: C-072
+    name: "Ролевая приёмка несёт пин чекпойнта и объём выборки: без (checkpoint|tree_hash) и n числа двух прогонов несравнимы (находка совместной сессии 27.11: R9-эвал одной сессии сравнивали с эвалом другой при разных чекпоинтах d4fef175/c098cff2)"
+    type: each_file_must_contain
+    glob: "evidence/**/eval-roles-*.json"
+    pattern: "\"(checkpoint|tree_hash)\""
+    severity: high
+    scope: case
+    kind: documentary
+    evidence: "evidence/**/eval-roles-*.json → поле checkpoint/tree_hash (плюс n); сейчас артефакт evidence/sft-v1-2026-11-26/eval-roles-r9-50.json несёт только model=axiom-arch-slice — известный красный до правки tools/eval_roles.py (offer-39)"
+    owner: "архитектор"
+    expiry: "2027-03-31"
+    effort_hours: 1.0

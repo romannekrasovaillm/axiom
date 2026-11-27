@@ -1,0 +1,29 @@
+{
+ "schema": "axiom-incident-analysis/1",
+ "date": "2026-11-27",
+ "host": "gb10 (spark-44c3, DGX Spark, kernel 6.17.0-1029-nvidia)",
+ "question": "почему GB10 теряет питание/перезагружается",
+ "verdict": "аппаратно-питательный сброс под нагрузкой на GPU, спровоцированный режимом памяти 0,6 (устойчивый 36-часовой претрейн шёл при 0,32)",
+ "evidence": {
+  "silent_hard_reset": "в последних сообщениях падавших загрузок нет panic/OOM/thermal — обрыв на штатной активности ssh, типично для срабатывания защиты питания",
+  "boots_today": [
+   "13:09–15:26 (2ч17м) — умер в момент старта SFT v2 (21:25 MSK)",
+   "15:31–15:40 (9 мин) — умер через ~5 мин после перезапуска SFT (21:36 MSK)",
+   "15:43 — текущая"
+  ],
+  "mlx5_power": "Detected insufficient power on the PCIe slot (27W) — 4 события в КАЖДОЙ загрузке (ConnectX-7 ×2, домены 0000 и 0002)",
+  "aer": "AER Correctable RxErr = 8 на загрузку (константа, Physical Layer, device 10de:22ce), не растёт в рантайме",
+  "hotplug": "cx7-pcie-hotplug MTKP0001:00: Cable removal (загрузка 15:31)",
+  "not_memory": "mem_guardian: MemAvailable 118.8 GB, order9=0, OOM нет",
+  "not_thermal_logs": "в логах нет thermal/throttle; GPU idle 6,1 W, 64 °C; power limit = N/A (nvidia-smi не отдаёт, управлять нельзя)",
+  "difference_vs_stable": "претрейн 36 ч (24.11–27.11) шёл при XLA_PYTHON_CLIENT_MEM_FRACTION=0.32 и mem cap 40 GiB; падавшие прогоны — при 0.6 (≈73 GB резервации) — стартовали SFT и умирали в течение 1–10 мин",
+  "artifacts_lost": "прогон v2 не дошёл: есть sft_step_25/50 (вторая попытка) и sft_step_100 (первая); stage-journal не записан"
+ },
+ "actions": [
+  "вернуть XLA_PYTHON_CLIENT_MEM_FRACTION=0.32 (как в стабильном претрейне) и не поднимать выше",
+  "физическая проверка: БП/питание, переподключение кабеля и модуля ConnectX-7 (был Cable removal), прошивки mlx5/NVLink/BIOS",
+  "контрольный тест: два коротких прогона по 5 мин (0.32 и 0.6) — если 0.6 падает, а 0.32 держится, гипотеза подтверждена",
+  "сторож: расширить host_health — отказ старта при mlx5 insufficient power и росте AER в рантайме",
+  "длинные прогоны: частые чекпоинты (save-every 25) + resume, не оставлять без присмотра до устранения питания"
+ ]
+}

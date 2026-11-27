@@ -1,0 +1,74 @@
+{
+ "schema": "axiom-experiment/1",
+ "date": "2026-11-27",
+ "name": "A/B: XLA memory fraction 0.32 vs 0.6 на GB10",
+ "question": "падает ли узел при XLA_PYTHON_CLIENT_MEM_FRACTION=0.6 и держится ли при 0.32",
+ "design": {
+  "A": {
+   "fraction": 0.32,
+   "steps": 30,
+   "pool_docs": 8000,
+   "lr": 0.0002,
+   "ckpt": "/tmp (локально)",
+   "wall_s": 298
+  },
+  "B": {
+   "fraction": 0.6,
+   "steps": 30,
+   "pool_docs": 8000,
+   "lr": 0.0002,
+   "ckpt": "/tmp (локально)",
+   "wall_s": null
+  },
+  "same": "база step-00001221, токенизатор 48k, seed 1337, override-preflight; сэмплер nvidia-smi каждые 2 с"
+ },
+ "result": {
+  "A": {
+   "status": "executed",
+   "loss_first": 5.084869,
+   "loss_last": 4.669504,
+   "tokens_seen": 122850,
+   "power_max_w": 67.09,
+   "power_avg_w": 25.3,
+   "temp_max_c": 82,
+   "host_alive": true
+  },
+  "B": {
+   "status": "executed",
+   "power_max_w": 67.06,
+   "power_avg_w": 26.0,
+   "host_alive": true
+  },
+  "uptime_после_B": "22 мин, перезагрузок нет"
+ },
+ "verdict": "ГИПОТЕЗА ОПРОВЕРГНУТА: доля GPU-памяти не влияет на питание (пик 67 Вт в обоих), оба прогона завершились, узел жив",
+ "what_we_know": {
+  "watchers": "в логе nvrm_watch нет ни STORM, ни УРОВЕНЬ3 за 27.11 (последний авторебут — 31.08); dmesg NVRM=0 в текущей загрузке",
+  "memory": "mem_guardian/earlyoom: 68–96% свободно, OOM нет",
+  "logs_before_crash": "последние 3 минуты падавшей загрузки — только штатный sudo dmesg опрос watcher-ов; ядро молчит → хост исчез без следа (hard reset)",
+  "hardware": "mlx5 insufficient power on PCIe slot (27W) ×4 в КАЖДОЙ загрузке; AER Correctable RxErr=8/boot; Cable removal (cx7-pcie-hotplug) в одной из загрузок",
+  "new_correlation": "падения 15:26 и 15:40 — рядом с записью чекпоинтов на NFS (~/gb10-shared): 15:40:50 через <1 мин после sft_step_50; оба A/B-прогона писали чекпоинты в /tmp и выжили"
+ },
+ "next_tests": [
+  {
+   "id": "T1",
+   "what": "SFT 0.32, 150 шагов, ckpt в ~/gb10-shared (как в падавших прогонах) → умирает ли у записи чекпоинта",
+   "eta": "~35 мин"
+  },
+  {
+   "id": "T2",
+   "what": "SFT 0.32, 150 шагов, ckpt в /tmp — контроль: если живёт, различие = NFS-запись, если умирает — длительность/термика",
+   "eta": "~35 мин"
+  },
+  {
+   "id": "T3",
+   "what": "чистый NFS I/O: dd 1.5 ГБ в ~/gb10-shared, наблюдать link/power события",
+   "eta": "~5 мин"
+  }
+ ],
+ "mitigation_now": [
+  "чекпоинты писать локально на GB10 (/var/tmp) и выгружать на NFS после прогона",
+  "не полагаться на «крэш = XLA 0.6»: причина не подтверждена",
+  "физика: питание/БП, кабель и модуль ConnectX-7, прошивки"
+ ]
+}

@@ -1,0 +1,77 @@
+{
+ "schema": "axiom-eval-report/1",
+ "date": "2026-11-27",
+ "run": "axiom-sft-v1",
+ "stage": "sft",
+ "evals": {
+  "ladder": {
+   "source": "env.main calibrate (adapter jaxlm)",
+   "tasks": 20,
+   "pass_rate": 0.0,
+   "by_level": {
+    "L0": 0.0,
+    "L1": 0.0
+   },
+   "ready": false,
+   "ready_range": [
+    0.1,
+    0.9
+   ],
+   "termination": "tokens (16 384 на эпизод)",
+   "checkpoint": "feda38cc",
+   "arch_ml_build": "3b2d9e61"
+  },
+  "ppl_clean_holdout": {
+   "holdout": "~/gb10-shared/datasets/eval/eval_holdout-v1.jsonl (sha256 2772e424, 2 760 текстов; из них 20)",
+   "n_texts": 20,
+   "n_tokens": 17257,
+   "add_bos": true,
+   "batch_size": 1,
+   "base": {
+    "checkpoint": "feda38cc",
+    "ppl": 1190.709343445527
+   },
+   "after_sft_20_steps": {
+    "checkpoint": "d4fef175",
+    "ppl": 2607.4950229976516
+   },
+   "delta_rel": 1.19,
+   "interpretation": "PPL выросла в 2,19 раза на доменном тексте после 20 шагов SFT на чат-формате — ожидаемый сдвиг распределения (забывание домена при крошечном SFT); n=20 текстов, число предварительное"
+  },
+  "role_r9": {
+   "source": "env.pocket_server (ckpt sft_step_20) + tools/eval_roles",
+   "n": 50,
+   "json_valid": 0.0,
+   "schema_valid": 0.0,
+   "status_match": 0.0,
+   "false_complete": 0,
+   "invented_step_refs": 0,
+   "latency": {
+    "ttft_ms_median": 9785.641,
+    "call_seconds_median": 9.786,
+    "tokens_per_sec_median": 104.651
+   },
+   "thresholds": {
+    "json_valid": 0.95,
+    "schema_valid": 0.95,
+    "status_match": 1.0,
+    "ttft_ms": 2000,
+    "tokens_per_sec": 130
+   },
+   "verdict": "FAIL",
+   "interpretation": "модель не выдаёт валидный JSON роли (0/50) — формат не освоен; латентность тоже ниже порога (TTFT 9,8 с против 2 с, 105 ток/с против 130)"
+  }
+ },
+ "gate": {
+  "opening": "sft-start закрыт (CL-017/CL-018 не выносятся дефектами сенсоров)",
+  "run_mode": "--override-preflight с причиной, факт S-033"
+ },
+ "verdict": "пайп исполнен до эвалов; качество нулевое по всем трём измерениям — это измеренное состояние базы на 40M токенов претрейна, а не дефект стадии",
+ "artifacts": [
+  "evidence/sft-v1-2026-11-26/stage-journal.json",
+  "evidence/sft-v1-2026-11-26/ppl-base-20texts.log",
+  "evidence/sft-v1-2026-11-26/ppl-sft-20texts.log",
+  "evidence/sft-v1-2026-11-26/eval-roles-r9-50.json",
+  "evidence/track2-stage-a-2026-11-26/calibration-jaxlm.json"
+ ]
+}

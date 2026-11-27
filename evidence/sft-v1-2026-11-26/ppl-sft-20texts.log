@@ -1,0 +1,11 @@
+/home/roman/venv-axiom-0112/lib/python3.12/site-packages/orbax/checkpoint/_src/serialization/jax_array_handlers.py:1027: UserWarning: Sharding info not provided when restoring. Populating sharding info from sharding file. Please note restoration time will be slightly increased due to reading from file. Note also that this option is unsafe when restoring on a different topology than the checkpoint was saved with.
+  warnings.warn(
+{
+  "ppl": 2607.4950229976516,
+  "nll_sum": 135746.06906498922,
+  "n_tokens": 17257,
+  "n_texts": 20,
+  "batches": 20,
+  "checkpoint_sha256": "d4fef175fc17d632ea9583095ca2f3ea084938d34e286bcf10518c89275fcdd7",
+  "add_bos": true
+}

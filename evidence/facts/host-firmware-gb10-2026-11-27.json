@@ -1,0 +1,88 @@
+{
+ "schema": "axiom-host-firmware/1",
+ "date": "2026-11-27",
+ "host": "spark-44c3 (NVIDIA DGX Spark, board P4242)",
+ "platform": {
+  "vendor": "NVIDIA",
+  "product": "NVIDIA_DGX_Spark",
+  "board": "P4242",
+  "os": "Ubuntu 24.04.4 LTS",
+  "kernel": "6.17.0-1029-nvidia",
+  "dgx_image": "7.2.3 (2025-09-10)",
+  "dgx_release_pkg": "7.5.0",
+  "dgx_spark_mlnx_hotplug": "26.01-1"
+ },
+ "firmware_current": {
+  "BIOS_UEFI": {
+   "version": "5.36_0ACUM018",
+   "date": "2025-08-06",
+   "vendor": "AMI"
+  },
+  "embedded_controller": {
+   "version": "0x03000508",
+   "min": "0x02003400",
+   "updatable": true
+  },
+  "uefi_device_firmware_1": {
+   "id": "0681fd38",
+   "version": "0x02009b0b",
+   "min": "0x02007300"
+  },
+  "uefi_device_firmware_2": {
+   "id": "a6c6b7f7",
+   "version": "0x00000516"
+  },
+  "uefi_platform_key": "2025",
+  "kek": "2023",
+  "signature_db": "2023",
+  "dbx": "20230501",
+  "sbat": "1.5.4",
+  "nvme_samsung_MZALC4T0HBL1-00B07": "NXHB202Q",
+  "gpu": {
+   "name": "NVIDIA GB10",
+   "driver": "580.173.02",
+   "vbios": "9A.0B.2D.00.00",
+   "cuda": "13.0"
+  },
+  "connectx7_mlx5": "версия не прочитана: mstflint без доступа к устройству, netdev не виден; в dmesg — 'insufficient power on the PCIe slot (27W)' ×4 в каждой загрузке"
+ },
+ "firmware_available": {
+  "via": "fwupd",
+  "items": [
+   {
+    "device": "Embedded Controller",
+    "from": "0x03000508",
+    "to": "0x03000d07"
+   },
+   {
+    "device": "UEFI Device Firmware (0681fd38)",
+    "from": "0x02009b0b",
+    "to": "0x02009e0f"
+   },
+   {
+    "device": "UEFI Device Firmware (a6c6b7f7)",
+    "from": "0x00000516",
+    "to": "0x00000519"
+   },
+   {
+    "device": "USB Power Delivery Controller (DGX Spark, USB-C)",
+    "note": "описание обновления: improves performance and stability of the USB Power Delivery Controller — прямо относится к стабильности питания"
+   }
+  ],
+  "note": "BIOS 5.36 обновления через fwupd не предлагает; обновления EC/UEFI/USB-PD требуют внешнего питания и перезагрузки"
+ },
+ "incident_context": {
+  "crashes_today": [
+   "15:26:33 — SFT v2 (шаг ~100)",
+   "15:40:50 — SFT v2 (шаг ~50)",
+   "16:16:10 — тест T1 (150 шагов, 0.32)"
+  ],
+  "long_test": "T1 (150 шагов, XLA 0.32, чекпоинты локально) уронил узел; 30-шаговые A/B-тесты выживали → различие в длительности нагрузки, не в доле памяти",
+  "evidence_lost": "/tmp — tmpfs, после ребута логи/семплы T1 утеряны; вывод: писать семплы на диск (~/gb10-shared), а не в /tmp"
+ },
+ "recommendation": [
+  "выполнить обновления fwupd (EC + два UEFI-устройства + USB-PD) при питании от сети и без нагрузки — это единственный программно доступный путь к стабильности питания",
+  "до обновления: короткие прогоны (≤30 шагов) с чекпоинтами; семплы мощности/температуры писать на диск",
+  "после обновления: повторить T1 (150 шагов) как приёмку — если узел держится, дефект закрыт; если нет — физика (БП/кабель ConnectX-7)"
+ ]
+}

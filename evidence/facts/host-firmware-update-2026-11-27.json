@@ -1,0 +1,41 @@
+{
+ "schema": "axiom-host-firmware-update/1",
+ "date": "2026-11-27",
+ "host": "spark-44c3 (DGX Spark)",
+ "action": "fwupdmgr update -y --no-reboot-check + перезагрузка (решение владельца «обнови»)",
+ "before": {
+  "BIOS_UEFI": "5.36_0ACUM018",
+  "embedded_controller": "0x03000508",
+  "uefi_device_firmware_1": "0x02009b0b",
+  "uefi_device_firmware_2": "0x00000516"
+ },
+ "after": {
+  "BIOS_UEFI": "5.36_0ACUM028",
+  "embedded_controller": "0x03000d07",
+  "uefi_device_firmware_1": "0x02009e0f",
+  "uefi_device_firmware_2": "0x00000519",
+  "статус устройств": "Успешно",
+  "остались обновления": "Нет доступных обновлений"
+ },
+ "not_changed": {
+  "nvme": "NXHB202Q",
+  "gpu_vbios": "9A.0B.2D.00.00",
+  "gpu_driver": "580.173.02",
+  "secure_boot": "PK 2025 / KEK 2023 / db 2023 / dbx 20230501 / SBAT 1.5.4"
+ },
+ "timeline": {
+  "update_started": "~16:20 -03",
+  "update_finished": "EXIT=0, «Прошивка успешно установлена»",
+  "reboot": "16:28:12 -03 (капсула применилась при POST; хост вернулся)",
+  "acceptance_started": "16:30 -03"
+ },
+ "log": "~/fwupdate-2026-11-27.log (на диске GB10)",
+ "acceptance": {
+  "what": "прогон axiom-sft-v3: 150 шагов, XLA 0.32, LR 2e-4, пул 8000, чекпоинты на диск",
+  "why": "до обновления такой же прогон (T1) трижды ронял узел; после — должен держаться",
+  "samples": "~/experiments/power-t1-2026-11-27.csv (мощность/температура/util каждые 2 с, на диске)",
+  "log": "~/experiments/sft-v3.log",
+  "status": "в работе на момент записи"
+ },
+ "note": "USB-PD контроллер отдельной строкой в fwupd не отображается — его улучшение входит в обновлённые UEFI-устройства; проверка — только приёмочным прогоном под нагрузкой"
+}

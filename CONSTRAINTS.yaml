@@ -950,14 +950,27 @@ constraints:
     effort_hours: 1.0
 
   - id: C-072
-    name: "Ролевая приёмка несёт пин чекпойнта и объём выборки: без (checkpoint|tree_hash) и n числа двух прогонов несравнимы (находка совместной сессии 27.11: R9-эвал одной сессии сравнивали с эвалом другой при разных чекпоинтах d4fef175/c098cff2)"
+    name: 'Артефакт ролевой приёмки несёт пин чекпойнта ЗНАЧЕНИЕМ (не пустое, не unknown): без него числа двух прогонов несравнимы (находка совместной сессии 27.11: сравнивали R9-эвалы при разных чекпойнтах d4fef175/c098cff2); сравнимость ДВУХ файлов rule-типом не проверяется — offer-40'
     type: each_file_must_contain
     glob: "evidence/**/eval-roles-*.json"
-    pattern: "\"(checkpoint|tree_hash)\""
+    pattern: '"(checkpoint|tree_hash)"\s*:\s*"[^"]{6,}"' 
     severity: high
     scope: case
     kind: documentary
-    evidence: "evidence/**/eval-roles-*.json → поле checkpoint/tree_hash (плюс n); сейчас артефакт evidence/sft-v1-2026-11-26/eval-roles-r9-50.json несёт только model=axiom-arch-slice — известный красный до правки tools/eval_roles.py (offer-39)"
+    evidence: 'evidence/**/eval-roles-*.json → checkpoint/tree_hash значением; сейчас evidence/sft-v1-2026-11-26/eval-roles-r9-50.json несёт только model=axiom-arch-slice — известный красный до правки tools/eval_roles.py (offer-39)'
+    owner: "архитектор"
+    expiry: "2027-03-31"
+    effort_hours: 1.0
+
+  - id: C-073
+    name: 'Теневой артефакт ролевой приёмки (evidence/**/*shadow*.json) несёт пин чекпойнта значением: иначе вывод тени не отличим от тени другого чекпойнта (опровержение второй сессии 27.11: партнёр сравнения в evidence/shadow/ не попадал под glob C-072)'
+    type: each_file_must_contain
+    glob: "evidence/**/*shadow*.json"
+    pattern: '"checkpoint"\s*:\s*"[^"]{6,}"|"tree_hash"\s*:\s*"[0-9a-f]{6,}"' 
+    severity: high
+    scope: case
+    kind: documentary
+    evidence: 'evidence/shadow/r9-shadow-2026-11-27.json → пина нет (model, n, seed, roles, latency, verdict): известный красный до правки инструмента тени (offer-40)'
     owner: "архитектор"
     expiry: "2027-03-31"
     effort_hours: 1.0

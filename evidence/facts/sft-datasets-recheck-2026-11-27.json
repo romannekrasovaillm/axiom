@@ -1,0 +1,90 @@
+{
+ "schema": "axiom-dataset-recheck/1",
+ "date": "2026-11-27",
+ "scope": [
+  "sft_mix_v1-48k",
+  "roles-v1-s1337",
+  "r2-mined-v1"
+ ],
+ "mix": {
+  "sha256_matches_card": true,
+  "records": 20507,
+  "malformed": 0,
+  "empty": 0,
+  "deterministic_rebuild": true,
+  "ratio": {
+   "v12": 0.850002,
+   "env": 0.149998
+  },
+  "duplicates": {
+   "unique_texts": 13371,
+   "dup_groups": 5106,
+   "records_in_dup_groups": 12242,
+   "max_multiplicity": 291,
+   "unique_tokens": 25713524,
+   "tokens_total_len4": 41724977,
+   "unique_share": 0.616
+  },
+  "secrets_strict": 0,
+  "home_paths": 0,
+  "leak_vs_pinned_holdout": {
+   "sampled": 3000,
+   "records_with_12gram_overlap": 11,
+   "share": 0.0037
+  },
+  "token_conventions": {
+   "card_tokenizer": 40226015,
+   "len4": 41724977,
+   "delta_rel": 0.037
+  },
+  "card_gaps": [
+   "нет поля duplicates_share",
+   "6 источников без лицензии",
+   "1 источник <не объявлен> — 1221 запись"
+  ]
+ },
+ "roles": {
+  "verify": "OK",
+  "r9": {
+   "train": 11686,
+   "golden": 314,
+   "id_overlap": 0,
+   "hard_negative": 2990,
+   "hard_negative_share": 0.256,
+   "tokens_len4": 5768566
+  },
+  "r4": {
+   "train": 14659,
+   "golden": 11,
+   "synthetic": 14500,
+   "synthetic_share": 0.99
+  }
+ },
+ "r2_mined": {
+  "train": 24184,
+  "golden": 2487,
+  "refusal": 50,
+  "unique_ids": 21565,
+  "duplicate_ids": 2619,
+  "secret_records_strict": 4
+ },
+ "own_error_corrected": "первый скан секретов дал 28 ложных срабатываний (подстроки sk- внутри risk-…); строгий скан — 0; шаблон репозитория \\bsk-[A-Za-z0-9_-]{20,}\\b такой ошибки не имеет",
+ "verdict": {
+  "usable": [
+   "доменный микс (структура/детерминизм/пропорция/секреты)",
+   "R9 полностью",
+   "R4 train"
+  ],
+  "not_usable": [
+   "R2-корпус (дубли id, 4 секрета)",
+   "R4 как измеримая роль (golden 11/150)"
+  ],
+  "owner_decisions": [
+   "лицензии 6 источников и 1221 запись с необъявленным происхождением",
+   "политика дублей: дедуп или объявление duplicates_share"
+  ],
+  "tool_fixes": [
+   "build_sft_mix: считать duplicates_share и отбрасывать пересечение с eval-holdout (offer-41)"
+  ]
+ }
+}

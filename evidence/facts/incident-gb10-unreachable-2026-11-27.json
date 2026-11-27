@@ -1,0 +1,25 @@
+{
+ "schema": "axiom-incident-fact/1",
+ "date": "2026-11-27",
+ "kind": "host-unreachable",
+ "host": "gb10 (192.168.101.3 / ssh alias gb10, alt gb10-fast 10.55.0.2)",
+ "detected_at": "2026-11-27T21:45+03:00 (приблизительно, между 21:25 и 21:45)",
+ "symptoms": {
+  "ping": "100% packet loss, +1 errors",
+  "ssh": "No route to host (все три попытки)",
+  "nfs": "~/gb10-shared не смонтирован (mount | grep gb10 = 0), каталог пуст",
+  "local_network": "роутер 192.168.101.1 отвечает (11 мс), Wi-Fi 192.168.101.59 живой, enp5s0 10.55.0.1/24 UP",
+  "alt_path": "gb10-fast 10.55.0.2 пингуется (753 мс, туннель), но ssh: No route to host"
+ },
+ "impact": {
+  "affects": "прогон axiom-sft-v2 (150 шагов, LR 2e-4, пул 8000) запущен в 21:25, состояние неизвестно; журнал и чекпоинты — на хосте; локальные артефакты в репозитории целы",
+  "unavailable": "доступ к ~/gb10-shared (все датасеты, чекпоинты, holdout) — проверки датасетов и эвалы приостановлены"
+ },
+ "not_caused_by": "локальная сеть и VPN-контур живы; это недоступность самого узла, а не маршрута из кейса",
+ "when_host_returns": [
+  "проверить ~/gb10-shared/runs/axiom-sft-v2/stage-journal.json: status/error/steps_done/loss",
+  "если прогон прерван — перезапустить тот же конфиг (150 шагов, LR 2e-4, пул 8000) от step-00001221",
+  "после прогона: PPL на пиннутом holdout (env.eval_ppl, batch 1, max-texts 20) + R9-приёмка через env.pocket_server",
+  "сверить с v1: PPL 1190,7→2607,5 (+119%), R9 0/50 — цель v2: рост PPL ≤ +10% к базе, R9 json_valid ≥0,95 (после обучения на ролях)"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "schema": "axiom-pipeline-step/1",
+ "date": "2026-11-26",
+ "stage": "sft",
+ "run": "axiom-sft-v1",
+ "input": {
+  "mix": "~/gb10-shared/datasets/sft_mix_v1-48k.jsonl",
+  "sha256": "f240c184ad626828…",
+  "records": 20507,
+  "tokens": 40166015,
+  "ratio": "0.850002 v12/env",
+  "tokenizer": "03277bf1d9ee5c93 (48k, тот же, что у претрейна)",
+  "note": "первая попытка на 160k-миксе отвергнута fail-closed: структура чекпоинта (48000,768) != init_params (160000,768) — миксы обязаны собираться токенизатором прогона"
+ },
+ "base_checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc, resume ок)",
+ "result": {
+  "status": "executed",
+  "steps": 20,
+  "loss_first": 5.414464,
+  "loss_last": 3.916665,
+  "tokens_seen": 81900,
+  "wall_clock_s": 416.905,
+  "seed": 1337,
+  "qat_weights": "on",
+  "checkpoints": [
+   "sft_step_10",
+   "sft_step_20 (каталог ~/gb10-shared/checkpoints/sft-checkpoints)"
+  ]
+ },
+ "gate": {
+  "opening": "sft-start закрыт: CL-017 S-015 не вынесен (сенсор не читает схему текущего отчёта калибровки), CL-018 S-016 не вынесен (таймаут 120 с)",
+  "bypass": "--override-preflight с причиной; факт S-033 записан стадией; числа SFT предварительные до открытия двери"
+ },
+ "evals": {
+  "ladder": "калибровка 26.11: 20 задач, pass_rate 0.0 (L0 0.0 / L1 0.0), ready=false (диапазон 0.1–0.9), все эпизоды terminated=tokens 16 384, arch_ml_build 3b2d9e61, checkpoint feda38cc",
+  "ppl": "не исполнен: eval_checkpoint требует --domain-ids (.npy uint32), а в контуре нет .npy, собранного токенизатором прогона (48k); существующие ~/gb10-shared/datasets/tok/*.npy — от других токенизаторов (qwen25/qwen3) и несовместимы по id",
+  "role": "не исполнен: eval_roles требует сервер модели (--base-url); сервер не поднимался"
+ },
+ "next": "offer-38: jsonl-holdout → uint32 .npy ids (пин токенизатора, BOS/EOS по спеке, sha256 в карточке) — недостающее звено до eval_checkpoint"
+}

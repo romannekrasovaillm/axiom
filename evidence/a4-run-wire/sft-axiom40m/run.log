@@ -1,0 +1,323 @@
+[jax-preflight] XLA_PYTHON_CLIENT_MEM_FRACTION=0.5 (source: default)
+Preflight «sft-start» (opens=stage): PASS
+  [PASS] CL-017: pass
+  [PASS] 0 <= 0.0 <= 0
+[sft] данные: data/datasets/sft_mix_v1.jsonl
+[sft] симлинк ок: -> ~/gb10-shared/datasets/sft_mix_v1.jsonl
+[sft] карточка: sha256 потоково + состав по source ...
+[sft] карточка: 20270 строк, 227925706 Б, sha256=572ba892a86c74f4…, блоков=14
+[sft] токенизатор: hash=03277bf1d9ee5c93…, merges=47740, модельный vocab=48000
+[sft] пул: 64 последовательностей × 8192 ток. = 524224 токенов (3.765 с)
+[sft] resume: ~/gb10-shared/checkpoints/axiom-40m/step-00001221 (претрейн-чекпоинт: params, старт с шага 0)
+~/venv-axiom-0112/lib/python3.12/site-packages/orbax/checkpoint/_src/serialization/jax_array_handlers.py:1027: UserWarning: Sharding info not provided when restoring. Populating sharding info from sharding file. Please note restoration time will be slightly increased due to reading from file. Note also that this option is unsafe when restoring on a different topology than the checkpoint was saved with.
+  warnings.warn(
+[sft] resume ок: base_tree_hash=feda38cca3196dc4…, manifest={'params/commit_success.txt': 'a116a20e5ab3dd8c6bda03a909239f3823ce56be74480b385439133d6dda53d5', 'params/manifest.json': '8af4968ad2588ff038914e90e0f22bce34999e7d4c4d7f663f0237a973d4975a'}
+[sft] цикл: 20 шагов, пресет l3-full, QAT=on, LR=0.01
+[sft] шаг 1/20: loss=5.4145 lr=0.000e+00 404.50 с/шаг
+[sft] шаг 20/20: loss=3.8627 lr=6.819e-05 12.08 с/шаг
+[sft] лосс: первый 5.4145 -> последний 3.8627 (падает)
+[sft] чекпойнт: tree_hash=c098cff26798c9a1…, round-trip ok -> evidence/a4-run-wire/sft-axiom40m/checkpoint
+[sft] стадия: executed; шаг 20 (20 в этом процессе), 163820 токенов, 669.8 с (0.186050 GPU-ч) — СМОУК
+[sft] смета (AD-8/C-041): смета отсутствует: запуск «на длинную дистанцию» блокирован (AD-8)
+[sft] журнал: evidence/a4-run-wire/sft-axiom40m/stage-journal.json
+{
+  "schema": "sft-stage-journal/v1",
+  "stage": "sft",
+  "status": "executed",
+  "scale": "smoke",
+  "run_ref": "evidence/a4-run-wire/sft-axiom40m/stage-journal.json",
+  "started_at": "2026-11-27T05:07:16.730365+00:00",
+  "seed": 1337,
+  "steps": 20,
+  "qat_weights": "on",
+  "backend": {
+    "platform": "gpu",
+    "devices": [
+      {
+        "platform": "gpu",
+        "kind": "NVIDIA GB10"
+      }
+    ],
+    "device_kind": "NVIDIA GB10",
+    "jax_version": "0.11.2",
+    "matmul_precision": "highest",
+    "gate_profile": false,
+    "determinism_pinned": false,
+    "python": "3.12.3"
+  },
+  "notes": [
+    "Смоук-масштаб: доказательство провода стадии, не обучение модели (спека §5).",
+    "sft_train_v12.jsonl = sft_train_v10.1.jsonl + sft_train_v11.jsonl (build_sft_v12.sh, 28.08.2026): свежее v10.1 (25.08) и полнее по составу (мультитёрн-траектории агентного цикла). Выбор зафиксирован карточкой.",
+    "Лосс стадии — sum(CE*mask)/sum(mask) только по токенам ассистента (ADR-062): system/user/tool и разделители маскированы, sum(mask)==0 — ошибка, а не тихий ноль.",
+    "Траекторный блок (ADR-005 п. 1): смоук-окно покрыло 11 мультитёрн-документов агентного цикла — блок присутствует в окне.",
+    "Старт с претрейн-чекпоинта: base_tree_hash=feda38cca3196dc4…, структура сверена с init_params (fail-closed при расхождении); шаг SFT — 0."
+  ],
+  "dataset_symlink": {
+    "path": "data/datasets/sft_mix_v1.jsonl",
+    "is_symlink": true,
+    "target": "~/gb10-shared/datasets/sft_mix_v1.jsonl",
+    "shared_root": "~/gb10-shared",
+    "kind": "file",
+    "size_bytes": 227925706
+  },
+  "dataset_card": {
+    "name": "sft_mix_v1",
+    "domain": "sft_messages",
+    "source": "gb10-shared/datasets/sft_mix_v1.jsonl (симлинк; сборка build_sft_v12.sh = v10.1 + v11)",
+    "license": "смешанный: generated (собственные прогоны, self-distillation); внутренняя генерация (reference-траектории env/sft_block.py; внешняя лицензия не применима); не заявлена (синтетика того же пула, отфильтрованная RL-промптами); не заявлена (синтетический вывод модели-учителя Qwen3.8-27B); не заявлена (синтетический вывод сторонней модели-учителя; внутреннее экспериментальное использование); не установлена (в записи о сборке происхождение не объявлено); не установлена (источник не объявлен в реестре лицензий карточки)",
+    "hash": "572ba892a86c74f44f1168d21817f0a9e47cdbd15f1e61d4d71f12a98d98bd21",
+    "sha256": "572ba892a86c74f44f1168d21817f0a9e47cdbd15f1e61d4d71f12a98d98bd21",
+    "blocks": [
+      {
+        "source": "teacher_oxalpha_reasoning",
+        "examples": 9848,
+        "license": "не заявлена (синтетический вывод сторонней модели-учителя; внутреннее экспериментальное использование)",
+        "provenance": "teacher traces stealth/ox-alpha через OpenRouter, OXALPHA_HANDOFF.md 24.08.2026"
+      },
+      {
+        "source": "teacher_oxalpha_multiturn",
+        "examples": 3102,
+        "license": "не заявлена (синтетический вывод сторонней модели-учителя; внутреннее экспериментальное использование)",
+        "provenance": "teacher traces stealth/ox-alpha (мультитёрн), OXALPHA_HANDOFF.md 24.08.2026"
+      },
+      {
+        "source": "oxalpha_reasoning",
+        "examples": 1482,
+        "license": "не заявлена (синтетика того же пула, отфильтрованная RL-промптами)",
+        "provenance": "фильтр утечки build_sft_v10.py по RL-пулу"
+      },
+      {
+        "source": "v4_qwen25-15b_s1337",
+        "examples": 1148,
+        "license": "generated (собственные прогоны, self-distillation)",
+        "provenance": "self-distill Qwen2.5-15B (s1337/s2024/s42/s777/s31415), build_sft_v4.py"
+      },
+      {
+        "source": "env_block_v1",
+        "examples": 970,
+        "license": "внутренняя генерация (reference-траектории env/sft_block.py; внешняя лицензия не применима)",
+        "provenance": "env/sft_block.py по SFT-STAGE.delta §8.5, реальные наблюдения §13"
+      },
+      {
+        "source": "teacher_native_xhigh",
+        "examples": 763,
+        "license": "не заявлена (синтетический вывод модели-учителя Qwen3.8-27B)",
+        "provenance": "teacher_reasoning_v10 (нативный xhigh), build_sft_v10.py"
+      },
+      {
+        "source": "oxalpha_multiturn",
+        "examples": 603,
+        "license": "не заявлена (синтетика того же пула, отфильтрованная RL-промптами)",
+        "provenance": "фильтр утечки build_sft_v10.py по RL-пулу"
+      },
+      {
+        "source": "<не объявлен>",
+        "examples": 516,
+        "license": "не установлена (источник не объявлен в реестре лицензий карточки)",
+        "provenance": "происхождение в записи о сборке не объявлено"
+      },
+      {
+        "source": "v10_base",
+        "examples": 503,
+        "license": "не установлена (в записи о сборке происхождение не объявлено)",
+        "provenance": "базовые примеры sft_train_v3, сохранённые build_sft_v10.py"
+      },
+      {
+        "source": "v4_qwen25-15b_s2024",
+        "examples": 486,
+        "license": "generated (собственные прогоны, self-distillation)",
+        "provenance": "self-distill Qwen2.5-15B (s1337/s2024/s42/s777/s31415), build_sft_v4.py"
+      },
+      {
+        "source": "teacher_multiturn_xhigh",
+        "examples": 368,
+        "license": "не заявлена (синтетический вывод модели-учителя Qwen3.8-27B)",
+        "provenance": "teacher_multiturn_v10 (LLM-based), build_sft_v10.py"
+      },
+      {
+        "source": "v4_qwen25-15b_s42",
+        "examples": 304,
+        "license": "generated (собственные прогоны, self-distillation)",
+        "provenance": "self-distill Qwen2.5-15B (s1337/s2024/s42/s777/s31415), build_sft_v4.py"
+      },
+      {
+        "source": "v4_qwen25-15b_s777",
+        "examples": 144,
+        "license": "generated (собственные прогоны, self-distillation)",
+        "provenance": "self-distill Qwen2.5-15B (s1337/s2024/s42/s777/s31415), build_sft_v4.py"
+      },
+      {
+        "source": "v4_qwen25-15b_s31415",
+        "examples": 33,
+        "license": "generated (собственные прогоны, self-distillation)",
+        "provenance": "self-distill Qwen2.5-15B (s1337/s2024/s42/s777/s31415), build_sft_v4.py"
+      }
+    ],
+    "lines": 20270,
+    "bytes": 227925706,
+    "path": "data/datasets/sft_mix_v1.jsonl",
+    "canonical_path": "~/gb10-shared/datasets/sft_mix_v1.jsonl",
+    "mtime_utc": "2026-11-26T16:20:10.025919+00:00",
+    "date": "2026-11-27",
+    "card_scan_lines": 20270
+  },
+  "tokenizer": {
+    "hash": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "source": "~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model (tokenizers-json/v1, токенизатор v2 претрейн-корпуса)",
+    "format": "tokenizers-json/v1",
+    "vocab_size": 48000,
+    "merges": 47740,
+    "max_emitted_id": 47999,
+    "model_vocab_size": 48000,
+    "ids": {
+      "pad": 0,
+      "bos": 1,
+      "eos": 2
+    },
+    "note": "старт с претрейн-чекпоинта: id SFT-данных обязаны принадлежать словарю базы (ADR-062); токенизатор v2 — тот же, которым размечен претрейн step-00044100"
+  },
+  "pool": {
+    "docs": 64,
+    "documents_packed": 64,
+    "skipped_no_assistant": 0,
+    "fallback_full_documents": 0,
+    "sources": {
+      "teacher_oxalpha_reasoning": 37,
+      "<не объявлен>": 8,
+      "teacher_oxalpha_multiturn": 8,
+      "v4_qwen25-15b_s1337": 4,
+      "env_block_v1": 3,
+      "v4_qwen25-15b_s2024": 2,
+      "v4_qwen25-15b_s42": 2
+    },
+    "trajectory_documents": 11,
+    "trajectory_block_covered": true,
+    "sequences": 64,
+    "seq_len": 8192,
+    "pool_docs": 64,
+    "doc_chars": 8192,
+    "tokens": 524224,
+    "tokens_per_step": 8191,
+    "masked_tokens": 80673,
+    "total_tokens": 104117,
+    "mask_ratio": 0.77483,
+    "epochs_over_pool": 0.312,
+    "tokenize_seconds": 3.765,
+    "shuffle_seed": 1337,
+    "note": "смоук-окно: голова набора, ограничено --pool-docs/--doc-chars; полный проход по набору не входит в смоук-бюджет (чистый Python BPE). Лосс — sum(CE*mask)/sum(mask) только по токенам ассистента."
+  },
+  "scope": {
+    "dataset_coverage": "64 документов из 20270 в наборе (20270 строк, состав по всей голове)",
+    "trajectory_block_covered": true,
+    "not_full_stage": "СМОУК: стадия исполнена в смоук-масштабе; закрытием стадии «в полном объёме» не является (спека §5)"
+  },
+  "model_config": {
+    "preset": "l3-full",
+    "qat_enabled": true,
+    "qat_kv_enabled": false,
+    "vocab_size": 48000,
+    "hidden": 768,
+    "num_layers": 8,
+    "num_kda_layers": 6,
+    "num_mla_layers": 2,
+    "dense_standard_layers": 0,
+    "num_heads": 6,
+    "head_dim": 128,
+    "dtype": "bf16",
+    "note": "конфиг модели задан явным --config-path (ревизия VERIFICATION-LEG): net/config-arch195m.json; пресет l3-full для выбора конфига не использован (замороженные пресеты small/tiny/l3-full не тронуты)",
+    "config_source": "net/config-arch195m.json",
+    "config_sha256": "e520b4f96127c8c4ec5e22485a29bfe9790f06ee37cd591d636e3ce6aaf97649"
+  },
+  "optimizer": {
+    "name": "per-head-muon+adamw",
+    "lr": 0.01,
+    "schedule": "cosine",
+    "warmup_ratio": 0.01,
+    "source": "net/optimizer.py",
+    "master_dtype": "fp32",
+    "master_comp": "none"
+  },
+  "base_checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+  "base_tree_hash": "feda38cca3196dc4c8c1bf94a6e41a7b437ef00ba58d992c98077471b988741a",
+  "base_checkpoint_manifest": {
+    "params/commit_success.txt": "a116a20e5ab3dd8c6bda03a909239f3823ce56be74480b385439133d6dda53d5",
+    "params/manifest.json": "8af4968ad2588ff038914e90e0f22bce34999e7d4c4d7f663f0237a973d4975a"
+  },
+  "base_checkpoint_info": {
+    "base_checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+    "params_dir": "~/gb10-shared/checkpoints/axiom-40m/step-00001221/params",
+    "tree_hash": "feda38cca3196dc4c8c1bf94a6e41a7b437ef00ba58d992c98077471b988741a",
+    "manifest": {
+      "params/commit_success.txt": "a116a20e5ab3dd8c6bda03a909239f3823ce56be74480b385439133d6dda53d5",
+      "params/manifest.json": "8af4968ad2588ff038914e90e0f22bce34999e7d4c4d7f663f0237a973d4975a"
+    },
+    "meta": {
+      "step": 1221,
+      "tree_hash": "feda38cca3196dc4c8c1bf94a6e41a7b437ef00ba58d992c98077471b988741a",
+      "optimizer_state_hash": "abf286f0da5d72a7de74ed217e09caa3f294a9f515c81475f8da61199d91d598",
+      "format": "orbax",
+      "master_dtype": "fp32",
+      "master_comp": "none"
+    },
+    "master_dtype": "fp32",
+    "structure_verified": true
+  },
+  "resumed_from_step": 0,
+  "optimizer_state_restored": false,
+  "resume_source": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+  "train_seconds": 653.992,
+  "timing": {
+    "first_step_seconds": 404.502,
+    "step_seconds_mean_tail": 12.7743
+  },
+  "loss_curve": [
+    5.414464,
+    5.782471,
+    4.629852,
+    4.718975,
+    4.197164,
+    3.461948,
+    3.904645,
+    1.430287,
+    4.533204,
+    4.009495,
+    4.373038,
+    4.876781,
+    4.10582,
+    3.423917,
+    3.846429,
+    3.337454,
+    3.414894,
+    4.532922,
+    3.682086,
+    3.862662
+  ],
+  "steps_this_run": 20,
+  "tokens_seen": 163820,
+  "masked_tokens": 27241,
+  "total_tokens": 163820,
+  "mask_ratio": 0.166286,
+  "loss_first": 5.414464,
+  "loss_last": 3.862662,
+  "loss_fell": true,
+  "checkpoint": {
+    "path": "evidence/a4-run-wire/sft-axiom40m/checkpoint",
+    "canonical": "~/gb10-shared/checkpoints/sft-sft-axiom40m",
+    "symlink": true,
+    "format": "orbax",
+    "tree_hash": "c098cff26798c9a195daac8d2574bd68b4153e4dd98fa48640b967080c7151c3",
+    "roundtrip_ok": true
+  },
+  "wall_clock_s": 669.78,
+  "gpu_hours_actual": 0.18605,
+  "budget": {
+    "run_ref": "sft-smoke-2026-11-27",
+    "estimate_path": "evidence/budget/sft-smoke-2026-11-27.json",
+    "estimate_present": false,
+    "gpu_hours_actual": 0.18605,
+    "limit_usd": null,
+    "usd_estimate": null,
+    "verdict": "смета отсутствует: запуск «на длинную дистанцию» блокирован (AD-8)"
+  },
+  "finished_at": "2026-11-27T05:18:26.514391+00:00"
+}

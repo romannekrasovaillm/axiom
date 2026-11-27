@@ -1,0 +1,60 @@
+{
+ "schema": "axiom-eval-leak/1",
+ "verdict": "leak",
+ "eval_files": [
+  "~/gb10-shared/datasets/eval-axiom40m-v1/holdout-v1.jsonl"
+ ],
+ "eval_docs": 222,
+ "ngram": 12,
+ "sources": [
+  {
+   "path": "~/gb10-shared/datasets/axiom-slice-v1/tokens/D",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 1.0,
+   "examples": [
+    {
+     "eval_doc": 120,
+     "check": "ngram",
+     "detail": "окно токенных id: 568 3027 2368 989 10075 8378 10402 43385 16209 1985 15 35065"
+    },
+    {
+     "eval_doc": 120,
+     "check": "ngram",
+     "detail": "окно токенных id: 3027 2368 989 10075 8378 10402 43385 16209 1985 15 35065 3626"
+    },
+    {
+     "eval_doc": 120,
+     "check": "ngram",
+     "detail": "окно токенных id: 2368 989 10075 8378 10402 43385 16209 1985 15 35065 3626 4841"
+    }
+   ],
+   "records": 154443776
+  },
+  {
+   "path": "~/gb10-shared/datasets/axiom-slice-v1/tokens/W",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 1.0,
+   "examples": [
+    {
+     "eval_doc": 217,
+     "check": "ngram",
+     "detail": "окно токенных id: 35076 3840 15 5023 202 5 19141 614 1386 3713 918 5245"
+    },
+    {
+     "eval_doc": 217,
+     "check": "ngram",
+     "detail": "окно токенных id: 3840 15 5023 202 5 19141 614 1386 3713 918 5245 4972"
+    },
+    {
+     "eval_doc": 217,
+     "check": "ngram",
+     "detail": "окно токенных id: 15 5023 202 5 19141 614 1386 3713 918 5245 4972 2574"
+    }
+   ],
+   "records": 37535744
+  }
+ ],
+ "exit_code": 1
+}

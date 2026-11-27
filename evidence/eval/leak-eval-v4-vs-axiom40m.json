@@ -1,0 +1,88 @@
+{
+ "schema": "axiom-eval-leak/1",
+ "verdict": "leak",
+ "eval_files": [
+  "~/gb10-shared/datasets/eval-v4/holdout-v1.jsonl"
+ ],
+ "eval_docs": 1080,
+ "ngram": 12,
+ "sources": [
+  {
+   "path": "~/gb10-shared/datasets/axiom-slice-v1/tokens/D",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 0.9681159420289855,
+   "examples": [
+    {
+     "eval_doc": 408,
+     "check": "ngram",
+     "detail": "окно токенных id: 12987 202 16 950 871 5935 461 2890 9149 2085 1531 17"
+    },
+    {
+     "eval_doc": 406,
+     "check": "ngram",
+     "detail": "окно токенных id: 202 16 950 871 5935 461 2890 9149 2085 1531 17 2898"
+    },
+    {
+     "eval_doc": 406,
+     "check": "ngram",
+     "detail": "окно токенных id: 16 950 871 5935 461 2890 9149 2085 1531 17 2898 18"
+    },
+    {
+     "eval_doc": 406,
+     "check": "ngram",
+     "detail": "окно токенных id: 950 871 5935 461 2890 9149 2085 1531 17 2898 18 5592"
+    },
+    {
+     "eval_doc": 406,
+     "check": "ngram",
+     "detail": "окно токенных id: 871 5935 461 2890 9149 2085 1531 17 2898 18 5592 18"
+    }
+   ],
+   "records": 154443776
+  },
+  {
+   "path": "~/gb10-shared/datasets/axiom-slice-v1/tokens/W",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 0.0,
+   "examples": [],
+   "records": 37535744
+  },
+  {
+   "path": "~/gb10-shared/datasets/sft_mix_v1.jsonl",
+   "kind": "text",
+   "docs_overlap": true,
+   "ngram_overlap": 1.0,
+   "examples": [
+    {
+     "eval_doc": 558,
+     "check": "substring",
+     "detail": "eval-документ найден в источнике дословно (нормализованно)"
+    },
+    {
+     "eval_doc": 558,
+     "check": "ngram",
+     "detail": "окно слов: ### positive - устраняется крупнейший оставшийся тормоз шага (65%) и источник 51"
+    },
+    {
+     "eval_doc": 558,
+     "check": "ngram",
+     "detail": "окно слов: positive - устраняется крупнейший оставшийся тормоз шага (65%) и источник 51 гиб"
+    },
+    {
+     "eval_doc": 558,
+     "check": "ngram",
+     "detail": "окно слов: - устраняется крупнейший оставшийся тормоз шага (65%) и источник 51 гиб аллокаций."
+    },
+    {
+     "eval_doc": 558,
+     "check": "ngram",
+     "detail": "окно слов: устраняется крупнейший оставшийся тормоз шага (65%) и источник 51 гиб аллокаций. -"
+    }
+   ],
+   "records": 20270
+  }
+ ],
+ "exit_code": 1
+}

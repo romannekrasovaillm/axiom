@@ -1,0 +1,67 @@
+{
+ "schema": "axiom-eval-holdout/1",
+ "name": "eval-holdout-axiom40m-v1",
+ "subject_of_measurement": {
+  "run_ref": "axiom-40m",
+  "step": 1221,
+  "tokens_total": 40009728,
+  "checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221"
+ },
+ "path": "data/datasets/eval_holdout-axiom40m-v1.jsonl",
+ "data_path": "~/gb10-shared/datasets/eval-axiom40m-v1/holdout-v1.jsonl",
+ "sha256": "b59195dfa280ab18729945cc9c00bf55b4f1259e98b136e3933e23776862d29b",
+ "n_texts": 222,
+ "sampling": {
+  "tool": "env/eval_holdout.py",
+  "share": 0.003,
+  "min_texts": 600,
+  "seed": 1337,
+  "ngram": 12,
+  "n_candidates": 291991,
+  "n_sampled": 876,
+  "n_dropped_leak": 654
+ },
+ "sources": [
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00001.jsonl",
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00002.jsonl",
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/D/shard-00003.jsonl",
+  "~/gb10-shared/datasets/axiom-slice-v1/corpus/W/shard-00001.jsonl"
+ ],
+ "exclusion": {
+  "basis": "потреблённые данные прогона axiom-40m + SFT-миксы (ADR-081 п.1); не «весь источник»",
+  "consumed_prefix": {
+   "cursor": "~/gb10-shared/checkpoints/axiom-40m/cursor.json",
+   "step": 1221,
+   "streams": {
+    "D": {
+     "packed_records": 2444,
+     "tokens": 20021248
+    },
+    "W": {
+     "packed_records": 2440,
+     "tokens": 19988480
+    }
+   }
+  },
+  "sft_mixes": [
+   {
+    "path": "data/datasets/sft_mix_v1.jsonl",
+    "sha256": "572ba892a86c74f44f1168d21817f0a9e47cdbd15f1e61d4d71f12a98d98bd21"
+   }
+  ]
+ },
+ "leak_check": {
+  "tool": "tools/check_eval_leak.py",
+  "ngram": 12,
+  "verdict_consumed": "clean",
+  "overlap_count": 0,
+  "verdict_whole_source": "leak",
+  "overlap_whole_source": 1.0,
+  "report_consumed": "evidence/eval/leak-holdout-v1-vs-consumed.json",
+  "report_whole_source": "evidence/eval/leak-holdout-v1-vs-wholesource.json",
+  "note": "второе число — справочное: любой документ среза по построению принадлежит источнику; вердикт выносится по первому (ADR-081)"
+ },
+ "adr": "docs/adr/ADR-081-eval-holdout-pretreyn-chekpoynta-dokumentnyy.md",
+ "status": "valid_for_run_only",
+ "created_at": "2026-11-26"
+}

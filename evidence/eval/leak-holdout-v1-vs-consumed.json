@@ -1,0 +1,36 @@
+{
+ "schema": "axiom-eval-leak/1",
+ "verdict": "clean",
+ "eval_files": [
+  "~/gb10-shared/datasets/eval-axiom40m-v1/holdout-v1.jsonl"
+ ],
+ "eval_docs": 222,
+ "ngram": 12,
+ "sources": [
+  {
+   "path": "/tmp/consumed-prefix/D",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 0.0,
+   "examples": [],
+   "records": 20021248
+  },
+  {
+   "path": "/tmp/consumed-prefix/W",
+   "kind": "tokens",
+   "docs_overlap": null,
+   "ngram_overlap": 0.0,
+   "examples": [],
+   "records": 19988480
+  },
+  {
+   "path": "~/gb10-shared/datasets/sft_mix_v1.jsonl",
+   "kind": "text",
+   "docs_overlap": false,
+   "ngram_overlap": 0.0,
+   "examples": [],
+   "records": 20270
+  }
+ ],
+ "exit_code": 0
+}

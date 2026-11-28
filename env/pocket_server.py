@@ -93,6 +93,19 @@ DEFAULT_MAX_TOKENS = 512
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+#: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
+#: Раскладка входа (ADR-083): ``env.role_prompt`` — канон ``chat-v1``.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+try:
+    from env.role_prompt import build_prompt_ids
+except ImportError:  # pragma: no cover — запуск скриптом: sys.path[0] = env/
+    from role_prompt import build_prompt_ids
+
+#: Форматы промпта: ``text`` — прежний ``build_prompt`` побайтово; ``tokens`` —
+#: ids в раскладке SFT (BOS, EOS-разделители ходов, ADR-083).
+PROMPT_FORMATS = ("text", "tokens")
+
 #: Контракт выхода роли (ADR-082 §2): режимы --decode-guard, потолок выхода,
 #: схема роли и наблюдаемые причины остановки guard-декода.
 DECODE_GUARDS = ("none", "r9", "r4", "r2")
@@ -175,6 +188,32 @@ def render_tool_catalog(tools: list[dict[str, Any]]) -> str:
         + "\nВызов инструмента — ровно один блок "
         '<tool_call>{"name": "...", "args": {...}}</tool_call>.'
     )
+
+
+def prepare_messages(
+    messages: list[dict[str, Any]], tools: Any = None
+) -> list[dict[str, str]]:
+    """Сообщения запроса с каталогом ``tools[]`` в системном сообщении.
+
+    Общий путь для ``text`` (``build_prompt``) и ``tokens``
+    (``build_prompt_ids``): в ``tokens`` каталог оказывается в system-ходе
+    **до** токенизации, поэтому R2 не теряет схемы инструментов.
+    """
+    normalized = normalize_tools(tools)
+    catalog = render_tool_catalog(normalized)
+    prepared: list[dict[str, str]] = []
+    for index, message in enumerate(messages):
+        item = {
+            "role": str(message["role"]),
+            "content": str(message["content"]),
+        }
+        if index == 0 and item["role"] == "system" and catalog:
+            item["content"] += catalog
+            catalog = ""
+        prepared.append(item)
+    if catalog:
+        prepared.insert(0, {"role": "system", "content": catalog.lstrip("\n")})
+    return prepared
 
 
 def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
@@ -325,6 +364,9 @@ class _TokenizerAdapter:
             self._added_tokens[int(index)] = str(token)
         #: id eos в словаре модели: им останавливается и guard-декод.
         self.eos_id = int(getattr(tokenizer, "eos_id", 2))
+        #: Спецтокены словаря для раскладки chat-v1 (ADR-083) — только чтение.
+        self.pad_id = int(getattr(tokenizer, "pad_id", 0))
+        self.bos_id = int(getattr(tokenizer, "bos_id", 1))
 
     def encode(self, text: str) -> list[int]:
         return [int(token) for token in self.tokenizer.encode(text)]
@@ -1228,6 +1270,15 @@ class _RoleGuardDecoder:
         return banned
 
 
+def tokenizer_special_ids(tokenizer: Any) -> tuple[int, int, int]:
+    """``(pad, bos, eos)`` из токенизатора; дефолты — как у SFT-стадии."""
+    return (
+        int(getattr(tokenizer, "pad_id", 0)),
+        int(getattr(tokenizer, "bos_id", 1)),
+        int(getattr(tokenizer, "eos_id", 2)),
+    )
+
+
 def _load_tokenizer(tokenizer_dir: Path, config_path: Path, cfg: Any) -> _TokenizerAdapter:
     """Загрузить ``tokenizer.model`` и сверить пин конфига/манифеста."""
     model_path = tokenizer_dir / "tokenizer.model"
@@ -1320,6 +1371,7 @@ class PocketModel:
         ckpt: Optional[Path] = None,
         tokenizer_dir: Optional[Path] = None,
         decode_guard: str = "none",
+        prompt_format: str = "text",
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
@@ -1331,6 +1383,16 @@ class PocketModel:
         self.ckpt = ckpt
         self.tokenizer_dir = tokenizer_dir
         self.decode_guard = str(decode_guard)
+        if prompt_format not in PROMPT_FORMATS:
+            raise ValueError(
+                f"prompt_format={prompt_format!r}: ожидается {'|'.join(PROMPT_FORMATS)}"
+            )
+        if prompt_format == "tokens" and self.stub:
+            raise ValueError(
+                "prompt_format=tokens требует реальной модели: с --stub "
+                "доступен только text (заглушка не токенизирует канон)"
+            )
+        self.prompt_format = str(prompt_format)
         self.role_max_tokens = int(role_max_tokens)
         self.no_repeat_ngram = int(no_repeat_ngram)
         if schema_path is None:
@@ -1494,7 +1556,13 @@ class PocketModel:
         self.ensure_loaded()
         tokenizer = self._tokenizer
         assert tokenizer is not None
-        prompt_ids = tokenizer.encode(prompt)
+        if self.prompt_format == "tokens":
+            _eos = int(getattr(tokenizer, "eos_id", 2))
+            prompt_ids = build_prompt_ids(
+                tokenizer, prepare_messages(messages, tools), eos_id=_eos
+            )
+        else:
+            prompt_ids = tokenizer.encode(prompt)
         if len(prompt_ids) > self.max_len:
             raise PocketError(
                 400,
@@ -1549,7 +1617,7 @@ class PocketModel:
                     int(seed),
                     top_p=float(top_p),
                     max_len=self.max_len,
-                    ban_fn=ban_fn,
+                    **({"ban_fn": ban_fn} if ban_fn is not None else {}),
                     **extra,
                 )
             ]
@@ -1632,7 +1700,7 @@ class PocketApp:
         """Общий путь JSON/SSE: валидация, генерация и поля ответа."""
         if not isinstance(payload, dict):
             raise PocketError(400, "invalid_request", "тело запроса — не объект")
-        guard = self.model.decode_guard
+        guard = getattr(self.model, "decode_guard", "none")
         if guard not in DECODE_GUARDS:
             raise PocketError(
                 400,
@@ -1694,6 +1762,7 @@ class PocketApp:
             "completion_tokens": int(completion_tokens),
             "decode_guard": guard,
             "guard_finish_reason": generation.finish_reason,
+            "prompt_format": getattr(self.model, "prompt_format", "text"),
         }
 
     def chat(self, payload: Any) -> dict[str, Any]:
@@ -1725,6 +1794,8 @@ class PocketApp:
         if result["decode_guard"] != "none":
             body["x_axiom_decode_guard"] = result["decode_guard"]
             body["x_axiom_finish_reason"] = result["guard_finish_reason"]
+        if result["prompt_format"] == "tokens":
+            body["x_axiom_prompt_format"] = result["prompt_format"]
         return body
 
     def chat_stream(
@@ -1742,7 +1813,7 @@ class PocketApp:
         )
 
         def chunk(choices: list[dict[str, Any]]) -> dict[str, Any]:
-            return {
+            body: dict[str, Any] = {
                 "id": result["id"],
                 "object": "chat.completion.chunk",
                 "created": result["created"],
@@ -1750,6 +1821,9 @@ class PocketApp:
                 "choices": choices,
                 "x_axiom_seed": result["seed"],
             }
+            if result["prompt_format"] == "tokens":
+                body["x_axiom_prompt_format"] = result["prompt_format"]
+            return body
 
         message = result["message"]
         delta: dict[str, Any] = {}
@@ -1794,6 +1868,7 @@ class PocketApp:
         meta = {
             "decode_guard": str(result["decode_guard"]),
             "finish_reason": str(result["guard_finish_reason"]),
+            "prompt_format": str(result["prompt_format"]),
         }
         return int(result["seed"]), chunks, meta
 
@@ -1931,6 +2006,8 @@ class _Handler(BaseHTTPRequestHandler):
                         "x-axiom-decode-guard": meta["decode_guard"],
                         "x-axiom-finish-reason": meta["finish_reason"],
                     }
+                if meta.get("prompt_format") == "tokens":
+                    stream_headers["x-axiom-prompt-format"] = "tokens"
             else:
                 response = self.app.chat(payload)
         except PocketError as error:
@@ -1979,6 +2056,7 @@ def create_server(
     ckpt: Optional[str | Path] = None,
     tokenizer_dir: Optional[str | Path] = None,
     decode_guard: str = "none",
+    prompt_format: str = "text",
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
@@ -1992,6 +2070,7 @@ def create_server(
         ckpt=Path(ckpt) if ckpt is not None else None,
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
         decode_guard=decode_guard,
+        prompt_format=prompt_format,
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
@@ -2015,6 +2094,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument(
+        "--prompt-format", choices=PROMPT_FORMATS, default="tokens",
+        help="раскладка входа: tokens — канон chat-v1 (BOS, EOS-разделители "
+             "ходов, ADR-083); text — прежний build_prompt побайтово",
+    )
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
     parser.add_argument(
@@ -2061,6 +2145,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.role_max_tokens <= 0:
         sys.stderr.write("pocket_server: --role-max-tokens должен быть > 0\n")
         return 2
+    if args.prompt_format == "tokens" and args.stub:
+        # Заглушка не токенизирует канон: --stub обслуживает прежний text-путь.
+        args.prompt_format = "text"
     if args.decode_guard != "none" and not args.stub:
         # При --stub сервер поднимается и отвечает 400 на каждый запрос
         # («guard требует реальной модели») — схема для этого не нужна.
@@ -2098,6 +2185,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         ckpt=args.ckpt,
         tokenizer_dir=args.tokenizer_dir,
         decode_guard=args.decode_guard,
+        prompt_format=args.prompt_format,
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,
@@ -2106,6 +2194,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     log_line = (
         f"pocket_server: http://{host}:{port} model={MODEL_NAME} "
         f"seed={args.seed} stub={bool(args.stub)} "
+        f"prompt_format={args.prompt_format} "
         f"loaded={bool(server.app.model.loaded)}"
     )
     if args.decode_guard != "none" or args.no_repeat_ngram:

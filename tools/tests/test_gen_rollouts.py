@@ -5,7 +5,10 @@
 детерминизм сида ``(seed, prompt_id, sample_index)``, ``--resume`` без дублей и
 починка недописанной строки, классы ``stop_reason`` (``max_tokens``/``timeout``/
 ``parse_error``) и их попадание в журнал ``axiom-rollout-gen-journal/1``,
-``--gate-only`` (``contract_shape`` 2/3 → 0,67 и FAIL при пороге 0,9) и сквозной
+``--gate-only`` (все четыре метрики ADR-084; ``contract_shape`` 2/3 → 0,67
+и 0,0 → FAIL при пороге 0,9), сквозной контракт кассеты генератора с
+``run_rl_roles.CassetteProvider`` (``contract_shape`` 1,0 на K записях группы),
+``--attempt`` и ``--resume`` по паре ``(prompt_id, sample_index)`` и сквозной
 прогон ``gen_rollouts → cassette → run_rl_roles --rollouts`` до
 ``stopped_no_delta`` (не ``gate_failed``).
 """
@@ -696,3 +699,221 @@ def test_prompts_numeric_limit_supported(tmp_path):
         assert gen.main(argv) == 0
         assert len(server.payloads()) == 1
     assert {record["prompt_id"] for record in read_cassette(out)} == {"p0"}
+
+
+# --------------------------------------------------------------------------- #
+# 9. Сквозной контракт: кассета генератора глазами run_rl_roles
+# --------------------------------------------------------------------------- #
+
+
+def pre_rl_gate_args(
+    tmp_path: Path,
+    train: Path,
+    cassette: Path,
+    *,
+    group_size: int,
+    prompts_per_step: int,
+) -> Any:
+    """Аргументы стадии для ``compute_pre_rl_gate`` — тот же гейт ADR-084 §2."""
+    return rl.parse_args(
+        [
+            "--train", str(train),
+            "--rollouts", str(cassette),
+            "--out", "stage",
+            "--group-size", str(group_size),
+            "--prompts-per-step", str(prompts_per_step),
+            "--seed", "1337",
+            "--repo-root", str(tmp_path),
+        ]
+    )
+
+
+def test_generator_cassette_satisfies_contract_shape(tmp_path):
+    """По K записей на промпт: contract_shape 1.0 при форме, 0.0 без формы.
+
+    Кассета пишется генератором и читается ``rl.CassetteProvider`` — читателем
+    стадии без копирования его логики; гейт входа считается тем же
+    ``rl.compute_pre_rl_gate``, что у ``run_rl_roles --rollouts``.
+    """
+    records = [r9_record(f"p{index}") for index in range(4)]
+    train = write_jsonl(tmp_path / "prompts.jsonl", records)
+    group_size = 4
+
+    # Валидные ответы: читатель находит все K записей каждой группы.
+    cassette = tmp_path / "rollouts.jsonl"
+    with StubServer(r9_responder) as server:
+        assert gen.main(
+            gen_argv(server, train, cassette, "--group-size", str(group_size))
+        ) == 0
+    provider = rl.CassetteProvider.from_jsonl(cassette)
+    prompts = rl.load_prompts(train, ["r9"])
+    assert len(prompts) == len(records)
+    for index, prompt in enumerate(prompts):
+        specs = provider.generate(
+            prompt, group_size, seed=0, step=0, attempt=0, prompt_index=index
+        )
+        assert len(specs) == group_size
+        assert all(spec.content for spec in specs), (
+            f"{prompt.id}: читатель не нашёл все {group_size} записей группы"
+        )
+        assert all(
+            rl.has_contract_shape(prompt.role, spec.content) for spec in specs
+        )
+    gate = rl.compute_pre_rl_gate(
+        prompts,
+        provider,
+        pre_rl_gate_args(
+            tmp_path,
+            train,
+            cassette,
+            group_size=group_size,
+            prompts_per_step=len(prompts),
+        ),
+    )
+    assert gate["contract_shape"] == pytest.approx(1.0)
+    assert gate["reward_std"] == pytest.approx(1.0)
+
+    # Ответы без формы контракта: та же раскладка кассеты даёт 0.0.
+    def shapeless_responder(payload, handler):
+        return 200, ok_body(payload, content="это не json"), {}
+
+    shapeless = tmp_path / "shapeless.jsonl"
+    with StubServer(shapeless_responder) as server:
+        assert gen.main(
+            gen_argv(server, train, shapeless, "--group-size", str(group_size))
+        ) == 0
+    shapeless_provider = rl.CassetteProvider.from_jsonl(shapeless)
+    for index, prompt in enumerate(prompts):
+        specs = shapeless_provider.generate(
+            prompt, group_size, seed=0, step=0, attempt=0, prompt_index=index
+        )
+        assert len(specs) == group_size
+        assert all(spec.content == "это не json" for spec in specs)
+    shapeless_gate = rl.compute_pre_rl_gate(
+        prompts,
+        shapeless_provider,
+        pre_rl_gate_args(
+            tmp_path,
+            train,
+            shapeless,
+            group_size=group_size,
+            prompts_per_step=len(prompts),
+        ),
+    )
+    assert shapeless_gate["contract_shape"] == 0.0
+
+
+# --------------------------------------------------------------------------- #
+# 10. --attempt и журнал: номер попытки, раскладка ключей, --resume по паре
+# --------------------------------------------------------------------------- #
+
+
+def test_attempt_flag_journal_layout_and_resume_per_attempt(tmp_path):
+    train = write_jsonl(
+        tmp_path / "prompts.jsonl", [r9_record("p0"), r9_record("p1")]
+    )
+    out = tmp_path / "rollouts.jsonl"
+    group_size = 3
+
+    with StubServer(r9_responder) as server:
+        assert gen.main(
+            gen_argv(
+                server,
+                train,
+                out,
+                "--group-size",
+                str(group_size),
+                "--attempt",
+                "1",
+            )
+        ) == 0
+        assert len(server.payloads()) == 2 * group_size
+
+    records = read_cassette(out)
+    assert len(records) == 2 * group_size
+    assert {record["attempt"] for record in records} == {1}
+    assert {record["sample_index"] for record in records} == set(range(group_size))
+    journal = json.loads(
+        (out.parent / "gen-journal.json").read_text(encoding="utf-8")
+    )
+    assert journal["attempt"] == 1
+    assert journal["cassette_keys"] == {
+        "attempt": 1,
+        "sample_index_range": [0, group_size - 1],
+    }
+
+    # Повторный --resume той же попытки ничего не докатывает.
+    with StubServer(r9_responder) as server:
+        assert gen.main(
+            gen_argv(
+                server,
+                train,
+                out,
+                "--group-size",
+                str(group_size),
+                "--attempt",
+                "1",
+                "--resume",
+            )
+        ) == 0
+        assert server.payloads() == []
+    assert len(read_cassette(out)) == 2 * group_size
+
+    # Другая попытка — свой слой кассеты: пара (prompt_id, sample_index)
+    # считается записанной только для своего attempt.
+    with StubServer(r9_responder) as server:
+        assert gen.main(
+            gen_argv(
+                server,
+                train,
+                out,
+                "--group-size",
+                str(group_size),
+                "--attempt",
+                "2",
+                "--resume",
+            )
+        ) == 0
+        assert len(server.payloads()) == 2 * group_size
+    records = read_cassette(out)
+    assert len(records) == 4 * group_size
+    assert {(record["attempt"], record["sample_index"]) for record in records} == {
+        (attempt, sample_index)
+        for attempt in (1, 2)
+        for sample_index in range(group_size)
+    }
+    provider = rl.CassetteProvider.from_jsonl(out)
+    prompt = rl.load_prompts(train, ["r9"])[0]
+    for attempt in (1, 2):
+        specs = provider.generate(
+            prompt, group_size, seed=0, step=0, attempt=attempt, prompt_index=0
+        )
+        assert len(specs) == group_size
+        assert all(spec.content for spec in specs)
+
+
+# --------------------------------------------------------------------------- #
+# 11. --gate-only печатает все четыре метрики и FAIL без формы контракта
+# --------------------------------------------------------------------------- #
+
+
+def test_gate_only_prints_four_metrics_and_fails_without_shape(tmp_path, capsys):
+    def shapeless_responder(payload, handler):
+        return 200, ok_body(payload, content="это не json"), {}
+
+    train = write_jsonl(
+        tmp_path / "prompts.jsonl", [r9_record("p0"), r9_record("p1")]
+    )
+    with StubServer(shapeless_responder) as server:
+        code = gen.main(
+            gen_argv(server, train, None, "--group-size", "2", "--gate-only")
+        )
+    captured = capsys.readouterr()
+    assert code == 1
+    lines = captured.out.splitlines()
+    for metric in ("contract_shape", "reward_std", "decode_toks", "overflow_p95"):
+        assert any(line.startswith(f"[gate] {metric}=") for line in lines), (
+            f"в выводе гейта нет строки метрики {metric}: {captured.out!r}"
+        )
+    assert "contract_shape=0.00" in captured.out
+    assert "verdict=FAIL" in captured.out

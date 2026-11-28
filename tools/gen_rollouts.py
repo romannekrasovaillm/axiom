@@ -14,8 +14,9 @@
 
 Кассета — append-only jsonl, адресуемая читателем
 ``run_rl_roles.CassetteProvider`` по тройке ``(prompt_id, attempt,
-sample_index)``.  Генератор пишет одну групповую попытку на промпт:
-``attempt = 0`` (номер попытки в терминах ``run_rl_roles``), а ``sample_index``
+sample_index)``.  ``attempt`` — номер групповой попытки (``--attempt``,
+по умолчанию 0): пересэмплирование константной группы (ADR-085 §2) пишет
+следующую попытку рядом, не затирая предыдущую.  ``sample_index``
 перечисляет ``0..K-1`` сэмплов группы — без этого читатель не собрал бы
 группу из K ответов.  Сид запроса детерминирован и различает сэмплы группы:
 ``seed = int(hashlib.sha256(f"{seed}|{prompt_id}|{sample_index}").hexdigest()[:8], 16)``
@@ -37,14 +38,16 @@ sample_index)``.  Генератор пишет одну групповую по
 ``tokens_per_sec`` — ``completion_tokens / latency`` (из него гейт стадии
 считает ``decode_toks``).
 
-``--resume`` читает уже записанные ключи и дописывает недостающие; файл
+``--resume`` читает уже записанные ключи попытки ``--attempt`` и дописывает
+недостающие пары ``(prompt_id, sample_index)``; файл
 пишется построчно с ``flush``, недописанная (оборванная) строка при чтении
 отбрасывается и подрезается, чтобы кассета оставалась строгим jsonl для
 ``run_rl_roles`` (его читатель падает на битой строке).
 
 Журнал ``<каталог --out>/gen-journal.json`` (схема
 ``axiom-rollout-gen-journal/1``): ``base_url``, ``model``, ``role``,
-``prompts``, ``group_size``, ``temperature``, ``seed``, ``attempts_total``,
+``prompts``, ``group_size``, ``temperature``, ``seed``, ``attempt``,
+``cassette_keys{attempt, sample_index_range}``, ``attempts_total``,
 ``ok``, ``errors{timeout,http,parse}``, ``stop_reason_histogram``,
 ``context_tokens_p95``, ``latency_ms_p50/p95``, ``server_guard`` (значения
 заголовков ``x-axiom-decode-guard``/``x-axiom-prompt-format``, если есть),
@@ -63,7 +66,7 @@ CLI::
     python3 tools/gen_rollouts.py --base-url http://127.0.0.1:8099/v1 \\
         --model axiom-arch-slice --prompts data/r9-train.jsonl --role r9 \\
         --group-size 8 --num-prompts 32 --temperature 1.0 \\
-        --max-new-tokens 256 --seed 1337 \\
+        --max-new-tokens 256 --seed 1337 [--attempt 0] \\
         --out evidence/rl-roles-r9/rollouts.jsonl [--timeout 120] [--resume]
 
     python3 tools/gen_rollouts.py --base-url http://127.0.0.1:8099/v1 \\
@@ -111,9 +114,10 @@ SUPPORTED_ROLES: tuple[str, ...] = ("r9", "r4", "r2")
 #: Классы завершения кассеты (ADR-085 §3).
 STOP_REASONS: tuple[str, ...] = ("eos", "max_tokens", "parse_error", "timeout")
 
-#: Групповая попытка в терминах ``run_rl_roles.CassetteProvider``: генератор
-#: пишет одну попытку на промпт, сэмплы группы различаются ``sample_index``.
-GROUP_ATTEMPT = 0
+#: Номер групповой попытки по умолчанию (``--attempt``): первая попытка
+#: в терминах ``run_rl_roles.CassetteProvider``; сэмплы группы различает
+#: ``sample_index = 0..K-1``.
+DEFAULT_ATTEMPT = 0
 
 #: Гейт входа: проба — до 8 промптов по группе роллаутов (ADR-084 §2).
 GATE_PROBE_PROMPTS = 8
@@ -140,10 +144,12 @@ class GeneratorError(RuntimeError):
 def rollout_seed(seed: int, prompt_id: str, attempt: int) -> int:
     """Детерминированный сид запроса: ``sha256("{seed}|{prompt_id}|{attempt}")``.
 
-    Ровно формула ТЗ; ``attempt`` — номер сэмпла группы (он же ``sample_index``
-    кассеты), поэтому сэмплы одной группы получают разные сиды, а повторный
-    прогон с тем же ``--seed`` — те же сиды байт-в-байт.  ``random`` и время
-    в сид не входят.
+    Ровно формула ТЗ; ``attempt`` здесь — номер сэмпла группы (он же
+    ``sample_index`` кассеты), поэтому сэмплы одной группы получают разные
+    сиды, а повторный прогон с тем же ``--seed`` — те же сиды байт-в-байт.
+    Номер групповой попытки ``--attempt`` в сид не входит: кассета
+    детерминирована от ``(seed, prompt_id, sample_index)``.  ``random``
+    и время в сид не входят.
     """
     payload = f"{int(seed)}|{prompt_id}|{int(attempt)}".encode("utf-8")
     return int(hashlib.sha256(payload).hexdigest()[:8], 16)
@@ -360,13 +366,18 @@ def _record_key(record: dict[str, Any], source: str) -> tuple[str, int, int]:
     return prompt_id, attempt, sample_index
 
 
-def read_cassette_keys(path: Path) -> set[tuple[str, int, int]]:
-    """Ключи ``(prompt_id, attempt, sample_index)`` уже записанных роллаутов.
+def read_cassette_keys(
+    path: Path, attempt: int = DEFAULT_ATTEMPT
+) -> set[tuple[str, int]]:
+    """Ключи ``(prompt_id, sample_index)`` записей попытки ``attempt``.
 
-    Недописанная последняя строка (следствие аварийной остановки) при чтении
-    отбрасывается и подрезается из файла: ``run_rl_roles.CassetteProvider``
-    читает кассету строгим ``eval_roles._read_jsonl`` и упал бы на битой
-    строке.  Полная строка без завершающего перевода строки сохраняется.
+    При фиксированном ``--attempt`` ключом докатки служит пара
+    ``(prompt_id, sample_index)``: записи других попыток живут в кассете
+    рядом и не мешают пересэмплированию.  Недописанная последняя строка
+    (следствие аварийной остановки) при чтении отбрасывается и подрезается
+    из файла: ``run_rl_roles.CassetteProvider`` читает кассету строгим
+    ``eval_roles._read_jsonl`` и упал бы на битой строке.  Полная строка
+    без завершающего перевода строки сохраняется.
     """
     if not path.is_file():
         return set()
@@ -397,7 +408,7 @@ def read_cassette_keys(path: Path) -> set[tuple[str, int, int]]:
             with open(path, "r+b") as handle:
                 handle.truncate(len(complete))
 
-    keys: set[tuple[str, int, int]] = set()
+    keys: set[tuple[str, int]] = set()
     for number, raw in enumerate(complete.splitlines(), start=1):
         stripped = raw.strip()
         if not stripped:
@@ -410,7 +421,11 @@ def read_cassette_keys(path: Path) -> set[tuple[str, int, int]]:
             ) from exc
         if not isinstance(record, dict):
             raise GeneratorError(f"кассета {path}:{number}: запись не объект")
-        keys.add(_record_key(record, f"{path}:{number}"))
+        prompt_id, record_attempt, sample_index = _record_key(
+            record, f"{path}:{number}"
+        )
+        if record_attempt == int(attempt):
+            keys.add((prompt_id, sample_index))
     return keys
 
 
@@ -511,6 +526,11 @@ def build_journal(
         "top_p": float(args.top_p),
         "max_new_tokens": int(args.max_new_tokens),
         "seed": int(args.seed),
+        "attempt": int(args.attempt),
+        "cassette_keys": {
+            "attempt": int(args.attempt),
+            "sample_index_range": [0, int(args.group_size) - 1],
+        },
         "planned": int(planned),
         "attempts_total": int(attempts_total),
         "resumed": int(resumed),
@@ -568,10 +588,13 @@ def run_generation(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     planned = len(records) * int(args.group_size)
 
-    keys: set[tuple[str, int, int]] = set()
+    attempt = int(args.attempt)
+    keys: set[tuple[str, int]] = set()
     resumed = 0
     if args.resume:
-        keys = read_cassette_keys(out_path)
+        # Ключ докатки — пара (prompt_id, sample_index) при фиксированном
+        # attempt: записи других групповых попыток не считаются записанными.
+        keys = read_cassette_keys(out_path, attempt)
     else:
         # Свежая кассета: повторный прогон с тем же сидом — тот же файл.
         with out_path.open("w", encoding="utf-8"):
@@ -598,7 +621,7 @@ def run_generation(
                     "промпт роли отсутствует"
                 )
             for sample_index in range(int(args.group_size)):
-                key = (prompt_id, GROUP_ATTEMPT, sample_index)
+                key = (prompt_id, sample_index)
                 if key in keys:
                     resumed += 1
                     continue
@@ -616,7 +639,7 @@ def run_generation(
                 )
                 cassette_record = build_record(
                     prompt_id=prompt_id,
-                    attempt=GROUP_ATTEMPT,
+                    attempt=attempt,
                     sample_index=sample_index,
                     result=result,
                     request_seed=request_seed,
@@ -728,7 +751,7 @@ def run_gate_only(
             )
             cassette_record = build_record(
                 prompt_id=prompt_id,
-                attempt=GROUP_ATTEMPT,
+                attempt=int(args.attempt),
                 sample_index=sample_index,
                 result=result,
                 request_seed=request_seed,
@@ -908,6 +931,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--seed", type=int, default=1337, help="пиннутый сид (AD-11)")
     parser.add_argument(
+        "--attempt",
+        type=int,
+        default=DEFAULT_ATTEMPT,
+        help=(
+            "номер групповой попытки (ADR-085 §2): пересэмплирование пишет "
+            "записи рядом, не затирая прежние попытки"
+        ),
+    )
+    parser.add_argument(
         "--out",
         default=None,
         help="кассета jsonl (обязателен, кроме --gate-only); журнал — рядом",
@@ -921,7 +953,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="пропустить уже записанные (prompt_id, attempt, sample_index)",
+        help=(
+            "пропустить уже записанные пары (prompt_id, sample_index) "
+            "попытки --attempt"
+        ),
     )
     parser.add_argument(
         "--gate-only",
@@ -962,6 +997,8 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--num-prompts/--prompts N должен быть >= 1")
     if args.group_size < 1:
         parser.error("--group-size должен быть >= 1")
+    if args.attempt < 0:
+        parser.error("--attempt должен быть >= 0")
     if args.max_new_tokens < 1:
         parser.error("--max-new-tokens должен быть >= 1")
     if args.max_len < 1:

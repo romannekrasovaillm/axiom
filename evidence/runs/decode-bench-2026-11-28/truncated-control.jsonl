@@ -1,0 +1,7 @@
+{"id": "trunc-stop-0", "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "completion_tokens": 32, "stop_reason": "max_tokens", "max_tokens": 32}
+{"id": "trunc-stop-1", "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "completion_tokens": 32, "stop_reason": "max_tokens", "max_tokens": 32}
+{"id": "trunc-stop-2", "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "completion_tokens": 32, "stop_reason": "max_tokens", "max_tokens": 32}
+{"id": "trunc-stop-3", "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "completion_tokens": 32, "stop_reason": "max_tokens", "max_tokens": 32}
+{"id": "trunc-finish", "content": "yyyyyyyyyyyyyyyyyyyy", "completion_tokens": 20, "finish_reason": "length", "max_tokens": 20}
+{"id": "trunc-equality", "content": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", "completion_tokens": 32, "max_tokens": 32}
+{"id": "natural-stop", "content": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnn", "completion_tokens": 32, "finish_reason": "stop", "max_tokens": 32}

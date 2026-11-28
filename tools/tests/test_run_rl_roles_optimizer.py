@@ -1,0 +1,744 @@
+"""Тесты шага оптимизатора RLVR (finding-34): носитель, чекпойнт, провайдеры.
+
+Блок ``ToyBackend`` проверяет механику шага без ML-стека: батч роллаутов
+(``prompt_ids``/``response_ids``/``rewards``/``logp_old``) → logp_new →
+преимущества ADR-085 → клиппированный IS → градиент → обновление, а также
+контракт чекпойнта (запись/чтение/``tree_hash``) и детерминизм по сиду.
+Блок ``jax`` (host-only) повторяет то же на настоящем носителе ``net/``:
+2 слоя, vocab 32, orbax-чекпойнт.
+
+HTTP-провайдер проверяется локальным ``http.server``: клиент не тянет jax и
+разбирает ответ фасада ``env.pocket_server``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import random
+import re
+import struct
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+CASE_DIR = TOOLS_DIR.parent
+for _path in (str(TOOLS_DIR), str(CASE_DIR)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import run_rl_roles as rl  # noqa: E402
+
+HOME_PATH_RE = re.compile(r"/home/[A-Za-z0-9_.-]+/")
+
+
+# --------------------------------------------------------------------------- #
+# Контракт записей и игрушечный носитель шага (без jax)
+# --------------------------------------------------------------------------- #
+
+
+def r9_content(status: str = "complete") -> str:
+    return json.dumps(
+        {
+            "status": status,
+            "assumptions": [],
+            "open_questions": [],
+            "conflicts_with_prior_decisions": [],
+        },
+        ensure_ascii=False,
+    )
+
+
+def r9_record(record_id: str, expected_status: str = "complete") -> dict:
+    return {
+        "id": record_id,
+        "role": "R9",
+        "messages": [
+            {"role": "user", "content": "Задача."},
+            {"role": "assistant", "content": r9_content(expected_status), "assistant_mask": 1},
+        ],
+        "meta": {
+            "role_contract": "axiom/role-sft-v1",
+            "expected": {"status": expected_status},
+            "prompt_ids": [1, 2, 3],
+            "response_ids": [4, 5, 6],
+        },
+    }
+
+
+def write_jsonl(path: Path, records: list[dict]) -> Path:
+    path.write_text(
+        "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    return path
+
+
+class ToyBackend:
+    """Игрушечная политика: ``logits = W[prev] + b``, V=32, чистый Python.
+
+    Реализует тот же протокол, что :class:`rl.JaxPolicyBackend`, поэтому
+    общий :class:`rl.PolicyOptimizer` проверяется целиком: преимущества,
+    клиппированный IS, накопление градиента, обновление, чекпойнт и
+    детерминизм — без jax и без net/.
+    """
+
+    name = "toy/"
+
+    def __init__(self, vocab_size: int = 32) -> None:
+        self.vocab_size = int(vocab_size)
+
+    def init_params(self, seed: int) -> dict:
+        rng = random.Random(int(seed))
+        size = self.vocab_size
+        return {
+            "W": [[rng.uniform(-0.1, 0.1) for _ in range(size)] for _ in range(size)],
+            "b": [rng.uniform(-0.1, 0.1) for _ in range(size)],
+        }
+
+    def init_state(self, params) -> dict:
+        return {"steps": 0}
+
+    @staticmethod
+    def _logsumexp(values: list[float]) -> float:
+        top = max(values)
+        return top + math.log(sum(math.exp(value - top) for value in values))
+
+    def _logits(self, params: dict, previous: int) -> list[float]:
+        return [
+            params["W"][previous][index] + params["b"][index]
+            for index in range(self.vocab_size)
+        ]
+
+    def logprobs(self, params, prompt_ids, response_ids):
+        logps: list[float] = []
+        entropies: list[float] = []
+        previous = int(prompt_ids[-1])
+        for token in response_ids:
+            logits = self._logits(params, previous)
+            lse = self._logsumexp(logits)
+            probabilities = [math.exp(value - lse) for value in logits]
+            logps.append(logits[int(token)] - lse)
+            entropies.append(
+                -sum(p * math.log(p) for p in probabilities if p > 0.0)
+            )
+            previous = int(token)
+        return logps, entropies
+
+    def loss_and_grad(
+        self,
+        params,
+        prompt_ids,
+        response_ids,
+        logp_old,
+        token_advantages,
+        total_tokens,
+        clip_ratio,
+        loss_fn,
+    ):
+        size = self.vocab_size
+        grad_w = [[0.0] * size for _ in range(size)]
+        grad_b = [0.0] * size
+        loss_sum = 0.0
+        clipped = 0.0
+        ratio_sum = 0.0
+        entropy_sum = 0.0
+        pg_sum = 0.0
+        previous = int(prompt_ids[-1])
+        for token, old, advantage in zip(
+            response_ids, logp_old, token_advantages
+        ):
+            token = int(token)
+            logits = self._logits(params, previous)
+            lse = self._logsumexp(logits)
+            logp = logits[token] - lse
+            probabilities = [math.exp(value - lse) for value in logits]
+            ratio = math.exp(logp - float(old))
+            ratio_sum += ratio
+            outside = ratio < 1.0 - clip_ratio or ratio > 1.0 + clip_ratio
+            if outside:
+                clipped += 1.0
+            if loss_fn == "importance_sampling":
+                objective = ratio * float(advantage)
+                d_objective = float(advantage) * ratio
+            else:
+                clipped_ratio = min(
+                    max(ratio, 1.0 - clip_ratio), 1.0 + clip_ratio
+                )
+                raw = ratio * float(advantage)
+                bounded = clipped_ratio * float(advantage)
+                if raw <= bounded:
+                    objective = raw
+                    d_objective = float(advantage) * ratio
+                else:
+                    objective = bounded
+                    d_objective = 0.0
+            loss_sum += objective
+            pg_sum += float(advantage) * logp
+            factor = -d_objective / float(total_tokens)
+            for index in range(size):
+                one_hot = 1.0 if index == token else 0.0
+                gradient = factor * (one_hot - probabilities[index])
+                grad_w[previous][index] += gradient
+                grad_b[index] += gradient
+            entropy_sum += -sum(
+                p * math.log(p) for p in probabilities if p > 0.0
+            )
+            previous = token
+        return (
+            -loss_sum / float(total_tokens),
+            {"W": grad_w, "b": grad_b},
+            {
+                "entropy_sum": entropy_sum,
+                "clipped_tokens": clipped,
+                "ratio_sum": ratio_sum,
+                "pg_sum": pg_sum,
+                "tokens": float(len(response_ids)),
+            },
+        )
+
+    def add_grads(self, total, grads):
+        if total is None:
+            return {
+                "W": [row[:] for row in grads["W"]],
+                "b": list(grads["b"]),
+            }
+        return {
+            "W": [
+                [a + b for a, b in zip(row_a, row_b)]
+                for row_a, row_b in zip(total["W"], grads["W"])
+            ],
+            "b": [a + b for a, b in zip(total["b"], grads["b"])],
+        }
+
+    def scale_grads(self, grads, factor: float):
+        return {
+            "W": [[value * factor for value in row] for row in grads["W"]],
+            "b": [value * factor for value in grads["b"]],
+        }
+
+    def grad_norm(self, grads) -> float:
+        total = sum(value * value for row in grads["W"] for value in row)
+        total += sum(value * value for value in grads["b"])
+        return math.sqrt(total)
+
+    def apply(self, params, grads, state, lr: float):
+        new_w = [
+            [
+                params["W"][i][j] - lr * grads["W"][i][j]
+                for j in range(self.vocab_size)
+            ]
+            for i in range(self.vocab_size)
+        ]
+        new_b = [
+            params["b"][j] - lr * grads["b"][j]
+            for j in range(self.vocab_size)
+        ]
+        return {"W": new_w, "b": new_b}, {"steps": state["steps"] + 1}
+
+    def tree_hash(self, params) -> str:
+        digest = hashlib.sha256()
+        for row in params["W"]:
+            for value in row:
+                digest.update(struct.pack("<d", float(value)))
+        for value in params["b"]:
+            digest.update(struct.pack("<d", float(value)))
+        return digest.hexdigest()
+
+    def save(self, params, state, directory: Path, meta: dict) -> dict:
+        directory = Path(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / "params.json").write_text(
+            json.dumps(params, sort_keys=True), encoding="utf-8"
+        )
+        payload = dict(meta)
+        payload.update(
+            {
+                "tree_hash": self.tree_hash(params),
+                "optimizer_tree_hash": hashlib.sha256(
+                    json.dumps(state, sort_keys=True).encode("utf-8")
+                ).hexdigest(),
+                "format": "toy-json",
+                "path": str(directory),
+            }
+        )
+        (directory / "meta.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return payload
+
+    def load(self, directory: Path, target):
+        data = json.loads((Path(directory) / "params.json").read_text(encoding="utf-8"))
+        return {"W": data["W"], "b": data["b"]}
+
+
+def make_group(
+    rewards: list[float],
+    *,
+    prompt_id: str = "p0",
+    with_ids: bool = True,
+    response_base: int = 4,
+) -> rl.GroupResult:
+    rollouts = []
+    for index, reward in enumerate(rewards):
+        spec = rl.RolloutSpec(
+            content="",
+            prompt_ids=(1, 2, 3) if with_ids else (),
+            response_ids=(response_base + index, 5, 6) if with_ids else (),
+        )
+        rollouts.append(
+            rl.Rollout(
+                prompt_id=prompt_id,
+                role="r9",
+                content="",
+                stop_reason="eos",
+                expected=None,
+                user_text="",
+                reward=float(reward),
+                spec=spec,
+            )
+        )
+    return rl.GroupResult(
+        prompt_id=prompt_id,
+        rollouts=rollouts,
+        attempts=1,
+        constant_attempts=0,
+        constant=False,
+        viable=True,
+        clamped=0,
+        generated_rollouts=len(rollouts),
+    )
+
+
+class MixedProvider(rl.Provider):
+    """Роллауты с токенными id; награда — из механического валидатора по контенту."""
+
+    def __init__(self, *, with_ids: bool = True) -> None:
+        self.with_ids = with_ids
+
+    def generate(self, prompt, k, *, seed, step, attempt, prompt_index):
+        specs = []
+        for index in range(k):
+            content = (
+                r9_content("complete") if index % 2 == 0 else r9_content("blocked")
+            )
+            specs.append(
+                rl.RolloutSpec(
+                    content=content,
+                    prompt_ids=(1, 2, 3) if self.with_ids else (),
+                    response_ids=((4 + index), 5, 6) if self.with_ids else (),
+                )
+            )
+        return specs
+
+
+# --------------------------------------------------------------------------- #
+# CLI и кассета
+# --------------------------------------------------------------------------- #
+
+
+def test_optimizer_flags_default_off_and_provider_auto():
+    args = rl.parse_args([])
+    assert args.optimizer == "off"
+    assert args.provider == "auto"
+    assert args.model_preset == "config"
+    assert args.model_config == rl.DEFAULT_MODEL_CONFIG
+    assert args.policy_init == "checkpoint"
+    assert args.checkpoint_every == 0
+    assert args.grad_clip == 0.0
+
+
+def test_cassette_reads_token_ids_and_error(tmp_path):
+    cassette = tmp_path / "cassette.jsonl"
+    cassette.write_text(
+        json.dumps(
+            {
+                "prompt_id": "p0",
+                "attempt": 0,
+                "sample_index": 0,
+                "content": r9_content("complete"),
+                "prompt_ids": [1, 2, 3],
+                "response_ids": [4, 5, 6],
+                "logprobs_old": [-0.1, -0.2, -0.3],
+                "error": None,
+            }
+        )
+        + "\n"
+        + json.dumps(
+            {
+                "prompt_id": "p0",
+                "attempt": 0,
+                "sample_index": 1,
+                "content": "",
+                "gen_ids": [7, 8],
+                "error": "HTTP 500",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    provider = rl.CassetteProvider.from_jsonl(cassette)
+    prompt = rl.Prompt(
+        id="p0",
+        role="r9",
+        messages=({"role": "user", "content": "x"},),
+        user_text="x",
+        expected={"status": "complete"},
+    )
+    specs = provider.generate(prompt, 2, seed=1, step=0, attempt=0, prompt_index=0)
+    assert specs[0].prompt_ids == (1, 2, 3)
+    assert specs[0].response_ids == (4, 5, 6)
+    assert specs[0].logprobs_old == (-0.1, -0.2, -0.3)
+    assert specs[0].error is None
+    assert specs[1].response_ids == (7, 8)
+    assert specs[1].error == "HTTP 500"
+
+
+# --------------------------------------------------------------------------- #
+# HTTP-провайдер (фасад env.pocket_server, OpenAI-совместимый)
+# --------------------------------------------------------------------------- #
+
+
+class _Handler(BaseHTTPRequestHandler):
+    payloads: list[dict] = []
+    status = 200
+    content = r9_content("complete")
+
+    def log_message(self, *args):  # тишина в выводе теста
+        return
+
+    def do_POST(self):  # noqa: N802 — имя метода HTTP
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        body = json.loads(self.rfile.read(length).decode("utf-8"))
+        type(self).payloads.append(body)
+        if type(self).status != 200:
+            raw = b'{"error": "boom"}'
+            self.send_response(type(self).status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        response = {
+            "choices": [
+                {
+                    "message": {"content": type(self).content},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        raw = json.dumps(response).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+
+def _server(handler):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, thread
+
+
+def test_http_provider_roundtrip_and_seed_determinism():
+    _Handler.payloads = []
+    _Handler.status = 200
+    server, thread = _server(_Handler)
+    try:
+        provider = rl.HTTPProvider(
+            f"http://127.0.0.1:{server.server_port}/v1",
+            model="m",
+            max_new_tokens=8,
+            temperature=1.0,
+        )
+        prompt = rl.Prompt(
+            id="p0",
+            role="r9",
+            messages=({"role": "user", "content": "x"},),
+            user_text="x",
+            expected={"status": "complete"},
+        )
+        first = provider.generate(
+            prompt, 2, seed=11, step=0, attempt=0, prompt_index=0
+        )
+        second = provider.generate(
+            prompt, 2, seed=11, step=0, attempt=0, prompt_index=0
+        )
+        assert [spec.content for spec in first] == [
+            r9_content("complete"),
+            r9_content("complete"),
+        ]
+        assert first[0].truncated is False
+        assert first[0].context_tokens == 10
+        assert first[0].tokens_per_sec and first[0].tokens_per_sec > 0
+        assert first[0].error is None
+        seeds_first = [item["seed"] for item in _Handler.payloads[:2]]
+        seeds_second = [item["seed"] for item in _Handler.payloads[2:4]]
+        assert seeds_first == seeds_second
+        assert seeds_first[0] != seeds_first[1]
+        assert _Handler.payloads[0]["max_tokens"] == 8
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_http_provider_http_error_is_parse_error():
+    _Handler.payloads = []
+    _Handler.status = 500
+    server, thread = _server(_Handler)
+    try:
+        provider = rl.HTTPProvider(
+            f"http://127.0.0.1:{server.server_port}/v1", model="m"
+        )
+        prompt = rl.Prompt(
+            id="p0",
+            role="r9",
+            messages=({"role": "user", "content": "x"},),
+            user_text="x",
+            expected={"status": "complete"},
+        )
+        specs = provider.generate(
+            prompt, 1, seed=1, step=0, attempt=0, prompt_index=0
+        )
+        assert specs[0].content == ""
+        assert specs[0].error and "HTTP 500" in specs[0].error
+        assert rl.classify_stop_reason(specs[0].content) == "parse_error"
+    finally:
+        _Handler.status = 200
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+# --------------------------------------------------------------------------- #
+# Шаг оптимизатора на игрушечном носителе
+# --------------------------------------------------------------------------- #
+
+
+def test_toy_optimizer_two_steps_update_checkpoint_and_determinism(tmp_path):
+    backend = ToyBackend(vocab_size=32)
+    optimizer = rl.PolicyOptimizer(
+        backend=backend, seed=7, lr=0.5, clip_ratio=0.2, loss_fn="clipped_is"
+    )
+    before = optimizer.tree_hash()
+    groups = [make_group([1.0, 0.0, 1.0, 0.0])]
+    first = optimizer.step_groups(groups, step=0)
+    second = optimizer.step_groups(groups, step=1)
+    after = optimizer.tree_hash()
+    for metrics in (first, second):
+        assert metrics["status"] == "ok"
+        assert math.isfinite(metrics["loss"])
+        assert math.isfinite(metrics["grad_norm"])
+        assert metrics["grad_norm"] > 0.0
+        assert math.isfinite(metrics["entropy"])
+        assert math.isfinite(metrics["pg_loss"])
+        assert 0.0 <= metrics["clip_frac"] <= 1.0
+        assert metrics["rollouts_updated"] == 4
+        assert metrics["tokens"] == 12
+    assert after != before
+
+    checkpoint = tmp_path / "ckpt"
+    meta = optimizer.save(checkpoint, step=2)
+    assert meta["tree_hash"] == after
+    assert json.loads((checkpoint / "meta.json").read_text(encoding="utf-8"))[
+        "tree_hash"
+    ] == after
+    restored = backend.load(checkpoint, backend.init_params(7))
+    assert backend.tree_hash(restored) == after
+
+    replay = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32),
+        seed=7,
+        lr=0.5,
+        clip_ratio=0.2,
+        loss_fn="clipped_is",
+    )
+    replay.step_groups(groups, step=0)
+    replay.step_groups(groups, step=1)
+    assert replay.tree_hash() == after
+
+    other = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32),
+        seed=8,
+        lr=0.5,
+        clip_ratio=0.2,
+        loss_fn="clipped_is",
+    )
+    other.step_groups(groups, step=0)
+    other.step_groups(groups, step=1)
+    assert other.tree_hash() != after
+
+
+def test_toy_optimizer_without_ids_is_fail_closed():
+    backend = ToyBackend(vocab_size=32)
+    optimizer = rl.PolicyOptimizer(backend=backend, seed=7, lr=0.5)
+    before = optimizer.tree_hash()
+    metrics = optimizer.step_groups([make_group([1.0, 0.0], with_ids=False)], step=0)
+    assert metrics["status"] == "no_token_ids"
+    assert metrics["rollouts_updated"] == 0
+    assert optimizer.steps_updated == 0
+    assert optimizer.tree_hash() == before
+
+
+# --------------------------------------------------------------------------- #
+# Интеграция run_stage: обновление, чекпойнт, golden «до != после»
+# --------------------------------------------------------------------------- #
+
+
+def _stage_args(tmp_path: Path, train: Path, golden: Path) -> "rl.argparse.Namespace":
+    return rl.parse_args(
+        [
+            "--train", str(train),
+            "--golden", str(golden),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--checkpoint-dir", "checkpoint",
+            "--preflight-gate", "off",
+            "--group-size", "2",
+            "--prompts-per-step", "1",
+            "--steps", "2",
+            "--eval-every", "1",
+            "--optimizer", "on",
+            "--policy-init", "random",
+        ]
+    )
+
+
+def test_run_stage_optimizer_updates_and_golden_before_after(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = _stage_args(tmp_path, train, golden)
+    backend = ToyBackend(vocab_size=32)
+    optimizer = rl.PolicyOptimizer(
+        backend=backend, seed=7, lr=0.5, clip_ratio=0.2, loss_fn="clipped_is"
+    )
+    journal, code = rl.run_stage(
+        args, provider=MixedProvider(), optimizer=optimizer
+    )
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["optimizer"]["enabled"] is True
+    assert journal["optimizer"]["steps_updated"] == 2
+    assert journal["optimizer"]["tree_hash_before"] != journal["optimizer"]["tree_hash_after"]
+    assert journal["policy_checkpoint"]["tree_hash"] == journal["optimizer"]["tree_hash_after"]
+    assert journal["policy_checkpoint"]["step"] == 2
+    assert journal["policy_checkpoint"]["seed"] == 7
+    assert journal["policy_eval"]["before"]["available"] is True
+    assert journal["policy_eval"]["after"]["available"] is True
+    assert journal["policy_eval"]["delta_mean_nll"] != 0.0
+    assert (
+        journal["golden_before"]["policy"]["mean_nll"]
+        != journal["golden_after"]["policy"]["mean_nll"]
+    )
+    assert journal["golden_before"] != journal["golden_after"]
+    serialized = json.dumps(journal, ensure_ascii=False)
+    assert not HOME_PATH_RE.search(serialized)
+
+    checkpoint = tmp_path / "checkpoint" / "step-000002"
+    assert checkpoint.is_dir()
+    restored = backend.load(checkpoint, backend.init_params(7))
+    assert backend.tree_hash(restored) == journal["policy_checkpoint"]["tree_hash"]
+
+
+def test_run_stage_optimizer_without_token_ids_is_fail_closed(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = rl.parse_args(
+        [
+            "--train", str(train),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--preflight-gate", "off",
+            "--group-size", "2",
+            "--prompts-per-step", "1",
+            "--steps", "1",
+            "--optimizer", "on",
+            "--policy-init", "random",
+        ]
+    )
+    optimizer = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32), seed=7, lr=0.5
+    )
+    journal, code = rl.run_stage(
+        args, provider=MixedProvider(with_ids=False), optimizer=optimizer
+    )
+    assert code == 1
+    assert journal["status"] == "optimizer_no_token_ids"
+    assert journal["optimizer"]["enabled"] is True
+    assert journal["optimizer"]["steps_updated"] == 0
+    assert journal["policy_checkpoint"] is None
+
+
+# --------------------------------------------------------------------------- #
+# Host-only: настоящий носитель net/ (jax, 2 слоя, vocab 32, orbax)
+# --------------------------------------------------------------------------- #
+
+
+def test_jax_tiny_model_two_steps_update_and_checkpoint(tmp_path):
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    cfg = rl.tiny_model_config()
+    optimizer = rl.PolicyOptimizer(cfg, seed=1337, lr=1e-3, clip_ratio=0.2)
+    before = optimizer.tree_hash()
+    groups = [make_group([1.0, 0.0, 1.0, 0.0])]
+    first = optimizer.step_groups(groups, step=0)
+    second = optimizer.step_groups(groups, step=1)
+    after = optimizer.tree_hash()
+    for metrics in (first, second):
+        assert metrics["status"] == "ok"
+        assert math.isfinite(metrics["loss"])
+        assert math.isfinite(metrics["grad_norm"])
+        assert math.isfinite(metrics["entropy"])
+        assert metrics["grad_norm"] > 0.0
+    assert after != before
+
+    checkpoint = tmp_path / "ckpt"
+    meta = optimizer.save(checkpoint, step=2)
+    assert meta["format"] == "orbax"
+    assert meta["tree_hash"] == after
+    params, loaded_meta, actual = rl.load_policy_checkpoint(
+        checkpoint, cfg, seed=1337
+    )
+    assert actual == after
+    assert loaded_meta["tree_hash"] == after
+    assert loaded_meta["step"] == 2
+
+    replay = rl.PolicyOptimizer(cfg, seed=1337, lr=1e-3, clip_ratio=0.2)
+    replay.step_groups(groups, step=0)
+    replay.step_groups(groups, step=1)
+    assert replay.tree_hash() == after
+
+
+def test_jax_tiny_model_run_stage_golden_before_after(tmp_path):
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    cfg = rl.tiny_model_config()
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = _stage_args(tmp_path, train, golden)
+    optimizer = rl.PolicyOptimizer(cfg, seed=1337, lr=1e-3, clip_ratio=0.2)
+    journal, code = rl.run_stage(
+        args, provider=MixedProvider(), optimizer=optimizer
+    )
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["optimizer"]["steps_updated"] == 2
+    assert journal["policy_eval"]["delta_mean_nll"] != 0.0
+    assert (
+        journal["golden_before"]["policy"]["mean_nll"]
+        != journal["golden_after"]["policy"]["mean_nll"]
+    )
+    assert journal["golden_before"] != journal["golden_after"]
+    checkpoint = tmp_path / "checkpoint" / "step-000002"
+    assert checkpoint.is_dir()
+    _params, meta, actual = rl.load_policy_checkpoint(checkpoint, cfg, seed=1337)
+    assert actual == meta["tree_hash"]

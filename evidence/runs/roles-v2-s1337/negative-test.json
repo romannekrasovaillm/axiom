@@ -1,0 +1,28 @@
+{
+ "schema": "axiom-role-data-v2-negative-test/1",
+ "clean": {
+  "root": "data/datasets/roles-v2",
+  "status": "ok",
+  "golden": "not_mounted",
+  "checks": 24,
+  "failed": []
+ },
+ "corrupted": {
+  "root": "$HOME/data-v2-scratch/real-neg-final",
+  "file": "r9/train-compact-v2.jsonl",
+  "byte_offset": 12099769,
+  "old": "½",
+  "new": "¼",
+  "expected_sha256": "e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5",
+  "actual_sha256": "4c6b0b2ea5d4397b4a0c84955863b4625c45ca2f956ef66bdaace5555cc25dd6",
+  "verify_status": "fail",
+  "exit_code": 1,
+  "failed_checks": [
+   {
+    "name": "outputs.train.sha256",
+    "details": "4c6b0b2ea5d4397b4a0c84955863b4625c45ca2f956ef66bdaace5555cc25dd6"
+   }
+  ]
+ },
+ "passed": true
+}

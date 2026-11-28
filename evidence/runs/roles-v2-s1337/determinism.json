@@ -1,0 +1,25 @@
+{
+ "schema": "axiom-role-data-v2-determinism/1",
+ "snapshot_id": "roles-v2-s1337",
+ "seed": 1337,
+ "runs": [
+  {
+   "label": "real-a",
+   "train_sha256": "e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5",
+   "card_sha256_minus_created_at": "2be301037c725571786e8d1dd97436788478c9c7cf6224d2ca9a655b2e7015e5",
+   "manifest_sha256_minus_created_at_and_card_sha256": "6e830f7fa649e7815426d556b77f68eda0b20f53b32290783f8f1816a0eeeed1"
+  },
+  {
+   "label": "real-b",
+   "train_sha256": "e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5",
+   "card_sha256_minus_created_at": "2be301037c725571786e8d1dd97436788478c9c7cf6224d2ca9a655b2e7015e5",
+   "manifest_sha256_minus_created_at_and_card_sha256": "6e830f7fa649e7815426d556b77f68eda0b20f53b32290783f8f1816a0eeeed1"
+  }
+ ],
+ "comparison": {
+  "train_equal": true,
+  "card_minus_created_at_equal": true,
+  "manifest_modulo_created_at_and_card_sha_equal": true
+ },
+ "note": "golden в снапшоте отсутствует (not_mounted); сравнивались train и карточка/манифест. manifest.card.sha256 зависит от created_at карточки и исключён из сравнения манифеста."
+}

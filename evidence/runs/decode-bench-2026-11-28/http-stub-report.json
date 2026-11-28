@@ -1,0 +1,71 @@
+{
+  "definitions": {
+    "empty_answer": "доля ответов без единого непробельного символа; знаменатель — n",
+    "n": "число ответов, вошедших в метрики: успешные записи с текстом ответа; записи с error/stop_reason timeout|parse_error исключены и посчитаны в errors_n",
+    "percentiles": "p50 — statistics.median (среднее двух центральных при чётном n); p95 — nearest-rank ceil(0.95*n); значения округлены до 0.001",
+    "token": "декодированный токен ОТВЕТА без prompt: usage.completion_tokens сервера (живой режим) или записанное completion_tokens/token_ids (сухой режим); если числа нет, допускается пересчёт ТОЛЬКО запиннутым --tokenizer (его sha256 фиксируется в отчёте)",
+    "tokens_per_answer": "распределение token по ответам; единица — токены/ответ; p50 — медиана, p95 — nearest-rank перцентиль 0.95, max — максимум",
+    "tokens_per_sec": "скорость декода end-to-end: completion_tokens / (latency_ms/1000), ток/с; та же конвенция, что tokens_per_sec в gen_rollouts и decode_toks в run_rl_roles; p50 — медиана по измеренным ответам",
+    "truncated_by_max_tokens": "доля ответов, оборванных лимитом max_tokens: stop_reason=max_tokens, finish_reason in {length,max_tokens} или (при отсутствии причин) completion_tokens >= max_tokens; механическая причина (stop_reason/finish_reason) сильнее флага truncated и равенства лимиту; share — по n, known_share — по записям с известным признаком",
+    "ttft_ms": "время от отправки запроса до первого НЕПУСТОГО декодированного токена ответа, мс; пустые и пробельные дельты не считаются; в сухом режиме — записанное ttft_ms, иначе null (не подставляется)"
+  },
+  "empty_answers": {
+    "n": 0,
+    "share": 0.0
+  },
+  "errors": {},
+  "errors_n": 0,
+  "input": {
+    "path": "evidence/runs/decode-bench-2026-11-28/http-stub-prompts.jsonl",
+    "sha256": "8230beadde76816741c38855198adf34b418b13897cbcc02ec6bb36f05144a45"
+  },
+  "mode": "http",
+  "n": 1,
+  "parameters": {
+    "max_tokens": 16,
+    "model": "axiom-arch-slice",
+    "seed": 1337,
+    "stream": true,
+    "temperature": 0.0,
+    "timeout": 5.0,
+    "tokenizer": null,
+    "url": "http://127.0.0.1:37731/v1"
+  },
+  "records_n": 1,
+  "sample_ids": [
+    "p1"
+  ],
+  "schema": "axiom-decode-bench/1",
+  "tokens_per_answer": {
+    "max": 1,
+    "p50": 1.0,
+    "p95": 1.0
+  },
+  "tokens_per_sec": {
+    "measured_n": 1,
+    "p50": 13.088
+  },
+  "tokens_source": {
+    "recorded": 1
+  },
+  "tokens_source_mixed": false,
+  "tool": "tools/decode_bench.py",
+  "truncated_by_max_tokens": {
+    "basis": {
+      "stop_reason": 1
+    },
+    "known_n": 1,
+    "known_share": 0.0,
+    "n": 0,
+    "share": 0.0,
+    "unknown_n": 0
+  },
+  "ttft_ms": {
+    "measured_n": 1,
+    "p50": 76.371,
+    "p95": 76.371,
+    "sources": {
+      "stream_first_nonempty_delta": 1
+    }
+  }
+}

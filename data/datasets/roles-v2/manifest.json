@@ -1,0 +1,66 @@
+{
+ "schema": "axiom-role-data-v2-manifest/1",
+ "snapshot_id": "roles-v2-s1337",
+ "created_at": "2026-11-28T19:46:53.124396+00:00",
+ "builder": {
+  "version": "axiom-role-data-v2/1",
+  "name": "tools/build_role_data_v2.py"
+ },
+ "seed": 1337,
+ "seq_len": 1671,
+ "inputs": {
+  "train": {
+   "path": "data/r9-train-compact.jsonl",
+   "sha256": "afdddf778733a4f46525788494f8add83f6c28cb6b173e66a07988d0b2accd2c",
+   "records": 11686
+  },
+  "golden": {
+   "status": "not_mounted"
+  },
+  "producer_card": null
+ },
+ "provenance": {
+  "source_note": "data/r9-train-compact.jsonl смонтирован в чекауте (11 686 записей, sha256 afdddf77…ccd2c); это compact-версия pinned roles-v1-s1337/r9/train.jsonl. golden в чекауте не смонтирован; upstream-пин ADR-080 roles-v1-s1337/r9/golden.jsonl — 314 записей, sha256 abc3675d…f6c2. Пересечение golden∩train и приор golden не измерялись; golden не выдумывался.",
+  "input_reconstructed": false
+ },
+ "outputs": {
+  "train": {
+   "path": "r9/train-compact-v2.jsonl",
+   "sha256": "e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5",
+   "bytes": 24199539,
+   "records": 9379
+  },
+  "golden": null
+ },
+ "card": {
+  "path": "r9/card.json",
+  "sha256": "fdca3e8b524e8649c007b31832e20f4a6b7e6764b4e0cc0673d2941cf6fe3173",
+  "bytes": 10183
+ },
+ "aux": {
+  "sources": {
+   "path": "sources.json",
+   "sha256": "7380fb40aa9efb46cdfe3d5659131a25f20dab4d672c42dda6e2a04eee58f783",
+   "bytes": 55360
+  },
+  "overlap_report": {
+   "path": "overlap-report.json",
+   "sha256": "85459bcc3e84b5ed2aa41356893a54eeffae77fec682ed0d3a1af59becf8d88e",
+   "bytes": 878
+  },
+  "reweight_proposal": {
+   "path": "reweight-proposal.json",
+   "sha256": "fca938a9f4923f4ccea8fba6f7a2f0b4cd87a16e9777f19f3241e6708170bcb2",
+   "bytes": 1538
+  }
+ },
+ "checks": {
+  "overlap_status": "not_measured",
+  "dropped_invented_step_refs": 510,
+  "dropped_duplicates_by_input": 1797,
+  "dropped_over_seq_len": 0,
+  "golden_byte_identical": null,
+  "golden": "not_mounted",
+  "no_absolute_home_paths": true
+ }
+}

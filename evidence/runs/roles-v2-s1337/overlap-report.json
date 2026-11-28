@@ -1,0 +1,37 @@
+{
+ "ngram_window": 13,
+ "tokenization": {
+  "primary": "whitespace tokens, lower (как build_role_sft.text_ngrams)",
+  "diagnostic": "word tokens \\w+ casefold (пунктуация — граница)"
+ },
+ "records": {
+  "ids": null,
+  "full_record_sha256": null,
+  "input_sha256": null
+ },
+ "answer": {
+  "overlap_ngrams": null,
+  "train_records_with_overlap": null,
+  "examples": []
+ },
+ "content": {
+  "overlap_ngrams": null,
+  "train_records_with_overlap": null,
+  "examples": []
+ },
+ "diagnostic": {
+  "answer": {
+   "overlap_ngrams": null,
+   "train_records_with_overlap": null,
+   "examples": []
+  },
+  "content": {
+   "overlap_ngrams": null,
+   "train_records_with_overlap": null,
+   "examples": []
+  }
+ },
+ "findings": [],
+ "status": "not_measured",
+ "reason": "golden не смонтирован: пересечение golden∩train не измерялось"
+}

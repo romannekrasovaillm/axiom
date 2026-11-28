@@ -30,11 +30,22 @@
   относительными или ``~/…`` (C-054).
 
 Генерация роллаутов отделена от алгоритмики: инструмент принимает кассету
-ответов ``--rollouts`` (jsonl) либо провайдера, внедряемого тестами. Это
-позволяет проверять механику (преимущество, фильтр, кламп, лосс, KL,
-viability, журнал) без модельного стека; шаг оптимизатора подключается
-носителем ``net/`` в живом прогоне. Судейская модель (LLM) и внешние API
-в контур награды не вводятся (AD-2/C-039).
+ответов ``--rollouts`` (jsonl), HTTP-провайдер ``--base-url`` (фасад
+``env.pocket_server``, OpenAI-совместимый ``POST /v1/chat/completions``) либо
+провайдера, внедряемого тестами. Это позволяет проверять механику
+(преимущество, фильтр, кламп, лосс, KL, viability, журнал) без модельного
+стека. Судейская модель (LLM) и внешние API в контур награды не вводятся
+(AD-2/C-039).
+
+Шаг оптимизатора (``--optimizer on``) реализован поверх носителя ``net/``:
+параметры — :func:`net.model.init_params`, лог-вероятности ответа —
+:func:`net.model.forward` (та же модель, не копия), обновление —
+:func:`net.optimizer.make_step`, чекпойнт — :mod:`net.checkpoint` (orbax +
+``tree_hash``).  Алгоритмический слой не импортирует ``jax`` на уровне
+модуля: импорт ленивый, внутри :class:`JaxPolicyBackend`, поэтому кассетные
+прогоны и тесты награды идут без ML-стека.  Батч шага принимает
+``prompt_ids``/``response_ids`` (кассета или провайдер); без них шаг
+fail-closed (``optimizer_no_token_ids``), а не «тихий ноль».
 
 Награда считается механическими валидаторами ``tools/eval_roles.py``
 (``valid_r9_contract``, ``valid_r4_item``, ``valid_r2_call`` и их извлечения)
@@ -59,8 +70,12 @@ import hashlib
 import json
 import math
 import re
+import shutil
+import socket
 import sys
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -109,6 +124,15 @@ GATE_DECODE_TOKS = 90.0
 
 #: Путь сметы стадии (AD-8/C-041).
 BUDGET_PLAN = "evidence/budget/axiom-rl-roles-v1.json"
+
+#: Схема чекпойнта политики RLVR (orbax; params + optimizer state + meta).
+POLICY_CHECKPOINT_SCHEMA = "axiom-policy-checkpoint/1"
+
+#: Конфиг носителя по умолчанию — та же модель, что у SFT-стадии.
+DEFAULT_MODEL_CONFIG = "net/config-arch195m.json"
+
+#: Дефолты HTTP-провайдера (фасад env.pocket_server).
+DEFAULT_HTTP_TIMEOUT_S = 120.0
 
 #: Фильтр абсолютных домашних путей (C-054).
 _HOME_PATH_RE = re.compile(r"/home/[A-Za-z0-9_.-]+/")
@@ -510,13 +534,21 @@ def compute_rollout_loss(
 
 @dataclass(frozen=True)
 class Prompt:
-    """Промпт роллаута: вход роли, оракул и раскладка сообщений."""
+    """Промпт роллаута: вход роли, оракул и раскладка сообщений.
+
+    ``prompt_ids``/``response_ids`` — тензорные идентификаторы для шага
+    оптимизатора (кассета или провайдер).  Пустые значения — данные без
+    токенов: шаг оптимизатора такой роллаут не берёт (и честно пишет это в
+    журнал), награда и алгоритмика при этом работают как прежде.
+    """
 
     id: str
     role: str
     messages: tuple[dict[str, str], ...]
     user_text: str
     expected: Any
+    prompt_ids: tuple[int, ...] = ()
+    response_ids: tuple[int, ...] = ()
 
 
 @dataclass
@@ -531,6 +563,9 @@ class RolloutSpec:
     logprobs_old: Sequence[float] = field(default_factory=tuple)
     logprobs_new: Sequence[float] = field(default_factory=tuple)
     ref_logprobs: Sequence[float] = field(default_factory=tuple)
+    prompt_ids: Sequence[int] = field(default_factory=tuple)
+    response_ids: Sequence[int] = field(default_factory=tuple)
+    error: Optional[str] = None
 
 
 @dataclass
@@ -576,6 +611,28 @@ def has_contract_shape(role: str, content: str) -> bool:
     return any(stripped.startswith(opening) for opening in CONTRACT_OPENINGS[role])
 
 
+def _int_tuple(value: Any, *, source: str) -> tuple[int, ...]:
+    """Токенные идентификаторы записи: целые без bool, пустое — пустой кортеж."""
+    if value is None:
+        return ()
+    if isinstance(value, (str, bytes)):
+        raise eval_roles.InputError(f"{source}: ожидается список целых id, получена строка")
+    try:
+        items = list(value)
+    except TypeError as exc:
+        raise eval_roles.InputError(
+            f"{source}: ожидается список целых id, получено {type(value).__name__}"
+        ) from exc
+    result: list[int] = []
+    for item in items:
+        if isinstance(item, bool) or not isinstance(item, int):
+            raise eval_roles.InputError(
+                f"{source}: id токена должен быть целым, получено {item!r}"
+            )
+        result.append(int(item))
+    return tuple(result)
+
+
 def load_prompts(
     path: Path, roles: Iterable[str], *, require_expected: bool = True
 ) -> list[Prompt]:
@@ -593,6 +650,17 @@ def load_prompts(
                 f"{path}:{index}: запись {record['id']} без meta.expected — "
                 "механический оракул награды отсутствует"
             )
+        prompt_ids = _int_tuple(
+            record.get("prompt_ids", record["meta"].get("prompt_ids")),
+            source=f"{path}:{index}:prompt_ids",
+        )
+        response_ids = _int_tuple(
+            record.get(
+                "response_ids",
+                record["meta"].get("response_ids", record["meta"].get("gen_ids")),
+            ),
+            source=f"{path}:{index}:response_ids",
+        )
         prompts.append(
             Prompt(
                 id=str(record["id"]),
@@ -600,6 +668,8 @@ def load_prompts(
                 messages=tuple(eval_roles.request_messages(record)),
                 user_text=eval_roles.record_user_text(record),
                 expected=expected,
+                prompt_ids=prompt_ids,
+                response_ids=response_ids,
             )
         )
     return prompts
@@ -658,6 +728,18 @@ class CassetteProvider(Provider):
                 logprobs_old=tuple(record.get("logprobs_old", ())),
                 logprobs_new=tuple(record.get("logprobs_new", ())),
                 ref_logprobs=tuple(record.get("ref_logprobs", ())),
+                prompt_ids=_int_tuple(
+                    record.get("prompt_ids"),
+                    source=f"{path}:{index}:prompt_ids",
+                ),
+                response_ids=_int_tuple(
+                    record.get("response_ids", record.get("gen_ids")),
+                    source=f"{path}:{index}:response_ids",
+                ),
+                error=(
+                    None if record.get("error") is None
+                    else str(record.get("error"))
+                ),
             )
         return cls(entries)
 
@@ -669,6 +751,204 @@ class CassetteProvider(Provider):
                 spec = self.entries.get((prompt.id, 0, sample_index))
             specs.append(spec if spec is not None else RolloutSpec(content=""))
         return specs
+
+
+class HTTPProvider(Provider):
+    """Живой провайдер: OpenAI-совместимый фасад ``env.pocket_server``.
+
+    Один ``POST {base_url}/chat/completions`` на сэмпл (контракт фасада:
+    ``messages``, ``temperature``, ``top_p``, ``max_tokens``, ``seed``).
+    Клиент — ``urllib`` из стандартной библиотеки: алгоритмический слой не
+    тянет ``jax``/``requests``.  Ответ даёт текст и факты завершения; если
+    сервер вернёт нестандартные ``prompt_ids``/``response_ids`` (или
+    ``gen_ids``), они попадают в :class:`RolloutSpec` и шаг оптимизатора
+    может обновлять веса.  Без токенных id шаг честно отказывает
+    (``optimizer_no_token_ids``), а не выдаёт ноль за обучение.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        model: str = "axiom",
+        timeout: float = DEFAULT_HTTP_TIMEOUT_S,
+        max_new_tokens: int = 160,
+        temperature: float = 1.0,
+        top_p: float = 0.95,
+        opener: Optional[urllib.request.OpenerDirector] = None,
+    ) -> None:
+        self.base_url = str(base_url).rstrip("/")
+        self.model = str(model)
+        self.timeout = float(timeout)
+        self.max_new_tokens = int(max_new_tokens)
+        self.temperature = float(temperature)
+        self.top_p = float(top_p)
+        self.opener = opener or urllib.request.build_opener()
+
+    def _request_seed(self, seed: int, sample_index: int) -> int:
+        """Сид сэмпла: детерминированный, без времени и ``random``."""
+        return (int(seed) + 7919 * int(sample_index)) % (2**31 - 1)
+
+    def _post(self, messages: Sequence[dict[str, str]], seed: int) -> dict[str, Any]:
+        url = self.base_url + "/chat/completions"
+        payload = {
+            "model": self.model,
+            "messages": [dict(item) for item in messages],
+            "temperature": self.temperature,
+            "top_p": self.top_p,
+            "max_tokens": self.max_new_tokens,
+            "seed": int(seed),
+            "stream": False,
+        }
+        request = urllib.request.Request(
+            url,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        started = time.perf_counter()
+        try:
+            with self.opener.open(request, timeout=self.timeout) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:300]
+            except OSError:
+                detail = ""
+            return {
+                "error": f"HTTP {exc.code}: {detail}".strip(),
+                "error_class": "http",
+                "latency_ms": (time.perf_counter() - started) * 1000.0,
+            }
+        except (socket.timeout, TimeoutError) as exc:
+            return {
+                "error": f"timeout: {exc}",
+                "error_class": "timeout",
+                "latency_ms": (time.perf_counter() - started) * 1000.0,
+            }
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            error_class = (
+                "timeout"
+                if isinstance(reason, (socket.timeout, TimeoutError))
+                else "http"
+            )
+            return {
+                "error": f"{type(exc).__name__}: {reason}",
+                "error_class": error_class,
+                "latency_ms": (time.perf_counter() - started) * 1000.0,
+            }
+        except OSError as exc:
+            return {
+                "error": f"{type(exc).__name__}: {exc}",
+                "error_class": "http",
+                "latency_ms": (time.perf_counter() - started) * 1000.0,
+            }
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            return {
+                "error": f"ответ сервера не JSON: {exc}",
+                "error_class": "parse",
+                "latency_ms": latency_ms,
+            }
+        choices = body.get("choices") if isinstance(body, dict) else None
+        first = choices[0] if isinstance(choices, list) and choices else None
+        message = first.get("message") if isinstance(first, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str):
+            return {
+                "error": "в ответе нет choices[0].message.content",
+                "error_class": "parse",
+                "latency_ms": latency_ms,
+            }
+        usage = body.get("usage") if isinstance(body, dict) else None
+        usage = usage if isinstance(usage, dict) else {}
+        return {
+            "content": content,
+            "finish_reason": (
+                first.get("finish_reason") if isinstance(first, dict) else None
+            ),
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "prompt_ids": body.get("prompt_ids"),
+            "response_ids": body.get("response_ids", body.get("gen_ids")),
+            "latency_ms": latency_ms,
+            "error": None,
+            "error_class": None,
+        }
+
+    def generate(self, prompt, k, *, seed, step, attempt, prompt_index):
+        specs: list[RolloutSpec] = []
+        for sample_index in range(k):
+            request_seed = self._request_seed(seed, sample_index)
+            result = self._post(prompt.messages, request_seed)
+            error_class = result.get("error_class")
+            finish_reason = result.get("finish_reason")
+            content = str(result.get("content", ""))
+            completion_tokens = result.get("completion_tokens")
+            latency_ms = float(result.get("latency_ms") or 0.0)
+            tokens_per_sec: Optional[float] = None
+            if completion_tokens and latency_ms > 0.0:
+                tokens_per_sec = round(
+                    float(completion_tokens) / (latency_ms / 1000.0), 3
+                )
+            specs.append(
+                RolloutSpec(
+                    content=content,
+                    truncated=finish_reason == "length",
+                    timed_out=error_class == "timeout",
+                    tokens_per_sec=tokens_per_sec,
+                    context_tokens=result.get("prompt_tokens"),
+                    prompt_ids=_int_tuple(
+                        result.get("prompt_ids"),
+                        source=f"http:{prompt.id}:prompt_ids",
+                    ),
+                    response_ids=_int_tuple(
+                        result.get("response_ids"),
+                        source=f"http:{prompt.id}:response_ids",
+                    ),
+                    error=(
+                        None if result.get("error") is None
+                        else str(result.get("error"))
+                    ),
+                )
+            )
+        return specs
+
+
+def build_provider(args: argparse.Namespace, repo_root: Path) -> Provider:
+    """Источник роллаутов по флагам: кассета, HTTP-фасад или пустой.
+
+    ``auto`` сохраняет прежнее поведение: ``--rollouts`` — кассета, иначе
+    ``--base-url`` — живой фасад, иначе ``ZeroProvider`` (честный
+    ``no_viable_groups``).
+    """
+    kind = str(getattr(args, "provider", "auto"))
+    if kind == "auto":
+        if args.rollouts:
+            kind = "cassette"
+        elif getattr(args, "base_url", None):
+            kind = "http"
+        else:
+            kind = "zero"
+    if kind == "cassette":
+        if not args.rollouts:
+            raise StageError("--provider cassette требует --rollouts (jsonl кассеты)")
+        return CassetteProvider.from_jsonl(resolve_input(args.rollouts, repo_root))
+    if kind == "http":
+        if not getattr(args, "base_url", None):
+            raise StageError("--provider http требует --base-url (фасад env.pocket_server)")
+        return HTTPProvider(
+            args.base_url,
+            model=str(getattr(args, "model", "axiom")),
+            timeout=float(getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S)),
+            max_new_tokens=int(getattr(args, "max_new_tokens", 160)),
+            temperature=float(getattr(args, "temperature", 1.0)),
+            top_p=float(getattr(args, "top_p", 0.95)),
+        )
+    return ZeroProvider()
 
 
 def generate_group(
@@ -840,13 +1120,659 @@ def aggregate_loss(
     }
 
 
+# ---------------------------------------------------------------------------
+# Шаг оптимизатора поверх носителя net/ (ADR-085 §1, §5; finding-34)
+# ---------------------------------------------------------------------------
+
+
+class JaxPolicyBackend:
+    """Носитель шага: ``net/model.py``, ``net/optimizer.py``, ``net/checkpoint.py``.
+
+    Модель не дублируется: лог-вероятности ответа считает
+    :func:`net.model.forward` (та же сборка, что у SFT/инференса), обновление —
+    :func:`net.optimizer.make_step` (Per-Head Muon + AdamW, fp32-мастер),
+    чекпойнт — :mod:`net.checkpoint` (orbax + ``tree_hash``).
+
+    Импорт ``jax`` — только здесь и только лениво (ADR-041: лимит памяти XLA
+    выставляется до импорта).  Алгоритмический слой модуля остаётся
+    импортируемым без ML-стека.
+    """
+
+    name = "net/"
+
+    def __init__(self, cfg: Any) -> None:
+        import jax_preflight  # stdlib-only; XLA-лимит ДО import jax (ADR-041)
+
+        jax_preflight.ensure_mem_fraction()
+        import jax
+        import jax.numpy as jnp
+
+        from net import checkpoint as checkpoint_mod
+        from net import model as model_mod
+        from net import optimizer as optimizer_mod
+
+        self.jax = jax
+        self.jnp = jnp
+        self.cfg = cfg
+        self.vocab_size = int(cfg.vocab_size)
+        self._model = model_mod
+        self._checkpoint = checkpoint_mod
+        self._optimizer = optimizer_mod
+        self._loss_grad_fn = None
+        self._loss_grad_key: Optional[tuple[float, str]] = None
+        self._step_fn = None
+        self._logprobs_fn = jax.jit(
+            self._logprobs_impl, static_argnums=(2, 3)
+        )
+
+    # -- параметры и состояние -------------------------------------------
+
+    def init_params(self, seed: int):
+        return self._model.init_params(
+            self.jax.random.PRNGKey(int(seed)), self.cfg
+        )
+
+    def init_state(self, params) -> Any:
+        """Состояние оптимизатора того же режима, что ``make_step`` (fp32)."""
+        return self._optimizer.init_state(params, master_dtype="fp32")
+
+    def tree_hash(self, params) -> str:
+        return self._checkpoint.tree_hash(params)
+
+    # -- лог-вероятности и лосс ----------------------------------------
+
+    def _ids(self, prompt_ids: Sequence[int], response_ids: Sequence[int]):
+        prompt = [int(value) for value in prompt_ids]
+        response = [int(value) for value in response_ids]
+        ids = self.jnp.asarray([prompt + response], dtype=self.jnp.int32)
+        return ids, len(prompt), len(response)
+
+    def _logprobs_impl(self, params, ids, n_prompt: int, n_resp: int):
+        """``(logp ответа, энтропия по позициям ответа)`` одной моделью.
+
+        ``chunk_size`` поднимается до длины входа (как в RL-смоуке):
+        паддинг нулями в KDA-backward даёт NaN на нулевых строках, а чанк,
+        равный длине, паддинга не создаёт и семантику не меняет.
+        """
+        del n_prompt  # длина промпта уже сидит в ``ids``; нужна для среза
+        logits = self._model.forward(
+            params,
+            self.cfg,
+            ids,
+            chunk_size=max(int(ids.shape[1]), 1),
+            grad_ckpt_policy=str(getattr(self.cfg, "grad_ckpt_policy", "none")),
+        )
+        logp_all = self.jax.nn.log_softmax(logits[:, :-1], axis=-1)
+        targets = ids[:, 1:]
+        picked = self.jnp.take_along_axis(
+            logp_all, targets[..., None], axis=-1
+        )[0, :, 0]
+        response_logp = picked[-n_resp:]
+        response_logp_all = logp_all[0, -n_resp:, :]
+        entropy = -self.jnp.sum(
+            self.jnp.exp(response_logp_all) * response_logp_all, axis=-1
+        )
+        return response_logp, entropy
+
+    def logprobs(
+        self, params, prompt_ids: Sequence[int], response_ids: Sequence[int]
+    ) -> tuple[list[float], list[float]]:
+        """Лог-вероятности и энтропия токенов ответа (без градиента)."""
+        if not response_ids:
+            return [], []
+        ids, n_prompt, n_resp = self._ids(prompt_ids, response_ids)
+        logp, entropy = self._logprobs_fn(params, ids, n_prompt, n_resp)
+        return [float(value) for value in logp], [float(value) for value in entropy]
+
+    def _make_loss_grad(self, clip_ratio: float, loss_fn: str):
+        jax = self.jax
+        jnp = self.jnp
+
+        def loss_impl(
+            params, ids, logp_old, token_adv, inv_total, n_prompt: int, n_resp: int
+        ):
+            logp_new, entropy = self._logprobs_impl(
+                params, ids, n_prompt, n_resp
+            )
+            ratios = jnp.exp(logp_new - logp_old)
+            outside = jnp.logical_or(
+                ratios < 1.0 - clip_ratio, ratios > 1.0 + clip_ratio
+            )
+            clipped_count = jnp.sum(outside.astype(jnp.float32))
+            if loss_fn == "importance_sampling":
+                objective = ratios * token_adv
+            else:
+                clipped = jnp.clip(
+                    ratios, 1.0 - clip_ratio, 1.0 + clip_ratio
+                )
+                objective = jnp.minimum(ratios * token_adv, clipped * token_adv)
+            loss = -jnp.sum(objective) * inv_total
+            return loss, (
+                jnp.sum(entropy),
+                clipped_count,
+                jnp.sum(ratios),
+                jnp.sum(jnp.asarray(token_adv) * logp_new),
+            )
+
+        return jax.jit(
+            jax.value_and_grad(loss_impl, argnums=0, has_aux=True),
+            static_argnums=(5, 6),
+        )
+
+    def loss_and_grad(
+        self,
+        params,
+        prompt_ids: Sequence[int],
+        response_ids: Sequence[int],
+        logp_old: Sequence[float],
+        token_advantages: Sequence[float],
+        total_tokens: int,
+        clip_ratio: float,
+        loss_fn: str,
+    ) -> tuple[float, Any, dict[str, float]]:
+        """Лосс и градиент одного роллаута (вклад в батч-лосс шага)."""
+        ids, n_prompt, n_resp = self._ids(prompt_ids, response_ids)
+        if n_resp <= 0:
+            raise StageError("оптимизатор: пустой ответ (нет токенов для лосса)")
+        if len(logp_old) != n_resp or len(token_advantages) != n_resp:
+            raise StageError(
+                "оптимизатор: длина logp_old/token_advantages не совпадает "
+                f"с ответом ({len(logp_old)}/{len(token_advantages)} vs {n_resp})"
+            )
+        if total_tokens < 1:
+            raise StageError("оптимизатор: total_tokens < 1")
+        key = (float(clip_ratio), str(loss_fn))
+        if self._loss_grad_fn is None or self._loss_grad_key != key:
+            self._loss_grad_fn = self._make_loss_grad(float(clip_ratio), str(loss_fn))
+            self._loss_grad_key = key
+        logp_old_arr = self.jnp.asarray(logp_old, dtype=self.jnp.float32)
+        adv_arr = self.jnp.asarray(token_advantages, dtype=self.jnp.float32)
+        inv_total = self.jnp.asarray(1.0 / float(total_tokens), dtype=self.jnp.float32)
+        (loss, aux), grads = self._loss_grad_fn(
+            params, ids, logp_old_arr, adv_arr, inv_total, n_prompt, n_resp
+        )
+        entropy_sum, clipped_count, ratio_sum, pg_sum = aux
+        return (
+            float(loss),
+            grads,
+            {
+                "entropy_sum": float(entropy_sum),
+                "clipped_tokens": float(clipped_count),
+                "ratio_sum": float(ratio_sum),
+                "pg_sum": float(pg_sum),
+                "tokens": float(n_resp),
+            },
+        )
+
+    # -- арифметика дерева и обновление ---------------------------------
+
+    def add_grads(self, total, grads):
+        if total is None:
+            return grads
+        return self.jax.tree_util.tree_map(lambda a, b: a + b, total, grads)
+
+    def scale_grads(self, grads, factor: float):
+        if factor == 1.0:
+            return grads
+        return self.jax.tree_util.tree_map(lambda leaf: leaf * factor, grads)
+
+    def grad_norm(self, grads) -> float:
+        leaves = self.jax.tree_util.tree_leaves(grads)
+        total = 0.0
+        for leaf in leaves:
+            total += float(self.jnp.sum(leaf * leaf))
+        return math.sqrt(max(total, 0.0))
+
+    def apply(self, params, grads, state, lr: float):
+        if self._step_fn is None:
+            self._step_fn = self._optimizer.make_step(
+                self.cfg, master_dtype="fp32"
+            )
+        return self._step_fn(params, grads, state, float(lr))
+
+    # -- чекпойнт -------------------------------------------------------
+
+    def save(self, params, state, directory: Path, meta: dict[str, Any]) -> dict[str, Any]:
+        """Атомарная запись orbax-чекпойнта: params + optimizer + meta.json."""
+        directory = Path(directory)
+        temporary = directory.with_name(directory.name + ".tmp")
+        if temporary.exists():
+            shutil.rmtree(temporary, ignore_errors=True)
+        temporary.mkdir(parents=True, exist_ok=True)
+        params_hash = self._checkpoint.save_checkpoint(params, temporary / "params")
+        state_hash = None
+        if state is not None:
+            state_hash = self._checkpoint.save_checkpoint(
+                state, temporary / "optimizer"
+            )
+        payload = dict(meta)
+        payload.update(
+            {
+                "schema": POLICY_CHECKPOINT_SCHEMA,
+                "format": "orbax",
+                "tree_hash": params_hash,
+                "optimizer_tree_hash": state_hash,
+                "params_dir": "params",
+                "optimizer_dir": "optimizer" if state is not None else None,
+                "manifest": "params/manifest.json",
+            }
+        )
+        (temporary / "meta.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        if directory.exists():
+            shutil.rmtree(directory)
+        temporary.replace(directory)
+        payload["path"] = str(directory)
+        return payload
+
+    def load(self, directory: Path, target):
+        """Прочитать дерево политики: наш ``<dir>/params`` или SFT-корень orbax.
+
+        SFT-канонический чекпойнт — orbax-листья в корне каталога
+        (``run_sft_smoke.save_stage_checkpoint``), а чекпойнт политики RLVR
+        несёт ``params/`` рядом с ``optimizer/`` и ``meta.json``; читатель
+        принимает оба, чтобы вход стадии не зависел от раскладки.
+        """
+        directory = Path(directory)
+        params_dir = (
+            directory / "params" if (directory / "params").is_dir() else directory
+        )
+        return self._checkpoint.load_checkpoint(params_dir, target=target)
+
+
+class PolicyOptimizer:
+    """Шаг RLVR: группы → преимущества → logp_new → клиппированный IS → шаг.
+
+    Батч — жизнеспособные группы шага (уже прошедшие фильтр константных
+    групп, grade-then-clamp и MinViableGroup).  Для каждой группы берутся
+    роллауты с ``prompt_ids``/``response_ids``; преимущества пересчитываются
+    по ADR-085 §1 на взятом подмножестве (центрирование без std).  Если
+    токенных id нет ни у одного роллаута, шаг возвращает ``no_token_ids``:
+    тихого нуля не будет.
+
+    ``logp_old`` берётся из кассеты, если длина совпадает с ответом; иначе
+    считается текущей политикой до обновления и замораживается
+    (``stop_gradient``) — это on-policy-режим синтетического батча.
+    """
+
+    def __init__(
+        self,
+        cfg: Any = None,
+        *,
+        backend: Any = None,
+        seed: int = 1337,
+        lr: float = 1e-4,
+        clip_ratio: float = 0.2,
+        loss_fn: str = "clipped_is",
+        grad_clip: float = 0.0,
+        beta: float = 0.0,
+        kl_discount: float = 0.0,
+        params: Any = None,
+        checkpoint: Optional[Path] = None,
+        policy_init: Optional[str] = None,
+    ) -> None:
+        if backend is None:
+            if cfg is None:
+                raise StageError("PolicyOptimizer: нужен cfg носителя или backend")
+            backend = JaxPolicyBackend(cfg)
+        self.backend = backend
+        self.cfg = cfg if cfg is not None else getattr(backend, "cfg", None)
+        self.vocab_size = int(getattr(backend, "vocab_size", 0))
+        self.seed = int(seed)
+        self.lr = float(lr)
+        self.clip_ratio = float(clip_ratio)
+        self.loss_fn = str(loss_fn)
+        self.grad_clip = float(grad_clip)
+        self.beta = float(beta)
+        self.kl_discount = float(kl_discount)
+        self.policy_init = str(
+            policy_init or ("checkpoint" if checkpoint else "random")
+        )
+        self.checkpoint_source: Optional[str] = None
+        if params is None:
+            structure = backend.init_params(self.seed)
+            if checkpoint is not None:
+                self.params = backend.load(Path(checkpoint), structure)
+                self.checkpoint_source = str(checkpoint)
+            else:
+                self.params = structure
+        else:
+            self.params = params
+        self.state = backend.init_state(self.params)
+        self.tree_hash_before = self.tree_hash()
+        self.tree_hash_after = self.tree_hash_before
+        self.steps_updated = 0
+        self.tokens_updated = 0
+        self.history: list[dict[str, Any]] = []
+
+    # -- идентификаторы --------------------------------------------------
+
+    def _ids_available(self, rollout: Rollout) -> bool:
+        prompt_ids = tuple(rollout.spec.prompt_ids)
+        response_ids = tuple(rollout.spec.response_ids)
+        if not prompt_ids or not response_ids:
+            return False
+        for value in prompt_ids + response_ids:
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or not 0 <= value < self.vocab_size
+            ):
+                raise StageError(
+                    f"оптимизатор: id токена {value!r} вне словаря "
+                    f"[0, {self.vocab_size}) у роллаута {rollout.prompt_id}"
+                )
+        return True
+
+    def tree_hash(self) -> str:
+        return self.backend.tree_hash(self.params)
+
+    # -- шаг -------------------------------------------------------------
+
+    def step_groups(
+        self, groups: Sequence[GroupResult], *, step: int
+    ) -> dict[str, Any]:
+        """Один шаг обновления по жизнеспособным группам роллаутов."""
+        items: list[tuple[Rollout, list[float]]] = []
+        skipped_no_ids = 0
+        skipped_too_few = 0
+        groups_updated = 0
+        for group in groups:
+            if not group.viable:
+                continue
+            eligible = [r for r in group.rollouts if self._ids_available(r)]
+            if len(eligible) < min_valid_rollouts(len(group.rollouts)):
+                if eligible:
+                    skipped_too_few += 1
+                else:
+                    skipped_no_ids += 1
+                continue
+            advantages = group_advantages([r.reward for r in eligible])
+            groups_updated += 1
+            for rollout, advantage in zip(eligible, advantages):
+                if rollout.token_kls:
+                    token_advantages = kl_adjusted_token_advantages(
+                        advantage,
+                        rollout.token_kls,
+                        beta=self.beta,
+                        kl_discount=self.kl_discount,
+                    )
+                else:
+                    token_advantages = [float(advantage)] * len(
+                        rollout.spec.response_ids
+                    )
+                items.append((rollout, token_advantages))
+        if not items:
+            status = "no_token_ids" if skipped_no_ids else "no_eligible_rollouts"
+            return {
+                "status": status,
+                "step": int(step),
+                "loss": None,
+                "clip_frac": 0.0,
+                "entropy": None,
+                "grad_norm": None,
+                "ratio_mean": None,
+                "tokens": 0,
+                "rollouts_updated": 0,
+                "groups_updated": 0,
+                "skipped_groups_no_ids": skipped_no_ids,
+                "skipped_groups_too_few": skipped_too_few,
+            }
+        total_tokens = sum(len(r.spec.response_ids) for r, _ in items)
+        grads_total = None
+        loss_total = 0.0
+        entropy_sum = 0.0
+        clipped_tokens = 0.0
+        ratio_sum = 0.0
+        pg_sum = 0.0
+        for rollout, token_advantages in items:
+            prompt_ids = tuple(rollout.spec.prompt_ids)
+            response_ids = tuple(rollout.spec.response_ids)
+            logp_old = list(rollout.spec.logprobs_old)
+            if len(logp_old) != len(response_ids):
+                logp_old, _ = self.backend.logprobs(
+                    self.params, prompt_ids, response_ids
+                )
+            loss, grads, aux = self.backend.loss_and_grad(
+                self.params,
+                prompt_ids,
+                response_ids,
+                logp_old,
+                token_advantages,
+                total_tokens,
+                self.clip_ratio,
+                self.loss_fn,
+            )
+            if not math.isfinite(float(loss)):
+                raise StageError(
+                    f"оптимизатор: нечисловой лосс шага {step} "
+                    f"(роллаут {rollout.prompt_id})"
+                )
+            grads_total = self.backend.add_grads(grads_total, grads)
+            loss_total += float(loss)
+            entropy_sum += float(aux["entropy_sum"])
+            clipped_tokens += float(aux["clipped_tokens"])
+            ratio_sum += float(aux["ratio_sum"])
+            pg_sum += float(aux.get("pg_sum", 0.0))
+        grad_norm = float(self.backend.grad_norm(grads_total))
+        if not math.isfinite(grad_norm):
+            raise StageError(f"оптимизатор: нечисловая норма градиента шага {step}")
+        applied_norm = grad_norm
+        if self.grad_clip > 0.0 and grad_norm > self.grad_clip:
+            factor = self.grad_clip / (grad_norm + 1e-12)
+            grads_total = self.backend.scale_grads(grads_total, factor)
+            applied_norm = grad_norm * factor
+        self.params, self.state = self.backend.apply(
+            self.params, grads_total, self.state, self.lr
+        )
+        self.steps_updated += 1
+        self.tokens_updated += total_tokens
+        metrics = {
+            "status": "ok",
+            "step": int(step),
+            "loss": round(loss_total, 8),
+            "clip_frac": round(clipped_tokens / total_tokens, 6),
+            "entropy": round(entropy_sum / total_tokens, 8),
+            "grad_norm": round(grad_norm, 8),
+            "grad_norm_applied": round(applied_norm, 8),
+            "ratio_mean": round(ratio_sum / total_tokens, 8),
+            "pg_loss": round(-pg_sum / total_tokens, 8),
+            "tokens": int(total_tokens),
+            "clipped_tokens": int(round(clipped_tokens)),
+            "rollouts_updated": len(items),
+            "groups_updated": groups_updated,
+            "skipped_groups_no_ids": skipped_no_ids,
+            "skipped_groups_too_few": skipped_too_few,
+            "lr": self.lr,
+        }
+        self.history.append(metrics)
+        return metrics
+
+    # -- эвал golden и чекпойнт ----------------------------------------
+
+    def evaluate_policy(self, prompts: Sequence[Prompt]) -> dict[str, Any]:
+        """Teacher-forced golden-оценка политики: средний logp/NLL/энтропия.
+
+        Считается на тех golden-записях, у которых есть ``prompt_ids`` и
+        ``response_ids`` (оракульный ответ).  Это не подмена приёмки роли:
+        ``status_match`` по-прежнему даёт механический валидатор на golden;
+        здесь — метрика самой политики, по которой видна дельта «до/после».
+        """
+        entries = [
+            prompt
+            for prompt in prompts
+            if prompt.prompt_ids and prompt.response_ids
+        ]
+        if not entries:
+            return {
+                "available": False,
+                "n": 0,
+                "reason": "у golden-записей нет prompt_ids/response_ids — "
+                          "teacher-forced оценка политики недоступна",
+            }
+        tokens = 0
+        logp_sum = 0.0
+        entropy_sum = 0.0
+        for prompt in entries:
+            logp, entropy = self.backend.logprobs(
+                self.params, prompt.prompt_ids, prompt.response_ids
+            )
+            tokens += len(logp)
+            logp_sum += sum(logp)
+            entropy_sum += sum(entropy)
+        if tokens == 0:
+            return {
+                "available": False,
+                "n": 0,
+                "reason": "у golden-записей пустые ответы",
+            }
+        mean_logprob = logp_sum / tokens
+        return {
+            "available": True,
+            "n": len(entries),
+            "tokens": tokens,
+            "mean_logprob": round(mean_logprob, 8),
+            "mean_nll": round(-mean_logprob, 8),
+            "mean_entropy": round(entropy_sum / tokens, 8),
+        }
+
+    def save(self, directory: Path, *, step: int) -> dict[str, Any]:
+        meta = {
+            "step": int(step),
+            "seed": self.seed,
+            "lr": self.lr,
+            "clip_ratio": self.clip_ratio,
+            "loss_fn": self.loss_fn,
+            "grad_clip": self.grad_clip,
+            "beta": self.beta,
+            "kl_discount": self.kl_discount,
+            "policy_init": self.policy_init,
+            "checkpoint_source": (
+                None
+                if self.checkpoint_source is None
+                else sanitize_path(self.checkpoint_source)
+            ),
+            "vocab_size": self.vocab_size,
+            "steps_updated": self.steps_updated,
+            "tokens_updated": self.tokens_updated,
+        }
+        payload = self.backend.save(self.params, self.state, Path(directory), meta)
+        self.tree_hash_after = str(payload["tree_hash"])
+        return payload
+
+
+def tiny_model_config():
+    """Крошечный носитель для теста шага: 2 слоя, vocab 32, dense-standard."""
+    from net.config import ModelConfig
+
+    return ModelConfig(
+        vocab_size=32,
+        hidden=32,
+        num_layers=2,
+        num_kda_layers=0,
+        num_mla_layers=0,
+        num_heads=2,
+        head_dim=16,
+        dense_standard_layers=2,
+        kda_dk=16,
+        kda_dv=16,
+        kda_decay_rank=8,
+        mla_head_dim=16,
+        mla_latent_dim=32,
+        mla_top_k=8,
+        mla_index_heads=1,
+        mla_index_dim=8,
+        mlp_intermediate=64,
+        moe_dense_layers=2,
+        moe_latent_dim=32,
+        moe_num_routed=2,
+        moe_num_shared=1,
+        moe_top_k=1,
+        moe_expert_intermediate=32,
+        moe_shared_intermediate=32,
+        attnres_blocks=1,
+        attnres_block_size=2,
+        vit_patch=8,
+        vit_hidden=16,
+        vit_depth=1,
+        vit_heads=1,
+        vit_mlp=32,
+        image_size=16,
+        scan_layers=False,
+    )
+
+
+def build_model_config(args: argparse.Namespace, repo_root: Path):
+    """Конфиг носителя: файл ``--model-config`` или встроенный tiny-пресет."""
+    preset = str(getattr(args, "model_preset", "config"))
+    if preset == "tiny":
+        return tiny_model_config()
+    path = resolve_input(getattr(args, "model_config", DEFAULT_MODEL_CONFIG), repo_root)
+    if not path.is_file():
+        raise StageError(
+            f"конфиг носителя не найден: {sanitize_path(path, repo_root)}"
+        )
+    from net.config import load_config
+
+    return load_config(path)
+
+
+def build_optimizer(
+    args: argparse.Namespace, repo_root: Path, cfg: Any = None
+) -> PolicyOptimizer:
+    """Собрать шаг оптимизатора по флагам стадии (fail-closed)."""
+    if cfg is None:
+        cfg = build_model_config(args, repo_root)
+    checkpoint: Optional[Path] = None
+    if str(getattr(args, "policy_init", "checkpoint")) == "checkpoint":
+        checkpoint = resolve_input(args.sft_checkpoint, repo_root)
+        if not checkpoint.exists():
+            raise StageError(
+                "--policy-init checkpoint: SFT-чекпойнт не найден "
+                f"({sanitize_path(checkpoint, repo_root)}); для синтетического "
+                "батча передайте --policy-init random"
+            )
+    return PolicyOptimizer(
+        cfg,
+        seed=int(args.seed),
+        lr=float(args.lr),
+        clip_ratio=float(args.clip_ratio),
+        loss_fn=str(args.loss_fn),
+        grad_clip=float(getattr(args, "grad_clip", 0.0)),
+        beta=float(getattr(args, "beta", 0.0)),
+        kl_discount=float(getattr(args, "kl_discount", 0.0)),
+        checkpoint=checkpoint,
+        policy_init=str(getattr(args, "policy_init", "checkpoint")),
+    )
+
+
+def load_policy_checkpoint(directory: Path, cfg: Any, *, seed: int = 1337):
+    """Прочитать чекпойнт политики обратно и сверить ``tree_hash`` с meta."""
+    backend = JaxPolicyBackend(cfg)
+    target = backend.init_params(int(seed))
+    params = backend.load(Path(directory), target)
+    meta_path = Path(directory) / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
+    actual = backend.tree_hash(params)
+    declared = meta.get("tree_hash")
+    if declared is not None and str(declared) != actual:
+        raise StageError(
+            "чекпойнт политики: tree_hash восстановленного дерева не совпал с "
+            f"meta.json ({actual} != {declared})"
+        )
+    return params, meta, actual
+
+
 def run_step(
     step: int,
     ordered: Sequence[Prompt],
     provider: Provider,
     args: argparse.Namespace,
+    optimizer: Optional[PolicyOptimizer] = None,
 ) -> dict[str, Any]:
-    """Один шаг: группы → фильтр → viability → преимущества → лосс."""
+    """Один шаг: группы → фильтр → viability → преимущества → шаг → лосс."""
     groups: list[GroupResult] = []
     for index in range(args.prompts_per_step):
         prompt_index = (step * args.prompts_per_step + index) % len(ordered)
@@ -863,10 +1789,36 @@ def run_step(
     viable_groups = [group for group in groups if group.viable]
     used = assign_advantages(groups, args) if viable_groups else []
     loss_stats = aggregate_loss(used, args)
+    optimizer_metrics: Optional[dict[str, Any]] = None
+    status = "ok" if viable_groups else "no_viable_groups"
+    if optimizer is not None and viable_groups:
+        optimizer_metrics = optimizer.step_groups(viable_groups, step=step)
+        if optimizer_metrics["status"] != "ok":
+            status = (
+                "optimizer_no_token_ids"
+                if optimizer_metrics["status"] == "no_token_ids"
+                else "optimizer_no_eligible_rollouts"
+            )
+        else:
+            loss_stats = {
+                **loss_stats,
+                "loss": optimizer_metrics["loss"],
+                "clip_frac": optimizer_metrics["clip_frac"],
+                "loss_tokens": optimizer_metrics["tokens"],
+                "clipped_tokens": optimizer_metrics.get(
+                    "clipped_tokens", 0
+                ),
+            }
     rewards = [rollout.reward for group in groups for rollout in group.rollouts]
-    return {
+    generation_errors = sum(
+        1
+        for group in groups
+        for rollout in group.rollouts
+        if rollout.spec.error
+    )
+    record = {
         "step": step,
-        "status": "ok" if viable_groups else "no_viable_groups",
+        "status": status,
         "groups": groups,
         "loss": loss_stats["loss"],
         "clip_frac": loss_stats["clip_frac"],
@@ -883,7 +1835,19 @@ def run_step(
         "constant_groups": sum(group.constant_attempts for group in groups),
         "final_groups": len(groups),
         "viable_groups": len(viable_groups),
+        "generation_errors": generation_errors,
+        "optimizer": optimizer_metrics,
     }
+    if optimizer_metrics is not None:
+        record["entropy"] = optimizer_metrics.get("entropy")
+        record["grad_norm"] = optimizer_metrics.get("grad_norm")
+        record["ratio_mean"] = optimizer_metrics.get("ratio_mean")
+        record["pg_loss"] = optimizer_metrics.get("pg_loss")
+        record["optimizer_status"] = optimizer_metrics.get("status")
+        record["optimizer_updated_rollouts"] = optimizer_metrics.get(
+            "rollouts_updated"
+        )
+    return record
 
 
 # ---------------------------------------------------------------------------
@@ -1166,6 +2130,9 @@ def build_journal(
     stop_rule: dict[str, Any],
     wall_seconds: float,
     error: Optional[str] = None,
+    optimizer_summary: Optional[dict[str, Any]] = None,
+    policy_checkpoint: Optional[dict[str, Any]] = None,
+    policy_eval: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Собрать журнал ``axiom-rl-roles-journal/2`` с гигиеной путей (C-054)."""
     generated_groups = sum(record.get("generated_groups", 0) for record in step_records)
@@ -1240,6 +2207,9 @@ def build_journal(
             "path": sanitize_path(args.sft_checkpoint, repo_root),
             "tree_hash": args.sft_tree_hash,
         },
+        "optimizer": optimizer_summary or {"enabled": False},
+        "policy_checkpoint": policy_checkpoint,
+        "policy_eval": policy_eval or {"enabled": False},
         "stop_rule": stop_rule,
         "definitions": {
             "constant_group_share": (
@@ -1267,6 +2237,21 @@ def build_journal(
                 "min(ρ·a, clip(ρ, 1−ε, 1+ε)·a) по токенам ответа; "
                 "KL — только в преимуществах (ADR-085 §5–6)"
             ),
+            "entropy": "средняя энтропия политики по токенам ответа",
+            "grad_norm": "глобальная L2-норма градиента шага (до клипа)",
+            "pg_loss": (
+                "диагностический policy-gradient лосс −Σ(a_t·logp_new_t)/N; "
+                "на on-policy шаге клиппированный IS-лосс равен 0 по построению "
+                "(Σa=0), градиент при этом ненулевой"
+            ),
+            "policy_eval": (
+                "teacher-forced golden-оценка политики: средний logp/NLL/энтропия "
+                "на оракульных ответах (не подмена status_match)"
+            ),
+            "policy_checkpoint": (
+                "orbax-чекпойнт политики: params + optimizer state + meta.json "
+                "с tree_hash"
+            ),
         },
         "step_history": [
             {
@@ -1282,6 +2267,15 @@ def build_journal(
                 "viable_groups": record.get("viable_groups"),
                 "generated_rollouts": record.get("generated_rollouts"),
                 "rollouts_used": record.get("rollouts_used"),
+                "generation_errors": record.get("generation_errors"),
+                "entropy": record.get("entropy"),
+                "grad_norm": record.get("grad_norm"),
+                "ratio_mean": record.get("ratio_mean"),
+                "pg_loss": record.get("pg_loss"),
+                "optimizer_status": record.get("optimizer_status"),
+                "optimizer_updated_rollouts": record.get(
+                    "optimizer_updated_rollouts"
+                ),
             }
             for record in step_records
         ],
@@ -1316,7 +2310,10 @@ def write_journal(out_dir: Path, journal: dict[str, Any]) -> Path:
 
 
 def run_stage(
-    args: argparse.Namespace, *, provider: Optional[Provider] = None
+    args: argparse.Namespace,
+    *,
+    provider: Optional[Provider] = None,
+    optimizer: Optional[PolicyOptimizer] = None,
 ) -> tuple[dict[str, Any], int]:
     """Исполнить стадию; журнал пишется всегда.  Возврат: (журнал, код)."""
     started = time.time()
@@ -1326,6 +2323,8 @@ def run_stage(
     golden_history: list[dict[str, Any]] = []
     golden_before: Optional[dict[str, Any]] = None
     golden_after: Optional[dict[str, Any]] = None
+    policy_checkpoint: Optional[dict[str, Any]] = None
+    optimizer_summary: Optional[dict[str, Any]] = None
     status = "failed"
     error: Optional[str] = None
     gate: dict[str, Any] = {
@@ -1340,6 +2339,64 @@ def run_stage(
     code = 1
     steps_executed = 0
     failure_status: Optional[str] = None
+    optimizer_obj = optimizer
+
+    def _optimizer_summary(enabled: bool) -> dict[str, Any]:
+        if not enabled or optimizer_obj is None:
+            return {"enabled": False}
+        preset = str(getattr(args, "model_preset", "config"))
+        model_config = (
+            "builtin:tiny"
+            if preset == "tiny"
+            else sanitize_path(
+                resolve_input(
+                    getattr(args, "model_config", DEFAULT_MODEL_CONFIG), repo_root
+                ),
+                repo_root,
+            )
+        )
+        history = list(optimizer_obj.history)
+        return {
+            "enabled": True,
+            "carrier": str(getattr(optimizer_obj.backend, "name", "backend")),
+            "model_config": model_config,
+            "policy_init": optimizer_obj.policy_init,
+            "checkpoint_source": (
+                None
+                if optimizer_obj.checkpoint_source is None
+                else sanitize_path(optimizer_obj.checkpoint_source, repo_root)
+            ),
+            "seed": optimizer_obj.seed,
+            "lr": optimizer_obj.lr,
+            "clip_ratio": optimizer_obj.clip_ratio,
+            "loss_fn": optimizer_obj.loss_fn,
+            "grad_clip": optimizer_obj.grad_clip,
+            "beta": optimizer_obj.beta,
+            "kl_discount": optimizer_obj.kl_discount,
+            "steps_updated": optimizer_obj.steps_updated,
+            "tokens_updated": optimizer_obj.tokens_updated,
+            "tree_hash_before": optimizer_obj.tree_hash_before,
+            "tree_hash_after": optimizer_obj.tree_hash_after,
+            "loss_history": [item.get("loss") for item in history],
+            "clip_frac_history": [item.get("clip_frac") for item in history],
+            "entropy_history": [item.get("entropy") for item in history],
+            "grad_norm_history": [item.get("grad_norm") for item in history],
+            "ratio_mean_history": [item.get("ratio_mean") for item in history],
+            "pg_loss_history": [item.get("pg_loss") for item in history],
+            "checkpoint": policy_checkpoint,
+        }
+
+    def _golden_eval(step_label: int) -> dict[str, Any]:
+        result = evaluate_golden(
+            golden or [],
+            provider,
+            seed=args.seed,
+            limit=args.eval_n,
+            step_label=step_label,
+        )
+        if optimizer_obj is not None and golden:
+            result["policy"] = optimizer_obj.evaluate_policy(golden)
+        return result
 
     try:
         roles = SUPPORTED_ROLES if args.role == "mix" else (args.role,)
@@ -1361,12 +2418,7 @@ def run_stage(
             if not golden:
                 raise StageError("в golden-наборе нет записей выбранных ролей")
         if provider is None:
-            if args.rollouts:
-                provider = CassetteProvider.from_jsonl(
-                    resolve_input(args.rollouts, repo_root)
-                )
-            else:
-                provider = ZeroProvider()
+            provider = build_provider(args, repo_root)
 
         gate = compute_pre_rl_gate(ordered, provider, args)
         if args.preflight_gate == "on" and not gate["passed"]:
@@ -1379,54 +2431,138 @@ def run_stage(
                 f"decode_toks={gate['decode_toks']}"
             )
 
+        if optimizer_obj is None and str(getattr(args, "optimizer", "off")) == "on":
+            try:
+                optimizer_obj = build_optimizer(args, repo_root)
+            except Exception as exc:  # noqa: BLE001 — отказ сборки шага
+                failure_status = "optimizer_unavailable"
+                optimizer_summary = {
+                    "enabled": True,
+                    "carrier": "net/",
+                    "status": "unavailable",
+                    "reason": sanitize_message(str(exc)),
+                }
+                raise StageError(
+                    "шаг оптимизатора недоступен: " + sanitize_message(str(exc))
+                ) from exc
+        if optimizer_obj is not None:
+            optimizer_summary = _optimizer_summary(True)
+
         if golden is not None:
-            golden_before = evaluate_golden(
-                golden, provider, seed=args.seed, limit=args.eval_n, step_label=0
-            )
+            golden_before = _golden_eval(0)
 
         status = "ok"
         for step in range(args.steps):
-            record = run_step(step, ordered, provider, args)
+            record = run_step(
+                step, ordered, provider, args, optimizer=optimizer_obj
+            )
             step_records.append(record)
             steps_executed = step + 1
             if golden is not None and steps_executed % args.eval_every == 0:
-                golden_history.append(
-                    evaluate_golden(
-                        golden,
-                        provider,
-                        seed=args.seed,
-                        limit=args.eval_n,
-                        step_label=steps_executed,
-                    )
-                )
-            if record["status"] == "no_viable_groups":
-                status = "no_viable_groups"
+                golden_history.append(_golden_eval(steps_executed))
+            if record["status"] in (
+                "no_viable_groups",
+                "optimizer_no_token_ids",
+                "optimizer_no_eligible_rollouts",
+            ):
+                status = str(record["status"])
+                if status != "no_viable_groups":
+                    code = 1
                 break
+            checkpoint_every = int(getattr(args, "checkpoint_every", 0) or 0)
+            if (
+                optimizer_obj is not None
+                and checkpoint_every > 0
+                and steps_executed % checkpoint_every == 0
+            ):
+                checkpoint_dir = _checkpoint_dir(args, repo_root, out_dir)
+                payload = optimizer_obj.save(
+                    checkpoint_dir / f"step-{steps_executed:06d}",
+                    step=steps_executed,
+                )
+                policy_checkpoint = _sanitize_checkpoint(payload, repo_root)
         if golden is not None and (
             not golden_history or golden_history[-1]["step"] != steps_executed
         ):
-            golden_history.append(
-                evaluate_golden(
-                    golden,
-                    provider,
-                    seed=args.seed,
-                    limit=args.eval_n,
-                    step_label=steps_executed,
-                )
-            )
+            golden_history.append(_golden_eval(steps_executed))
         golden_after = golden_history[-1] if golden_history else None
         stop_rule = golden_stop_rule(
             golden_before, golden_after, steps_executed=steps_executed
         )
         if status == "ok" and stop_rule.get("decision") == "stop":
             status = "stopped_no_delta"
-        code = 0
+        if status in ("ok", "stopped_no_delta", "no_viable_groups"):
+            code = 0
+        else:
+            code = 1
     except (StageError, eval_roles.InputError, OSError, json.JSONDecodeError) as exc:
         error = sanitize_message(str(exc))
-        if status != "no_viable_groups":
+        if status not in (
+            "no_viable_groups",
+            "optimizer_no_token_ids",
+            "optimizer_no_eligible_rollouts",
+        ):
+            status = failure_status or ("absent" if not step_records else "failed")
+        code = 1
+    except Exception as exc:  # noqa: BLE001 — журнал пишется всегда
+        error = sanitize_message(f"{type(exc).__name__}: {exc}")
+        if status not in (
+            "no_viable_groups",
+            "optimizer_no_token_ids",
+            "optimizer_no_eligible_rollouts",
+        ):
             status = failure_status or ("absent" if not step_records else "failed")
         code = 1
     finally:
+        if optimizer_obj is not None and optimizer_obj.steps_updated > 0:
+            checkpoint_step = int(optimizer_obj.steps_updated)
+            if (
+                policy_checkpoint is None
+                or int(policy_checkpoint.get("step", -1)) != checkpoint_step
+            ):
+                try:
+                    payload = optimizer_obj.save(
+                        _checkpoint_dir(args, repo_root, out_dir)
+                        / f"step-{checkpoint_step:06d}",
+                        step=checkpoint_step,
+                    )
+                    policy_checkpoint = _sanitize_checkpoint(payload, repo_root)
+                except Exception as exc:  # noqa: BLE001 — чекпойнт не записан
+                    if error is None:
+                        error = sanitize_message(
+                            "чекпойнт политики не записан: " + str(exc)
+                        )
+                    if status in ("ok", "stopped_no_delta", "no_viable_groups"):
+                        status = "checkpoint_failed"
+                    code = 1
+        if optimizer_obj is not None:
+            optimizer_summary = _optimizer_summary(True)
+        before_policy = (
+            golden_before.get("policy") if isinstance(golden_before, dict) else None
+        )
+        after_policy = (
+            golden_after.get("policy") if isinstance(golden_after, dict) else None
+        )
+        if optimizer_obj is not None:
+            policy_eval = {"enabled": True, "before": before_policy, "after": after_policy}
+            if (
+                isinstance(before_policy, dict)
+                and isinstance(after_policy, dict)
+                and before_policy.get("available")
+                and after_policy.get("available")
+            ):
+                policy_eval["delta_mean_nll"] = round(
+                    float(after_policy["mean_nll"])
+                    - float(before_policy["mean_nll"]),
+                    8,
+                )
+                policy_eval["delta_mean_logprob"] = round(
+                    float(after_policy["mean_logprob"])
+                    - float(before_policy["mean_logprob"]),
+                    8,
+                )
+        else:
+            policy_eval = {"enabled": False}
         journal = build_journal(
             args,
             repo_root=repo_root,
@@ -1440,9 +2576,36 @@ def run_stage(
             stop_rule=stop_rule,
             wall_seconds=time.time() - started,
             error=error,
+            optimizer_summary=optimizer_summary,
+            policy_checkpoint=policy_checkpoint,
+            policy_eval=policy_eval,
         )
         write_journal(out_dir, journal)
     return journal, code
+
+
+def _checkpoint_dir(
+    args: argparse.Namespace, repo_root: Path, out_dir: Path
+) -> Path:
+    """Каталог чекпойнтов политики: ``--checkpoint-dir`` или shared-путь.
+
+    По умолчанию веса не копируются в рабочий каталог (C-032): канонический
+    путь — ``~/gb10-shared/checkpoints/rl-roles/<имя out>``.  Тесты и
+    синтетические прогоны передают ``--checkpoint-dir`` явно.
+    """
+    raw = getattr(args, "checkpoint_dir", None)
+    if raw:
+        return resolve_input(raw, repo_root)
+    return Path.home() / "gb10-shared" / "checkpoints" / "rl-roles" / out_dir.name
+
+
+def _sanitize_checkpoint(payload: dict[str, Any], repo_root: Path) -> dict[str, Any]:
+    """Чекпойнт в журнал: путь по C-054, хеши и шаг — значением."""
+    result = dict(payload)
+    for key in ("path",):
+        if isinstance(result.get(key), str):
+            result[key] = sanitize_path(result[key], repo_root)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -1474,6 +2637,12 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--max-group-resamples не может быть отрицательным")
     if args.eval_every < 1:
         parser.error("--eval-every должен быть ≥ 1")
+    if getattr(args, "checkpoint_every", 0) < 0:
+        parser.error("--checkpoint-every не может быть отрицательным")
+    if getattr(args, "grad_clip", 0.0) < 0.0:
+        parser.error("--grad-clip не может быть отрицательным")
+    if getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S) <= 0.0:
+        parser.error("--http-timeout должен быть > 0")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1486,6 +2655,14 @@ def build_parser() -> argparse.ArgumentParser:
                         help="golden-набор для инлайн-эвала и стоп-правила")
     parser.add_argument("--rollouts", default=None,
                         help="кассета ответов jsonl {prompt_id, attempt, sample_index, content, …}")
+    parser.add_argument("--provider", choices=("auto", "cassette", "zero", "http"),
+                        default="auto",
+                        help="источник роллаутов; auto: кассета → HTTP → zero")
+    parser.add_argument("--base-url", default=None,
+                        help="базовый URL фасада без /chat/completions (например, http://127.0.0.1:8099/v1)")
+    parser.add_argument("--model", default="axiom", help="имя модели в запросе к фасаду")
+    parser.add_argument("--http-timeout", type=float, default=DEFAULT_HTTP_TIMEOUT_S,
+                        help="таймаут одного HTTP-запроса, с")
     parser.add_argument("--out", default="evidence/rl-roles",
                         help="каталог журнала стадии (stage-journal.json)")
     parser.add_argument("--role", choices=("mix", "r9", "r4", "r2"), default="mix",
@@ -1505,6 +2682,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--kl-discount", type=float, default=0.0,
                         help="дисконт будущих KL-сумм (0 — без дисконта)")
     parser.add_argument("--lr", type=float, default=1e-4, help="пиковый LR")
+    parser.add_argument("--optimizer", choices=("on", "off"), default="off",
+                        help="шаг оптимизатора поверх net/ (по умолчанию off — прежнее поведение)")
+    parser.add_argument("--model-config", default=DEFAULT_MODEL_CONFIG,
+                        help="конфиг носителя net/ (для --optimizer on)")
+    parser.add_argument("--model-preset", choices=("config", "tiny"), default="config",
+                        help="config — файл --model-config; tiny — встроенный носитель 2 слоя/vocab 32")
+    parser.add_argument("--policy-init", choices=("checkpoint", "random"), default="checkpoint",
+                        help="старт политики: SFT-чекпойнт (fail-closed) или синтетический random")
+    parser.add_argument("--checkpoint-dir", default=None,
+                        help="каталог чекпойнтов политики (по умолчанию <out>/policy)")
+    parser.add_argument("--checkpoint-every", type=int, default=0,
+                        help="чекпойнт каждые N шагов (0 — только финальный)")
+    parser.add_argument("--grad-clip", type=float, default=0.0,
+                        help="клип глобальной нормы градиента (0 — выключен)")
     parser.add_argument("--loss-fn", choices=LOSS_FNS, default="clipped_is",
                         help="объектив: clipped_is (по умолчанию) или importance_sampling")
     parser.add_argument("--clip-ratio", type=float, default=0.2,

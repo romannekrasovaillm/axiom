@@ -1,0 +1,155 @@
+{
+  "schema": "axiom-rlvr-optimizer-step-evidence/1",
+  "date": "2026-11-28",
+  "task": "finding-34: шаг оптимизатора RLVR + чекпойнт политики",
+  "carrier": "toy-json",
+  "sandbox": true,
+  "jax_available": false,
+  "tests": {
+    "files": [
+      "tools/tests/test_run_rl_roles.py",
+      "tools/tests/test_run_rl_roles_optimizer.py",
+      "tools/tests/test_gen_rollouts.py"
+    ],
+    "runner": "pytest-шим (pytest в песочнице отсутствует; jax отсутствует)",
+    "passed": 56,
+    "skipped": 2,
+    "failed": 0,
+    "existing_run_rl_roles": 36,
+    "new_optimizer_passed": 8,
+    "new_optimizer_skipped_jax": 2
+  },
+  "toy_step": {
+    "model": "ToyBackend: logits = W[prev] + b, vocab 32, чистый Python",
+    "seed": 7,
+    "lr": 0.5,
+    "clip_ratio": 0.2,
+    "loss_fn": "clipped_is",
+    "groups": 1,
+    "rollouts": 4,
+    "tokens_per_step": 12,
+    "tree_hash_before": "def0c232e7efc1efff5ee77a0e53c6c7aa8b0f222ec1495109374659cfc624fb",
+    "tree_hash_after": "7dedf4250b1c0b45f99f7b50d006b258c921b31a3f59c12615b8a5d25b58d14e",
+    "tree_hash_changed": true,
+    "steps": [
+      {
+        "step": 0,
+        "loss": 0.0,
+        "pg_loss": 0.01452643,
+        "clip_frac": 0.0,
+        "entropy": 3.46220814,
+        "grad_norm": 0.1436688,
+        "ratio_mean": 1.0,
+        "tokens": 12,
+        "rollouts_updated": 4
+      },
+      {
+        "step": 1,
+        "loss": 0.0,
+        "pg_loss": 0.00420392,
+        "clip_frac": 0.0,
+        "entropy": 3.46238388,
+        "grad_norm": 0.14372822,
+        "ratio_mean": 1.0,
+        "tokens": 12,
+        "rollouts_updated": 4
+      }
+    ],
+    "loss_zero_reason": "on-policy: Σa=0, поэтому клиппированный IS-лосс равен 0 по построению; градиент ненулевой (grad_norm), pg_loss — диагностика",
+    "checkpoint": {
+      "step": 2,
+      "seed": 7,
+      "tree_hash": "7dedf4250b1c0b45f99f7b50d006b258c921b31a3f59c12615b8a5d25b58d14e",
+      "tree_hash_matches_after": true,
+      "read_back": true
+    },
+    "determinism": {
+      "same_seed_replay_tree_hash": "7dedf4250b1c0b45f99f7b50d006b258c921b31a3f59c12615b8a5d25b58d14e",
+      "same_seed_equal": true,
+      "other_seed_tree_hash": "51268696ac14ba1b5832fed279eb2b14243204ad9a4a97253e62f37472a57810",
+      "other_seed_differs": true
+    }
+  },
+  "toy_golden": {
+    "note": "teacher-forced оценка политики на оракульном ответе golden (ToyBackend); не подмена status_match",
+    "before_mean_nll": 3.56545788,
+    "after_mean_nll": 3.52655505,
+    "delta_mean_nll": -0.03890283,
+    "before_mean_entropy": 3.46217254,
+    "after_mean_entropy": 3.46215521,
+    "before_n": 1,
+    "after_n": 1,
+    "tokens": 3,
+    "before_neq_after": true
+  },
+  "host_only": {
+    "reason": "в песочнице нет jax/orbax; тесты помечены skip, не исполнены",
+    "tests": [
+      "tools/tests/test_run_rl_roles_optimizer.py::test_jax_tiny_model_two_steps_update_and_checkpoint",
+      "tools/tests/test_run_rl_roles_optimizer.py::test_jax_tiny_model_run_stage_golden_before_after"
+    ],
+    "config": "2 слоя, vocab 32, dense-standard, ~20k параметров",
+    "checkpoint_format": "orbax (net/checkpoint.save_checkpoint) + meta.json",
+    "command": "~/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_run_rl_roles_optimizer.py -q",
+    "expected": [
+      "tree_hash после 2 шагов != tree_hash до",
+      "loss/grad_norm/entropy конечны",
+      "orbax-чекпойнт читается обратно, tree_hash совпадает с meta.json",
+      "повтор с тем же seed даёт тот же tree_hash",
+      "golden_before.policy.mean_nll != golden_after.policy.mean_nll"
+    ]
+  },
+  "journal_contract": {
+    "schema": "axiom-rl-roles-journal/2",
+    "optimizer_block": [
+      "enabled",
+      "carrier",
+      "model_config",
+      "policy_init",
+      "checkpoint_source",
+      "seed",
+      "lr",
+      "clip_ratio",
+      "loss_fn",
+      "grad_clip",
+      "beta",
+      "kl_discount",
+      "steps_updated",
+      "tokens_updated",
+      "tree_hash_before",
+      "tree_hash_after",
+      "loss_history",
+      "pg_loss_history",
+      "clip_frac_history",
+      "entropy_history",
+      "grad_norm_history",
+      "ratio_mean_history",
+      "checkpoint"
+    ],
+    "policy_checkpoint_block": [
+      "path",
+      "tree_hash",
+      "step",
+      "seed",
+      "format",
+      "optimizer_tree_hash",
+      "params_dir",
+      "optimizer_dir",
+      "manifest"
+    ],
+    "policy_eval_block": [
+      "enabled",
+      "before",
+      "after",
+      "delta_mean_nll",
+      "delta_mean_logprob"
+    ]
+  },
+  "remaining": [
+    "батчеванный префилл/бакетирование: сейчас forward/backward на каждый роллаут отдельно (jit кэшируется по форме длины)",
+    "живой путь: cassette/gen_rollouts и фасад должны отдавать prompt_ids/response_ids; без них шаг честно отказывает optimizer_no_token_ids",
+    "orbax-путь и настоящий носитель net/ исполняются только на хосте (jax/orbax), в песочнице помечены skip",
+    "RLVR-прогон 20 шагов (offer-52) не исполнялся: GPU занят, AD-7",
+    "golden-записи реального датасета не несут response_ids: policy_eval доступен только там, где ids есть; status_match по-прежнему считает механический валидатор"
+  ]
+}

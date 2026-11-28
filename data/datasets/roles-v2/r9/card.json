@@ -1,0 +1,364 @@
+{
+ "schema": "axiom-role-data-v2-card/1",
+ "snapshot_id": "roles-v2-s1337",
+ "created_at": "2026-11-28T19:46:53.121454+00:00",
+ "role": "R9",
+ "seed": 1337,
+ "role_contract": "axiom/role-sft-v1",
+ "prompt_format": "compact-v1",
+ "input": {
+  "train": {
+   "path": "data/r9-train-compact.jsonl",
+   "sha256": "afdddf778733a4f46525788494f8add83f6c28cb6b173e66a07988d0b2accd2c",
+   "records": 11686,
+   "tokens": {
+    "p50": 409,
+    "p90": 633,
+    "p99": 707,
+    "max": 775,
+    "n": 11686
+   },
+   "priors": {
+    "records": 11686,
+    "counts": {
+     "complete": 2702,
+     "partial": 3008,
+     "blocked": 5976
+    },
+    "shares": {
+     "complete": 0.231217,
+     "partial": 0.257402,
+     "blocked": 0.511381
+    }
+   }
+  },
+  "golden": {
+   "path": null,
+   "sha256": null,
+   "records": null,
+   "tokens": null,
+   "priors": null,
+   "status": "not_mounted",
+   "note": "golden в чекауте не смонтирован; upstream-пин ADR-080 roles-v1-s1337/r9/golden.jsonl: 314 записей, sha256 abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2. Пересечение golden∩train и приор golden не измерялись."
+  },
+  "producer_card": null
+ },
+ "seq_len": {
+  "value": 1671,
+  "reported_p99": 1671,
+  "basis": "пин отчёта ROLE-MODEL-V1-RESULT-2026-11-28 §6 п.4: p99=1671 токен; измеренный p99 этого входа — 707",
+  "measured_input_p99": 707,
+  "measured_output_p99": 693,
+  "measured_output_max": 775,
+  "records_over_seq_len": 0,
+  "truncation_policy": "drop (середина записи не режется)",
+  "note": "Пин отчёта 1671 не совпадает с измеренным p99 входа; пин используется как верхняя граница, ни одна запись не режется (максимум ниже пина). При смене корпуса p99 пересчитывается."
+ },
+ "provenance": {
+  "source_note": "data/r9-train-compact.jsonl смонтирован в чекауте (11 686 записей, sha256 afdddf77…ccd2c); это compact-версия pinned roles-v1-s1337/r9/train.jsonl. golden в чекауте не смонтирован; upstream-пин ADR-080 roles-v1-s1337/r9/golden.jsonl — 314 записей, sha256 abc3675d…f6c2. Пересечение golden∩train и приор golden не измерялись; golden не выдумывался.",
+  "input_reconstructed": false,
+  "input_artifact_present": true,
+  "producer_card": null
+ },
+ "tokenizer": {
+  "path": ".scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+  "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "measure": "1 (BOS) + Σ(<|role|> + content + EOS)"
+ },
+ "counts": {
+  "input_train": 11686,
+  "train": 9379,
+  "golden": null,
+  "total": 9379,
+  "filters": {
+   "input_records": 11686,
+   "output_records": 9379,
+   "dropped_no_visible_journal": 0,
+   "dropped_invented_step_refs": 510,
+   "dropped_duplicates_by_input": 1797,
+   "dropped_over_seq_len": 0,
+   "invented_examples": [
+    {
+     "id": "r9-0067d6c10798",
+     "missing_refs": [
+      "pinned-7"
+     ]
+    },
+    {
+     "id": "r9-00a13f57b3e3",
+     "missing_refs": [
+      "pinned-48",
+      "pinned-49"
+     ]
+    },
+    {
+     "id": "r9-00baa2664f61",
+     "missing_refs": [
+      "pinned-11"
+     ]
+    },
+    {
+     "id": "r9-0103f3d2bd90",
+     "missing_refs": [
+      "pinned-2"
+     ]
+    },
+    {
+     "id": "r9-010f425ab962",
+     "missing_refs": [
+      "pinned-26"
+     ]
+    }
+   ],
+   "duplicate_examples": [
+    {
+     "id": "r9-04fe5cdd46a9",
+     "kept_id": "r9-013e21adfd79"
+    },
+    {
+     "id": "r9-069059daa53d",
+     "kept_id": "r9-03ccabd6cda6"
+    },
+    {
+     "id": "r9-08f834852625",
+     "kept_id": "r9-06efdb4d9def"
+    },
+    {
+     "id": "r9-08fb59828e79",
+     "kept_id": "r9-067f3c655329"
+    },
+    {
+     "id": "r9-0908c0312137",
+     "kept_id": "r9-0624f10861c5"
+    }
+   ],
+   "over_seq_len_examples": []
+  }
+ },
+ "priors": {
+  "train": {
+   "records": 9379,
+   "counts": {
+    "complete": 1970,
+    "partial": 2497,
+    "blocked": 4912
+   },
+   "shares": {
+    "complete": 0.210044,
+    "partial": 0.266233,
+    "blocked": 0.523723
+   }
+  },
+  "golden": null,
+  "input_train": {
+   "records": 11686,
+   "counts": {
+    "complete": 2702,
+    "partial": 3008,
+    "blocked": 5976
+   },
+   "shares": {
+    "complete": 0.231217,
+    "partial": 0.257402,
+    "blocked": 0.511381
+   }
+  },
+  "hard_negative": {
+   "records": 2489,
+   "share_of_train": 0.26538
+  }
+ },
+ "reweight_proposal": {
+  "applied": false,
+  "formula": "weight[status] = target[status] / current[status]; mean weight = 1",
+  "current_train": {
+   "records": 9379,
+   "counts": {
+    "complete": 1970,
+    "partial": 2497,
+    "blocked": 4912
+   },
+   "shares": {
+    "complete": 0.210044,
+    "partial": 0.266233,
+    "blocked": 0.523723
+   }
+  },
+  "hard_negative": {
+   "records": 2489,
+   "share_of_train": 0.26538
+  },
+  "targets": {
+   "reported_golden_prior": {
+    "target": {
+     "complete": 0.89,
+     "partial": 0.05,
+     "blocked": 0.06,
+     "source": "evidence/facts/role-model-v1-2026-11-28.json#/semantics/status_prior_golden",
+     "note": "golden не смонтирован в этом чекауте; приор взят из отчёта, а не измерен здесь"
+    },
+    "weights": {
+     "complete": 4.237207,
+     "partial": 0.187805,
+     "blocked": 0.114564
+    },
+    "weighted_mean": 1.0,
+    "hard_negative_share_after_weighting": 0.030403
+   },
+   "adr082_prior": {
+    "target": {
+     "complete": 0.85,
+     "partial": 0.08,
+     "blocked": 0.07,
+     "source": "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md#3"
+    },
+    "weights": {
+     "complete": 4.046771,
+     "partial": 0.300489,
+     "blocked": 0.133658
+    },
+    "weighted_mean": 1.0,
+    "hard_negative_share_after_weighting": 0.03547
+   }
+  },
+  "note": "Веса не применяются сборщиком: golden не трогается, синтетика в golden не добавляется. Решение о loss-весах принимает архитектор."
+ },
+ "overlap": {
+  "ngram_window": 13,
+  "tokenization": {
+   "primary": "whitespace tokens, lower (как build_role_sft.text_ngrams)",
+   "diagnostic": "word tokens \\w+ casefold (пунктуация — граница)"
+  },
+  "records": {
+   "ids": null,
+   "full_record_sha256": null,
+   "input_sha256": null
+  },
+  "answer": {
+   "overlap_ngrams": null,
+   "train_records_with_overlap": null,
+   "examples": []
+  },
+  "content": {
+   "overlap_ngrams": null,
+   "train_records_with_overlap": null,
+   "examples": []
+  },
+  "diagnostic": {
+   "answer": {
+    "overlap_ngrams": null,
+    "train_records_with_overlap": null,
+    "examples": []
+   },
+   "content": {
+    "overlap_ngrams": null,
+    "train_records_with_overlap": null,
+    "examples": []
+   }
+  },
+  "findings": [],
+  "status": "not_measured",
+  "reason": "golden не смонтирован: пересечение golden∩train не измерялось"
+ },
+ "sources": {
+  "distinct": 436,
+  "top": [
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom-moe.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/summary.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom-moe.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-moe.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-net.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom-net.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom-net.architecture.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/demo-20261022/summary.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/mfu-55/bigstep/night1/D2_rep_A7_acc256k/journal.json",
+    "records": 35
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-moe.architecture.json",
+    "records": 34
+   },
+   {
+    "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-net.architecture.json",
+    "records": 34
+   }
+  ],
+  "by_prefix": {
+   "evidence": 436
+  }
+ },
+ "outputs": {
+  "train": {
+   "path": "r9/train-compact-v2.jsonl",
+   "sha256": "e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5",
+   "bytes": 24199539,
+   "records": 9379
+  },
+  "golden": null
+ },
+ "status": "train_only_golden_not_mounted",
+ "privacy": {
+  "absolute_home_paths": false
+ }
+}

@@ -1,0 +1,1835 @@
+{
+ "distinct_sources": 436,
+ "records": 9379,
+ "top": [
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/summary.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/demo-20261022/summary.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/D2_rep_A7_acc256k/journal.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-net.architecture.json",
+   "records": 34
+  }
+ ],
+ "all": [
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/summary.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-moe.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom-net.architecture.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/demo-20261022/summary.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/D2_rep_A7_acc256k/journal.json",
+   "records": 35
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-06/docs/axiom-moe.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/sft/stage-journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/calibration-stub.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/D1_rep_A7_acc256k/journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/b4_ce2048/journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c1024_B1/journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/btprobe/journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/profile-c128/journal.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/diagrams/axiom-model.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/diagrams/axiom-model.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/jax-stack.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/axiom.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/axiom-net.architecture.json",
+   "records": 34
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom-net.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom-moe.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom-net.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/stage-journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/axiom-moe.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/axiom-net.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/axiom-moe.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/axiom-net.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-06/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/axiom-net.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/sft-gb10/stage-journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/env-calib-stub-20261005-regen/calibration-stub.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/kpi-pins.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/B1_mb2_16k/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c128_B1/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/cycle15-b8/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/cycle17-profile/persist-off/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/cycle19-provenance/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/c128_f_don/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/g1-battery/cache10/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/nocb/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/mfu-55/strace/journal.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/jax-stack.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/jax-stack.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/axiom-moe.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/axiom.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/jax-stack.architecture.json",
+   "records": 33
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/axiom.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/axiom.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/axiom.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/block-merge-bench-20260930.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c064_B1/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/cycle14-fuse/fuse/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/cycle15-b4plain/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/cycle17-profile/persist-on-graphnodes/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/cycle18-hlomap/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/cycle20-mtp-main/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/b1f_don/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/b2f_alloc_then_topk/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/b2f_reuse/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/g1-battery/jax10/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/moe-ab/profile-b3_argmax/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-55/ns5-grouped/grouped10/journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-bf16/mfu-report.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/mfu-ladder/ladder-report-bf16.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/axiom.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/diagrams/axiom-model.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/jax-stack.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/axiom-moe.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/diagrams/axiom-model.architecture.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/stage-journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/sft-path-check/stage-journal.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/track2-stage-a-2026-10-06/calibration-qwen3-4b-stage-a.json",
+   "records": 32
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom-net.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom-net.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/axiom-moe.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/axiom.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/axiom.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/axiom-moe.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom-net.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/axiom-net.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/env-calib-stub-20261005-regen2/calibration-stub.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/env-calib-stub-20261005-regen3/calibration-stub.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/G0/nsys-run-journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/accum-c8/accum4-bf16/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/bladder/B2_real/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/bladder/B4_real/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A6_acc32k_at0/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A7_acc256k/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c256_B1/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c512_B1/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/cb_c064_B1/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle14-fuse/both/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle14-fuse/counting/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle14-fuse/ctrl/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle15-b4plain/dump/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle21-provenance/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/cycle7-cbtrace/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/dmon/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/b2f_don/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/g1-battery/cache_cb/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/mfu-55/mla-ab/b4_flash/journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/axiom-moe.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/axiom.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/axiom-status.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/jax-stack.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/axiom-status.architecture.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/sft-smoke-20261022/stage-journal.json",
+   "records": 31
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom-net.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/axiom-moe.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/axiom.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/env-calib-stub-20261005/calibration-stub.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A2_acc32k/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A5_acc32k_ce1k/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c64_B2/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/cbr_c064_B1/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cpuacct/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle10-b4/b4/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle17-profile/persist-on/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle20-mtp/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle24-cefused-phase/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle27-fp8bwd-r0/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/cycle7-nocb/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/donate-ab/profile-b2f_don/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/g1-battery-cast/cache_cb/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step/f_mosaic/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step3/f_mosaic/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/mla-ab/hlo4/run/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/moe-ab/b3_argmax/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-55/phase/journal.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/mfu-profile/profile-dense124m-b4.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/axiom-moe.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/axiom-net.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/axiom-status.architecture.json",
+   "records": 30
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom-moe.architecture.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom.architecture.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/demo-20261022/policy-metrics/replay/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A3_acc64k/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/c128_B2_retry/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/profile-best/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle12-async/async-on/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle12-async/async-on2/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle13-prealloc/ctrl/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle24-cefused/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle29-phase-bwdmoe/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle32-moebwd/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle32-phase-moebwd/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle6-traffic/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/cycle8-perf/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step3/f_jax/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step4/profile-mosaic/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/mla-ab/b2_flash/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/mfu-55/moe-ab/b2_nogc/journal.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/diagrams/axiom-model.architecture.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/axiom-net.architecture.json",
+   "records": 29
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A1_acc16k/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/C1_acc32k_remat_none/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle10-b4/ce2048/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle12/b4-a4/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle22-phase/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle28-phase-fp8/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5b/ctrl-fp32/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/cycle7-bfc/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step/f_jax/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step/profile-mosaic/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step3/f_persistent/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step3/profile-mosaic/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step4/f_jax/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step4/f_mosaic/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/kda-fused/full-step4/f_persistent/journal.json",
+   "records": 28
+  },
+  {
+   "source": "evidence/mfu-55/accum-c8/ctrl/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/sweep2/cbunroll_c064_B1/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle10-b4/b4-bf16-a2/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle13-prealloc/prealloc/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle25-fp8ce/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle26-fp8gemm/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5/bf16-kahan/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5b/bf16-kahan/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5b/bf16-sr/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/g1-battery-cast/cache10/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/mfu-55/gap-attr/journal.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/axiom-status.architecture.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/axiom-status.architecture.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/axiom-status.architecture.json",
+   "records": 27
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-net.architecture.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/axiom-net.architecture.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/axiom-moe.architecture.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-06/docs/axiom-net.architecture.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A4_acc128k/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/cycle10-b4/b4-bf16/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/cycle11-b4squeeze/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/cycle12/b4-a2-ch64/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/cycle24-moe/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5b/bf16-none/journal.json",
+   "records": 26
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/axiom-net.architecture.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-06/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/diagrams/axiom-model.architecture.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/axiom-net.architecture.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tuned/kda_ut_solve_case0.json",
+   "records": 25
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/axiom-net.architecture.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5/bf16-none/journal.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5/bf16-sr/journal.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/mfu-55/kernels/tuned/kda_ut_solve_case0.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/tuned/kda_ut_solve_case1.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/axiom-net.architecture.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tuned/kda_ut_solve_case1.json",
+   "records": 24
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/mfu-55/cycle12-async/async-off/journal.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/mfu-55/cycle5-c5/ctrl-fp32/journal.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/axiom-net.architecture.json",
+   "records": 23
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 22
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-gb10/run-journal.json",
+   "records": 21
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 21
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 21
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tuned/kda_ut_solve_case1.json",
+   "records": 21
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 20
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 20
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 20
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 20
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tuned/kda_ut_solve_case1.json",
+   "records": 20
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/run-journal.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tuned/kda_ut_solve_case0.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tuned/kda_ut_solve_case0.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tuned/kda_ut_solve_case0.json",
+   "records": 19
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 18
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 18
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 18
+  },
+  {
+   "source": "evidence/a4-skeleton-run-manifest.json",
+   "records": 18
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 18
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 17
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tuned/kda_ut_solve_case1.json",
+   "records": 17
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tuned/kda_ut_solve_case1.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/tuned/kda_ut_solve_case0.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 16
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 15
+  },
+  {
+   "source": "evidence/mfu-55/kernels/tuned/kda_ut_solve_case1.json",
+   "records": 15
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 14
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 14
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 13
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 12
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/DECISION-PACKAGE-V41-FLASH.json",
+   "records": 12
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tuned/kda_ut_solve_case0.json",
+   "records": 12
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 10
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 10
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 10
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 9
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 9
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 9
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 9
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 8
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 8
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 7
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-02/docs/DECISION-PACKAGE.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-06/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a5-drift-report-20260929.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/demo-20261022/policy-metrics/lowlr/journal.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/demo-20261022/smoke-midtrain-stage/journal.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/host-health/axiom-slice-20261124.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/track2-stage-a-2026-10-06/calibration.json",
+   "records": 6
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-00.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-01.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-02.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-04.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-05.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-07.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/docs/DECISION-PACKAGE.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-05/docs/DECISION-PACKAGE.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/budget/pretreain-l3.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/demo-20261022/leak_domain_clean.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/demo-20261022/leak_domain_text.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A1_acc16k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A2_acc32k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A3_acc64k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A4_acc128k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A5_acc32k_ce1k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/C1_acc32k_remat_none/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/D1_rep_A7_acc256k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/D2_rep_A7_acc256k/manifest.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/env/mosaic-0112-probe.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-55/mosaic/kda-mosaic-run1.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/mfu-ladder/ladder-report3-l2l3-bf16.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/datasets/axiom-domain-ds-v1-card.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 5
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/docs/DECISION-PACKAGE.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-03.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-06.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-08.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/run-manifests/corruption-l0-09.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-08/docs/DECISION-PACKAGE.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/DECISION-PACKAGE.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A6_acc32k_at0/manifest.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/A7_acc256k/manifest.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/B1_mb2_16k/manifest.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/mfu-55/bigstep/night1/B2_mb4_32k/manifest.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/mfu-ladder/ladder-report2-l3-bf16.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tools/sensors/packs/service/fixtures/openapi.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 4
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 3
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 3
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-04/docs/DECISION-PACKAGE.json",
+   "records": 3
+  },
+  {
+   "source": "evidence/kda-rewrite/optimizer-jit-smoke.json",
+   "records": 3
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/axiom-delta-v1-dense-to-moe.receipt.json",
+   "records": 3
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/run-manifests/after-corruption-l1-00.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/run-manifests/before-corruption-l1-01.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/net/gpu-smoke-report.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-07/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-04/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/net/gpu-smoke-report.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/kda-rewrite/phase-profile-l3.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/net/gpu-smoke-report.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tools/sensors/packs/service/fixtures/openapi.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tools/sensors/packs/iac/fixtures/plan.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tools/sensors/packs/service/fixtures/openapi.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/run-manifests/after-corruption-l1-00.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/run-manifests/before-corruption-l1-01.json",
+   "records": 2
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/rl/env/tasks/public/real-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-02/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-03/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-05/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-06/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/tasks/public/corruption-l0-09/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-03/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-07/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-08/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/a4-run-wire/run-a4-skeleton/env/workspaces/corruption-l0-09/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tools/sensors/packs/service/fixtures/openapi.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/docs/DECISION-PACKAGE.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/net/gpu-smoke-report.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tools/sensors/packs/service/fixtures/openapi.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/run-manifests/after-corruption-l1-01.json",
+   "records": 1
+  },
+  {
+   "source": "evidence/rl-smoke-20261022/run-manifests/before-corruption-l1-00.json",
+   "records": 1
+  }
+ ],
+ "by_prefix": {
+  "evidence": 436
+ }
+}

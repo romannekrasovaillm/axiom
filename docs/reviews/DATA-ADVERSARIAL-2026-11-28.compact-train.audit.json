@@ -1,0 +1,160 @@
+{
+  "schema": "axiom-dataset-adversarial/1",
+  "generated_at": "2026-11-28T19:42:11.133993+00:00",
+  "mode": "train_only",
+  "inputs": {
+    "train": "data/r9-train-compact.jsonl",
+    "train_records": 11686,
+    "train_sha256": "afdddf778733a4f46525788494f8add83f6c28cb6b173e66a07988d0b2accd2c",
+    "repo": "."
+  },
+  "train_only": {
+    "n": 11686,
+    "journal_stats": {
+      "evidence_files": 389,
+      "skipped_sources": 101,
+      "journals": 288
+    },
+    "source_missing": 4671,
+    "source_absolute": 0,
+    "schema_errors": 0,
+    "prompt_parse_errors": 0,
+    "format_counts": {
+      "compact-v1": 11686
+    },
+    "status_counts": {
+      "complete": 2702,
+      "blocked": 5976,
+      "partial": 3008
+    },
+    "step_refs": 44308,
+    "refs_not_in_prompt": 832,
+    "refs_not_in_source": 0,
+    "oracle_mismatches": 144,
+    "source_in_assistant": 11686,
+    "source_in_user": 0,
+    "fact_source_records": 0,
+    "compact_truncation": {
+      "records": 510,
+      "hidden_steps": 13214,
+      "status_counts": {
+        "complete": 111,
+        "blocked": 274,
+        "partial": 125
+      },
+      "oracle_mismatches": 144,
+      "records_with_refs_not_shown": 510,
+      "examples": [
+        {
+          "id": "r9-0067d6c10798",
+          "status": "complete",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 4,
+          "refs_not_shown": 1,
+          "source": "evidence/mfu-55/G0/nsys-run-journal.json"
+        },
+        {
+          "id": "r9-00a13f57b3e3",
+          "status": "blocked",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 4,
+          "refs_not_shown": 4,
+          "source": "evidence/mfu-55/cycle29-phase-bwdmoe/journal.json"
+        },
+        {
+          "id": "r9-00baa2664f61",
+          "status": "blocked",
+          "oracle_from_shown": "blocked",
+          "hidden_steps": 5,
+          "refs_not_shown": 1,
+          "source": "evidence/mfu-55/cycle12-async/async-off/journal.json"
+        },
+        {
+          "id": "r9-0103f3d2bd90",
+          "status": "blocked",
+          "oracle_from_shown": "blocked",
+          "hidden_steps": 3,
+          "refs_not_shown": 1,
+          "source": "evidence/mfu-55/accum-c8/ctrl/journal.json"
+        },
+        {
+          "id": "r9-010f425ab962",
+          "status": "complete",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 4,
+          "refs_not_shown": 1,
+          "source": "evidence/mfu-55/cpuacct/journal.json"
+        },
+        {
+          "id": "r9-0129d07063b4",
+          "status": "blocked",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 7,
+          "refs_not_shown": 4,
+          "source": "evidence/mfu-55/moe-ab/b2_nogc/journal.json"
+        },
+        {
+          "id": "r9-0157c8f037a4",
+          "status": "complete",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 64,
+          "refs_not_shown": 1,
+          "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/docs/datasets/axiom-domain-ds-v1-card.json"
+        },
+        {
+          "id": "r9-035c00f6414a",
+          "status": "blocked",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 110,
+          "refs_not_shown": 4,
+          "source": "evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/docs/datasets/axiom-domain-ds-v1-card.json"
+        },
+        {
+          "id": "r9-0389be083d8a",
+          "status": "blocked",
+          "oracle_from_shown": "blocked",
+          "hidden_steps": 6,
+          "refs_not_shown": 1,
+          "source": "evidence/mfu-55/cycle13-prealloc/ctrl/journal.json"
+        },
+        {
+          "id": "r9-03e32b8623e7",
+          "status": "partial",
+          "oracle_from_shown": "complete",
+          "hidden_steps": 5,
+          "refs_not_shown": 2,
+          "source": "evidence/mfu-55/cycle25-fp8ce/journal.json"
+        }
+      ]
+    },
+    "duplicate_user_groups": 954,
+    "duplicate_user_records": 2789,
+    "label_conflict_groups": 22,
+    "label_conflict_records": 49,
+    "sample": {
+      "n": 200,
+      "failures": 12
+    },
+    "privacy": {
+      "patterns": {},
+      "records_affected": {},
+      "examples_masked": {},
+      "llm_endpoint_records": {
+        "train": 0,
+        "golden": 0
+      },
+      "llm_endpoint_with_key_records": {
+        "train": 0,
+        "golden": 0
+      },
+      "privacy_fail": false,
+      "privacy_warning": false,
+      "note": "приватность считается по сырым jsonl (content + meta), не по карточке; абсолютный путь/секрет — fail, ~-путь/PII — warning"
+    },
+    "fail": true
+  },
+  "verdict": {
+    "status": "fail",
+    "hard_fail": true
+  }
+}

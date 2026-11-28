@@ -39,4 +39,4 @@ tools/tests/.sft-checkpointing-*/
 
 # данные ролевого SFT v2 (вне git, восстанавливаются сборкой; C-032)
 data/r9-train-compact.jsonl
-data/datasets/roles-v2/
+data/datasets/roles-v2/**/*.jsonl

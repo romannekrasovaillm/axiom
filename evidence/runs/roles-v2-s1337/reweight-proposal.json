@@ -1,0 +1,55 @@
+{
+ "applied": false,
+ "formula": "weight[status] = target[status] / current[status]; mean weight = 1",
+ "current_train": {
+  "records": 9379,
+  "counts": {
+   "complete": 1970,
+   "partial": 2497,
+   "blocked": 4912
+  },
+  "shares": {
+   "complete": 0.210044,
+   "partial": 0.266233,
+   "blocked": 0.523723
+  }
+ },
+ "hard_negative": {
+  "records": 2489,
+  "share_of_train": 0.26538
+ },
+ "targets": {
+  "reported_golden_prior": {
+   "target": {
+    "complete": 0.89,
+    "partial": 0.05,
+    "blocked": 0.06,
+    "source": "evidence/facts/role-model-v1-2026-11-28.json#/semantics/status_prior_golden",
+    "note": "golden не смонтирован в этом чекауте; приор взят из отчёта, а не измерен здесь"
+   },
+   "weights": {
+    "complete": 4.237207,
+    "partial": 0.187805,
+    "blocked": 0.114564
+   },
+   "weighted_mean": 1.0,
+   "hard_negative_share_after_weighting": 0.030403
+  },
+  "adr082_prior": {
+   "target": {
+    "complete": 0.85,
+    "partial": 0.08,
+    "blocked": 0.07,
+    "source": "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md#3"
+   },
+   "weights": {
+    "complete": 4.046771,
+    "partial": 0.300489,
+    "blocked": 0.133658
+   },
+   "weighted_mean": 1.0,
+   "hard_negative_share_after_weighting": 0.03547
+  }
+ },
+ "note": "Веса не применяются сборщиком: golden не трогается, синтетика в golden не добавляется. Решение о loss-весах принимает архитектор."
+}

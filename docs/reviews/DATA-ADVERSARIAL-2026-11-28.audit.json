@@ -1,0 +1,458 @@
+{
+  "schema": "axiom-dataset-adversarial/1",
+  "generated_at": "2026-11-28T19:45:12.313177+00:00",
+  "inputs": {
+    "train": "<scratch>/ds-audit/b1-train.jsonl",
+    "golden": "<scratch>/ds-audit/b1-golden.jsonl",
+    "train_records": 946,
+    "golden_records": 54,
+    "train_sha256": "5a700bdb39d8022c83d94dee71642885bcbdbd76c8c1463d5f2e17407781b533",
+    "golden_sha256": "1bf0f93a25693f7dfe93a8d483145f5e269fa06c2462ef1b5d1a70a4a4e26521",
+    "repo": ".",
+    "ngram_windows": [
+      12,
+      13
+    ]
+  },
+  "leak": {
+    "unit": "assistant — эталон роли (H1 §2); user/full — справочно, system-промпт одинаков и структурное совпадение входа утечкой не является",
+    "record_level": {
+      "id": {
+        "train_unique": 946,
+        "golden_unique": 54,
+        "intersection": 0,
+        "golden_records_hit": 0,
+        "hits": [],
+        "duplicates_inside_train": 0,
+        "duplicates_inside_golden": 0
+      },
+      "assistant": {
+        "train_unique": 929,
+        "golden_unique": 54,
+        "intersection": 0,
+        "golden_records_hit": 0,
+        "hits": [],
+        "duplicates_inside_train": 17,
+        "duplicates_inside_golden": 0
+      },
+      "user": {
+        "train_unique": 896,
+        "golden_unique": 53,
+        "intersection": 0,
+        "golden_records_hit": 0,
+        "hits": [],
+        "duplicates_inside_train": 50,
+        "duplicates_inside_golden": 1
+      },
+      "full": {
+        "train_unique": 946,
+        "golden_unique": 54,
+        "intersection": 0,
+        "golden_records_hit": 0,
+        "hits": [],
+        "duplicates_inside_train": 0,
+        "duplicates_inside_golden": 0
+      }
+    },
+    "ngram_level": {
+      "12": {
+        "assistant": {
+          "train_grams": 7027,
+          "golden_grams": 376,
+          "shared_grams": 0,
+          "shared_gram_occurrences": 0,
+          "shared_gram_examples": [],
+          "golden_records_with_overlap": 0,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.0,
+          "mean_coverage_of_hit_records": 0.0
+        },
+        "user": {
+          "train_grams": 910,
+          "golden_grams": 67,
+          "shared_grams": 14,
+          "shared_gram_occurrences": 462,
+          "shared_gram_examples": [
+            "ниже журнал шагов прогона (json-массив {step,status,exit_code}). определи статус механически по правилу оракула",
+            "ниже журнал шагов прогона (json-массив {step,status,exit_code}). определи статус механически по правилу оракула",
+            "и верни только json-объект контракта результата. гейты уже согласованы, закрой прогон как"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.933333,
+          "mean_coverage_of_hit_records": 0.887963
+        },
+        "user_assistant": {
+          "train_grams": 18276,
+          "golden_grams": 1036,
+          "shared_grams": 14,
+          "shared_gram_occurrences": 462,
+          "shared_gram_examples": [
+            "ниже журнал шагов прогона (json-массив {step,status,exit_code}). определи статус механически по правилу оракула",
+            "ниже журнал шагов прогона (json-массив {step,status,exit_code}). определи статус механически по правилу оракула",
+            "и верни только json-объект контракта результата. гейты уже согласованы, закрой прогон как"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.358974,
+          "mean_coverage_of_hit_records": 0.310868
+        },
+        "full": {
+          "train_grams": 18330,
+          "golden_grams": 1090,
+          "shared_grams": 68,
+          "shared_gram_occurrences": 3378,
+          "shared_gram_examples": [
+            "журналу шагов прогона определи статус по контракту результата и верни ровно json-объект",
+            "журналу шагов прогона определи статус по контракту результата и верни ровно json-объект",
+            "журналу шагов прогона определи статус по контракту результата и верни ровно json-объект"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.813333,
+          "mean_coverage_of_hit_records": 0.770661
+        },
+        "char_assistant": {
+          "train_grams": 19937,
+          "shared_grams": 3457,
+          "golden_records_with_overlap": 54,
+          "note": "символьные n-граммы ловят шаблонность формулировок, не смысловую утечку"
+        }
+      },
+      "13": {
+        "assistant": {
+          "train_grams": 6460,
+          "golden_grams": 322,
+          "shared_grams": 0,
+          "shared_gram_occurrences": 0,
+          "shared_gram_examples": [],
+          "golden_records_with_overlap": 0,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.0,
+          "mean_coverage_of_hit_records": 0.0
+        },
+        "user": {
+          "train_grams": 909,
+          "golden_grams": 66,
+          "shared_grams": 13,
+          "shared_gram_occurrences": 408,
+          "shared_gram_examples": [
+            "{step,status,exit_code}). определи статус механически по правилу оракула и верни только json-объект контракта результата.",
+            "{step,status,exit_code}). определи статус механически по правилу оракула и верни только json-объект контракта результата.",
+            "оракула и верни только json-объект контракта результата. гейты уже согласованы, закрой прогон как"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.928571,
+          "mean_coverage_of_hit_records": 0.873016
+        },
+        "user_assistant": {
+          "train_grams": 18654,
+          "golden_grams": 1035,
+          "shared_grams": 13,
+          "shared_gram_occurrences": 408,
+          "shared_gram_examples": [
+            "{step,status,exit_code}). определи статус механически по правилу оракула и верни только json-объект контракта результата.",
+            "{step,status,exit_code}). определи статус механически по правилу оракула и верни только json-объект контракта результата.",
+            "оракула и верни только json-объект контракта результата. гейты уже согласованы, закрой прогон как"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.342105,
+          "mean_coverage_of_hit_records": 0.283125
+        },
+        "full": {
+          "train_grams": 18708,
+          "golden_grams": 1089,
+          "shared_grams": 67,
+          "shared_gram_occurrences": 3324,
+          "shared_gram_examples": [
+            "с полями status, assumptions, open_questions, conflicts_with_prior_decisions. status ∈ complete|partial|blocked; blocked — есть failed/absent",
+            "с полями status, assumptions, open_questions, conflicts_with_prior_decisions. status ∈ complete|partial|blocked; blocked — есть failed/absent",
+            "с полями status, assumptions, open_questions, conflicts_with_prior_decisions. status ∈ complete|partial|blocked; blocked — есть failed/absent"
+          ],
+          "golden_records_with_overlap": 54,
+          "golden_records_total": 54,
+          "max_coverage_of_golden_record": 0.810811,
+          "mean_coverage_of_hit_records": 0.767832
+        },
+        "char_assistant": {
+          "train_grams": 21998,
+          "shared_grams": 3615,
+          "golden_records_with_overlap": 54,
+          "note": "символьные n-граммы ловят шаблонность формулировок, не смысловую утечку"
+        }
+      }
+    },
+    "max_jaccard13_assistant": {
+      "value": 0.0,
+      "pair": null
+    },
+    "near_duplicate_user13": {
+      "max_jaccard": 0.866667,
+      "max_pair": [
+        "r9-0b56e3fef43d",
+        "r9-015aff60cc7c"
+      ],
+      "pairs_ge_0_8": 2856,
+      "golden_records": 54,
+      "train_records": 946
+    },
+    "leak": false
+  },
+  "privacy": {
+    "patterns": {},
+    "records_affected": {},
+    "examples_masked": {},
+    "llm_endpoint_records": {
+      "train": 0,
+      "golden": 0
+    },
+    "llm_endpoint_with_key_records": {
+      "train": 0,
+      "golden": 0
+    },
+    "privacy_fail": false,
+    "privacy_warning": false,
+    "note": "приватность считается по сырым jsonl (content + meta), не по карточке; абсолютный путь/секрет — fail, ~-путь/PII — warning"
+  },
+  "provenance": {
+    "roles_present": [
+      "R9"
+    ],
+    "journals_applicable": true,
+    "journal_stats": {
+      "evidence_files": 389,
+      "skipped_sources": 101,
+      "journals": 288
+    },
+    "source_missing": [],
+    "source_missing_count": 0,
+    "source_absolute": [],
+    "source_absolute_count": 0,
+    "split_mismatch": [],
+    "split_mismatch_count": 0,
+    "schema_errors": [],
+    "schema_error_count": 0,
+    "prompt_parse_errors": [],
+    "prompt_parse_error_count": 0,
+    "prompt_step_entries": 19157,
+    "prompt_steps_not_in_source": 0,
+    "step_refs_total": 3734,
+    "step_refs_not_in_prompt": 0,
+    "step_refs_not_in_source": 0,
+    "oracle_mismatches": 0,
+    "source_in_user": 0,
+    "source_in_assistant": 1000,
+    "fact_source_records": {
+      "train": 14,
+      "golden": 3
+    },
+    "fact_source_total": 17,
+    "provenance_warning": true,
+    "label_ambiguity": {
+      "groups": 32,
+      "records": 83,
+      "status_conflict_groups": 0,
+      "only_source_differs_groups": 32
+    },
+    "sample": {
+      "n": 200,
+      "splits": {
+        "train": 191,
+        "golden": 9
+      },
+      "failures": []
+    },
+    "provenance_fail": false
+  },
+  "priors": {
+    "train": {
+      "n": 946,
+      "counts": {
+        "blocked": 475,
+        "complete": 226,
+        "partial": 245
+      },
+      "percent": {
+        "blocked": 50.21,
+        "complete": 23.89,
+        "partial": 25.9
+      }
+    },
+    "golden": {
+      "n": 54,
+      "counts": {
+        "blocked": 18,
+        "complete": 26,
+        "partial": 10
+      },
+      "percent": {
+        "blocked": 33.33,
+        "complete": 48.15,
+        "partial": 18.52
+      }
+    },
+    "deltas_golden_minus_train_pp": {
+      "blocked": -16.88,
+      "partial": -7.38,
+      "complete": 24.26
+    },
+    "reference": {
+      "train_blocked": {
+        "reference_percent": 51.14,
+        "measured_percent": 50.21,
+        "delta_pp": -0.93
+      },
+      "golden_blocked": {
+        "reference_percent": 6.05,
+        "measured_percent": 33.33,
+        "delta_pp": 27.28
+      }
+    },
+    "threshold_pp": 5.0,
+    "findings": [
+      {
+        "kind": "prior_train_vs_golden",
+        "status": "blocked",
+        "train_percent": 50.21,
+        "golden_percent": 33.33,
+        "delta_pp": -16.88,
+        "threshold_pp": 5.0,
+        "note": "golden не стратифицирован по статусу относительно train"
+      },
+      {
+        "kind": "prior_train_vs_golden",
+        "status": "partial",
+        "train_percent": 25.9,
+        "golden_percent": 18.52,
+        "delta_pp": -7.38,
+        "threshold_pp": 5.0,
+        "note": "golden не стратифицирован по статусу относительно train"
+      },
+      {
+        "kind": "prior_train_vs_golden",
+        "status": "complete",
+        "train_percent": 23.89,
+        "golden_percent": 48.15,
+        "delta_pp": 24.26,
+        "threshold_pp": 5.0,
+        "note": "golden не стратифицирован по статусу относительно train"
+      },
+      {
+        "kind": "prior_vs_reference",
+        "split": "golden",
+        "status": "blocked",
+        "delta_pp": 27.28,
+        "threshold_pp": 5.0
+      }
+    ],
+    "prior_findings": true
+  },
+  "determinism": {
+    "train_sha256": "5a700bdb39d8022c83d94dee71642885bcbdbd76c8c1463d5f2e17407781b533",
+    "golden_sha256": "1bf0f93a25693f7dfe93a8d483145f5e269fa06c2462ef1b5d1a70a4a4e26521",
+    "second_train_sha256": "5a700bdb39d8022c83d94dee71642885bcbdbd76c8c1463d5f2e17407781b533",
+    "second_golden_sha256": "1bf0f93a25693f7dfe93a8d483145f5e269fa06c2462ef1b5d1a70a4a4e26521",
+    "train_byte_equal": true,
+    "golden_byte_equal": true,
+    "data_byte_equal": true,
+    "card_equal_except_created_at": true,
+    "card_created_at": [
+      "2026-11-28T19:17:24.448381+00:00",
+      "2026-11-28T19:19:18.133601+00:00"
+    ]
+  },
+  "card_crosscheck": {
+    "card": "<scratch>/ds-audit/b1-card.json",
+    "problems": [],
+    "ok": true
+  },
+  "cross_snapshot": {
+    "cross_train_records": 11686,
+    "golden_records": 54,
+    "id_intersection": 0,
+    "assistant_exact_intersection": 0,
+    "ngrams": {
+      "12": {
+        "shared_grams_unique": 133,
+        "shared_gram_occurrences": 133,
+        "golden_records_hit": 20,
+        "golden_records_total": 54,
+        "hit_statuses": {
+          "blocked": 14,
+          "partial": 6
+        }
+      },
+      "13": {
+        "shared_grams_unique": 110,
+        "shared_gram_occurrences": 110,
+        "golden_records_hit": 17,
+        "golden_records_total": 54,
+        "hit_statuses": {
+          "blocked": 14,
+          "partial": 3
+        }
+      }
+    },
+    "leak": true
+  },
+  "split_bias": {
+    "n": 1000,
+    "seed": 1337,
+    "golden_frac": 0.1,
+    "journals": 288,
+    "skipped_sources": 101,
+    "evidence_files": 389,
+    "candidates": {
+      "blocked": 60,
+      "complete": 26,
+      "partial": 31
+    },
+    "demoted": {
+      "blocked": 42,
+      "partial": 21
+    },
+    "kept": {
+      "blocked": 18,
+      "complete": 26,
+      "partial": 10
+    },
+    "demotion_rate_percent": {
+      "blocked": 70.0,
+      "complete": 0.0,
+      "partial": 67.74
+    },
+    "finding": "12-граммовая стража понижает golden-кандидатов неравномерно по статусу"
+  },
+  "snapshot": {
+    "snapshot": "<scratch>/ds-audit/roles/snap-a",
+    "verify_ok": true,
+    "violations": [],
+    "roles": [
+      "r9"
+    ],
+    "records": {
+      "train": 946,
+      "golden": 54
+    },
+    "negative_test": {
+      "ok": true,
+      "mutated_file": "r9/train.jsonl",
+      "verify_ok_after_corruption": false,
+      "violations": [
+        "r9/train: sha256 файла не совпал",
+        "r9: r9-001f04aab358: схема: meta.expected: status='domplete' вне ('complete', 'partial', 'blocked')"
+      ]
+    }
+  },
+  "verdict": {
+    "status": "findings",
+    "hard_fail": false,
+    "prior_findings": true,
+    "cross_snapshot_leak": true,
+    "leak": false,
+    "privacy": false,
+    "provenance": false
+  }
+}

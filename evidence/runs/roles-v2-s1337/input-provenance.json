@@ -1,0 +1,22 @@
+{
+ "schema": "axiom-role-data-v2-input/1",
+ "snapshot_id": "roles-v2-s1337",
+ "train": {
+  "path": "data/r9-train-compact.jsonl",
+  "sha256": "afdddf778733a4f46525788494f8add83f6c28cb6b173e66a07988d0b2accd2c",
+  "bytes": 30481181,
+  "records": 11686,
+  "split": "train",
+  "format": "compact-v1"
+ },
+ "golden": {
+  "status": "not_mounted",
+  "expected_upstream": {
+   "path": "roles-v1-s1337/r9/golden.jsonl",
+   "records": 314,
+   "sha256": "abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2",
+   "source": "docs/adr/ADR-080-snapshot-rolevyh-datasetov-v1-realnyy-istochnik.md#decision"
+  }
+ },
+ "note": "data/r9-train-compact.jsonl смонтирован в чекауте; golden не смонтирован, поэтому пересечение golden∩train и приор golden не измерялись."
+}

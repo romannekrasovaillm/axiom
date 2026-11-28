@@ -42,3 +42,18 @@ ln -sfn ~/gb10-shared/datasets/axiom-domain-ds-v1 data/datasets/axiom-domain-ds-
 
 Симлинк, ведущий на несуществующий файл или вне `~/gb10-shared`, — отказ
 стадии до всякого обучения (`tools/run_sft_smoke.py:validate_data_path`).
+
+## Снапшот ролевых данных v2 (`roles-v2-s1337`)
+
+`data/datasets/roles-v2/` — новый снапшот R9-компакт (ADR-082 §3/§6, ADR-080),
+собранный `tools/build_role_data_v2.py` из смонтированного
+`data/r9-train-compact.jsonl` (11 686 записей, sha256 `afdddf77…ccd2c`). Он лежит
+**в репозитории**, потому что `~/gb10-shared` в этом контуре не смонтирован; это
+исключение из правила «датасеты только симлинками», а не новый канон. Состав:
+`r9/train-compact-v2.jsonl` (9 379 записей, sha256 `e7c82a1a…17b5`),
+`r9/card.json`, `manifest.json`, `sources.json`, `overlap-report.json`,
+`reweight-proposal.json`. `golden` в снапшот **не входит**: файл в чекауте не
+смонтирован (upstream-пин ADR-080 — 314 записей, sha256 `abc3675d…f6c2`),
+поэтому golden-критерии помечены `not_mounted`, а golden не выдумывался.
+Отчёт: `docs/reviews/DATA-V2-2026-11-28.ru.md`; прогон:
+`evidence/runs/roles-v2-s1337/`. v1 (`roles-v1-s1337`) не перезаписывался.

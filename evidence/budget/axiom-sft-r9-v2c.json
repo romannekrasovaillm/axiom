@@ -1,0 +1,19 @@
+{
+ "run_ref": "axiom-sft-r9-v2c",
+ "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+ "gpu_hours_estimate": 2.0,
+ "usd_estimate": 0.0,
+ "limit_usd": 0.0,
+ "budget_method": "смета до запуска (AD-8/C-041): 4 000 шагов × seq 1024; измеренная цена шага при seq 1024 — 1,61 с (axiom-sft-r9-v2, stage-journal#/timing) → 4 000 × 1,61 ≈ 1,79 ч; резерв на компиляцию, чекпоинты (save_every 200) и хвост ≈ 2,0 GPU-ч. Отличие от v2b: LR 2e-4 (как у v1, который дал loss 0,098 и 10/10 контрактных под chat-v1) вместо 5e-5; 4 000 документов (34 % пула) вместо 1 600 (14 %); отдельный каталог чекпоинтов --ckpt-dir sft-r9-v2c (не ротирует sft-checkpoints, AD-4). Источник: ~/gb10-shared/runs/axiom-sft-r9-v2/stage-journal.json",
+ "created_at": "2026-11-28T19:30:00+03:00",
+ "approved_by": "architect — автономия владельца 28.11; рецепт v1 (LR 2e-4 cosine warmup 3%) + покрытие v2b, раскладка chat-v1",
+ "stop_rule": "фиксированные 4 000 шагов; чекпоинт каждые 200; превышение 2,0 GPU-ч — стоп после ближайшего чекпоинта; отбор чекпоинта — по golden-пробе (форма/json_valid/status_match), не по train-loss",
+ "links": {
+  "adr": [
+   "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md",
+   "docs/adr/ADR-083-edinaya-serializaciya-dialoga-dlya-obucheniya.md"
+  ],
+  "spec": "docs/specs/SFT-ROLES-STAGE.delta.md",
+  "data": "roles-v1-s1337/r9/train.jsonl sha256 878fb2fd***"
+ }
+}

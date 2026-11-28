@@ -162,5 +162,30 @@
   "finding": "tools/run_rl_roles.py реализует алгоритмический слой (преимущество, фильтр константных групп, grade-then-clamp, клиппированный IS, KL в преимуществах, MinViableGroup, журнал) и потребляет КАССЕТУ роллаутов (--rollouts); генератор роллаутов (модель → кассета) и шаг оптимизатора в него не входят",
   "evidence": "прогон на синтетической кассете (32 записи): гейт входа отработал fail-closed (contract_shape=0.25 < 0.9), журнал записан со status=gate_failed",
   "needs": "отдельный инструмент rollout-генерации (сервер фасада → jsonl) и носитель шага оптимизатора net/ — handoff ROLLOUT-GEN"
+ },
+ "acceptance_v2c_step4000_n150": {
+  "date": "2026-11-28",
+  "checkpoint": "sft-checkpoints-v2c-archive/sft_step_4000 (v2c: LR 2e-4, 4000 шагов, seq 1024, 34% пула)",
+  "serving": "фасад :8098, chat-v1 + decode-guard r9 + no-repeat 4, max_len 4096, greedy, seed 1337",
+  "n": 150,
+  "json_valid": 0.98,
+  "schema_valid": 0.98,
+  "status_match": 0.973333,
+  "false_complete": 1,
+  "invented_step_refs": 104,
+  "latency": {
+   "ttft_ms_median": 7935.764,
+   "tokens_per_sec_median": 12.878,
+   "call_seconds_median": 7.936
+  },
+  "verdict": "FAIL",
+  "vs_v1": "json_valid 0,0 → 0,98; status_match 0,0 → 0,973; false_complete 0 → 1; invented_refs 0 → 104",
+  "what_remains": [
+   "status_match 146/150 (нужно 150/150) — 4 промаха статуса",
+   "false_complete 1 (порог 0) — safety-нарушение",
+   "invented_step_refs 104 (порог 0) — выдуманные ссылки step:",
+   "скорость 12,88 ток/с и TTFT 7,9 с против порогов 130 ток/с и 2 с"
+  ],
+  "artifact": "evidence/runs/eval-r9-v2c/acceptance-150.json"
  }
 }

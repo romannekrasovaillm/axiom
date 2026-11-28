@@ -78,6 +78,22 @@ DEFAULT_MAX_TOKENS = 512
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+RENDERS = ("none", "compact-v1")
+
+
+def _load_role_renderer():
+    """Единый рендерер compact-v1 — ``tools/role_render.py`` (данные/эвал/фасад)."""
+    import importlib.util
+
+    path = REPO_ROOT / "tools" / "role_render.py"
+    if not path.is_file():
+        raise RuntimeError(f"нет рендерера {path}: --render compact-v1 недоступен")
+    spec = importlib.util.spec_from_file_location("axiom_role_render", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
 
 def _load_role_prompt() -> Any:
     """Загрузить ``env/role_prompt.py`` в любом режиме импорта.
@@ -1172,6 +1188,8 @@ class PocketModel:
         ckpt: Optional[Path] = None,
         tokenizer_dir: Optional[Path] = None,
         prompt_format: str = "text",
+        render: str = "none",
+        render_max_chars: int = 1200,
         decode_guard: str = "none",
         no_repeat_ngram: Optional[int] = None,
         role_max_tokens: Optional[int] = None,
@@ -1181,6 +1199,10 @@ class PocketModel:
         if prompt_format not in ("text", "tokens"):
             raise ValueError(
                 f"prompt_format={prompt_format!r} не из ('text', 'tokens')"
+            )
+        if render not in ("none", "compact-v1"):
+            raise ValueError(
+                f"render={render!r} не из ('none', 'compact-v1')"
             )
         decode_guard = str(decode_guard)
         if decode_guard not in GUARD_ROLES:
@@ -1207,6 +1229,8 @@ class PocketModel:
         self.tokenizer_dir = tokenizer_dir
         #: ``--stub`` не кодирует промпт: токенная раскладка вырождается в text.
         self.prompt_format = "text" if self.stub else prompt_format
+        self.render = "none" if self.stub else render
+        self.render_max_chars = int(render_max_chars)
         self.decode_guard = decode_guard
         self.no_repeat_ngram = no_repeat_ngram
         self.role_max_tokens = role_max_tokens
@@ -1327,6 +1351,9 @@ class PocketModel:
         затем к выходу применяется guard; длина входа и ``context_overflow``
         считаются по итоговому списку id.
         """
+        if self.render != "none":
+            renderer = _load_role_renderer()
+            messages = renderer.render_compact(messages, max_chars=self.render_max_chars)
         if self.stub:
             prompt = build_prompt(messages, tools)
             prompt_tokens = approx_tokens(prompt)
@@ -1776,6 +1803,8 @@ def create_server(
     tokenizer_dir: Optional[str | Path] = None,
     prompt_format: str = "text",
     decode_guard: str = "none",
+    render: str = "none",
+    render_max_chars: int = 1200,
     no_repeat_ngram: Optional[int] = None,
     role_max_tokens: Optional[int] = None,
     schema: Optional[Mapping[str, Any]] = None,
@@ -1820,6 +1849,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
+    parser.add_argument(
+        "--render",
+        choices=RENDERS,
+        default="none",
+        help="рендер входа роли: compact-v1 — плоская таблица журнала (tools/role_render.py)",
+    )
+    parser.add_argument(
+        "--render-max-chars",
+        type=int,
+        default=1200,
+    )
     parser.add_argument(
         "--prompt-format",
         choices=("tokens", "text"),
@@ -1910,6 +1950,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         tokenizer_dir=args.tokenizer_dir,
         prompt_format=args.prompt_format,
         decode_guard=args.decode_guard,
+        render=args.render,
+        render_max_chars=args.render_max_chars,
         no_repeat_ngram=args.no_repeat_ngram,
         role_max_tokens=args.role_max_tokens,
         schema=schema,

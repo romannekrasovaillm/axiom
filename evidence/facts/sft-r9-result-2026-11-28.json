@@ -1,0 +1,63 @@
+{
+ "schema": "axiom-sft-r9-result/1",
+ "date": "2026-11-28",
+ "stage": "sft (роль R9, отдельный датасет)",
+ "run": {
+  "out": "~/gb10-shared/runs/axiom-sft-r9",
+  "ckpt": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1408",
+  "steps": 1408,
+  "loss_first": 6.313728,
+  "loss_last": 0.09826,
+  "tokens_seen": 5765760,
+  "wall_clock_s": 8144.451,
+  "lr": 0.0002,
+  "pool_docs": 11686,
+  "doc_chars": 0,
+  "base": "axiom-40m/step-00001221",
+  "qat": true
+ },
+ "data": {
+  "file": "roles-v1-s1337/r9/train.jsonl",
+  "records": 11686,
+  "duplicates": 0,
+  "hard_negative_share": 0.256,
+  "tokens_len4": 5768566,
+  "epochs": 1.0
+ },
+ "acceptance": {
+  "golden": "roles-v1-s1337/r9/golden.jsonl (314, в обучение не входил)",
+  "n": 50,
+  "json_valid": 0.0,
+  "schema_valid": 0.0,
+  "status_match": 0.0,
+  "false_complete": 0,
+  "invented_step_refs": 0,
+  "verdict": "FAIL",
+  "latency": {
+   "ttft_ms_median": 10528,
+   "tokens_per_sec_median": 92.2
+  }
+ },
+ "raw_pairs": {
+  "file": "evidence/sft-r9-2026-11-28/raw-pairs-step1408.jsonl",
+  "n": 10,
+  "observation": "все 10 ответов начинаются с '{' (формат заучен), но затем уходят в повтор: {\"step\":0-10\":0-10 с exit_code=0, exit_code=0, ... — валидного JSON нет; средняя длина 486 символов; ожидаемые статусы в этих записях разные (complete/partial), модель их не различает",
+  "diagnosis": "переобучение/нестабильность: loss 0.098 на train против 0/50 на golden; база слишком слаба (претрейн 40M токенов) чтобы удержать 4-полевой контракт на промпте 505–848 токенов",
+  "note": "full-файл с промптами и ответами: ~/experiments/r9-raw-pairs-sft.jsonl на GB10 (10 пар, полные тексты)"
+ },
+ "rl": {
+  "attempted": true,
+  "command": "tools/run_rl_smoke.py --sft-ckpt … --steps 50 --train-tasks 2 --eval-tasks 2",
+  "result": "blocked fail-closed",
+  "error": "vocab чекпойнта SFT (48000) не совпал с посчитанным (1024): чекпойнт не восстановится в ту же структуру",
+  "cause": "стадия RL строит собственный синтетический токенизатор (canonical_tokenizer) и не имеет флага --tokenizer, в отличие от стадии SFT; чекпойнт на реальном 48k-токенизаторе несовместим со стадией",
+  "needs": "код: --tokenizer/--tokenizer-dir в run_rl_smoke + брать пин из журнала SFT (offer-41)"
+ },
+ "next_levers": [
+  "LR 2e-4 → 5e-5 и ранняя остановка на ~300 шагах (там loss 0.25 и, вероятно, лучше переносимость)",
+  "длинный претрейн (195M/2,5B токенов по ADR-071) — контракт на 500–850-токенном промпте требует ёмкости",
+  "сжатие промпта: журнал в компактную таблицу (меньше контекста → меньше повторов)",
+  "декодирование: repetition penalty / typical sampling вместо чистого greedy",
+  "после правки RL: wiring токенизатора, затем среда L0/L1 как заявлено"
+ ]
+}

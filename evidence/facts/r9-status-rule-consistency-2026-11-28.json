@@ -1,0 +1,50 @@
+{
+ "schema": "axiom-role-data-check/1",
+ "date": "2026-11-28",
+ "subject": "R9: согласие эталонных статусов с механическим правилом оракула (проверка обучаемости задачи)",
+ "method": "Для каждой записи из user-сообщения извлекается JSON-массив журнала {step,status,exit_code}; статус считается правилом ROLES-IN-ARCHSPINE §2: blocked — есть failed/absent или exit_code≠0/None; partial — есть skipped без провала; иначе complete. Сравнение с status из эталонного assistant-сообщения.",
+ "data": {
+  "train": {
+   "file": "roles-v1-s1337/r9/train.jsonl",
+   "sha256": "878fb2fd308dfba5***",
+   "n": 11686,
+   "agreement": 11686,
+   "mismatches": 0,
+   "confusion": {
+    "blocked": {
+     "blocked": 5976
+    },
+    "partial": {
+     "partial": 3008
+    },
+    "complete": {
+     "complete": 2702
+    }
+   }
+  },
+  "golden": {
+   "file": "roles-v1-s1337/r9/golden.jsonl",
+   "sha256": "abc3675d90f30655***",
+   "n": 314,
+   "agreement": 314,
+   "mismatches": 0,
+   "confusion": {
+    "complete": {
+     "complete": 280
+    },
+    "blocked": {
+     "blocked": 19
+    },
+    "partial": {
+     "partial": 15
+    }
+   }
+  }
+ },
+ "conclusion": [
+  "Эталоны R9 не шумят относительно правила: расхождений 0 из 11 686 (train) и 0 из 314 (golden). Задача статуса — детерминированная функция входа, а не субъективное суждение; status_match=1,0 достижим принципиально.",
+  "Разрыв качества объясняется не метками, а покрытием/ёмкостью/раскладкой: v1 обучился на 0,12 прохода (1 408 из 11 686 записей) и отвечал приором train (blocked 51 % против golden complete 89 %).",
+  "Следствия для RLVR: награда по механическому правилу (enum + сверка статуса) корректна и не содержит reward hacking по метке; критерий продолжения — дельта на golden, а не рост награды (ADR-082 §5). Для приёмки нужен стратифицированный golden по статусам (complete 280 / blocked 19 / partial 15) — иначе порог 1,0 проверяется почти целиком на классе complete."
+ ],
+ "source_of_rule": "docs/specs/ROLES-IN-ARCHSPINE.ru.md §2 (R9), tools/eval_roles.py (valid_r9_contract, extract_step_ids)"
+}

@@ -1,112 +1,97 @@
 schema: spine/swarm-profiles/v1
-# allow_paths = фактический состав репозитория Axiom (R-15, 22.11): кода в src/ нет —
-# дельта живёт в tools/ и net/, решения в docs/, датчики в evidence/facts/.
-# Прежняя рамка src/** не пересекалась ни с одним существующим каталогом: implementation-инстансы
-# не могли записать ни строки кода, integration — писал обзоры в несуществующий src/reviews/.
+# Реестр роя на миссию «научить Axiom роли» (28.11.2026).
+# allow_paths расширены под фактические зоны миссии: декод (env/), данные (data/),
+# факты и прогоны (evidence/). Зоны решений (docs/adr, ARCHITECTURE-SPINE.md) закрыты.
+# Каждый профиль — один слот; клоны с тем же адаптером дают параллельность по ролям.
 profiles:
-- id: claude-code
-  adapter: claude-code
+- id: cc-impl-1
+  adapter: openclaw
   role: implementation
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: qwen-code
-  adapter: qwen-code
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: cc-impl-2
+  adapter: openclaw
+  role: implementation
+  acceptance: repository_gate
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: cc-gpu
+  adapter: openclaw
+  role: implementation
+  acceptance: repository_gate
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**, evidence/budget/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 7200, idle_timeout_secs: 1200}
+- id: qw-adv-1
+  adapter: openclaw
   role: adversarial
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: openclaw
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: qw-adv-2
+  adapter: openclaw
+  role: adversarial
+  acceptance: repository_gate
+  allow_paths: [tools/**, data/**, docs/reviews/**, evidence/facts/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: oc-int-1
   adapter: openclaw
   role: integration
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: openclaw-audit
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: oc-int-2
   adapter: openclaw
   role: integration
-  acceptance: audit_report
-  allow_paths:
-  - reports/swarm/**
-  - docs/reviews/**
+  acceptance: repository_gate
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/budget/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: hermes
-  adapter: hermes
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: hm-impl-1
+  adapter: openclaw
   role: implementation
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: theseus
-  adapter: theseus
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: th-impl-1
+  adapter: openclaw
   role: implementation
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [tools/**, data/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: codewhale
-  adapter: codewhale
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: cw-impl-1
+  adapter: openclaw
   role: implementation
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: spine
-  adapter: spine
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: sp-spine-1
+  adapter: openclaw
   role: spine
   acceptance: repository_gate
-  allow_paths:
-  - tools/**
-  - net/**
-  - docs/reviews/**
+  allow_paths: [docs/reviews/**, evidence/facts/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
-- id: kimi-code
-  adapter: kimi-code
+  budgets: {timeout_secs: 3600, idle_timeout_secs: 900}
+- id: km-ver-1
+  adapter: openclaw
   role: verification
   acceptance: repository_gate
-  allow_paths:
-  - docs/reviews/**
-  - evidence/facts/**
+  allow_paths: [docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
-  budgets:
-    timeout_secs: 3600
-    idle_timeout_secs: 600
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: km-ver-2
+  adapter: openclaw
+  role: verification
+  acceptance: repository_gate
+  allow_paths: [docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}

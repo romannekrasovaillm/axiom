@@ -187,5 +187,19 @@
    "скорость 12,88 ток/с и TTFT 7,9 с против порогов 130 ток/с и 2 с"
   ],
   "artifact": "evidence/runs/eval-r9-v2c/acceptance-150.json"
+ },
+ "rlvr_e2e_offline": {
+  "date": "2026-11-28",
+  "chain": "tools/gen_rollouts.py → cassette(jsonl) → tools/run_rl_roles.py",
+  "result": {
+   "status": "ok",
+   "steps": 2,
+   "constant_group_share": 0.0,
+   "viable_share": 1.0,
+   "clip_frac": 0.0
+  },
+  "fixture": "фейковый фасад (валидный R9-контракт, статус alternating по seed), 6 промптов × 4 роллаута",
+  "finding": "гейт входа пробует промпты в seeded_order — кассета обязана покрывать ВСЕ промпты train-окна, иначе contract_shape падает в 0; в runbook RLVR-RUN добавлено требование «--prompts = размер окна»",
+  "not_included": "шаг оптимизатора на реальных весах (носитель net/) — отдельная задача"
  }
 }

@@ -1,0 +1,57 @@
+{
+  "schema": "axiom-role-acceptance/1",
+  "generated_at": "2026-11-28T15:44:00Z",
+  "model": "axiom-arch-slice",
+  "seed": 1337,
+  "n": 50,
+  "measuring": {
+    "subject": "model",
+    "model_measured": true,
+    "answers_source": "server"
+  },
+  "roles": {
+    "R9": {
+      "json_valid": 0.0,
+      "schema_valid": 0.0,
+      "status_match": 0.0,
+      "false_complete": 0,
+      "invented_step_refs": 0,
+      "n": 50,
+      "errors": 0,
+      "passed": false
+    }
+  },
+  "latency": {
+    "measured": true,
+    "samples": 50,
+    "ttft_ms": {
+      "median": 10696.827,
+      "p95": 12684.211
+    },
+    "tokens_per_sec": {
+      "median": 95.73,
+      "p95": 107.308
+    },
+    "call_seconds": {
+      "median": 10.697,
+      "p95": 12.684
+    },
+    "source": "server",
+    "passed": false
+  },
+  "thresholds": {
+    "r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 90.0
+    }
+  },
+  "verdict": "FAIL"
+}

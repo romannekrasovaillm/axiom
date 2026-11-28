@@ -743,6 +743,8 @@ class RoleJsonGrammar:
             if byte in _WS_BYTES:
                 return ("body", stack)
             if byte == 0x22:
+                if phase == "next" and not self._has_next_property(frame):
+                    return None
                 return ("key", stack, b"")
             if byte == 0x7D and phase == "first":  # '}'
                 required = self._required_bytes.get(frame[1], ())
@@ -764,6 +766,12 @@ class RoleJsonGrammar:
             if byte in _WS_BYTES:
                 return ("body", stack)
             if byte == 0x2C:  # ','
+                if not self._has_next_property(frame):
+                    # Все свойства уже записаны и additional запрещён: запятая
+                    # вела бы в состояние «ключ невозможен» — дедлок всей
+                    # грамматики (реальный дефект R9: 500 grammar_deadlock
+                    # после закрытия conflicts_with_prior_decisions).
+                    return None
                 updated = ("o", frame[1], "next", frame[3], -1)
                 return ("body", stack[:-1] + (updated,))
             if byte == 0x7D:
@@ -773,6 +781,15 @@ class RoleJsonGrammar:
                 return self._pop(stack)
             return None
         return None
+
+    def _has_next_property(self, frame: tuple) -> bool:
+        """Есть ли в объекте ещё допустимый ключ (незанятый или additional)."""
+        node = self._nodes[frame[1]]
+        if getattr(node, "additional", False):
+            return True
+        props = self._prop_bytes.get(frame[1]) or {}
+        seen = frame[3]
+        return any(name not in seen for name in props)
 
     def _start_value(self, stack: tuple, node_index: int, byte: int) -> Any:
         node = self._nodes[node_index]

@@ -422,3 +422,35 @@ def test_accepting_state_survives_no_repeat_merge() -> None:
 def test_guard_ban_fn_calls_banned() -> None:
     guard = _guard(_FixedGrammar({2}), no_repeat=0, vocab_size=4)
     assert guard.ban_fn([0, 1]) == {2}
+
+
+def test_comma_after_all_properties_is_rejected() -> None:
+    """Регресс дедлока R9: после 4-го свойства запятая запрещена.
+
+    28.11: модель закрыла conflicts_with_prior_decisions, грамматика приняла
+    ``,`` и вошла в состояние «ключ невозможен» — весь словарь под запретом,
+    500 grammar_deadlock на max_tokens=384.
+    """
+    grammar = make_grammar("r9")
+    body = (
+        b'{"status": "complete", "assumptions": [], '
+        b'"open_questions": [], "conflicts_with_prior_decisions": []'
+    )
+    prefix = feed(grammar, body.decode("utf-8"))
+    # запятая после последнего свойства — недопустима (additional нет):
+    # любой токен, начинающийся с ",", обязан быть в banned
+    token_bytes = getattr(grammar, "_token_bytes", None)
+    comma_ids = None
+    if callable(token_bytes):
+        comma_ids = [tid for tid in range(grammar.vocab_size)
+                     if (token_bytes(tid) or b"")[:1] == b","] or None
+    banned = grammar.banned(prefix)
+    assert comma_ids, "в тестовом словаре есть токен-запятая"
+    for tid in comma_ids:
+        assert tid in banned, f"запятая (id {tid}) должна быть запрещена после всех свойств"
+    # закрытие объекта — допустимо: токен с первым байтом "}" не в banned
+    close_ids = [tid for tid in range(grammar.vocab_size)
+                 if (token_bytes(tid) or b"")[:1] == b"}"]
+    assert close_ids, "в тестовом словаре есть токен-}"
+    for tid in close_ids:
+        assert tid not in banned, "закрывающая скобка должна быть разрешена"

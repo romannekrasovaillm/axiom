@@ -495,10 +495,16 @@ def _fake_generate(script: list[int], calls: list[dict]):
         )
         prefix = [int(token) for token in token_ids]
         out: list[int] = []
+        cursor = 0
         for _ in range(int(max_new_tokens)):
             banned = set(ban_fn(prefix)) if ban_fn is not None else set()
             nxt = None
-            for candidate in script[len(out):]:
+            # Кандидаты-«логиты» идут по script: забаненный кандидат
+            # пропускается навсегда (как -inf в маске), курсор не сдвигается
+            # назад — иначе пропуск пробела дублировал бы следующий байт.
+            while cursor < len(script):
+                candidate = script[cursor]
+                cursor += 1
                 if candidate not in banned:
                     nxt = candidate
                     break
@@ -511,7 +517,9 @@ def _fake_generate(script: list[int], calls: list[dict]):
     return generate_fast
 
 
-def _fake_model(guard: str, script: list[int], **kwargs) -> "pocket_server.PocketModel":
+def _fake_model(
+    guard: str, script: list[int], *, index=None, **kwargs
+) -> "pocket_server.PocketModel":
     model = pocket_server.PocketModel(
         seed=1,
         max_len=4096,
@@ -525,7 +533,7 @@ def _fake_model(guard: str, script: list[int], **kwargs) -> "pocket_server.Pocke
     model._cfg = _FakeCfg()
     model._params = object()
     model._eos_id = EOS_ID
-    model._token_index = _tiny_index()
+    model._token_index = index if index is not None else _tiny_index()
     model._schema_doc = SCHEMA
     model.calls = []
     model._generate_fast = _fake_generate(script, model.calls)
@@ -696,3 +704,341 @@ def test_r9_trailing_comma_after_last_property_is_rejected() -> None:
     assert not grammar.feed(b",")
     assert grammar.feed(b"}")
     assert grammar.accepting
+
+
+# ---------------------------------------------------------------------------
+# Компактный JSON (миссия 2026-11-28): незначащий whitespace вне строк
+# ---------------------------------------------------------------------------
+
+SPACED_R9 = (
+    b'{"status": "complete", "assumptions": [], "open_questions": [], '
+    b'"conflicts_with_prior_decisions": []}'
+)
+GOLDEN_PAIRS = (
+    CASE_DIR / "evidence" / "sft-r9-2026-11-28" / "raw-pairs-step1408.jsonl"
+)
+
+
+def _golden_expected() -> list[dict]:
+    """Реальные golden-ответы R9 из evidence; синтетика в golden не берётся."""
+    if not GOLDEN_PAIRS.is_file():
+        pytest.skip(f"нет golden-записей: {GOLDEN_PAIRS}")
+    rows = [
+        json.loads(line)
+        for line in GOLDEN_PAIRS.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return [row["expected"] for row in rows if isinstance(row.get("expected"), dict)]
+
+
+def _structural_ws(text: str) -> list[str]:
+    """Whitespace вне строковых литералов JSON — незначащий."""
+    found: list[str] = []
+    in_string = False
+    escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in " \t\r\n":
+            found.append(char)
+    return found
+
+
+def test_compact_grammar_rejects_structural_whitespace() -> None:
+    assert _accepts("r9", VALID_R9)  # compact=True — умолчание
+    assert not _accepts("r9", SPACED_R9)
+    legacy = pocket_server.RoleJsonGrammar("r9", SCHEMA, compact=False)
+    assert legacy.feed(SPACED_R9)
+    assert legacy.accepting
+
+
+def test_compact_grammar_keeps_whitespace_inside_strings() -> None:
+    payload = (
+        b'{"status":"complete","assumptions":["\xd0\xb6\xd1\x83\xd1\x80\xd0\xbd\xd0\xb0\xd0\xbb '
+        b'\xd1\x87\xd0\xb8\xd1\x81\xd1\x82 \xd0\xb8 \xd0\xb5\xd1\x89\xd1\x91"],'
+        b'"open_questions":[],"conflicts_with_prior_decisions":[]}'
+    )
+    assert _accepts("r9", payload)
+
+
+def test_compact_mask_bans_multibyte_tokens_with_structural_space() -> None:
+    table = {TOKEN_OFFSET + byte: bytes((byte,)) for byte in range(256)}
+    table[310] = b":"
+    table[311] = b": "  # пробел после двоеточия — незначащий
+    table[312] = b","
+    table[313] = b", "
+    index = pocket_server._TokenIndex(
+        table, 400, EOS_ID, exclude_ids=frozenset({EOS_ID, 1, 2})
+    )
+    grammar = _grammar("r9")
+    assert grammar.feed(b'{"status"')
+    allowed = grammar.allowed_ids(index)
+    assert 310 in allowed
+    assert 311 not in allowed
+    assert grammar.feed(b':"complete"')
+    between = grammar.allowed_ids(index)
+    assert 312 in between
+    assert 313 not in between
+    legacy = pocket_server.RoleJsonGrammar("r9", SCHEMA, compact=False)
+    assert legacy.feed(b'{"status"')
+    assert {310, 311} <= legacy.allowed_ids(index)
+
+
+# ---------------------------------------------------------------------------
+# Приоритет масок: грамматика выше no-repeat, бан только в строке
+# ---------------------------------------------------------------------------
+
+
+def test_no_repeat_is_not_applied_outside_string_states() -> None:
+    """Бан вне строк не применяется: иначе третий объект дедлочит.
+
+    Регресс: в R4-массиве из одинаковых находок третий объект начинается
+    с той же тройки ``",","{"``, что и второй; no-repeat банил открывающую
+    кавычку ключа — единственный допустимый грамматикой токен.
+    """
+    finding = (
+        b'{"finding_id":"F-0123456789ab","file":"a.py","line":1,'
+        b'"quote":"abcdefghijklmnopqrstuvwxyz","ru_comment":"ok",'
+        b'"severity":"warn"}'
+    )
+    body = b"[" + finding + b"," + finding + b",{"
+    index = _tiny_index()
+    prefix = [7, 8]
+    ids = prefix + _ids(body)
+    quiet = pocket_server._RoleGuardDecoder(_grammar("r4"), index, 0)
+    noisy = pocket_server._RoleGuardDecoder(_grammar("r4"), index, 4)
+    assert quiet._banned(ids, len(prefix)) == noisy._banned(ids, len(prefix))
+    quote = TOKEN_OFFSET + ord('"')
+    assert quote in pocket_server._banned_next_tokens(ids, 4, 400)
+    assert quote not in noisy._banned(ids, len(prefix))
+
+
+def test_no_repeat_applies_inside_free_string() -> None:
+    """В свободной строке no-repeat работает: повторённая 4-грамма банится."""
+    decoder = pocket_server._RoleGuardDecoder(_grammar("r9"), _tiny_index(), 4)
+    prompt = [7, 8]
+    body = _ids(b'{"status":"complete","assumptions":["abcabc')
+    letter_a = TOKEN_OFFSET + ord("a")
+    assert letter_a in pocket_server._banned_next_tokens(prompt + body, 4, 400)
+    banned = decoder._banned(prompt + body, len(prompt))
+    assert letter_a in banned  # внутри строки бан применён
+    assert len(banned) < decoder.table.vocab_size  # но не весь словарь
+
+
+class _StringOnlyGrammar:
+    """Строковое состояние с ровно одним допустимым токеном (для инварианта)."""
+
+    role = "r9"
+    accepting = False
+    in_free_string = True
+    state_key = ("string-only",)
+
+    def reset(self) -> None:  # pragma: no cover — простой API-совместимость
+        pass
+
+    def feed(self, data: bytes) -> bool:
+        return True
+
+    def allowed_ids(self, table):
+        return frozenset({TOKEN_OFFSET + ord("a")})
+
+
+def test_no_repeat_never_removes_last_grammar_allowed_token() -> None:
+    decoder = pocket_server._RoleGuardDecoder(_StringOnlyGrammar(), _tiny_index(), 4)
+    target = TOKEN_OFFSET + ord("a")
+    prefix = [17, 18, 19]
+    out = [target, 17, 18, 19]
+    assert target in pocket_server._banned_next_tokens(prefix + out, 4, 400)
+    banned = decoder._banned(prefix + out, len(prefix))
+    assert target not in banned
+    assert len(banned) == decoder.table.vocab_size - 1
+
+
+# ---------------------------------------------------------------------------
+# Истинный дедлок: стоп генерации с finish_reason, не 500
+# ---------------------------------------------------------------------------
+
+
+def _index_without(byte_value: int) -> "pocket_server._TokenIndex":
+    table = {
+        TOKEN_OFFSET + byte: bytes((byte,))
+        for byte in range(256)
+        if byte != byte_value
+    }
+    return pocket_server._TokenIndex(
+        table, 400, EOS_ID, exclude_ids=frozenset({EOS_ID, 1, 2})
+    )
+
+
+def test_true_grammar_deadlock_stops_with_finish_reason_not_500() -> None:
+    # Словарь без байта ':' — грамматика требует его после ключа "status".
+    model = _fake_model("r9", _ids(b'{"status"'), index=_index_without(ord(":")))
+    result = model.generate(
+        [{"role": "user", "content": "x"}],
+        [],
+        temperature=0.0,
+        top_p=1.0,
+        max_tokens=256,
+        seed=0,
+    )
+    assert result.text == '{"status"'
+    assert result.finish_reason == "guard_deadlock"
+    assert result.truncated is False
+
+
+def test_true_deadlock_is_http_200_with_finish_reason() -> None:
+    model = _fake_model("r9", _ids(b'{"status"'), index=_index_without(ord(":")))
+    app = pocket_server.PocketApp(model, default_seed=1337)
+    server = pocket_server.PocketHTTPServer(("127.0.0.1", 0), app)
+    with _RunningServer(server) as base_url:
+        status, body, _ = _post(base_url, PLAIN_REQUEST)
+    assert status == 200
+    payload = json.loads(body)
+    assert payload["x_axiom_finish_reason"] == "guard_deadlock"
+    assert payload["choices"][0]["message"]["content"] == '{"status"'
+
+
+# ---------------------------------------------------------------------------
+# Компактный вывод: маска снимает пробельные токены, ответ не обрывается
+# ---------------------------------------------------------------------------
+
+
+def test_guard_drops_whitespace_tokens_end_to_end() -> None:
+    model = _fake_model("r9", _ids(SPACED_R9), role_max_tokens=256)
+    result = model.generate(
+        [{"role": "user", "content": "x"}],
+        [],
+        temperature=0.0,
+        top_p=1.0,
+        max_tokens=256,
+        seed=0,
+    )
+    compact = (
+        b'{"status":"complete","assumptions":[],"open_questions":[],'
+        b'"conflicts_with_prior_decisions":[]}'
+    )
+    assert result.text == compact.decode("utf-8")
+    assert result.finish_reason == "grammar_accept"
+    assert _structural_ws(result.text) == []
+
+
+def _space_after_separators(text: str, variant: int) -> str:
+    """Вставить незначащий whitespace после ``:`` и ``,`` вне строк."""
+    ws = (" ", "  ", "\t", "\n", "\r\n")[variant % 5]
+    out: list[str] = []
+    in_string = False
+    escaped = False
+    for char in text:
+        out.append(char)
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+        elif char in ":," and variant % 3 != 0:
+            out.append(ws)
+    return "".join(out)
+
+
+def test_no_grammar_deadlock_on_200_prompt_stress() -> None:
+    """200 вариантов промптов/предпочтений — ни одного grammar_deadlock.
+
+    Модель-политика «хочет» пробелы и повторы; грамматика выше бана, поэтому
+    маска снимает только пробельные токены, а объект закрывается по схеме.
+    """
+    golden = _golden_expected()
+    rounds = 0
+    deadlocks = 0
+    for variant in range(200):
+        expected = golden[variant % len(golden)]
+        compact = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+        script = _ids(
+            _space_after_separators(compact, variant).encode("utf-8")
+        )
+        model = _fake_model("r9", script, role_max_tokens=512)
+        result = model.generate(
+            [{"role": "user", "content": "журнал"}],
+            [],
+            temperature=0.0,
+            top_p=1.0,
+            max_tokens=512,
+            seed=variant,
+        )
+        rounds += 1
+        if result.finish_reason == "guard_deadlock":
+            deadlocks += 1
+        assert result.text == compact, variant
+        assert _accepts("r9", result.text.encode("utf-8")), variant
+    assert rounds == 200
+    assert deadlocks == 0
+
+
+def test_golden_compact_json_is_schema_valid_and_within_budget() -> None:
+    golden = _golden_expected()
+    assert len(golden) >= 10  # n=50 требует ~/gb10-shared (на хосте нет)
+    estimates: list[float] = []
+    for expected in golden:
+        compact = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+        assert _structural_ws(compact) == []
+        assert json.loads(compact) == expected
+        assert _accepts("r9", compact.encode("utf-8"))
+        estimates.append(len(compact) / 4.0)
+    average = sum(estimates) / len(estimates)
+    assert average <= 120.0, average
+
+
+PINNED_TOKENIZER = (
+    CASE_DIR / ".scratch" / "pipeline-v6" / "tok48k" / "variantB" / "tokenizer.json"
+)
+
+
+def test_golden_reference_is_maskable_on_pinned_48k_vocab() -> None:
+    """Эталон проходит маску на реальном словаре 48k (пин 03277bf1…).
+
+    Проверяет не только байтовый автомат, но и что в настоящем словаре есть
+    токен для каждого шага компактного эталона (в т.ч. одиночные `{`, `"`,
+    `:`, `,` — ByteLevel обязан покрывать 256 байт).
+    """
+    if not PINNED_TOKENIZER.is_file():
+        pytest.skip(f"нет пиннутого tokenizer.json: {PINNED_TOKENIZER}")
+    import hashlib
+    import sys
+
+    digest = hashlib.sha256(PINNED_TOKENIZER.read_bytes()).hexdigest()
+    assert digest.startswith("03277bf1"), digest  # tokenizer.hash SFT-журнала
+    if str(CASE_DIR / "tools") not in sys.path:
+        sys.path.insert(0, str(CASE_DIR / "tools"))
+    import build_sft_mix
+
+    adapter = pocket_server._TokenizerAdapter(
+        build_sft_mix.TokenizerV2(PINNED_TOKENIZER), "test"
+    )
+    index = pocket_server._TokenIndex(
+        adapter.token_bytes(),
+        int(adapter.vocab_size),
+        int(adapter.eos_id),
+        exclude_ids=frozenset(adapter._added_tokens) | {int(adapter.eos_id)},
+    )
+    checked = 0
+    for expected in _golden_expected():
+        compact = json.dumps(expected, ensure_ascii=False, separators=(",", ":"))
+        grammar = _grammar("r9")
+        for token_id in adapter.encode(compact):
+            assert token_id in grammar.allowed_ids(index), token_id
+            assert grammar.feed(index.bytes_by_id[token_id])
+            checked += 1
+        assert grammar.accepting
+    assert checked > 500, checked

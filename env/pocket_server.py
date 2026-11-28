@@ -47,14 +47,19 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   останавливается сама, пост-обрезка не нужна; ``temperature=0`` (AD-11),
   ``seed`` запроса сохраняется как есть; при ``tools[]`` (R2) грамматика
   переключается на конверт ``<tool_call>{...}</tool_call>``;
+  **грамматика компактная**: незначащий whitespace (пробел/\t/\r/\n) вне
+  строковых значений не допускается, поэтому ответ не несёт ``": "`` и
+  ``", "`` (цель 60–90 токенов вместо 512); внутри строк текст свободен;
 * ``--no-repeat-ngram N`` (0 — выключено, 2..8) — бан повтора N-граммы
   токенов по префиксу prompt+out (то же правило, что в
   ``env/jaxlm_adapter``); композиция «грамматика + no-repeat» передаётся
-  декодеру через ``ban_fn``;
+  декодеру через ``ban_fn``; **приоритет у грамматики**: no-repeat действует
+  только в свободном строковом состоянии и никогда не снимает последний
+  грамматически допустимый токен (иначе — ``grammar_deadlock``);
 * ``--role-max-tokens N`` (по умолчанию 512) — потолок выхода ролей;
   ``--schema PATH`` — схема контракта (по умолчанию репо-относительный путь);
 * наблюдаемость: поля ``x_axiom_decode_guard``/``x_axiom_finish_reason``
-  (``eos|grammar_accept|max_tokens``) в JSON-теле и заголовки
+  (``eos|grammar_accept|max_tokens|guard_deadlock``) в JSON-теле и заголовки
   ``x-axiom-decode-guard``/``x-axiom-finish-reason``; добавляются только при
   включённом guard, при ``none`` ответ прежний побайтово; лог вызова
   (``role``, ``guard``, ``finish_reason``, ``completion_tokens``) — в stderr;
@@ -92,23 +97,6 @@ DEFAULT_MAX_TOKENS = 512
 
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(__file__).resolve().parents[1]
-
-RENDERS = ("none", "compact-v1")
-
-
-def _load_role_renderer():
-    """Единый рендерер compact-v1 — ``tools/role_render.py`` (данные/эвал/фасад)."""
-    import importlib.util
-
-    path = REPO_ROOT / "tools" / "role_render.py"
-    if not path.is_file():
-        raise RuntimeError(f"нет рендерера {path}: --render compact-v1 недоступен")
-    spec = importlib.util.spec_from_file_location("axiom_role_render", path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
 
 #: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
 #: Раскладка входа (ADR-083): ``env.role_prompt`` — канон ``chat-v1``.
@@ -131,6 +119,7 @@ DEFAULT_SCHEMA_PATH = "docs/specs/role-sft-v1.schema.json"
 FINISH_EOS = "eos"
 FINISH_GRAMMAR_ACCEPT = "grammar_accept"
 FINISH_MAX_TOKENS = "max_tokens"
+FINISH_GUARD_DEADLOCK = "guard_deadlock"
 
 #: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
 _TOOL_CALL_RE = re.compile(r"<tool_call>(.*?)</tool_call>", re.DOTALL)
@@ -650,10 +639,19 @@ class RoleJsonGrammar:
     * ``allowed_ids(table)`` — frozenset разрешённых id словаря, кэшируется
       по состоянию автомата (внутри свободной строки состояние не зависит от
       накопленного текста, поэтому кэш реально попадает).
+    * ``compact`` (по умолчанию True) — компактный JSON: незначащий
+      whitespace вне строковых значений не допускается (``"status": "``
+      запрещено, только ``"status":"``); ``compact=False`` возвращает
+      прежнюю whitespace-терпимую грамматику для A/B и регрессии.
     """
 
     def __init__(
-        self, role: str, document: dict[str, Any], *, has_tools: bool = False
+        self,
+        role: str,
+        document: dict[str, Any],
+        *,
+        has_tools: bool = False,
+        compact: bool = True,
     ) -> None:
         if role not in _ROLE_SCHEMA_DEFS:
             raise _UnsupportedSchema(
@@ -667,6 +665,7 @@ class RoleJsonGrammar:
         root = compiler.node(defs[def_name], f"$defs.{def_name}")
         nodes = list(compiler.nodes)
         self.role = role
+        self.compact = bool(compact)
         self.prefix = b""
         self.suffix = b""
         if role == "r2" and has_tools:
@@ -708,6 +707,19 @@ class RoleJsonGrammar:
     @property
     def accepting(self) -> bool:
         return self._state[1][0] == "done"
+
+    @property
+    def in_free_string(self) -> bool:
+        """Внутри свободного строкового значения (не enum и не ключ).
+
+        Только в этом состоянии no-repeat-бан безопасен: алфавит строки
+        свободный (русский текст), грамматика не сужает его до пары токенов.
+        """
+        return self._state[1][0] == "string"
+
+    def _ws(self, byte: int) -> bool:
+        """Незначащий whitespace вне значения: только в legacy-грамматике."""
+        return byte in _WS_BYTES and not self.compact
 
     @property
     def state_key(self) -> tuple:
@@ -824,13 +836,13 @@ class RoleJsonGrammar:
             return _REJECT
 
         if mode == "value":
-            if byte in _WS_BYTES:
+            if self._ws(byte):
                 return (stack, lex, True)
             return self._start_value(stack, lex[1], byte)
 
         if mode == "between":
             _, kind, node_index = lex
-            if byte in _WS_BYTES:
+            if self._ws(byte):
                 return (stack, lex, True)
             if byte == _COMMA:
                 if kind == "object":
@@ -848,7 +860,7 @@ class RoleJsonGrammar:
 
         if mode == "key":
             _, node_index, allow_close = lex
-            if byte in _WS_BYTES:
+            if self._ws(byte):
                 return (stack, lex, True)
             if byte == _RBRACE and allow_close:
                 return self._close_object(stack)
@@ -870,7 +882,7 @@ class RoleJsonGrammar:
             return (stack, ("key_string", node_index, buf), True)
 
         if mode == "colon":
-            if byte in _WS_BYTES:
+            if self._ws(byte):
                 return (stack, lex, True)
             if byte != _COLON:
                 return _REJECT
@@ -880,7 +892,7 @@ class RoleJsonGrammar:
 
         if mode in ("array_first", "array_value"):
             _, node_index = lex
-            if byte in _WS_BYTES:
+            if self._ws(byte):
                 return (stack, lex, True)
             if mode == "array_first" and byte == _RBRACKET:
                 return self._close_array(stack)
@@ -1227,12 +1239,39 @@ def _banned_next_tokens(ids: Sequence[int], n: int, vocab_size: int) -> set[int]
     return {token for token in banned if 0 <= token < vocab_size}
 
 
+class _GuardDeadlock(RuntimeError):
+    """Истинный дедлок грамматики: ни один токен словаря не продолжает выход.
+
+    Возникает только когда ``allowed_ids`` пуст — то есть в словаре нет байта,
+    который требует схема следующего состояния (неполный/чужой словарь).
+    Это не ошибка запроса и не следствие no-repeat: декодер обязан
+    остановиться и отдать уже сгенерированный префикс (HTTP 200,
+    ``finish_reason=guard_deadlock``), а не 500.
+    """
+
+    def __init__(self, out_ids: Sequence[int]) -> None:
+        super().__init__("грамматика не допускает ни одного токена словаря")
+        self.out_ids = tuple(int(token) for token in out_ids)
+
+
 class _RoleGuardDecoder:
     """Композиция «грамматика роли + no-repeat-ngram» для ``ban_fn``.
 
     ``generate_fast`` зовёт ``ban_fn`` с префиксом prompt+out на каждом шаге:
     грамматика ведётся только по out (prompt в неё не входит), no-repeat —
     по всему префиксу (prompt + out), как в ``env/jaxlm_adapter``.
+
+    Приоритет масок (ADR-082 §2, миссия 2026-11-28):
+
+    * базовая маска — грамматика: ``all \\ allowed``;
+    * no-repeat действует **только в свободном строковом состоянии**
+      (вне строк допустимых токенов всего 1–4, и бан повторявшегося
+      структурного токена — например ``"`` перед вторым значением —
+      опустошал словарь → ``grammar_deadlock``);
+    * внутри строки бан — пересечение с ``allowed`` и только пока остаётся
+      хоть один другой грамматически допустимый токен: если грамматика
+      допускает токен, n-граммный бан его не отменяет в пределе (иначе
+      грамматика ниже бана, и дедлок снова возможен).
     """
 
     def __init__(
@@ -1279,29 +1318,25 @@ class _RoleGuardDecoder:
                 )
         self._fed = len(out_ids)
         state_key = self.grammar.state_key
+        allowed = self.grammar.allowed_ids(self.table)
         banned = self._ban_cache.get(state_key)
         if banned is None:
-            banned = self._all_ids - self.grammar.allowed_ids(self.table)
+            banned = self._all_ids - allowed
             self._ban_cache[state_key] = banned
-        if self.no_repeat_ngram >= 2:
+        if not allowed:
+            # Истинный дедлок: словарь не содержит ни одного допустимого
+            # продолжения. No-repeat тут ни при чём — останавливаем генерацию
+            # с сохранением уже сгенерированного префикса.
+            raise _GuardDeadlock(out_ids)
+        if self.no_repeat_ngram >= 2 and self.grammar.in_free_string:
             repeated = _banned_next_tokens(
                 list(prefix_ids), self.no_repeat_ngram, self.table.vocab_size
             )
             if repeated:
-                merged = banned | repeated
-                if len(merged) >= self.table.vocab_size:
-                    # no-repeat запретил всё, что разрешала грамматика:
-                    # структура важнее антиповтора — ослабляем no-repeat
-                    # (реальный дефект R9: 500 grammar_deadlock на длинном
-                    # ответе), а не роняем запрос.
-                    merged = banned
-                banned = merged
-        if len(banned) >= self.table.vocab_size:
-            raise PocketError(
-                500,
-                "grammar_deadlock",
-                "грамматика запретила весь словарь",
-            )
+                extra = frozenset(repeated) & allowed
+                # Грамматика выше бана: не снимаем последний допустимый токен.
+                if extra and (allowed - extra):
+                    banned = banned | extra
         return banned
 
 
@@ -1407,8 +1442,6 @@ class PocketModel:
         tokenizer_dir: Optional[Path] = None,
         decode_guard: str = "none",
         prompt_format: str = "text",
-        render: str = "none",
-        render_max_chars: int = 1200,
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
@@ -1430,8 +1463,6 @@ class PocketModel:
                 "доступен только text (заглушка не токенизирует канон)"
             )
         self.prompt_format = str(prompt_format)
-        self.render = "none" if self.stub else render
-        self.render_max_chars = int(render_max_chars)
         self.role_max_tokens = int(role_max_tokens)
         self.no_repeat_ngram = int(no_repeat_ngram)
         if schema_path is None:
@@ -1570,9 +1601,6 @@ class PocketModel:
         no-repeat» уходит в ``generate_fast`` хуком ``ban_fn``; на принимающем
         состоянии грамматики маска разрешает только ``eos``.
         """
-        if self.render != "none":
-            renderer = _load_role_renderer()
-            messages = renderer.render_compact(messages, max_chars=self.render_max_chars)
         guard = self.decode_guard
         prompt = build_prompt(messages, tools)
         if self.stub:
@@ -1647,25 +1675,35 @@ class PocketModel:
                 return _banned_next_tokens(prefix_ids, ngram, vocab_size)
 
         effective_temperature = 0.0 if guard != "none" else float(temperature)
-        with self._generate_lock:
-            out_ids = [
-                int(token)
-                for token in self._generate_fast(
-                    self._params,
-                    self._cfg,
-                    prompt_ids,
-                    new_tokens,
-                    effective_temperature,
-                    int(seed),
-                    top_p=float(top_p),
-                    max_len=self.max_len,
-                    **({"ban_fn": ban_fn} if ban_fn is not None else {}),
-                    **extra,
-                )
-            ]
+        out_ids: list[int] = []
+        deadlocked = False
+        try:
+            with self._generate_lock:
+                out_ids = [
+                    int(token)
+                    for token in self._generate_fast(
+                        self._params,
+                        self._cfg,
+                        prompt_ids,
+                        new_tokens,
+                        effective_temperature,
+                        int(seed),
+                        top_p=float(top_p),
+                        max_len=self.max_len,
+                        **({"ban_fn": ban_fn} if ban_fn is not None else {}),
+                        **extra,
+                    )
+                ]
+        except _GuardDeadlock as exc:
+            # Истинный дедлок — не 500: отдаём частичный ответ, клиент видит
+            # причину в finish_reason=guard_deadlock (HTTP 200).
+            out_ids = [int(token) for token in exc.out_ids]
+            deadlocked = True
         text = tokenizer.decode(out_ids)
-        truncated = len(out_ids) >= new_tokens
-        if truncated:
+        truncated = (not deadlocked) and len(out_ids) >= new_tokens
+        if deadlocked:
+            finish_reason = FINISH_GUARD_DEADLOCK
+        elif truncated:
             finish_reason = FINISH_MAX_TOKENS
         elif guard != "none" and grammar is not None and grammar.accepting:
             finish_reason = FINISH_GRAMMAR_ACCEPT
@@ -2099,8 +2137,6 @@ def create_server(
     tokenizer_dir: Optional[str | Path] = None,
     decode_guard: str = "none",
     prompt_format: str = "text",
-    render: str = "none",
-    render_max_chars: int = 1200,
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
@@ -2115,8 +2151,6 @@ def create_server(
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
         decode_guard=decode_guard,
         prompt_format=prompt_format,
-        render=render,
-        render_max_chars=render_max_chars,
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
@@ -2140,13 +2174,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
-    parser.add_argument(
-        "--render", choices=RENDERS, default="none",
-        help="рендер входа роли: compact-v1 — плоская таблица журнала (tools/role_render.py)",
-    )
-    parser.add_argument(
-        "--render-max-chars", type=int, default=1200,
-    )
     parser.add_argument(
         "--prompt-format", choices=PROMPT_FORMATS, default="tokens",
         help="раскладка входа: tokens — канон chat-v1 (BOS, EOS-разделители "
@@ -2239,8 +2266,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         tokenizer_dir=args.tokenizer_dir,
         decode_guard=args.decode_guard,
         prompt_format=args.prompt_format,
-        render=args.render,
-        render_max_chars=args.render_max_chars,
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,

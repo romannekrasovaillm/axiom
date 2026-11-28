@@ -1,0 +1,20 @@
+{
+  "schema": "rlvr-smoke-fixtures/1",
+  "date": "2026-11-28",
+  "purpose": "CPU smoke схемы axiom-rl-roles-journal/2; синтетика, не данные обучения",
+  "records": {
+    "train": 3,
+    "golden": 4,
+    "rollouts": 10
+  },
+  "roles": [
+    "r9"
+  ],
+  "group_size": 2,
+  "sha256": {
+    "golden.jsonl": "af49fcce90ad44fba173bb87dd2fe21184eb29a4d02d456ce0ef1aef5141db72",
+    "rollouts.jsonl": "b8e32a1a017fbb72f3c198b588e571342e0172cacffa5048d59ccba4c459ed56",
+    "train.jsonl": "a6032102251a31c465f738ec6f1de19c1f309618f18b712088b57eea10b91351"
+  },
+  "note": "ответы детерминированы; в группе есть верный и неверный статус; один токен с rho=1.35 вне клипа"
+}

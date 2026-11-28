@@ -1,0 +1,400 @@
+{
+  "schema": "axiom-independent-recount/1",
+  "date": "2026-11-28",
+  "subject": "Независимый пересчёт чисел отчёта docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md и evidence/facts/role-model-v1-2026-11-28.json по сырым артефактам",
+  "role": "independent verification (не автор чисел, не переписывание отчёта)",
+  "mission": "проверить, что числа следуют из сырых артефактов; расхождение — finding; GPU не запускать",
+  "environment": {
+    "repo": "~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-km-ver-1-18ec4b54c500ecb6-4050943-0",
+    "repo_root_mode": "ro (ADR-176); запись только docs/reviews, evidence/facts, evidence/runs",
+    "git": "недоступен: gitdir ~/axiom/.git/worktrees/... отсутствует — git log/show невозможны",
+    "home_override": "HOME=~/.arch-harness/state/scope-runtime/.../home (tmpfs); ~ содержит только .arch-harness, .nvm, miniconda3",
+    "gb10_shared": "НЕ смонтирован: ~/gb10-shared, ~/axiom-feat отсутствуют; ни одного файла вне репозитория проверить нельзя",
+    "python": "3.12.3 (/usr/bin/python3)",
+    "pytest": "9.2.0 (установлен в локальный venv для пересчёта тестов; репозиторий не менялся)",
+    "gpu": "не запускался"
+  },
+  "method": {
+    "recount_from_rows": "evidence/probes/r9-prompt-layout-2026-11-28/probe.log, probe-v1-facade-chat-v1-n30.txt, probe-v2c-facade-chat-v1-n30.txt — построчный разбор регуляркой по строкам [layout] OK/BAD #i in= out= s expected=",
+    "recount_from_aggregate": "evidence/runs/eval-r9-v2/*.json — только поля агрегата; построчных данных нет",
+    "metric_definitions_read": [
+      "tools/eval_roles.py:278-306 (load_golden: первые n записей роли по порядку файла, seed на выборку не влияет)",
+      "tools/eval_roles.py:834-866 (evaluate_r9: total=len(samples), json_valid/status_match делятся на total; errors учитываются, но ИЗ ЗНАМЕНАТЕЛЯ НЕ ИСКЛЮЧАЮТСЯ)",
+      "tools/eval_roles.py:1087-1130 (медианы/p95; tokens_per_sec = completion_tokens/call_seconds)",
+      "tools/eval_roles.py:1244-1262 (ttft_ms = x_axiom_ttft_ms, иначе elapsed*1000 — для не-stream вызова TTFT = полное время вызова)",
+      "tools/eval_roles.py:300-321 (--stub-responses: формат кассеты {id, content[, ttft_ms, call_seconds, completion_tokens]} — готовый механизм сохранения построчных данных, не использован)"
+    ],
+    "run_log": "evidence/runs/independent-recount-2026-11-28/recount.log (транскрипт прогона 22:26: команды, вывод, коды возврата)",
+    "tests_run": [
+      "pytest tools/tests/test_run_rl_roles.py -q → 36 passed in 0.22s",
+      "pytest tools/tests/test_check_reward_isolation.py -q → 24 passed, 1 failed (57.48 s в логе; первый прогон 98.07 s — тайминг fallback-скана переменный) (FAILED test_case_dir_scan_is_tracked_only_and_fast: assert not any(SCAN_FALLBACK_CODE); причина — отсутствие gitdir, не логика награды)",
+      "python3 tools/check_reward_isolation.py --root . → EXIT=0, PASS, нарушения 0, контур 5 файлов, режим SCAN-FALLBACK-FILESYSTEM",
+      "pytest env/tests/test_decode_guard.py → 25 passed",
+      "pytest env/tests/test_role_prompt.py → 5 passed, 12 skipped (SKIP: tokenizer.model ~/gb10-shared недоступен; message_token_mask импортирует JAX)"
+    ]
+  },
+  "verdict_scale": {
+    "доказано": "число пересчитано из первичных строк или воспроизведено независимой арифметикой по проверяемому полю, совпало",
+    "частично": "число есть в машинном артефакте и/или воспроизводится арифметикой, но первичных построчных данных нет, либо оно выводится из непроверяемого поля",
+    "недоказуемо": "первичного артефакта нет вовсе (нет сырого файла/журнала), либо заявленное причинное утверждение не подтверждается ни одним артефактом"
+  },
+  "checks": [
+    {
+      "id": "C-01",
+      "claim": "json_valid = 0,0 (n=50, без грамматики)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:18; evidence/facts/role-model-v1-2026-11-28.json#/acceptance/run_without_guard",
+      "source_cited": "evidence/runs/eval-r9-v2/acceptance-50.json",
+      "source_status": "есть, но это АГРЕГАТ: поля n=50, json_valid=0.0, errors=0; построчных ответов в файле нет",
+      "recount": "пересчёт по строкам невозможен — строк нет; 0.0 в агрегате означает ровно 0 из 50 (1/50 = 0.02 отличимо)",
+      "verdict": "недоказуемо",
+      "note": "по правилу миссии: «если сырого файла нет — число НЕДОКАЗУЕМО». Согласовано с определением метрики (total=50), но числитель 0 — утверждение автора, не пересчёт"
+    },
+    {
+      "id": "C-02",
+      "claim": "status_match = 0,0 (n=50)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:18; facts#/acceptance/run_without_guard",
+      "source_cited": "evidence/runs/eval-r9-v2/acceptance-50.json:16",
+      "source_status": "агрегат, построчных данных нет",
+      "recount": "невозможен",
+      "verdict": "недоказуемо",
+      "note": "оракул — meta.expected.status golden; golden.jsonl (314 записей) в репозитории отсутствует"
+    },
+    {
+      "id": "C-03",
+      "claim": "n = 50 и знаменатель метрик",
+      "claimed_in": "acceptance-50.json:6, :19",
+      "source_cited": "tools/eval_roles.py:278-306, 834-866",
+      "source_status": "код доступен",
+      "recount": "n = первые 50 записей роли r9 в golden.jsonl (детерминированный префикс; --seed 1337 на выборку не влияет, только на генерацию). total = len(samples) = 50; errors в знаменатель НЕ исключаются",
+      "verdict": "частично",
+      "note": "определение метрики доказано по коду; что выборка действительно 50 различных записей — не проверить без golden.jsonl. Отбор первых n (не случайная подвыборка) означает, что n=50 — не репрезентативная выборка из 314, а префикс"
+    },
+    {
+      "id": "C-04",
+      "claim": "TTFT 10,7 с (без грамматики)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:18; facts#/acceptance/run_without_guard/ttft_ms_median",
+      "source_cited": "acceptance-50.json:28 (ttft_ms.median 10696.827)",
+      "source_status": "агрегат",
+      "recount": "ttft_ms.median = 10696.827 = call_seconds.median(10.697)*1000 + 0.173 мс округления → в прогоне не было заголовка x_axiom_ttft_ms, и по коду (eval_roles.py:1249-1252) TTFT подменяется полным временем вызова",
+      "verdict": "доказано",
+      "note": "доказано, что величина воспроизводится ровно как call_seconds*1000; следовательно это НЕ TTFT, а полное время вызова. Порог TTFT 2000 мс сравнивается с временем вызова — finding F-02"
+    },
+    {
+      "id": "C-05",
+      "claim": "95,73 ток/с (без грамматики)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:18; facts#/acceptance/run_without_guard/tokens_per_sec_median",
+      "source_cited": "acceptance-50.json:32 (tokens_per_sec.median 95.73)",
+      "source_status": "агрегат",
+      "recount": "1024 / 10.697 = 95.728 → совпадает с точностью печати; метрика = completion_tokens/call_seconds (eval_roles.py:1114-1117). Совпадение означает, что все 50 ответов упёрлись в max_tokens=1024",
+      "verdict": "частично",
+      "note": "значение воспроизводится, но это не независимая скорость генерации: при упоре в потолок оно тождественно max_tokens/время_вызова. Значение completion_tokens берётся из usage ответа сервера — не проверяемо без сырых ответов"
+    },
+    {
+      "id": "C-06",
+      "claim": "вызов 38,4 с (с грамматикой, n=20)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:19; facts#/acceptance/run_with_guard/call_seconds_median",
+      "source_cited": "evidence/runs/eval-r9-v2/acceptance-20-guard5.json:36 (call_seconds.median 38.369)",
+      "source_status": "агрегат, построчных данных нет",
+      "recount": "поле агрегата воспроизведено; по строкам пересчитать нечем",
+      "verdict": "частично",
+      "note": "то же ограничение, что C-01: нет кассеты 20 ответов"
+    },
+    {
+      "id": "C-07",
+      "claim": "13,3 ток/с (с грамматикой)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:19; facts#/acceptance/run_with_guard/tokens_per_sec_median",
+      "source_cited": "acceptance-20-guard5.json:32 (tokens_per_sec.median 13.35)",
+      "source_status": "агрегат",
+      "recount": "512 / 38.369 = 13.344 ≈ 13.35 (отличие 0.05 % — медиана отношений при n=20 чётном); следует, что все 20 ответов упёрлись в role-max-tokens=512",
+      "verdict": "частично",
+      "note": "арифметика сходится; независимой скорости нет — метрика снова сводится к max_tokens/время_вызова"
+    },
+    {
+      "id": "C-08",
+      "claim": "грамматика уходит в whitespace-цикл (причина 13,3 ток/с и обрыва)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:19; docs/adr/ADR-082:138; facts#/latency/defects[0]",
+      "source_cited": "acceptance-20-guard5.json — агрегат; сырых генераций и server.log в репозитории нет",
+      "source_status": "ОТСУТСТВУЕТ: ни одного текста ответа с грамматикой, ни лога сервера",
+      "recount": "нечего пересчитывать; косвенно: 0/20 валидных и 20/20 упор в 512 токенов согласуются с «не завершается», но НЕ с «тратит токены на пробелы»",
+      "verdict": "недоказуемо",
+      "note": "арифметика даёт 7,17× падение цены токена против того же чекпоинта без грамматики (95.73/13.35). Whitespace-цикл объясняет отсутствие завершения, но не рост стоимости токена — finding F-04"
+    },
+    {
+      "id": "C-09",
+      "claim": "SFT v2: 1 600 шагов",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:16; facts#/sft_v2/steps",
+      "source_cited": "~/gb10-shared/runs/axiom-sft-r9-v2/stage-journal.json (в facts); ~/axiom-feat/evidence/runs/axiom-sft-r9-v2/stage-journal.json (в r9-v2b-eval corrections)",
+      "source_status": "ОТСУТСТВУЕТ: ~/gb10-shared и ~/axiom-feat не смонтированы; копии журнала в evidence/runs нет (C-066)",
+      "recount": "журнала нет; согласованы между собой 3 артефакта автора (facts, r9-v2b-eval, budget amendment steps=1600)",
+      "verdict": "частично",
+      "note": "согласованность артефактов — не первичка. Два разных пути к одному журналу — finding F-09"
+    },
+    {
+      "id": "C-10",
+      "claim": "SFT v2: loss 7,005268 → 0,386971",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:16; facts#/sft_v2/loss_first|loss_last",
+      "source_cited": "stage-journal.json (недоступен)",
+      "source_status": "ОТСУТСТВУЕТ",
+      "recount": "невозможен; в репозитории числа есть только в двух JSON одного автора (facts/role-model-v1 и facts/r9-v2b-eval), это не независимые источники",
+      "verdict": "недоказуемо",
+      "note": "loss по определению ADR-062 (sum(CE*mask)/sum(mask)) пересчитать не из чего"
+    },
+    {
+      "id": "C-11",
+      "claim": "SFT v2: 0,85 GPU-ч",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:16; facts#/sft_v2/gpu_hours_actual",
+      "source_cited": "facts#/sft_v2/wall_clock_s = 3069.637 (из журнала)",
+      "source_status": "wall_clock_s — поле facts, журнал недоступен",
+      "recount": "3069.637 / 3600 = 0.852677 → 0,85 совпадает",
+      "verdict": "частично",
+      "note": "арифметика верна при условии, что wall_clock_s=3069.637; само поле не проверяемо. AD-8: факт 0,85 < сметы 1,5 и < поправки 1,0 — лимит не превышен"
+    },
+    {
+      "id": "C-12",
+      "claim": "SFT v2: tokens_seen = 1 636 800",
+      "claimed_in": "facts#/sft_v2/tokens_seen; docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:16 (через loss/шаги)",
+      "source_cited": "facts#/sft_v2 + r9-v2b-eval#/run_v2b",
+      "source_status": "нет журнала",
+      "recount": "1 636 800 = 1 600 × 1023, а НЕ 1 600 × 1024 (=1 638 400). Точное совпадение с (steps × (seq_len−1)) указывает на счёт по предсказанным токенам, но определение в артефакте не объявлено",
+      "verdict": "частично",
+      "note": "арифметическая аномалия/необъявленное определение — finding F-05"
+    },
+    {
+      "id": "C-13",
+      "claim": "SFT v2: mask_ratio 0,114005 (masked_tokens 186 603)",
+      "claimed_in": "facts#/sft_v2/mask_ratio|masked_tokens",
+      "source_cited": "facts#/sft_v2",
+      "source_status": "нет журнала",
+      "recount": "186 603 / 1 636 800 = 0,114005 — сходится ровно",
+      "verdict": "частично",
+      "note": "внутренняя арифметика согласована; первички нет"
+    },
+    {
+      "id": "C-14",
+      "claim": "RLVR: 36 тестов",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:70; facts#/rlvr_algorithm/tests",
+      "source_cited": "tools/tests/test_run_rl_roles.py",
+      "source_status": "код и тесты доступны",
+      "recount": "pytest -q → 36 passed, 1 warning, 0.22 s (36 def test_ в файле)",
+      "verdict": "доказано",
+      "note": "число воспроизведено полностью. В §4 отчёта (строки 35, 37) для RLVR указано «24 теста» — внутреннее противоречие, finding F-08"
+    },
+    {
+      "id": "C-15",
+      "claim": "check_reward_isolation PASS",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:37, :70; facts#/rlvr_algorithm/tests",
+      "source_cited": "tools/check_reward_isolation.py",
+      "source_status": "код доступен",
+      "recount": "python3 tools/check_reward_isolation.py --root . → EXIT=0, «Итог: PASS», нарушения 0, контур награды 5 файлов (env/__init__, reward, run, util, verifier), импорт-зависимостей нет",
+      "verdict": "доказано",
+      "note": "оговорка: скан шёл в режиме SCAN-FALLBACK-FILESYSTEM (git недоступен), т.е. по всем *.py, включая untracked — это ШИРЕ объявленной области, значит PASS сильнее, а не слабее. Но свойство «tracked-only и ~1 с» не проверено: тест test_case_dir_scan_is_tracked_only_and_fast падает именно на assert not SCAN_FALLBACK_CODE; итог файла 24 passed, 1 failed"
+    },
+    {
+      "id": "C-16",
+      "claim": "78 passed после мерджей (decode_guard 25, role_prompt 17, run_rl_roles 36)",
+      "claimed_in": "evidence/facts/role-model-v1-2026-11-28.json#/merges_2026_11_28/tests",
+      "source_cited": "env/tests/test_decode_guard.py, env/tests/test_role_prompt.py, tools/tests/test_run_rl_roles.py",
+      "source_status": "код доступен",
+      "recount": "25 passed + 36 passed + (5 passed, 12 skipped) = 66 passed, 12 skipped; 17 — это ОБЩЕЕ число тестов role_prompt, а не пройденных",
+      "verdict": "частично",
+      "note": "25 и 36 подтверждены; «17 passed» в этом чекауте не воспроизводится: 12 тестов SKIP по отсутствию tokenizer.model (~/gb10-shared). Слагаемое 17 = 5+12 — finding F-08 (расширение)"
+    },
+    {
+      "id": "C-17",
+      "claim": "Раскладка A (фасад): 0/10 JSON",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:17; facts#/prompt_layout_probe/layouts/A_server_text",
+      "source_cited": "evidence/probes/r9-prompt-layout-2026-11-28/probe.log",
+      "source_status": "СЫРЫЕ СТРОКИ ЕСТЬ",
+      "recount": "построчно: 10 строк, OK 0, json_valid 0/10, contract 0/10, status_match 0/10; форма открытия '{\"status\"' 0/10 (ответы начинаются с '{\"step\":' — эхо журнала)",
+      "verdict": "доказано",
+      "note": "совпадает с заголовком лога"
+    },
+    {
+      "id": "C-18",
+      "claim": "Раскладка B (обучение): 2/10 JSON",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:17; facts#/prompt_layout_probe/layouts/B_training_tokens/json_valid",
+      "source_cited": "probe.log",
+      "source_status": "СЫРЫЕ СТРОКИ ЕСТЬ",
+      "recount": "OK 2 (#2, #5), json_valid 2/10, contract 2/10, status_match 2/10; из них 2 ответа короче лимита (98 и 101 токен)",
+      "verdict": "доказано",
+      "note": "«2 закрылись по eos» — лог печатает длину, но не причину остановки; доказано «2 остановились до 200 токенов», не «по eos»"
+    },
+    {
+      "id": "C-19",
+      "claim": "Раскладка B: «10/10 контракт по форме»",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:17; facts#/prompt_layout_probe/layouts/B_training_tokens/form",
+      "source_cited": "probe.log",
+      "source_status": "СЫРЫЕ СТРОКИ ЕСТЬ",
+      "recount": "построчно: ответов, начинающихся с '{\"status\":' — 10/10 (доказано); метрика contract в том же логе — 2/10",
+      "verdict": "доказано",
+      "note": "утверждение верно только в смысле «форма открытия», а слово «контракт» в probe.py означает valid_r9_contract (2/10). Терминологическая неоднозначность — F-11 (info), не ошибка числа"
+    },
+    {
+      "id": "C-20",
+      "claim": "Раскладка C (BOS + \\n): 0/10 JSON",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:17 (не названа, но в facts); facts#/prompt_layout_probe/layouts/C_bos_newline",
+      "source_cited": "probe.log",
+      "source_status": "СЫРЫЕ СТРОКИ ЕСТЬ",
+      "recount": "json_valid 0/10, contract 0/10, status_match 0/10; 2 ответа остановились рано (20 и 21 токен)",
+      "verdict": "доказано",
+      "note": "вывод facts «BOS влияет на завершение» согласуется: обе BOS-раскладки дали по 2 остановки, обе без BOS — 0"
+    },
+    {
+      "id": "C-21",
+      "claim": "Раскладка D (без BOS, EOS): 0/10 JSON и «ни один не завершился за 200 токенов»",
+      "claimed_in": "facts#/prompt_layout_probe/layouts/D_no_bos_eos",
+      "source_cited": "probe.log",
+      "source_status": "СЫРЫЕ СТРОКИ ЕСТЬ",
+      "recount": "json_valid 0/10, contract 0/10, status_match 0/10; out=200 у 10/10; форма открытия '{\"status\":' 10/10",
+      "verdict": "доказано",
+      "note": "оба утверждения подтверждаются построчно"
+    },
+    {
+      "id": "C-22",
+      "claim": "Претрейн: 199,5M / 44,3M active",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:15",
+      "source_cited": "evidence/facts/role-model-v1-2026-11-28.json#/base/params_total|params_active; docs/adr/ADR-074:34",
+      "source_status": "поля facts есть",
+      "recount": "199 464 819 → 199,5M ✓; params_active 42 789 356 → 42,8M, а не 44,3M. ADR-074:34 прямо разделяет проект 195,9M/44,3M и замер 199 464 819/42 789 356 (4,66×)",
+      "verdict": "недоказуемо",
+      "contradicted": true,
+      "note": "44,3M — проектное число из ADR-067, а не замер; отчёт смешал замер total с проектом active. Finding F-06"
+    },
+    {
+      "id": "C-23",
+      "claim": "Претрейн: 36,2 GPU-ч и 408,6 ток/с",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:15; facts#/base/gpu_hours_pretrain|throughput_tok_s; ADR-082:18",
+      "source_cited": "~/gb10-shared/runs/axiom-40m/journal.json#/budget (недоступен)",
+      "source_status": "ОТСУТСТВУЕТ",
+      "recount": "40 009 728 / (36.165 × 3600) = 307,3 ток/с — не 408,6. Обратно: 40 009 728 / 408.6 = 27,2 GPU-ч, не 36,2. Два числа одного ряда несовместимы без объяснения",
+      "verdict": "недоказуемо",
+      "contradicted": true,
+      "note": "оба числа могут быть верны при разных определениях (steady-state против среднего с компиляцией/простоями), но это не объявлено. Finding F-07; производное «+0,17 ток/параметр за 24 ч» наследует допущение 408,6 (при 307,3 → +0,13)"
+    },
+    {
+      "id": "C-24",
+      "claim": "RLVR: «24 теста» (§4)",
+      "claimed_in": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:35, :37",
+      "source_cited": "tools/tests/test_run_rl_roles.py",
+      "source_status": "код доступен",
+      "recount": "36 passed",
+      "verdict": "недоказуемо",
+      "contradicted": true,
+      "note": "внутреннее противоречие отчёта: §4 «24», §9 «36»; верно 36. Finding F-08"
+    }
+  ],
+  "summary": {
+    "total_checks": 24,
+    "доказано": ["C-04", "C-14", "C-15", "C-17", "C-18", "C-19", "C-20", "C-21"],
+    "частично": ["C-03", "C-05", "C-06", "C-07", "C-09", "C-11", "C-12", "C-13", "C-16"],
+    "недоказуемо": ["C-01", "C-02", "C-08", "C-10", "C-22", "C-23", "C-24"],
+    "counts": {"доказано": 8, "частично": 9, "недоказуемо": 7},
+    "headline": "Ни одно из чисел приёмок (json_valid 0/50, status_match 0/50, 0/20 с грамматикой, 13,3 ток/с, 38,4 с) не пересчитывается по строкам: в репозитории только агрегаты. Все числа SFT v2 (1 600 шагов, loss 7,01→0,387, 0,85 GPU-ч) не имеют первичного журнала. Доказаны: 36 тестов RLVR, PASS check_reward_isolation, четыре раскладки зонда (кроме терминологии «по форме»)."
+  },
+  "findings": [
+    {
+      "id": "F-01",
+      "severity": "critical",
+      "title": "Нет ни одного построчного артефакта приёмок: числа 0/50 и 0/20 недоказуемы",
+      "detail": "Оба файла приёмок — агрегаты схемы axiom-role-acceptance/1; eval_roles.py не сохраняет ответы. В репозитории нет ни кассеты --stub-responses, ни server.log, ни дампа ответов. По правилу миссии числа недоказуемы.",
+      "evidence": "evidence/runs/eval-r9-v2/acceptance-50.json, acceptance-20-guard5.json (поля-счётчики без строк); tools/eval_roles.py:300-321 (механизм кассеты существует, но не использован)",
+      "impact": "любая третья сторона не может пересчитать ни одно число приёмки; повторный прогон на другом железе даст другое число без возможности сверки"
+    },
+    {
+      "id": "F-02",
+      "severity": "high",
+      "title": "«TTFT» в приёмке — это полное время вызова; порог TTFT сравнивается с не-TTFT",
+      "detail": "При отсутствии x_axiom_ttft_ms eval_roles.py подставляет elapsed*1000. В обоих файлах ttft_median = call_median*1000 с точностью округления (10696.827 vs 10.697; 38369.372 vs 38.369). Значит сервер не стримит, и TTFT не измерен. Отчёт цитирует «TTFT 10,7 с против порога 2 с» и «TTFT 10,7 с» в таблице.",
+      "evidence": "tools/eval_roles.py:1249-1252; acceptance-50.json:28 vs :36; acceptance-20-guard5.json:28 vs :36; docs/reviews/DECODE-SPEED-2026-11-28.ru.md:9 (тот же вывод независимо, по коду)",
+      "impact": "TTFT-порог в не-stream режиме не измерим: отчёт цитирует «TTFT 10,7 с против порога 2 с», хотя это полное время вызова. Итоговый FAIL латентности в этих двух прогонах не зависит от ошибки (tps 95.73 и 13.35 < порога 130), но утверждение о TTFT недействительно, а обратный случай (acceptance-50-guard.json) показывает, что блок может быть зелёным при полном провале"
+    },
+    {
+      "id": "F-03",
+      "severity": "high",
+      "title": "Латентностный блок проходит на полностью проваленном прогоне (50/50 ошибок)",
+      "detail": "В acceptance-50-guard.json: errors=50, call_seconds.median=0.0, tokens_per_sec=null, при этом latency.passed=true. Проверка пропускает null-значения (checks добавляются только при непустой метрике), а оставшиеся две проверки собираются из error-пути _error_result (ttft=elapsed*1000, call_seconds=elapsed, completion_tokens=0): ttft 0.391 мс и call p95 0.001 с проходят пороги. То есть 50 упавших запросов засчитаны как 50 очень быстрых успешных.",
+      "evidence": "acceptance-50-guard.json:20 (errors 50), :24-40 (ttft 0.391 мс, tokens_per_sec null, call_seconds 0.0, passed true); tools/eval_roles.py:1136-1148 (passed = all(checks), null пропускается), :1204-1240 (_error_result пишет elapsed в call_seconds/ttft_ms)",
+      "impact": "защита от ложного PASS не работает для латентности: прогон, где все запросы упали, показывает зелёный подблок. Отчёт исключает файл вручную — но машинный артефакт остаётся зелёным"
+    },
+    {
+      "id": "F-04",
+      "severity": "medium",
+      "title": "Причина падения скорости с грамматикой не доказана: 7,17× на токен не объясняется whitespace",
+      "detail": "Без грамматики 1024/10.697 = 95,73 ток/с; с грамматикой 512/38.369 = 13,34 ток/с на том же чекпоинте sft_step_1600. Whitespace-цикл объясняет, почему модель не завершается (упор в max_tokens), но не почему стоимость ОДНОГО шага выросла в 7,17 раза. По DECODE-SPEED guard добавляет ~5-7 мс/шаг на хосте (≈3-4 с на 512 токенов), а не 33 с. Альтернативы: контеншн GPU (в §8 отчёта признано, что два прогона шли на одном стенде), рекомпиляция/прогрев на запрос, либо неучтённая стоимость маски.",
+      "evidence": "acceptance-50.json:32 + :36; acceptance-20-guard5.json:32 + :36; docs/reviews/DECODE-SPEED-2026-11-28.ru.md §2 (оценка host-cost guard 4,5-4,7 мс + 1,6 мс); ROLE-MODEL §8 (AD-7 не строго)",
+      "impact": "если замедление не от грамматики, то вывод «компактная грамматика даст 3-5 с» (следующий рычаг №1) может не сработать; цена ошибки — ещё один цикл приёмки"
+    },
+    {
+      "id": "F-05",
+      "severity": "low",
+      "title": "tokens_seen SFT v2 = 1 636 800 = 1600×1023, а не 1600×1024",
+      "detail": "При seq_len 1024 и 1600 шагах ожидаемо 1 638 400. Точное 1600×1023 указывает на счёт по предсказанным токенам (seq−1), но определение в facts не объявлено; при чтении «токенов на параметр» это даёт систематическую поправку.",
+      "evidence": "evidence/facts/role-model-v1-2026-11-28.json#/sft_v2/tokens_seen|seq_len",
+      "impact": "низкое; но определение должно быть в поле, иначе следующий пересчёт снова упрётся"
+    },
+    {
+      "id": "F-06",
+      "severity": "medium",
+      "title": "«44,3M active» — проектное число, а не замер; замер 42 789 356",
+      "detail": "Отчёт ставит в один ряд 199,5M total (замер) и 44,3M active (проект 195,9M/44,3M из ADR-067). ADR-074:34 фиксирует замер 199 464 819 / 42 789 356 и отношение 4,66×; с 44,3M отношение было бы 4,50×.",
+      "evidence": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:15; docs/adr/ADR-074-3-dnevnyy-srez-axiom-arch-poleznost-ranshe.md:34; evidence/facts/.../base/params_active",
+      "impact": "смешение проекта и замера в строке, которая подаётся как факт; читатель получает несуществующую конфигурацию 199,5/44,3"
+    },
+    {
+      "id": "F-07",
+      "severity": "medium",
+      "title": "36,2 GPU-ч и 408,6 ток/с несовместимы арифметически",
+      "detail": "40 009 728 токенов / 36.165 ч = 307,3 ток/с. Чтобы получить 408,6, нужно 27,2 ч. Либо 36,2 ч включают компиляцию/простои (тогда это не «ток/с»), либо одно из чисел относится к другой ноге/окну. Производное «24 ч = 34,6M токенов = +0,17 ток/параметр» наследует 408,6; при 307,3 выходит +0,13.",
+      "evidence": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:15; ADR-082:18; facts#/base",
+      "impact": "строка обосновывает вывод «дотренировка не рычаг»; при 307,3 ток/с вывод сохраняется, но запас меньше, чем напечатано"
+    },
+    {
+      "id": "F-08",
+      "severity": "low",
+      "title": "Внутренние противоречия в счётчиках тестов отчёта",
+      "detail": "(а) RLVR: §4 «24 теста» (строки 35, 37) против §9 «36 тестов» (строка 70) — верно 36. (б) decode_guard: §4 «24 теста» против фактических 25. (в) facts «78 passed» = 25+17+36, но 17 — общее число тестов role_prompt, из которых 12 SKIP без tokenizer.model; фактически 66 passed + 12 skipped.",
+      "evidence": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:35,37,70; facts#/merges_2026_11_28/tests; прогоны pytest выше",
+      "impact": "низкое для вывода, но подрывает доверие к счётчикам «зелёных тестов» как доказательству"
+    },
+    {
+      "id": "F-09",
+      "severity": "medium",
+      "title": "Один журнал SFT v2 указан по двум разным путям; копии по C-066 нет",
+      "detail": "facts/role-model-v1 → ~/gb10-shared/runs/axiom-sft-r9-v2/stage-journal.json; facts/r9-v2b-eval (corrections) → ~/axiom-feat/evidence/runs/axiom-sft-r9-v2/stage-journal.json. Оба недоступны. evidence/runs/README.md требует класть journal.json+heartbeat.json в evidence/runs; для axiom-sft-r9-v2 их нет.",
+      "evidence": "facts#/sft_v2/run; facts/r9-v2b-eval#/corrections[0]/evidence; evidence/runs/README.md",
+      "impact": "C-066-след прогона отсутствует, check_run_heartbeat нечего проверять; провенанс числа не разрешается без владельца"
+    },
+    {
+      "id": "F-10",
+      "severity": "low",
+      "title": "В evidence лежит журнал другой ноги (smoke 20 шагов), не R9 v1",
+      "detail": "evidence/sft-v1-2026-11-26/stage-journal.json — scale=smoke, steps=20, run_ref=~/gb10-shared/runs/axiom-sft-v1. R9 v1 описан как axiom-sft-r9, 1408 шагов. То есть ни для v1, ни для v2 первичного журнала в репозитории нет.",
+      "evidence": "evidence/sft-v1-2026-11-26/stage-journal.json; facts/sft-r9-result-2026-11-28.json#/run",
+      "impact": "числа v1 (loss 0,098) имеют тот же статус недоказуемости, что и v2"
+    },
+    {
+      "id": "F-11",
+      "severity": "info",
+      "title": "«10/10 по форме» и метрика contract — разные вещи",
+      "detail": "probe.py считает contract = valid_r9_contract(parsed) → 2/10 для B и 0/10 для D. «По форме» верно как «ответ начинается с {\"status\":» (10/10 для B и D). В отчёте и facts слово «контракт» стоит рядом с числом 10/10, что читается как contract.",
+      "evidence": "probe.py:98-112 (is_contract = valid_r9_contract); probe.log (строки == B_train/D_nobos_eos); факт: shape_open B=10/10, D=10/10",
+      "impact": "информационно; предложение — печатать в лог отдельный счётчик shape_open, чтобы такие утверждения были машинно проверяемы"
+    },
+    {
+      "id": "F-12",
+      "severity": "info",
+      "title": "check_reward_isolation PASS получен в fallback-режиме; его собственный тест tracked-only падает",
+      "detail": "git недоступен → скан по файловой системе (шире tracked-only, PASS сильнее), но тест test_case_dir_scan_is_tracked_only_and_fast падает на assert not SCAN_FALLBACK_CODE; файл 24 passed, 1 failed. Это ограничение среды (нет gitdir), не дефект стража.",
+      "evidence": "вывод check_reward_isolation.py (SCAN-FALLBACK-FILESYSTEM); pytest tools/tests/test_check_reward_isolation.py → 24 passed, 1 failed",
+      "impact": "PASS по существу валиден; свойство «tracked-only и ~1 с» в этом чекауте не подтверждено"
+    }
+  ],
+  "what_would_make_numbers_provable": [
+    "eval_roles.py: всегда сохранять кассету ответов (id, content, completion_tokens, call_seconds, ttft_header) рядом с агрегатом — механизм --stub-responses уже есть в tools/eval_roles.py:300-321",
+    "приёмка: сохранять server.log и сам дамп ответов в evidence/runs/<run>/ (не только агрегат)",
+    "SFT/RL: копировать journal.json + heartbeat.json в evidence/runs/<run>/ по C-066 сразу после прогона (сейчас evidence/runs пуст, кроме eval-r9-v2)",
+    "объявлять определения в facts: tokens_seen (позиции упаковки против предсказанных токенов), ttft (измерен/подставлен), throughput (steady-state/среднее)",
+    "для латентности: либо стриминг с x_axiom_ttft_ms, либо убрать порог TTFT из вердикта; при errors==n латентность = not_measured",
+    "один канонический путь журнала на прогон; run_ref в facts должен совпадать с путём, куда писал прогон"
+  ]
+}

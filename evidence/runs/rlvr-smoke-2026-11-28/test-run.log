@@ -1,0 +1,53 @@
+# C-054: абсолютные домашние пути в выводе pytest переписаны в ~/…
+# 2026-11-28T22:22:03+03:00
+## pytest test_run_rl_roles.py
+....................................                                     [100%]
+=============================== warnings summary ===============================
+../../../../../../tmp/rlvr-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:487
+  /tmp/rlvr-venv/lib/python3.12/site-packages/_pytest/cacheprovider.py:487: PytestCacheWarning: cache could not write path ~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-hm-impl-1-18ec4b2c4e29d497-4044674-0/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-hm-impl-1-18ec4b2c4e29d497-4044674-0/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+36 passed, 1 warning in 0.14s
+EXIT=0
+## check_reward_isolation
+C-039 · контур награды RL (AD-2): LLM-судья и внешние API вне пути награды
+Каталог: ~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-hm-impl-1-18ec4b2c4e29d497-4044674-0
+Область сканирования: файловая система (**/*.py) — режим отката без git; проверяются корни пути награды и их импорт-замыкание
+
+Корни пути награды (3) — объявлены, не подразумеваются:
+  env/reward.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+  env/verifier.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+  env/run.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+
+Файлы контура награды (5) — корни, пакетный __init__ и транзитивные импорты внутри пакета:
+  env/__init__.py — __init__ пакета контура env/ (исполняется при импорте корня)
+  env/reward.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+  env/run.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+  env/util.py — ← env/verifier.py: from .util import is_sha256_hex, run_cmd, sha256_file
+  env/verifier.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+
+Импорт-зависимости контура: нет (контур замкнут в своём пакете)
+
+Судейские модули в репозитории (6):
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+
+Нарушения (0): обращений к LLM-судье, LLM-клиентам и внешним API в пути награды нет
+
+Замечания (1) — гейт не красят:
+  [SCAN-FALLBACK-FILESYSTEM] . — git недоступен или каталог не репозиторий — скан по файловой системе (**/*.py), включая untracked-файлы; фильтр tracked-only не применён
+
+Итог: PASS — награда считается из артефактов, судья вне контура
+EXIT=0
+## fixtures hashes
+af49fcce90ad44fba173bb87dd2fe21184eb29a4d02d456ce0ef1aef5141db72  evidence/runs/rlvr-smoke-2026-11-28/fixtures/golden.jsonl
+b8e32a1a017fbb72f3c198b588e571342e0172cacffa5048d59ccba4c459ed56  evidence/runs/rlvr-smoke-2026-11-28/fixtures/rollouts.jsonl
+a6032102251a31c465f738ec6f1de19c1f309618f18b712088b57eea10b91351  evidence/runs/rlvr-smoke-2026-11-28/fixtures/train.jsonl
+## journals hashes
+5edc5ee560bcd49c1b177084b3299779dfe82b8219437ff457b4d7a0f47288e8  evidence/runs/rlvr-smoke-2026-11-28/smoke-small/stage-journal.json
+e8ab151b1fca2118ebb9c791cb431bd90f22b53a3955ef22af9a9c74dedcbfa8  evidence/runs/rlvr-smoke-2026-11-28/smoke-stop/stage-journal.json

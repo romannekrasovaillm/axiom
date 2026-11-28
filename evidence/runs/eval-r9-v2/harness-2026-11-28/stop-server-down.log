@@ -1,0 +1,2 @@
+eval_roles: scope=role_acceptance status=NOT_MEASURED acceptance=NOT_MEASURED reasons=server_unavailable n=0/150
+eval_roles: NOT_MEASURED  latency=none:n/a

@@ -1,0 +1,459 @@
+{
+  "schema": "axiom-gpu-runs/1",
+  "date": "2026-11-28",
+  "generated_at": "2026-11-28T22:10:00+03:00",
+  "purpose": "Реестр GPU-прогонов и нагрузок GB10 на 28.11.2026: кто, что, когда, чекпойнт, смета, статус; проверка AD-7/AD-8",
+  "host": {
+    "name": "GB10 / DGX Spark",
+    "shared_root": "~/gb10-shared",
+    "queue_lock": "~/gb10-shared/run.lock",
+    "owner_file": "~/gb10-shared/run.lock.owner.json",
+    "load_registry": "~/gb10-shared/.locks",
+    "live_check": "NOT-VERIFIED",
+    "live_check_reason": "nvidia-smi в песочнице: couldn't communicate with the NVIDIA driver (exit 9); GB10 в LAN/tailscale недоступен; tmux-сервера в песочнице нет",
+    "checked_at": "2026-11-28T22:07:51+03:00"
+  },
+  "ad7_violation": true,
+  "runs": [
+    {
+      "run_ref": "axiom-sft-r9-v2d-compact",
+      "active": true,
+      "kind": "sft",
+      "what": "SFT R9 v2d: compact-v1 (seq 512), 4 000 шагов, чекпойнт каждые 200",
+      "who": {
+        "launched_by": "claude-code (ветка …-3747508-2), inferred",
+        "approved_by": "architect — автономия владельца 28.11",
+        "profile": null,
+        "confidence": "inferred",
+        "evidence": "evidence/budget/axiom-sft-r9-v2d-compact.json#/approved_by (ветка arch/claude-code-…-3747508-2)"
+      },
+      "when": {
+        "started_at": null,
+        "budget_created_at": "2026-11-28T20:40:00+03:00",
+        "deadline": null,
+        "note": "фактический старт в журнале вне песочницы; в репозитории не зафиксирован"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": null,
+        "tree_hash": null,
+        "note": "выходной каталог и хеш не запинены — риск AD-4; базовый tree_hash в фактах расходится (c2e7102a в role-model-v1 против feda38cc в r9-v1/r9-v2b)"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-sft-r9-v2d-compact.json",
+        "gpu_hours_estimate": 1.2,
+        "preflight": "FAIL",
+        "preflight_reason": "budget_method: не ссылается на метод AD-8 (калибровка 2412.19437/343 TFLOP/s либо формула 6·N·D/recompute)"
+      },
+      "budget_file": "evidence/budget/axiom-sft-r9-v2d-compact.json",
+      "actual": {
+        "steps": 4000,
+        "step_seconds": 0.84,
+        "gpu_hours": 0.9333,
+        "gpu_hours_with_budget_overhead": 1.1333,
+        "fraction_of_budget": 0.7778,
+        "quality": "reported",
+        "source": ".arch-handoff/TASK.md и миссия: 0,84 с/шаг × 4 000; журнал v2d в репозитории отсутствует",
+        "cross_check": "1,61 с/шаг при seq 1024 × 512/1024 = 0,805 с; факт 0,84 на 4,3% выше линейной оценки"
+      },
+      "status": "running",
+      "status_quality": "reported",
+      "status_evidence": [
+        "evidence/facts/role-model-v1-2026-11-28.json#/delivered/runtime_smoke"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "training-нагрузка; при живых 8097/8098 — третья одновременная",
+      "ad8_note": "файл сметы есть; структурный preflight не открывает прогон; арифметика в пределах 1,2 GPU-ч",
+      "status_note": "при 0,84 с/шаг 4 000 шагов ≈ 56 мин; если старт был в 20:40, к 22:00 прогон должен был завершиться — статус running требует live-проверки"
+    },
+    {
+      "run_ref": "serve-8097",
+      "active": true,
+      "kind": "serve",
+      "what": "pocket_server :8097 — v1 sft_step_1408, chat-v1 (BOS), decode-guard none, max_len 4096",
+      "who": {
+        "launched_by": "сессия ролевой модели (ветка f48d2bc4), inferred",
+        "approved_by": null,
+        "profile": null,
+        "confidence": "inferred",
+        "evidence": "evidence/facts/r9-v1-facade-chat-v1-2026-11-28.json#/subject_of_measurement/serving_code"
+      },
+      "when": {
+        "started_at": null,
+        "stopped_at": null,
+        "note": "время подъёма не зафиксировано; последнее подтверждение — зонд 30 golden"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints-v1-archive/sft_step_1408",
+        "tree_hash": "23bf8a55",
+        "note": "tree_hash — префикс из факта; полный хеш не приведён"
+      },
+      "budget": {
+        "file": null,
+        "gpu_hours_estimate": null,
+        "preflight": "MISSING",
+        "preflight_reason": "сметы сервиса нет; AD-8 к сервису не применялся"
+      },
+      "budget_file": null,
+      "actual": null,
+      "status": "running",
+      "status_quality": "measured_at_probe",
+      "status_evidence": [
+        "evidence/facts/r9-v1-facade-chat-v1-2026-11-28.json#/subject_of_measurement/serving_code"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "инференс-нагрузка; одновременно с 8098 — уже нарушение AD-7",
+      "ad8_note": "сметы нет; классификация «сервис vs прогон» не решена"
+    },
+    {
+      "run_ref": "serve-8098",
+      "active": true,
+      "kind": "serve",
+      "what": "pocket_server :8098 — v2c sft_step_4000, guard r9 + no-repeat 4 (prod, c44c404d), max_len 4096",
+      "who": {
+        "launched_by": "claude-code (ветка …-3747508-1), inferred",
+        "approved_by": null,
+        "profile": null,
+        "confidence": "inferred",
+        "evidence": "evidence/facts/guard-deadlock-fix-2026-11-28.json#/verification/production"
+      },
+      "when": {
+        "started_at": null,
+        "stopped_at": null,
+        "note": "время перезапуска в прод-режиме не зафиксировано"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000",
+        "tree_hash": null,
+        "note": "tree_hash выходного чекпойнта не приведён в фактах"
+      },
+      "budget": {
+        "file": null,
+        "gpu_hours_estimate": null,
+        "preflight": "MISSING",
+        "preflight_reason": "сметы сервиса нет; AD-8 к сервису не применялся"
+      },
+      "budget_file": null,
+      "actual": null,
+      "status": "running",
+      "status_quality": "measured_at_probe",
+      "status_evidence": [
+        "evidence/facts/r9-v2c-eval-2026-11-28.json#/subject_of_measurement/serving_code",
+        "evidence/facts/guard-deadlock-fix-2026-11-28.json#/verification/production"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "инференс-нагрузка; одновременно с 8097 — уже нарушение AD-7",
+      "ad8_note": "сметы нет; классификация «сервис vs прогон» не решена"
+    },
+    {
+      "run_ref": "axiom-eval-r9-v2b",
+      "active": false,
+      "kind": "eval",
+      "what": "eval_roles R9 n=150 (max_tokens 1024) через фасад; остановлен на 72/150",
+      "who": {
+        "launched_by": "исполнитель сессии ролевой модели",
+        "approved_by": "architect — ADR-083 Decision 6",
+        "profile": null,
+        "confidence": "inferred",
+        "evidence": "evidence/budget/axiom-eval-r9-v2b.json#/approved_by"
+      },
+      "when": {
+        "started_at": null,
+        "stopped_at": "2026-11-28T19:21:00+03:00",
+        "note": "стоп на 72/150; причина остановки признана ошибочной, смета не исчерпана"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1600",
+        "tree_hash": "8331840f",
+        "note": "tree_hash — префикс из факта"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-eval-r9-v2b.json",
+        "gpu_hours_estimate": 0.7,
+        "preflight": "FAIL",
+        "preflight_reason": "budget_method: не ссылается на метод AD-8"
+      },
+      "budget_file": "evidence/budget/axiom-eval-r9-v2b.json",
+      "actual": {
+        "requests": 84,
+        "server_log_seconds": 874,
+        "gpu_hours_lower_bound": 0.2428,
+        "quality": "measured_partial",
+        "source": "docs/reviews/DECODE-SPEED-2026-11-28.ru.md §1; server.log"
+      },
+      "status": "stopped",
+      "status_quality": "measured",
+      "status_evidence": [
+        "evidence/budget/axiom-eval-r9-v2b.json#/amendments/1",
+        "docs/reviews/DECODE-SPEED-2026-11-28.ru.md"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "нагрузка завершена; в момент работы совмещалась с сервером/обучением — окно не восстановлено",
+      "ad8_note": "смета 0,7 GPU-ч; факт ниже лимита; preflight FAIL по методу"
+    },
+    {
+      "run_ref": "axiom-sft-r9-v2c",
+      "active": false,
+      "kind": "sft",
+      "what": "SFT R9 v2c: train.jsonl, LR 2e-4, 4 000 шагов, seq 1024",
+      "who": {
+        "launched_by": "не зафиксирован",
+        "approved_by": "architect — автономия владельца 28.11",
+        "profile": null,
+        "confidence": "unknown",
+        "evidence": "evidence/budget/axiom-sft-r9-v2c.json#/approved_by"
+      },
+      "when": {
+        "started_at": null,
+        "completed_at": null,
+        "note": "завершён: чекпойнт sft_step_4000 используется сервером 8098"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000",
+        "tree_hash": null,
+        "note": "tree_hash не приведён в фактах"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-sft-r9-v2c.json",
+        "gpu_hours_estimate": 2.0,
+        "preflight": "FAIL",
+        "preflight_reason": "budget_method: не ссылается на метод AD-8"
+      },
+      "budget_file": "evidence/budget/axiom-sft-r9-v2c.json",
+      "actual": {
+        "gpu_hours": null,
+        "quality": "unknown",
+        "note": "stage-journal вне песочницы; в репозитории нет"
+      },
+      "status": "completed",
+      "status_quality": "inferred",
+      "status_evidence": [
+        "evidence/facts/r9-v2c-eval-2026-11-28.json#/subject_of_measurement/checkpoint"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "завершён; чекпойнт стал нагрузкой 8098",
+      "ad8_note": "смета 2,0 GPU-ч; фактическое время не зафиксировано; preflight FAIL по методу"
+    },
+    {
+      "run_ref": "axiom-sft-r9-v2",
+      "active": false,
+      "kind": "sft",
+      "what": "SFT R9 v2b: 1 600 шагов, seq 1024, LR 5e-5",
+      "who": {
+        "launched_by": "не зафиксирован",
+        "approved_by": "architect — ADR-082 §4",
+        "profile": null,
+        "confidence": "unknown",
+        "evidence": "evidence/budget/axiom-sft-r9-v2.json#/approved_by"
+      },
+      "when": {
+        "started_at": null,
+        "completed_at": null,
+        "note": "завершён; wall_clock_s 3069.637"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints-v2b-archive/sft_step_1600",
+        "tree_hash": "8331840f",
+        "note": "tree_hash — префикс из факта"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-sft-r9-v2.json",
+        "gpu_hours_estimate": 1.0,
+        "preflight": "FAIL",
+        "preflight_reason": "stop_rule отсутствует; budget_method не ссылается на метод AD-8"
+      },
+      "budget_file": "evidence/budget/axiom-sft-r9-v2.json",
+      "actual": {
+        "steps": 1600,
+        "wall_clock_s": 3069.637,
+        "gpu_hours": 0.8527,
+        "quality": "measured",
+        "source": "evidence/facts/role-model-v1-2026-11-28.json#/sft_v2"
+      },
+      "status": "completed",
+      "status_quality": "measured",
+      "status_evidence": [
+        "evidence/facts/role-model-v1-2026-11-28.json#/sft_v2",
+        "evidence/facts/r9-v2b-eval-2026-11-28.json#/run_v2b"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "завершён; сервер поднят после завершения (факт v2b: один процесс за раз в тот момент)",
+      "ad8_note": "смета 1,0 GPU-ч после амендмента; факт 0,853 — в пределах; preflight FAIL по stop_rule и методу"
+    },
+    {
+      "run_ref": "axiom-sft-r9",
+      "active": false,
+      "kind": "sft",
+      "what": "SFT R9 v1: 1 408 шагов, LR 2e-4; чекпойнт sft_step_1408",
+      "who": {
+        "launched_by": "не зафиксирован",
+        "approved_by": "architect",
+        "profile": null,
+        "confidence": "unknown",
+        "evidence": "evidence/budget/axiom-sft-r9.json"
+      },
+      "when": {
+        "started_at": null,
+        "completed_at": null,
+        "note": "завершён; чекпойнт используется сервером 8097"
+      },
+      "checkpoint": {
+        "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+        "output": "~/gb10-shared/checkpoints/sft-checkpoints-v1-archive/sft_step_1408",
+        "tree_hash": "23bf8a55",
+        "note": "tree_hash — префикс из факта"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-sft-r9.json",
+        "gpu_hours_estimate": 2.5,
+        "preflight": "FAIL",
+        "preflight_reason": "stop_rule отсутствует; budget_method не ссылается на метод AD-8"
+      },
+      "budget_file": "evidence/budget/axiom-sft-r9.json",
+      "actual": {
+        "gpu_hours": null,
+        "quality": "unknown",
+        "note": "в репозитории журнала v1 нет; loss 0,098 и 10/10 контрактных — из role-model-v1"
+      },
+      "status": "completed",
+      "status_quality": "inferred",
+      "status_evidence": [
+        "evidence/facts/r9-v1-facade-chat-v1-2026-11-28.json#/subject_of_measurement/checkpoint"
+      ],
+      "ad7_model_load": true,
+      "ad7_note": "завершён; чекпойнт стал нагрузкой 8097",
+      "ad8_note": "смета 2,5 GPU-ч; фактическое время не зафиксировано; preflight FAIL"
+    },
+    {
+      "run_ref": "axiom-rl-roles-v1",
+      "active": false,
+      "kind": "rl",
+      "what": "RLVR ролей: 50 шагов × 4 промпта × группа 8; гейт входа ADR-084 §2",
+      "who": {
+        "launched_by": "не запущен",
+        "approved_by": "architect — ADR-084 §3",
+        "profile": null,
+        "confidence": "n/a",
+        "evidence": "evidence/budget/axiom-rl-roles-v1.json#/approved_by"
+      },
+      "when": {
+        "started_at": null,
+        "note": "заблокирован: GPU занят, кассета роллаутов не сгенерирована"
+      },
+      "checkpoint": {
+        "base": "SFT-чекпойнт роли",
+        "output": null,
+        "tree_hash": null,
+        "note": "прогона не было"
+      },
+      "budget": {
+        "file": "evidence/budget/axiom-rl-roles-v1.json",
+        "gpu_hours_estimate": 1.5,
+        "preflight": "FAIL",
+        "preflight_reason": "budget_method: не ссылается на метод AD-8"
+      },
+      "budget_file": "evidence/budget/axiom-rl-roles-v1.json",
+      "actual": null,
+      "status": "planned_blocked",
+      "status_quality": "reported",
+      "status_evidence": [
+        "docs/specs/RLVR-RUN.ru.md#8-известные-ограничения-на-2811",
+        "evidence/facts/role-model-v1-2026-11-28.json#/rlvr_stage_gap"
+      ],
+      "ad7_model_load": false,
+      "ad7_note": "не запущен — вклада в текущее нарушение нет",
+      "ad8_note": "смета есть, preflight FAIL по методу"
+    }
+  ],
+  "ad7": {
+    "rule": "AD-7: на Spark одновременно исполняется одна нагрузка, требующая модели; конкуренция снимается только через реестр локов ~/gb10-shared/.locks",
+    "verdict": "VIOLATION",
+    "declared_concurrent": [
+      {
+        "run_ref": "axiom-sft-r9-v2d-compact",
+        "kind": "training",
+        "checkpoint": "axiom-40m/step-00001221"
+      },
+      {
+        "run_ref": "serve-8097",
+        "kind": "inference",
+        "checkpoint": "sft_step_1408"
+      },
+      {
+        "run_ref": "serve-8098",
+        "kind": "inference",
+        "checkpoint": "sft_step_4000"
+      }
+    ],
+    "permit": {
+      "active": false,
+      "check": "python3 tools/check_colocation_permit.py --dir evidence/permits → PASS, разрешений 0, находок 0",
+      "revoked": "co-run-axiom-slice (истёк 2026-11-25; коммит dd656055)"
+    },
+    "live_verification": "NOT-VERIFIED: nvidia-smi недоступен из песочницы; вывод основан на фактах репозитория и миссии",
+    "required_action": "остановить один из серверов (8097 — зондовый, 8098 — prod) решением владельца/архитектора; до остановки новые GPU-задачи не запускать",
+    "who_can_stop": "владелец/архитектор; миссия запрещает мне останавливать GPU-процессы",
+    "minimum_declared": 2,
+    "minimum_declared_note": "два разных чекпойнта на 8097 и 8098 заявлены одновременно; живой проверки нет",
+    "verdict_basis": "декларация миссии + факты репозитория; live nvidia-smi недоступен"
+  },
+  "ad8": {
+    "rule": "AD-8: смета evidence/budget/<run-ref>.json до запуска; preflight fail-closed",
+    "verdict": "GAP",
+    "batch_runs_checked": 6,
+    "budget_files_present": 6,
+    "preflight_pass": 0,
+    "preflight_fail": 6,
+    "service_runs_without_budget": [
+      "serve-8097",
+      "serve-8098"
+    ],
+    "gate_verify": {
+      "command": "python3 tools/check_budget_gate.py --verify",
+      "result": "PASS — сметы 5 объявленных прогонов",
+      "blind_spot": "сегодняшние 6 прогонов не входят в DECLARED_RUN_REFS; зелёный C-041 их не покрывает"
+    },
+    "common_failure": "budget_method не содержит ни маркера калибровки (2412.19437/343), ни формулы (6·N·D/6ND/recompute); у axiom-sft-r9 и axiom-sft-r9-v2 также отсутствует stop_rule",
+    "v2d_arithmetic": {
+      "rate_seconds_per_step": 0.84,
+      "steps": 4000,
+      "compute_seconds": 3360,
+      "compute_gpu_hours": 0.9333,
+      "budget_gpu_hours": 1.2,
+      "headroom_gpu_hours": 0.2667,
+      "fraction_of_budget": 0.7778,
+      "expected_total_with_budget_overhead": 1.1333,
+      "margin_at_budget_overhead": 0.0667,
+      "margin_minutes": 4.0,
+      "verdict": "PASS по арифметике при допущении 0,2 ч накладных; запас тонкий (4 мин при собственной оценке накладных 0,2 ч); нужен stage-journal для подтверждения, что 0,84 — полная цена шага, а не только steady-state"
+    },
+    "recommendation": "не ослаблять страж; либо привести budget_method к формуле AD-8, либо отдельным ADR признать измеренную цену шага законным методом и расширить METHOD_MARKERS тестом; после исправления добавить 6 run-ref в DECLARED_RUN_REFS"
+  },
+  "h14": {
+    "rule": "H14: один GPU-прогон на загрузку; перед длинным прогоном — reboot",
+    "status": "NOT-VERIFIED",
+    "evidence": "evidence/host-health/axiom-slice-20261124.json не несёт boot_started_at/gpu_runs_since_boot/gpu_touched_since_boot (старая схема)",
+    "required_before_next_long_run": "свежий host_health_report.py с --runs-dir ~/gb10-shared/runs; check_host_health --run-ref <ref>"
+  },
+  "sources": [
+    "docs/reviews/GPU-QUEUE-2026-11-28.ru.md",
+    "evidence/budget/axiom-sft-r9-v2d-compact.json",
+    "evidence/budget/axiom-sft-r9-v2c.json",
+    "evidence/budget/axiom-eval-r9-v2b.json",
+    "evidence/budget/axiom-rl-roles-v1.json",
+    "evidence/budget/axiom-sft-r9-v2.json",
+    "evidence/budget/axiom-sft-r9.json",
+    "evidence/facts/role-model-v1-2026-11-28.json",
+    "evidence/facts/r9-v1-facade-chat-v1-2026-11-28.json",
+    "evidence/facts/r9-v2c-eval-2026-11-28.json",
+    "evidence/facts/r9-v2b-eval-2026-11-28.json",
+    "evidence/facts/guard-deadlock-fix-2026-11-28.json",
+    "docs/reviews/DECODE-SPEED-2026-11-28.ru.md",
+    ".arch-handoff/TASK.md"
+  ]
+}

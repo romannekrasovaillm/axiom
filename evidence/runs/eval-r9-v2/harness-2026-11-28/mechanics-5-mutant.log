@@ -1,0 +1,2 @@
+eval_roles: scope=mechanics_only status=FAIL acceptance=NOT_MEASURED reasons=mechanics_only n=5/150
+eval_roles: FAIL R9=fail latency=stub:fail

@@ -1,0 +1,138 @@
+{
+  "schema": "axiom-eval-runs/1",
+  "date": "2026-11-28",
+  "role": "R9",
+  "acceptance_volume": 150,
+  "acceptance_status": "NOT_MEASURED",
+  "valid_acceptance_runs": [],
+  "verdict_source": "docs/reviews/ACCEPT-R9-HARNESS-2026-11-28.ru.md",
+  "canonical_command": "evidence/runs/eval-r9-v2/run-acceptance-r9-150.sh",
+  "excluded": [
+    {
+      "file": "acceptance-50.json",
+      "sha256": "fdea74ef69065e31e50fe1cfc670f515d7f9ba9df57c3c307bc014ef46d913c3",
+      "generated_at": "2026-11-28T15:44:00Z",
+      "n": 50,
+      "errors": 0,
+      "recorded_verdict": "FAIL",
+      "measured": {
+        "subject": "model",
+        "model_measured": true,
+        "answers_source": "server"
+      },
+      "in_verdict": false,
+      "status": "EXCLUDED",
+      "reasons": [
+        "n_below_acceptance_volume"
+      ],
+      "note": "Диагностика без грамматики, n=50 < 150. Числа 0/50 справочные; вердикта не дают. Пороги в файле остаются прежними."
+    },
+    {
+      "file": "acceptance-20-guard5.json",
+      "sha256": "dc304e72c6884204fa18743e68ccc1bed6f95fe8096daa69c2d20a63aa3c0c69",
+      "generated_at": "2026-11-28T16:56:06Z",
+      "n": 20,
+      "errors": 0,
+      "recorded_verdict": "FAIL",
+      "measured": {
+        "subject": "model",
+        "model_measured": true,
+        "answers_source": "server"
+      },
+      "in_verdict": false,
+      "status": "EXCLUDED",
+      "reasons": [
+        "n_below_acceptance_volume",
+        "guard_no_repeat_deadlock"
+      ],
+      "note": "n=20 при guard r9 и --no-repeat-ngram 5: whitespace-цикл/дедлок (median 38,4 с, 13,35 ток/с). Диагностика дефекта декода, не вердикт модели."
+    },
+    {
+      "file": "acceptance-50-guard.json",
+      "sha256": "0fd5b61b050b79e3dbfbd09bfdc47c052cf2a6bb16edc84aaee39a40bd6f04d0",
+      "generated_at": "2026-11-28T16:01:06Z",
+      "n": 50,
+      "errors": 50,
+      "recorded_verdict": "FAIL",
+      "measured": {
+        "subject": "model",
+        "model_measured": true,
+        "answers_source": "server"
+      },
+      "in_verdict": false,
+      "status": "INVALID",
+      "reasons": [
+        "all_requests_failed",
+        "server_started_without_net_import",
+        "latency_pass_artifact"
+      ],
+      "note": "50/50 ответов — 503 model_not_loaded: фасад запущен скриптом без -m env.pocket_server, net не импортировался. Поле latency.passed=true — артефакт подсчёта мгновенных отказов; в eval_roles исправлено (латентность только по успешным ответам)."
+    }
+  ],
+  "external_excluded": [
+    {
+      "path": "~/gb10-shared/runs/axiom-eval-r9-v2b/eval-r9-150.json",
+      "n": 72,
+      "status": "EXCLUDED",
+      "reasons": [
+        "stopped_at_72_of_150",
+        "partial_aggregation_not_published"
+      ],
+      "note": "Прогон остановлен на 72/150; частичная агрегация в артефакт не записана. Основание остановки позже признано ошибочным (evidence/budget/axiom-eval-r9-v2b.json#amendments), но приёмочного n=150 нет."
+    },
+    {
+      "path": "evidence/sft-v1-2026-11-26/eval-roles-r9-50.json",
+      "n": 50,
+      "status": "EXCLUDED",
+      "reasons": [
+        "n_below_acceptance_volume",
+        "pre_chat_v1_checkpoint"
+      ],
+      "note": "v1-чекпойнт и раскладка до chat-v1; историческая диагностика."
+    },
+    {
+      "path": "evidence/facts/r9-v2c-eval-2026-11-28.json#/results",
+      "n": 30,
+      "status": "EXCLUDED",
+      "reasons": [
+        "n_below_acceptance_volume",
+        "max_tokens_384_diagnostic"
+      ],
+      "note": "Зонд 27/30 на v2c (без полной приёмки) — источник ожидаемых чисел, не вердикт."
+    }
+  ],
+  "harness_mechanics": [
+    {
+      "file": "harness-2026-11-28/mechanics-5-ideal-a.json",
+      "scope": "mechanics_only",
+      "status": "PASS",
+      "acceptance_status": "NOT_MEASURED",
+      "note": "Стаб-кассета, n=5: механика метрик; к модели отношения не имеет."
+    },
+    {
+      "file": "harness-2026-11-28/mechanics-5-mutant.json",
+      "scope": "mechanics_only",
+      "status": "FAIL",
+      "acceptance_status": "NOT_MEASURED",
+      "note": "Контрпример: false_complete=1, битый JSON → FAIL; метрика различает."
+    },
+    {
+      "file": "harness-2026-11-28/stop-server-down.json",
+      "scope": "role_acceptance",
+      "status": "NOT_MEASURED",
+      "acceptance_status": "NOT_MEASURED",
+      "note": "Сервер недоступен: запросы не отправлялись (стоп-правило server_unavailable)."
+    },
+    {
+      "file": "harness-2026-11-28/stop-n5-diagnostic.json",
+      "scope": "role_acceptance",
+      "status": "NOT_MEASURED",
+      "acceptance_status": "NOT_MEASURED",
+      "note": "Живой CPU-фикстур-сервер, n=5 < 150: числа записаны, вердикта нет."
+    }
+  ],
+  "fixtures": {
+    "path": "fixtures/",
+    "warning": "Синтетика для проверки механики (meta.mechanics_only=true). НЕ golden, в вердикт не входит (ADR-080 §2, AD-12)."
+  }
+}

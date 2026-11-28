@@ -1,0 +1,55 @@
+{
+  "schema": "axiom/decode-compact-probe/1",
+  "subject": "decoder_stack_cpu",
+  "model_measured": false,
+  "gpu_used": false,
+  "gpu_note": "прогон на GB10 запрещён (AD-7: sft-r9-v2d); модельные числа — только после освобождения GPU",
+  "golden": {
+    "path": "~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-cc-impl-1-18ec4b164ce98a47-4041547-0/evidence/sft-r9-2026-11-28/raw-pairs-step1408.jsonl",
+    "n": 10,
+    "note": "n=50 требует ~/gb10-shared/datasets/roles/roles-v1-s1337 (на CPU-хосте нет); это частичный замер"
+  },
+  "tokenizer": {
+    "path": ".scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+    "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "note": "пин сверяем с evidence/sft-v1-2026-11-26/stage-journal.json#/tokenizer.hash"
+  },
+  "serialization": {
+    "n": 10,
+    "token_source": "tokenizer",
+    "reference_maskable_on_real_vocab": {
+      "ok": true,
+      "checked": 858
+    },
+    "spaced_all_rejected": true,
+    "compact": {
+      "json_valid": 1.0,
+      "avg_tokens": 85.8,
+      "max_tokens": 106,
+      "structural_ws_chars": 0
+    },
+    "spaced": {
+      "avg_tokens": 89.7,
+      "structural_ws_chars": 80
+    }
+  },
+  "stress": {
+    "variants": 200,
+    "n_repeat_ngram": 4,
+    "legacy_grammar_deadlock": 161,
+    "compact_grammar_deadlock": 0,
+    "legacy_accepting": 0,
+    "compact_accepting": 200,
+    "compact_structural_ws_chars": 0
+  },
+  "verdict": {
+    "compact_json_valid": 1.0,
+    "grammar_deadlock": 0,
+    "avg_tokens": 85.8,
+    "within_120_tokens": true
+  },
+  "gpu_command": {
+    "server": "python3 env/pocket_server.py --config-path net/config-arch195m.json --ckpt ~/gb10-shared/checkpoints/sft-checkpoints/<step> --tokenizer-dir ~/gb10-shared/datasets/axiom-slice-v1/tokenizer --decode-guard r9 --no-repeat-ngram 4 --prompt-format tokens --port 8098",
+    "eval": "python3 tools/eval_roles.py --base-url http://127.0.0.1:8098 --golden ~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl --roles r9 --n 50 --out ~/gb10-shared/runs/<run>/eval-r9-50.json"
+  }
+}

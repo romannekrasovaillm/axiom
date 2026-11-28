@@ -1,0 +1,23 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "rl-roles-2026-11-28",
+  "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+  "gpu_hours_estimate": 2.0,
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "budget_method": "Смета до запуска (AD-8/C-041, ADR-084 §3, ADR-085 §7): роллаут-доминантная оценка по измеренной латентности, не по паддинг-токенам. 20 шагов × 4 промпта × группа 8 = 640 train-роллаутов; пересэмплирование константных групп ≤ 3 попыток (худший случай 2 560), ожидаемая надбавка 30 % → ≈ 832; golden-кассета 50 вызовов (n = min(50, 314)); гейт-проба 8 промптов × 8 = 64. Итого ≈ 946 вызовов (худший 2 674). Латентность: измеренная v2b — call_seconds median 10,697 с, p95 12,684 с, 95,73 ток/с (evidence/runs/eval-r9-v2/acceptance-50.json), v2c — 6–21 с/запрос; рабочая точка после компактной грамматики 4–5 с. 946 × 4 с ≈ 63 мин, 946 × 10,7 с ≈ 169 мин; плюс загрузка/компиляция 3 мин и шаг оптимизатора 1 мин. Диапазон 1,1–2,9 GPU-ч, смета 2,0 GPU-ч. Формула 6·N·D проверена для шага: 20 × 4 × 8 × ~160 ток. ≈ 102 тыс. ток.; forward+backward при 3–5 тыс. ток/с ≈ 20–34 с, менее 1 % бюджета — доминируют роллауты.",
+  "stop_rule": "гейт входа ADR-084 §2 fail-closed; после 20 шагов дельта status_match на golden ≤ 0 — остановка (stopped_no_delta); превышение 2,0 GPU-ч — стоп после ближайшего эвал-шага, без «ещё немного шагов» (AD-8); превышение сметы фиксируется фактом, а не подкруткой порога",
+  "created_at": "2026-11-28T22:20:00+03:00",
+  "approved_by": "исполнитель offer-45 (hm-impl-1) — смета составлена ДО запуска; утверждение архитектора требуется до старта (F-1)",
+  "links": {
+    "adr": [
+      "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md",
+      "docs/adr/ADR-085-algoritmika-rlvr-roley-po-referensnoy-realizacii.md"
+    ],
+    "spec": "docs/specs/RLVR-RUN.ru.md",
+    "tool": "tools/run_rl_roles.py, tools/gen_rollouts.py",
+    "latency": "evidence/runs/eval-r9-v2/acceptance-50.json#/latency",
+    "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000",
+    "canonical_location_blocked": "evidence/budget/ — вне границ записи ADR-176 (монтирован read-only); файл просится у архитектора в канонический каталог до старта прогона"
+  }
+}

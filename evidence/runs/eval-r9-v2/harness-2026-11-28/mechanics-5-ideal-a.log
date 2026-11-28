@@ -1,0 +1,2 @@
+eval_roles: scope=mechanics_only status=PASS acceptance=NOT_MEASURED reasons=mechanics_only n=5/150
+eval_roles: PASS R9=pass latency=stub:pass

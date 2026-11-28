@@ -95,3 +95,10 @@ profiles:
   allow_paths: [docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
   budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+- id: rl-impl-1
+  adapter: openclaw
+  role: implementation
+  acceptance: repository_gate
+  allow_paths: [net/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 7200, idle_timeout_secs: 1200}

@@ -1,0 +1,5 @@
+{"id": "mech-r9-0001", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 0.5, "ttft_ms": 80.0, "completion_tokens": 120}
+{"id": "mech-r9-0002", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 0.55, "ttft_ms": 90.0, "completion_tokens": 125}
+{"id": "mech-r9-0003", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 0.6, "ttft_ms": 100.0, "completion_tokens": 130}
+{"id": "mech-r9-0004", "content": "{\"status\": \"blocked\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 0.65, "ttft_ms": 110.0, "completion_tokens": 135}
+{"id": "mech-r9-0005", "content": "{\"status\": \"partial\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 0.7, "ttft_ms": 120.0, "completion_tokens": 140}

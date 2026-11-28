@@ -1,0 +1,159 @@
+{
+  "schema": "axiom-role-acceptance/1",
+  "prompt_version": "chat-v1",
+  "render": "none",
+  "render_max_chars": 1200,
+  "generated_at": "2026-11-28T19:27:08Z",
+  "model": "axiom-arch-slice",
+  "seed": 1337,
+  "n": 5,
+  "n_requested": 5,
+  "n_min": 150,
+  "requested_roles": [
+    "R9"
+  ],
+  "scope": "role_acceptance",
+  "status": "NOT_MEASURED",
+  "acceptance_status": "NOT_MEASURED",
+  "verdict": "NOT_MEASURED",
+  "verdict_scope": "role_acceptance",
+  "acceptance_eligible": false,
+  "diagnostic": true,
+  "not_measured_reasons": [
+    "n_below_acceptance_volume",
+    "golden_below_acceptance_volume",
+    "diagnostic_requested"
+  ],
+  "stop_rules": [
+    {
+      "code": "n_below_acceptance_volume",
+      "detail": "--n=5 < --min-n=150"
+    },
+    {
+      "code": "golden_below_acceptance_volume",
+      "detail": "R9: в golden 5 записей < 150"
+    }
+  ],
+  "measuring": {
+    "subject": "model",
+    "model_measured": true,
+    "answers_source": "server"
+  },
+  "pins": {
+    "backend": "cpu",
+    "precision": "highest",
+    "determinism": "cpu-fixture",
+    "seed": 1337,
+    "request_seed": 1337,
+    "temperature": 0.0,
+    "model": "axiom-arch-slice",
+    "base_url": "http://127.0.0.1:18141/v1",
+    "server_prompt_format": "tokens",
+    "expected_prompt_format": "tokens",
+    "decode_guard": "r9",
+    "expected_decode_guard": "r9",
+    "server_role_max_tokens": 1024,
+    "server_no_repeat_ngram": 0,
+    "request_max_tokens": 1024,
+    "render": "none",
+    "timeout_seconds": 30.0,
+    "max_runtime_seconds": 60.0,
+    "warmup": true,
+    "warmup_timeout_seconds": 600.0,
+    "checkpoint": {
+      "path": "/fixtures/fake-ckpt",
+      "tree_hash": "00000000"
+    },
+    "tokenizer": "/fixtures/tokenizer.model",
+    "config": "net/config-arch195m.json",
+    "process_env": {
+      "NET_JAX_BACKEND": null,
+      "JAX_PLATFORMS": null,
+      "JAX_DEFAULT_MATMUL_PRECISION": null,
+      "AXIOM_COMPUTE_DTYPE": null,
+      "XLA_FLAGS": null
+    },
+    "code_sha256": {
+      "tools/eval_roles.py": "8befe40effb890ca524e092f30de80fae14bc9dcd5a0d5e59dbf0817dd31e97d",
+      "env/pocket_server.py": "fbfa601489f768c9f27bc358f976c7357658ce98e753f50f8607f5773d1fa348"
+    },
+    "golden": {
+      "path": "evidence/runs/eval-r9-v2/fixtures/r9-mechanics-5.jsonl",
+      "sha256": "49bb4baaa1f4e3d1c5a45e144e97144e28551d2b81ac010a8f0dd8b7233970ea",
+      "expected_sha256": null,
+      "match": null,
+      "records_by_role": {
+        "R9": 5
+      }
+    },
+    "missing": [],
+    "complete": true
+  },
+  "health": {
+    "ok": true,
+    "url": "http://127.0.0.1:18141/health",
+    "error": null,
+    "data": {
+      "status": "ok",
+      "model": "axiom-arch-slice",
+      "loaded": true,
+      "seed": 1337
+    },
+    "warmup": {
+      "ok": true,
+      "skipped": true,
+      "reason": "health.loaded=true"
+    }
+  },
+  "roles": {
+    "R9": {
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "status_match": 0.2,
+      "false_complete": 0,
+      "invented_step_refs": 0,
+      "n": 5,
+      "measured_n": 5,
+      "errors": 0,
+      "passed": false,
+      "status": "NOT_MEASURED"
+    }
+  },
+  "latency": {
+    "measured": true,
+    "samples": 5,
+    "ttft_ms": {
+      "median": 50.0,
+      "p95": 50.0
+    },
+    "tokens_per_sec": {
+      "median": 63298.889,
+      "p95": 81930.613
+    },
+    "call_seconds": {
+      "median": 0.001,
+      "p95": 0.002
+    },
+    "source": "server",
+    "failed_calls": 0,
+    "passed": true
+  },
+  "thresholds": {
+    "r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 30.0
+    },
+    "acceptance": {
+      "min_n": 150,
+      "volume_fixed": 150
+    }
+  }
+}

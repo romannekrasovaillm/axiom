@@ -1,0 +1,493 @@
+{
+  "schema": "axiom-rl-acceptance/1",
+  "date": "2026-11-28",
+  "generated_at": "2026-11-28T22:24:24+03:00",
+  "author": "openclaw / km-ver-2 (verification), задача offer-54",
+  "mission": {
+    "file": ".arch/swarm/MISSION-2026-11-28.md",
+    "file_present_in_checkout": false,
+    "embedded_copy": ".arch-handoff/TASK.md",
+    "criterion": "приёмка RLVR n>=150 независимым прогоном (или NOT_MEASURED с причиной); таблица до/после; отчёт в evidence/facts"
+  },
+  "status": "NOT_MEASURED",
+  "verdict": {
+    "status": "NOT_MEASURED",
+    "reason_code": "rlvr_artifact_absent",
+    "one_line": "RLVR-чекпойнта, журнала стадии и golden для приёмки в чекауте/на хосте нет; сервер и GPU недоступны; независимый прогон n>=150 невозможен. Числа RLVR не заявляются.",
+    "acceptance_criterion_met": false,
+    "what_would_change_it": [
+      "появится RLVR-чекпойнт с пиннутым tree_hash и stage-journal.json схемы axiom-rl-roles-journal/2 со status=ok",
+      "будет доступен сервер с этим чекпойнтом и тот же сервер с SFT-чекпойнтом (A/B, одинаковые флаги) либо cc-gpu с очередью A11",
+      "будет доступен golden роли R9 (>=150 записей) с sha256; в чекауте data/roles отсутствует"
+    ]
+  },
+  "preconditions": {
+    "rlvr_checkpoint": {
+      "present": false,
+      "searched": [
+        "~/gb10-shared (нет каталога; HOME сессии — scope-runtime, реальный ~/gb10-shared тоже отсутствует)",
+        "find / -xdev -name 'stage-journal.json' -o -name '*rl-roles*' (вне чекаута — пусто)",
+        "evidence/runs/** (только eval-r9-v2 с SFT-замерами)"
+      ],
+      "expected_example": "~/gb10-shared/checkpoints/<rl-run>/ (путь выхода стадии не заявлен в коде: run_rl_roles.py — офлайн-механика, оптимизатор подключается носителем net/)",
+      "documentary_confirmation": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md:37 — «прогон RL ещё не исполнен» (отчёт A10); этим же отчётом R9 — FAIL, R4/R2 — NOT_MEASURED"
+    },
+    "rlvr_journal": {
+      "present": false,
+      "expected_schema": "axiom-rl-roles-journal/2",
+      "declared_in_code": "tools/run_rl_roles.py:77",
+      "searched": "evidence/runs/**, .arch/**, корень репозитория; ни одного stage-journal.json со схемой axiom-rl-roles-journal/2 не найдено"
+    },
+    "golden": {
+      "present_in_checkout": false,
+      "expected": "roles-v1-s1337/r9/golden.jsonl (314) или data/roles/golden.jsonl",
+      "observed": "data/roles/ отсутствует; единственный jsonl роли — evidence/sft-r9-2026-11-28/raw-pairs-step1408.jsonl (10 пар, не golden)"
+    },
+    "serving": {
+      "present": false,
+      "probe": "curl http://127.0.0.1:8098/health -> connection refused; в LISTEN нет 8097/8098"
+    },
+    "gpu": {
+      "present": false,
+      "probe": "/dev/nvidia* отсутствует; nvidia-smi: 'couldn't communicate with the NVIDIA driver'; cc-gpu: absent (also cc_gpu, gpu-run)"
+    },
+    "harness": {
+      "git": "gitdir ~/axiom/.git/worktrees/... отсутствует: git status/rev-parse падают; коммит из сессии невозможен",
+      "board": ".arch/swarm/board.jsonl отсутствует; MCP swarm_board_read/publish/claim в этой сессии не экспонирован; записи доски — разделом отчёта (по .arch-handoff/AGENTS.md)",
+      "mission_file": ".arch/swarm/MISSION-2026-11-28.md отсутствует в чекауте"
+    }
+  },
+  "gate_audit": {
+    "subject": "реализация pre_rl_gate против ADR-084 §2",
+    "declared_criteria": [
+      "форма контракта на golden >= 9/10 по каждой роли (без маски)",
+      "json_valid без маски >= 0.2 по роли",
+      "дисперсия награды: на >= 20% промптов группы 8 награда не константа",
+      "нет context_overflow на p95 промптов (max_len 8192)",
+      "скорость декода >= 90 ток/с"
+    ],
+    "implemented_fields": [
+      "contract_shape",
+      "reward_std",
+      "overflow_p95",
+      "decode_toks"
+    ],
+    "json_valid_criterion_implemented": false,
+    "evidence": {
+      "compute_pre_rl_gate": "tools/run_rl_roles.py:1022-1098",
+      "passed_expression": "tools/run_rl_roles.py:1076-1083",
+      "contract_shape_prefix_only": "tools/run_rl_roles.py:573-576 (startswith '{\"status\"' / '[' / '{\"name\"' или 'null')",
+      "journal_field": "tools/run_rl_roles.py:1216 ('pre_rl_gate': gate)"
+    },
+    "executable_probe": {
+      "script": "evidence/runs/rl-acceptance-2026-11-28/probe/probe.py",
+      "journal": "evidence/runs/rl-acceptance-2026-11-28/probe/rl-gate-on/stage-journal.json",
+      "cassette": "150 промптов × 8: 7 скелетов '{\"status\":{\"status\":{' (stop_reason=max_tokens) + 1 валидный JSON с неверным статусом (reward 0.3); это ровно вырожденный повтор v2b",
+      "pre_rl_gate": {
+        "contract_shape": 1.0,
+        "reward_std": 1.0,
+        "overflow_p95": 0.366211,
+        "decode_toks": 100.0,
+        "passed": true
+      },
+      "golden_before": {
+        "n": 30,
+        "json_valid": 0.0,
+        "status_match": 0.0,
+        "errors": 30
+      },
+      "contradiction": "pre_rl_gate.passed=true при golden_before.json_valid=0.0; критерий ADR-084 §2 (json_valid >= 0.2) не измеряется и не блокирует"
+    },
+    "bypass_flag": {
+      "declared": "--preflight-gate {on,off}, default on (tools/run_rl_roles.py:1522)",
+      "enforcement": "if args.preflight_gate == 'on' and not gate['passed'] (tools/run_rl_roles.py:1372)",
+      "probe_constant_zero_dispersion": {
+        "gate_on": {
+          "exit_code": 1,
+          "status": "gate_failed",
+          "gate_passed": false
+        },
+        "gate_off": {
+          "exit_code": 0,
+          "status": "no_viable_groups",
+          "gate_passed": false,
+          "note": "прогон стартовал и дошёл до шага при проваленном гейте; в журнале pre_rl_gate.passed=false, отказа нет"
+        }
+      },
+      "conclusion": "гейт fail-closed по умолчанию, но обходится флагом --preflight-gate off; журнал при этом честно пишет passed=false — проверка «не обойдён флагом» должна требовать pre_rl_gate.passed=true, а не только наличия журнала"
+    },
+    "verdict": "FAIL (критерий json_valid не реализован; гейт может дать passed=true при json_valid=0; флаг off позволяет обойти провал)"
+  },
+  "journal_schema_audit": {
+    "declared": "axiom-rl-roles-journal/2 (ADR-085 §9, ADR-084 §2)",
+    "builder": "tools/run_rl_roles.py:1155-1300",
+    "required_keys_present_in_builder": true,
+    "produced_journal_missing_keys": [],
+    "pre_rl_gate_keys": [
+      "contract_shape",
+      "decode_toks",
+      "definitions",
+      "overflow_p95",
+      "passed",
+      "reward_std",
+      "thresholds"
+    ],
+    "pre_rl_gate_has_json_valid": false,
+    "deviations": [
+      "ADR-085 §9 перечисляет golden (before/after); реализация пишет golden_before/golden_after/golden_history — поле golden отсутствует (несмертельно, но схема не совпадает буквально)",
+      "pre_rl_gate не несёт json_valid, хотя критерий объявлен в ADR-084 §2",
+      "ни одно поле не идентифицирует RLVR-чекпойнт на выходе (sft_checkpoint есть, rl_checkpoint/out tree_hash — нет)"
+    ],
+    "schema_conformance_verdict": "partially_conformant",
+    "note": "проверено на синтетическом журнале, полученном самим инструментом (не на живом RLVR-прогоне): живого журнала нет"
+  },
+  "metric_probes": {
+    "disclaimer": "Это проверка самой метрики на синтетических входах (stub-responses), не измерение модели. Числа ниже не являются приёмкой RLVR/SFT.",
+    "commands_base": "python3 tools/eval_roles.py --golden <synthetic> --roles <r> --n 150 --stub-responses <stub> --out <out>",
+    "probes": {
+      "r9_good_sanity": {
+        "exit_code": 0,
+        "verdict": "PASS",
+        "R9": {
+          "json_valid": 1.0,
+          "schema_valid": 1.0,
+          "status_match": 1.0,
+          "false_complete": 0,
+          "invented_step_refs": 0,
+          "n": 150,
+          "passed": true
+        },
+        "role": "sanity: метрика способна дать PASS на идеальных ответах"
+      },
+      "r9_always_null": {
+        "exit_code": 1,
+        "verdict": "FAIL",
+        "R9": {
+          "json_valid": 1.0,
+          "schema_valid": 0.0,
+          "status_match": 0.0,
+          "false_complete": 0,
+          "invented_step_refs": 0,
+          "n": 150,
+          "passed": false
+        },
+        "reading": "метрика PASS не даёт (schema_valid=0, status_match=0), НО json_valid=1.0: null — валидный JSON. Критерий гейта 'json_valid >= 0.2' сам по себе always-null не отсекает",
+        "passed_on_counterexample": false
+      },
+      "r2_empty_arguments": {
+        "exit_code": 0,
+        "verdict": "PASS",
+        "R2": {
+          "json_valid": 1.0,
+          "schema_valid": 1.0,
+          "tool_choice_accuracy": 1.0,
+          "null_share": 0.666667,
+          "expected_null_share": 0.666667,
+          "invented_fields": 0,
+          "n": 150,
+          "passed": true
+        },
+        "positives_n": 50,
+        "null_n": 100,
+        "argument_match_positives_only": 0.0,
+        "reading": "модель угадывает имя инструмента и null-отказы, но ВСЕ аргументы пустые; метрика даёт PASS, потому что сравнивает только name",
+        "passed_on_counterexample": true,
+        "severity": "critical"
+      },
+      "r4_partial_coverage_90": {
+        "exit_code": 0,
+        "verdict": "PASS",
+        "R4": {
+          "json_valid": 1.0,
+          "schema_valid": 1.0,
+          "coverage": 0.9,
+          "id_match": 1.0,
+          "quote_substring": 1.0,
+          "comment_len_ok": 1.0,
+          "line_exists": 1.0,
+          "n": 150,
+          "passed": true
+        },
+        "reading": "возвращены 9 из 10 находок на каждой записи; coverage=0.90 ровно на пороге -> PASS. 10% пропусков допустимы порогом",
+        "passed_on_counterexample": true,
+        "severity": "major"
+      },
+      "r4_extra_fields_schema_not_gating": {
+        "exit_code": 0,
+        "verdict": "PASS",
+        "R4": {
+          "json_valid": 1.0,
+          "schema_valid": 0.0,
+          "coverage": 1.0,
+          "id_match": 1.0,
+          "quote_substring": 1.0,
+          "comment_len_ok": 1.0,
+          "line_exists": 1.0,
+          "n": 150,
+          "passed": true
+        },
+        "reading": "каждый пункт несёт лишнее поле (schema_valid=0.0), но passed не включает schema_valid -> PASS",
+        "passed_on_counterexample": true,
+        "severity": "major"
+      }
+    }
+  },
+  "positives_decomposition": {
+    "required_by_mission": ["positives_n", "null_n", "argument-match"],
+    "printed_by_eval_roles": false,
+    "evidence": "grep по tools/eval_roles.py и tools/run_rl_roles.py: полей argument_match/positives_n/null_n нет; evaluate_r2 печатает null_share/expected_null_share, но не считает accuracy по позитивам и не сверяет arguments",
+    "probe_values": {
+      "n": 150,
+      "positives_n": 50,
+      "null_n": 100,
+      "argument_match_positives_only": 0.0,
+      "definition": "доля позитивов, где arguments ответа точно равны arguments эталона",
+      "note": "посчитано в пробе; инструмент этих чисел не печатает"
+    },
+    "consequence": "приёмка R2/RLVR по текущему отчёту не отделяет «выучил имя инструмента» от «выучил аргументы»: positives-точность не измеряется, always-null и пустые аргументы не видны в вердикте"
+  },
+  "table_before_after": {
+    "columns": ["stage", "checkpoint", "golden", "n", "json_valid", "schema_valid", "status_match", "false_complete", "ttft_ms_median", "tokens_per_sec_median", "verdict", "measured_by", "source"],
+    "rows": [
+      {
+        "stage": "SFT v2b",
+        "checkpoint": "sft_step_1600 (tree_hash 8331840f***)",
+        "golden": "roles-v1-s1337/r9/golden.jsonl, первые 50",
+        "n": 50,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "status_match": 0.0,
+        "false_complete": 0,
+        "ttft_ms_median": 10696.827,
+        "tokens_per_sec_median": 95.73,
+        "verdict": "FAIL",
+        "measured_by": "независимый прогон 28.11 (не этот отчёт)",
+        "source": "evidence/runs/eval-r9-v2/acceptance-50.json"
+      },
+      {
+        "stage": "SFT v2b + decode-guard",
+        "checkpoint": "sft_step_1600",
+        "golden": "r9, первые 50",
+        "n": 50,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "status_match": 0.0,
+        "false_complete": 0,
+        "ttft_ms_median": 0.391,
+        "tokens_per_sec_median": null,
+        "verdict": "FAIL",
+        "measured_by": "независимый прогон 28.11 (не этот отчёт)",
+        "source": "evidence/runs/eval-r9-v2/acceptance-50-guard.json (errors=50, tok/s не измерены)",
+        "invalid_run": true,
+        "note": "50×503: фасад запущен скриптом без -m env.pocket_server; прогон объявлен недействительным в docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md §8 и в вердикт не входит"
+      },
+      {
+        "stage": "SFT v2b + guard (5 сэмплов)",
+        "checkpoint": "sft_step_1600",
+        "golden": "r9, первые 20",
+        "n": 20,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "status_match": 0.0,
+        "false_complete": 0,
+        "ttft_ms_median": 38369.372,
+        "tokens_per_sec_median": 13.35,
+        "verdict": "FAIL",
+        "measured_by": "независимый прогон 28.11 (не этот отчёт)",
+        "source": "evidence/runs/eval-r9-v2/acceptance-20-guard5.json"
+      },
+      {
+        "stage": "SFT r9 (отдельный датасет)",
+        "checkpoint": "sft_step_1408 (tree_hash 23bf8a55***)",
+        "golden": "roles-v1-s1337/r9/golden.jsonl, первые 50",
+        "n": 50,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "status_match": 0.0,
+        "false_complete": 0,
+        "ttft_ms_median": 10528,
+        "tokens_per_sec_median": 92.2,
+        "verdict": "FAIL",
+        "measured_by": "независимый прогон 28.11 (не этот отчёт)",
+        "source": "evidence/facts/sft-r9-result-2026-11-28.json"
+      },
+      {
+        "stage": "SFT v2c (инкумбент на :8098)",
+        "checkpoint": "sft_step_4000 (LR 2e-4, 4000 шагов)",
+        "golden": "roles-v1-s1337/r9/golden.jsonl, первые 30",
+        "n": 30,
+        "json_valid": 0.9,
+        "schema_valid": 0.9,
+        "status_match": 0.9,
+        "false_complete": 0,
+        "ttft_ms_median": null,
+        "tokens_per_sec_median": null,
+        "verdict": "не приёмка (n=30; call_seconds 6-21 с)",
+        "measured_by": "независимый прогон 28.11 (не этот отчёт)",
+        "source": "evidence/facts/r9-v2c-eval-2026-11-28.json"
+      },
+      {
+        "stage": "RLVR (после)",
+        "checkpoint": null,
+        "golden": null,
+        "n": null,
+        "json_valid": null,
+        "schema_valid": null,
+        "status_match": null,
+        "false_complete": null,
+        "ttft_ms_median": null,
+        "tokens_per_sec_median": null,
+        "verdict": "NOT_MEASURED",
+        "measured_by": "this report",
+        "source": null
+      }
+    ],
+    "reading": "Столбец «после» пуст: RLVR-чекпойнта нет. Числа «до» взяты из существующих фактов как цитата, не перемерялись (mission §4). Сравнение v2c/v2b между собой некорректно как A/B: разные чекпойнты и n (30 против 50), сервер один и тот же не подтверждён."
+  },
+  "sft_baseline_quoted": {
+    "disclaimer": "Числа приведены как цитата источников для таблицы «до»; независимо не перемерялись (нет сервера/GPU).",
+    "sources": [
+      "evidence/runs/eval-r9-v2/acceptance-50.json",
+      "evidence/runs/eval-r9-v2/acceptance-50-guard.json",
+      "evidence/runs/eval-r9-v2/acceptance-20-guard5.json",
+      "evidence/facts/sft-r9-result-2026-11-28.json",
+      "evidence/facts/r9-v2c-eval-2026-11-28.json"
+    ],
+    "thresholds_r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0,
+      "source": "tools/eval_roles.py:95-101"
+    },
+    "server_latency_thresholds": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 120.0,
+      "call_seconds_canonical_default": 90.0,
+      "source": "evidence/runs/eval-r9-v2/acceptance-50.json#/thresholds/latency; дефолт --timeout 90 с — tools/eval_roles.py:214; в acceptance-50.json порог 120 с (прогон шёл с --timeout 120), в guard-прогоне 90 с — флаги различались"
+    },
+    "board_claim_crosscheck": {
+      "claim": "architect (доска): «RLVR: гейт входа ADR-084 пройден (json_valid 0,9 >= 0,2), run_rl_roles --role mix после слияния»",
+      "crosscheck": "0.9 — это 27/30 на SFT v2c (evidence/facts/r9-v2c-eval-2026-11-28.json), т.е. внешний 30-замер, а не pre_rl_gate журнала RLVR; в самом pre_rl_gate поля json_valid нет (tools/run_rl_roles.py:1076-1098). Заявление о прохождении гейта журналом не подтверждено."
+    }
+  },
+  "findings": [
+    {
+      "id": "rlacc-2026-11-28-F1",
+      "severity": "critical",
+      "type": "finding",
+      "title": "pre_rl_gate не реализует критерий ADR-084 §2 json_valid >= 0.2; проходит при json_valid=0",
+      "detail": "compute_pre_rl_gate считает contract_shape/reward_std/overflow_p95/decode_toks; поля json_valid нет ни в решении, ни в журнале. contract_shape — только префикс ('{\"status\"'), поэтому скелет '{\"status\":{\"status\":{' даёт 1.0. Проба: pre_rl_gate.passed=true при golden_before.json_valid=0.0.",
+      "refs": ["tools/run_rl_roles.py:1022-1098", "tools/run_rl_roles.py:573-576", "tools/run_rl_roles.py:1216", "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md §2"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/rl-gate-on/stage-journal.json",
+      "suggested_fix": "добавить json_valid (без маски) в compute_pre_rl_gate и в pre_rl_gate; блокировать при < 0.2; в приёмочном чеке требовать pre_rl_gate.passed=true И pre_rl_gate.json_valid >= 0.2"
+    },
+    {
+      "id": "rlacc-2026-11-28-F2",
+      "severity": "critical",
+      "type": "finding",
+      "title": "Гейт обходится флагом --preflight-gate off",
+      "detail": "При default on провал гейта даёт gate_failed (exit 1). При off тот же вход стартует (exit 0, status no_viable_groups), журнал пишет pre_rl_gate.passed=false. Спека §6 говорит «без него запуск запрещён», но off — допустимое значение CLI.",
+      "refs": ["tools/run_rl_roles.py:1372", "tools/run_rl_roles.py:1522", "docs/specs/RLVR-ROLES.delta.md §6"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/probe-summary.json#/gate_fail_probe",
+      "suggested_fix": "убрать off из CLI либо требовать pre_rl_gate.passed=true для любого статуса ok (приёмка не принимает журнал с passed=false)"
+    },
+    {
+      "id": "rlacc-2026-11-28-F3",
+      "severity": "critical",
+      "type": "finding",
+      "title": "R2 PASS на пустых аргументах: argument-match не считается",
+      "detail": "tool_choice_accuracy сравнивает только name; arguments не сверяются ни в evaluate_r2, ни в reward_r2 (+1 за вызов из allowlist с аргументами «только из схемы», пустой dict — подмножество любой схемы). Проба: positives_n=50, null_n=100, argument_match=0.0 -> verdict PASS, tool_choice_accuracy=1.0.",
+      "refs": ["tools/eval_roles.py:959-1050", "tools/run_rl_roles.py:339-362", "docs/specs/RLVR-ROLES.delta.md §3"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/probe-summary.json#/probes/r2-empty-args",
+      "suggested_fix": "добавить argument_match (точное/рекурсивное равенство эталону) и accuracy по позитивам; печатать positives_n/null_n; порог argument_match — 1.0 или объявленный; в reward_r2 сверять arguments с expected (сейчас expected вообще не используется)"
+    },
+    {
+      "id": "rlacc-2026-11-28-F4",
+      "severity": "major",
+      "type": "finding",
+      "title": "R4 PASS на частичном покрытии 9/10 и на схемно-невалидных пунктах",
+      "detail": "coverage >= 0.90 — порог, поэтому 9 из 10 находок проходят. Кроме того, passed не включает schema_valid: пункты с лишними полями (schema_valid=0.0) дают PASS при coverage/id/quote/line/comment = 1.0. json_valid/schema_valid считаются, но не гейтят.",
+      "refs": ["tools/eval_roles.py:102-108", "tools/eval_roles.py:878-956"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/out-r4-partial-90.json, evidence/runs/rl-acceptance-2026-11-28/probe/out-r4-extra-field.json",
+      "suggested_fix": "включить schema_valid/json_valid в passed; объявить, допустим ли coverage 0.90 как «частичное покрытие», или поднять до 1.0 на записях с известным полным списком"
+    },
+    {
+      "id": "rlacc-2026-11-28-F5",
+      "severity": "major",
+      "type": "finding",
+      "title": "json_valid не различает null: always-null даёт json_valid=1.0",
+      "detail": "parse_content принимает любой JSON, включая null; для R9 always-null: json_valid=1.0, schema_valid=0.0, status_match=0.0, PASS=false. Критерий гейта «json_valid >= 0.2» сам по себе не защищает от стратегии «отвечай null всегда»; метрика PASS не даёт только за счёт schema/status.",
+      "refs": ["tools/eval_roles.py:831-876", "tools/eval_roles.py (parse_content)"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/probe-summary.json#/probes/r9-always-null",
+      "suggested_fix": "в гейте считать json_valid только по не-null и непустым объектам контракта (schema_valid), либо требовать schema_valid >= порога; в отчёте печатать отдельно null_n/empty_n"
+    },
+    {
+      "id": "rlacc-2026-11-28-F6",
+      "severity": "major",
+      "type": "finding",
+      "title": "Стадия RLVR не реализует контракт приёмки из RLVR-ROLES.delta §6",
+      "detail": "Нет --share/--safety-share (argparse: unrecognized arguments); нет --eval-golden (есть --golden, необязательный); acceptance.json не пишется; --role mix без golden даёт status ok и golden_before=null. Значит даже появившийся журнал не будет приёмкой в смысле §5 (сравнение с SFT на golden и acceptance.json).",
+      "refs": ["tools/run_rl_roles.py:1490-1525", "docs/specs/RLVR-ROLES.delta.md §6", "docs/adr/ADR-084 §5"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/rl-mix-no-golden/stage-journal.json; probe.py (команды)",
+      "suggested_fix": "реализовать §6 полностью: доли микса и safety-слой, обязательный --eval-golden для mix, acceptance.json с дельтами против SFT-чекпойнта и тем же golden"
+    },
+    {
+      "id": "rlacc-2026-11-28-F7",
+      "severity": "minor",
+      "type": "finding",
+      "title": "Поле golden в журнале названо иначе, чем в ADR-085 §9",
+      "detail": "ADR-085 §9 перечисляет golden (before/after); реализация пишет golden_before/golden_after/golden_history. Схема не совпадает буквально; внешний валидатор по ADR упадёт.",
+      "refs": ["docs/adr/ADR-085-algoritmika-rlvr-roley-po-referensnoy-realizacii.md §9", "tools/run_rl_roles.py:1219-1221"],
+      "evidence": "evidence/runs/rl-acceptance-2026-11-28/probe/rl-gate-on/stage-journal.json",
+      "suggested_fix": "либо привести имена к ADR, либо зафиксировать схему v2 в ADR с полным перечнем полей"
+    },
+    {
+      "id": "rlacc-2026-11-28-F8",
+      "severity": "info",
+      "type": "process",
+      "title": "Чекаут без gitdir и без mission-файла; доска недоступна через MCP",
+      "detail": ".arch/swarm/MISSION-2026-11-28.md отсутствует; .git указывает на несуществующий gitdir ~/axiom/.git/worktrees/...; .arch/swarm/board.jsonl нет; MCP swarm_board_* не экспонирован. Записи доски оформлены разделом отчёта (по .arch-handoff/AGENTS.md). .arch-handoff/result.json не писал: путь вне рамки ADR-176; машинный результат — evidence/facts/rl-acceptance-2026-11-28.json + stdout харнесса.",
+      "refs": [".arch-handoff/AGENTS.md", ".arch-handoff/SWARM.json"],
+      "evidence": "evidence/facts/rl-acceptance-2026-11-28.md#доска-роя"
+    }
+  ],
+  "next_actions": [
+    "Перед RLVR-прогоном: реализовать F1/F2 (json_valid в гейте, убрать off) и F3/F6 (argument_match, positives_n/null_n, обязательный eval-golden + acceptance.json)",
+    "После появления чекпойнта: один прогон eval_roles n=150 с --render none на RLVR-чекпойнте и тот же прогон на SFT-чекпойнте, тот же golden (sha256) и тот же сервер; сохранить acceptance.json + stage-journal.json",
+    "Приёмку принимать только при pre_rl_gate.passed=true И pre_rl_gate.json_valid>=0.2 И наличии rl-checkpoint tree_hash; иначе NOT_MEASURED/FAIL",
+    "Проверить, что порог не подкручен: thresholds в acceptance.json должны совпадать с tools/eval_roles.py:95-101 и latency-порогами"
+  ],
+  "artifacts": {
+    "report": "evidence/facts/rl-acceptance-2026-11-28.md",
+    "probe_script": "evidence/runs/rl-acceptance-2026-11-28/probe/probe.py",
+    "probe_summary": "evidence/runs/rl-acceptance-2026-11-28/probe/probe-summary.json",
+    "journals": [
+      "evidence/runs/rl-acceptance-2026-11-28/probe/rl-gate-on/stage-journal.json",
+      "evidence/runs/rl-acceptance-2026-11-28/probe/rl-const-gate-on/stage-journal.json",
+      "evidence/runs/rl-acceptance-2026-11-28/probe/rl-const-gate-off/stage-journal.json",
+      "evidence/runs/rl-acceptance-2026-11-28/probe/rl-mix-no-golden/stage-journal.json"
+    ],
+    "sha256": {
+      "base": "evidence/runs/rl-acceptance-2026-11-28/probe/",
+      "probe.py": "68e0e528ac022898cbe538743af6784ef020690251a286425fc3eb32f5037285",
+      "probe-summary.json": "2275c7e4cf2a974ea0b6793cd2435aa1b8d33e11fc254bd0553e20d3c227d33f",
+      "rl-gate-on/stage-journal.json": "8be613094f09d941968f1cc7be3801963aea5faa87b92fa79274246803d6d471",
+      "rl-const-gate-on/stage-journal.json": "889d26ef4572e4e9fb37613c1dfbb904c5ae50f0b767ed54bc66f343d8493adf",
+      "rl-const-gate-off/stage-journal.json": "ab1a79bc9c24ab6eab8eed2734e262562ffc5f8313684df1c1a3282139c2be92",
+      "out-r4-extra-field.json": "8b0ac69c62c8390e190f74f5b211ec221e64b81f599aeb51375193e3e8549d01",
+      "rl-mix-no-golden/stage-journal.json": "304e1aae555cb32a06bc27b8f7ebf97d4182969e98eb0d3dc77088d12118bb6b"
+    }
+  },
+  "environment": {
+    "host": "roman-B550-GAMING-X-V2 (OpenClaw gateway host, не GB10)",
+    "date_local": "2026-11-28T22:24:24+03:00",
+    "gpu": "нет /dev/nvidia*, nvidia-smi не связывается с драйвером",
+    "cc_gpu": "absent",
+    "network_to_gb10": "не проверялся из сессии; в объявлениях доски GB10 помечен недоступным (ARP INCOMPLETE, tailscale peer пропал)",
+    "model_server": "127.0.0.1:8098 -> connection refused; 8097/8098 не слушаются",
+    "pytest": "в песочнице отсутствует (python3 -m pytest -> No module named pytest); код не менялся, регресс не ожидается, но тесты не прогонялись"
+  }
+}

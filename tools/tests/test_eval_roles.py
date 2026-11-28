@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import time
+import types
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parents[1]
@@ -683,3 +685,540 @@ def test_request_messages_drop_supervised_assistant() -> None:
         "user",
     ]
     assert messages[-1]["content"] == "u2"
+
+
+# --------------------------------------------------------------------------- #
+# Стоп-правила приёмки (ADR-082 §6, AD-11): NOT_MEASURED — не PASS/FAIL по части
+# --------------------------------------------------------------------------- #
+
+PINS_ARGS = [
+    "--backend",
+    "gpu",
+    "--precision",
+    "highest",
+    "--determinism",
+    "xla_gpu_deterministic_ops",
+    "--ckpt",
+    "/models/sft_step_1600",
+    "--ckpt-tree-hash",
+    "8331840f",
+    "--tokenizer",
+    "/models/tokenizer.model",
+    "--server-prompt-format",
+    "tokens",
+]
+
+
+def _r9_golden(count: int) -> list[dict]:
+    return [_r9_record(record_id=f"r9-{index:012x}") for index in range(count)]
+
+
+def _health_ok(loaded: bool = True) -> dict:
+    return {
+        "ok": True,
+        "url": "http://127.0.0.1:8099/health",
+        "error": None,
+        "data": {
+            "status": "ok",
+            "model": "axiom-arch-slice",
+            "loaded": loaded,
+            "seed": 1337,
+        },
+    }
+
+
+def _ideal_chat(opener, *, base_url, model, messages, seed, timeout):  # noqa: ANN001
+    return {
+        "content": json.dumps(R9_EXPECTED, ensure_ascii=False),
+        "error": None,
+        "call_seconds": 1.0,
+        "ttft_ms": 100.0,
+        "completion_tokens": 300,
+        "seed": 1337,
+    }
+
+
+def _run_live(
+    tmp: Path,
+    monkeypatch,
+    golden: list[dict],
+    *,
+    n: int = 150,
+    min_n: int = 150,
+    extra: list[str] | None = None,
+    health: dict | None = None,
+    warmup: dict | None = None,
+    chat=None,
+    out_name: str = "acceptance.json",
+) -> tuple[int, dict | None, dict]:
+    """Живой прогон с подменой /health и одного хода; сеть не нужна."""
+    golden_path = tmp / "golden.jsonl"
+    _write_jsonl(golden_path, golden)
+    out_path = tmp / out_name
+    monkeypatch.setenv("NET_JAX_BACKEND", "gpu")
+    monkeypatch.setenv("JAX_PLATFORMS", "cuda")
+    monkeypatch.setenv("JAX_DEFAULT_MATMUL_PRECISION", "highest")
+    monkeypatch.setenv("XLA_FLAGS", "--xla_gpu_deterministic_ops")
+    result_health = health if health is not None else _health_ok()
+    monkeypatch.setattr(
+        eval_roles, "probe_health", lambda *args, **kwargs: result_health
+    )
+    result_warmup = (
+        warmup
+        if warmup is not None
+        else {
+            "ok": True,
+            "error": None,
+            "elapsed_seconds": 0.1,
+            "loaded": True,
+            "skipped": False,
+        }
+    )
+    monkeypatch.setattr(
+        eval_roles, "warmup_server", lambda *args, **kwargs: result_warmup
+    )
+    calls = {"chat": 0}
+
+    def counted_chat(opener, *, base_url, model, messages, seed, timeout):  # noqa: ANN001
+        calls["chat"] += 1
+        if chat is None:
+            return _ideal_chat(
+                opener,
+                base_url=base_url,
+                model=model,
+                messages=messages,
+                seed=seed,
+                timeout=timeout,
+            )
+        return chat(
+            opener,
+            base_url=base_url,
+            model=model,
+            messages=messages,
+            seed=seed,
+            timeout=timeout,
+        )
+
+    monkeypatch.setattr(eval_roles, "_chat_once", counted_chat)
+    argv = [
+        "--golden",
+        str(golden_path),
+        "--roles",
+        "r9",
+        "--n",
+        str(n),
+        "--min-n",
+        str(min_n),
+        "--out",
+        str(out_path),
+        "--base-url",
+        "http://127.0.0.1:8099/v1",
+        *PINS_ARGS,
+        *(extra or []),
+    ]
+    code = eval_roles.main(argv)
+    report = (
+        json.loads(out_path.read_text(encoding="utf-8"))
+        if out_path.exists()
+        else None
+    )
+    return code, report, calls
+
+
+def test_acceptance_n_below_min_is_not_measured_without_requests(
+    monkeypatch,
+) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp, monkeypatch, _r9_golden(150), n=50
+        )
+        assert code == 3
+        assert report is not None
+        assert report["status"] == "NOT_MEASURED"
+        assert report["acceptance_status"] == "NOT_MEASURED"
+        assert report["acceptance_eligible"] is False
+        assert "n_below_acceptance_volume" in report["not_measured_reasons"]
+        assert report["n"] == 0
+        assert calls["chat"] == 0, "при n<150 запросы не отправляются"
+
+
+def test_acceptance_pins_incomplete_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            extra=["--backend", ""],
+        )
+        # Пустой бэкенд — тот же дефект пина, что и отсутствующий флаг.
+        assert code == 3
+        assert report is not None
+        assert "environment_pins_incomplete" in report["not_measured_reasons"]
+        assert report["pins"]["complete"] is False
+        assert calls["chat"] == 0
+
+
+def test_acceptance_server_unavailable_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            health={
+                "ok": False,
+                "url": "http://127.0.0.1:8099/health",
+                "error": "URLError: Connection refused",
+                "data": None,
+            },
+        )
+        assert code == 3
+        assert report is not None
+        assert report["status"] == "NOT_MEASURED"
+        assert "server_unavailable" in report["not_measured_reasons"]
+        assert "Connection refused" in report["stop_rules"][0]["detail"]
+        assert calls["chat"] == 0
+
+
+def test_acceptance_model_not_loaded_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            health=_health_ok(loaded=False),
+            warmup={
+                "ok": False,
+                "error": "HTTP 503: model_not_loaded",
+                "elapsed_seconds": 1.0,
+            },
+        )
+        assert code == 3
+        assert report is not None
+        assert "model_not_loaded" in report["not_measured_reasons"]
+        assert report["health"]["warmup"]["ok"] is False
+        assert calls["chat"] == 0
+
+
+def test_acceptance_all_requests_failed_is_not_measured(monkeypatch) -> None:
+    def failing_chat(opener, *, base_url, model, messages, seed, timeout):  # noqa: ANN001
+        return {
+            "content": "",
+            "error": "HTTP 503: model_not_loaded",
+            "call_seconds": 0.001,
+            "ttft_ms": 0.4,
+            "completion_tokens": 0,
+            "seed": None,
+        }
+
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp, monkeypatch, _r9_golden(150), chat=failing_chat
+        )
+        assert code == 3
+        assert report is not None
+        assert report["status"] == "NOT_MEASURED"
+        assert "all_requests_failed" in report["not_measured_reasons"]
+        assert report["roles"]["R9"]["errors"] == 150
+        assert report["latency"]["measured"] is False
+        assert report["latency"]["passed"] is None, (
+            "латентность отказа не должна «проходить» порог TTFT"
+        )
+        assert calls["chat"] == 150
+
+
+def test_acceptance_one_error_below_volume_is_not_measured(monkeypatch) -> None:
+    state = {"failed": False}
+
+    def one_error_chat(opener, *, base_url, model, messages, seed, timeout):  # noqa: ANN001
+        if not state["failed"]:
+            state["failed"] = True
+            return {
+                "content": "",
+                "error": "HTTP 500: boom",
+                "call_seconds": 0.5,
+                "ttft_ms": 1.0,
+                "completion_tokens": 0,
+                "seed": 1337,
+            }
+        return _ideal_chat(
+            opener,
+            base_url=base_url,
+            model=model,
+            messages=messages,
+            seed=seed,
+            timeout=timeout,
+        )
+
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp, monkeypatch, _r9_golden(150), chat=one_error_chat
+        )
+        assert code == 3
+        assert report is not None
+        assert "measured_n_below_acceptance_volume" in report[
+            "not_measured_reasons"
+        ]
+        assert report["roles"]["R9"]["measured_n"] == 149
+        assert calls["chat"] == 150
+
+
+def test_acceptance_complete_150_is_pass_and_records_pins(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = _r9_golden(150)
+        golden_path = tmp / "golden.jsonl"
+        _write_jsonl(golden_path, golden)
+        sha = eval_roles.sha256_file(golden_path)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            golden,
+            # Фасад грузит модель лениво: loaded=false до прогрева — норма,
+            # стоп-правилом не является (503 на прогреве — является).
+            health=_health_ok(loaded=False),
+            extra=["--expect-golden-sha256", sha],
+        )
+        assert code == 0, report
+        assert report is not None
+        assert report["status"] == "PASS"
+        assert report["acceptance_status"] == "PASS"
+        assert report["acceptance_eligible"] is True
+        assert report["not_measured_reasons"] == []
+        assert report["n"] == 150
+        assert report["roles"]["R9"]["status"] == "PASS"
+        assert report["roles"]["R9"]["measured_n"] == 150
+        assert report["pins"]["complete"] is True
+        assert report["pins"]["backend"] == "gpu"
+        assert report["pins"]["precision"] == "highest"
+        assert report["pins"]["determinism"] == "xla_gpu_deterministic_ops"
+        assert report["pins"]["checkpoint"]["tree_hash"] == "8331840f"
+        assert report["pins"]["decode_guard"] == "r9"
+        assert report["pins"]["golden"]["match"] is True
+        assert report["seed"] == 1337
+        assert report["health"]["warmup"]["ok"] is True
+        assert report["health"]["warmup"]["skipped"] is False
+        assert calls["chat"] == 150
+
+
+def test_acceptance_golden_sha_mismatch_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            extra=["--expect-golden-sha256", "deadbeef"],
+        )
+        assert code == 3
+        assert report is not None
+        assert "golden_sha256_mismatch" in report["not_measured_reasons"]
+        assert report["pins"]["golden"]["match"] is False
+        assert calls["chat"] == 0
+
+
+def test_acceptance_decode_guard_none_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            extra=["--decode-guard", "none"],
+        )
+        assert code == 3
+        assert report is not None
+        assert "environment_pins_incomplete" in report["not_measured_reasons"]
+        assert any("decode_guard=r9" in item for item in report["pins"]["missing"])
+        assert calls["chat"] == 0
+
+
+def test_acceptance_prompt_format_text_is_not_measured(monkeypatch) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            extra=["--server-prompt-format", "text"],
+        )
+        assert code == 3
+        assert report is not None
+        assert "environment_pins_incomplete" in report["not_measured_reasons"]
+        assert calls["chat"] == 0
+
+
+def test_stub_mechanics_is_not_role_acceptance() -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, _ = _run(
+            tmp,
+            [_r9_record()],
+            [
+                {
+                    "id": R9_ID,
+                    "content": json.dumps(R9_EXPECTED, ensure_ascii=False),
+                }
+            ],
+            roles="r9",
+            n=1,
+        )
+        assert code == 0, report
+        assert report is not None
+        assert report["status"] == "PASS"
+        assert report["scope"] == "mechanics_only"
+        assert report["acceptance_status"] == "NOT_MEASURED"
+        assert report["not_measured_reasons"] == ["mechanics_only"]
+        assert report["measuring"]["model_measured"] is False
+
+
+def test_diagnostic_below_volume_records_numbers_but_no_verdict(
+    monkeypatch,
+) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(5),
+            n=5,
+            extra=["--diagnostic"],
+        )
+        assert code == 3
+        assert report is not None
+        assert report["status"] == "NOT_MEASURED"
+        assert report["acceptance_status"] == "NOT_MEASURED"
+        assert "diagnostic_requested" in report["not_measured_reasons"]
+        assert "n_below_acceptance_volume" in report["not_measured_reasons"]
+        assert report["n"] == 5
+        assert report["roles"]["R9"]["json_valid"] == 1.0
+        assert calls["chat"] == 5
+
+
+def test_min_n_below_150_requires_diagnostic() -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden_path = tmp / "golden.jsonl"
+        _write_jsonl(golden_path, _r9_golden(5))
+        code = eval_roles.main(
+            [
+                "--golden",
+                str(golden_path),
+                "--roles",
+                "r9",
+                "--n",
+                "5",
+                "--min-n",
+                "5",
+                "--base-url",
+                "http://127.0.0.1:8099/v1",
+                "--out",
+                str(tmp / "acceptance.json"),
+            ]
+        )
+        assert code == 2
+        assert not (tmp / "acceptance.json").exists()
+
+
+def test_latency_excludes_failed_calls(monkeypatch) -> None:
+    def failing_chat(opener, *, base_url, model, messages, seed, timeout):  # noqa: ANN001
+        return {
+            "content": "",
+            "error": "HTTP 503: model_not_loaded",
+            "call_seconds": 0.001,
+            "ttft_ms": 0.4,
+            "completion_tokens": 0,
+            "seed": None,
+        }
+
+    monkeypatch.setattr(eval_roles, "_chat_once", failing_chat)
+    samples, latency, server_seed = eval_roles.collect_samples(
+        {"r9": [_r9_record()]},
+        stub_responses=None,
+        base_url="http://127.0.0.1:9/v1",
+        model="axiom-arch-slice",
+        seed=1337,
+        timeout=1.0,
+    )
+    assert samples["r9"][0]["error"].startswith("HTTP 503")
+    assert latency == [], "латентность отказа не является измерением декода"
+    assert server_seed is None
+
+
+def test_runtime_budget_stops_collection_and_marks_not_measured(
+    monkeypatch,
+) -> None:
+    ticks = iter([0.0, 0.0, 100.0])
+    fake_time = types.SimpleNamespace(
+        monotonic=lambda: next(ticks, 100.0),
+        perf_counter=time.perf_counter,
+    )
+    monkeypatch.setattr(eval_roles, "time", fake_time)
+    state: dict = {}
+    samples, latency, _ = eval_roles.collect_samples(
+        {"r9": [_r9_record(record_id="r9-000000000001"), _r9_record(record_id="r9-000000000002")]},
+        stub_responses={
+            "r9-000000000001": {
+                "content": json.dumps(R9_EXPECTED, ensure_ascii=False),
+                "call_seconds": 1.0,
+                "ttft_ms": 100.0,
+                "completion_tokens": 300,
+            },
+            "r9-000000000002": {
+                "content": json.dumps(R9_EXPECTED, ensure_ascii=False),
+                "call_seconds": 1.0,
+                "ttft_ms": 100.0,
+                "completion_tokens": 300,
+            },
+        },
+        base_url="",
+        model="axiom-arch-slice",
+        seed=1337,
+        timeout=90.0,
+        max_runtime=5.0,
+        state=state,
+    )
+    assert len(samples["r9"]) == 1
+    assert state["runtime_exhausted"] is True
+
+
+def test_runtime_budget_exceeded_is_not_measured_in_report(
+    monkeypatch,
+) -> None:
+    def fake_collect(selected, **kwargs):  # noqa: ANN001
+        state = kwargs.get("state")
+        if state is not None:
+            state["runtime_exhausted"] = True
+            state["elapsed_seconds"] = 2520.0
+        return {"r9": []}, [], None
+
+    monkeypatch.setattr(eval_roles, "collect_samples", fake_collect)
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        code, report, calls = _run_live(
+            tmp,
+            monkeypatch,
+            _r9_golden(150),
+            extra=["--max-runtime", "2520"],
+        )
+        assert code == 3
+        assert report is not None
+        assert "runtime_budget_exceeded" in report["not_measured_reasons"]
+        assert report["pins"]["max_runtime_seconds"] == 2520.0
+        assert calls["chat"] == 0
+
+
+def test_environment_pin_mismatch_is_detected(monkeypatch) -> None:
+    monkeypatch.setenv("NET_JAX_BACKEND", "cpu")
+    monkeypatch.setenv("JAX_PLATFORMS", "cpu")
+    args = types.SimpleNamespace(
+        backend="gpu", precision="highest", determinism="xla_gpu_deterministic_ops"
+    )
+    mismatches = eval_roles.environment_pin_mismatches(args)
+    assert any("NET_JAX_BACKEND" in item for item in mismatches)
+    assert any("JAX_PLATFORMS" in item for item in mismatches)

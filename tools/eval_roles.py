@@ -45,15 +45,35 @@ CLI::
 ``none``.  Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` и
 ``render_max_chars``.
 
-Код возврата: 0 — PASS, 1 — FAIL, 2 — ошибка входа.  Артефакт прогона —
-JSON схемы ``axiom-role-acceptance/1``.
+**Стоп-правила приёмки (ADR-082 §6, AD-11).** Приёмка роли существует только
+на объявленном объёме: ``--n >= --min-n`` (по умолчанию 150) и столько же
+фактически измеренных ответов.  Если сервер не поднялся (``/health`` не
+отвечает), модель не загружена (``loaded=false``), не заданы пины окружения
+(бэкенд, политика точности, детерминизм, чекпойнт + ``tree_hash``,
+токенизатор), не совпал sha256 golden или измерено меньше ``--min-n``
+ответов — статус ``NOT_MEASURED``, а не PASS/FAIL по части.  Запросы в этом
+случае не отправляются (кроме диагностики: ``--diagnostic`` разрешает
+справочный прогон, но вердикта не даёт).  Пороги качества не меняются.
+
+Пины окружения записываются в отчёт (AD-11): ``backend``, ``precision``
+(``jax_default_matmul_precision``), ``determinism`` (``XLA_FLAGS``), ``seed``,
+пути ``ckpt``/``tokenizer``/``config``, ``tree_hash`` чекпойнта, sha256
+golden и sha256 кода эвала/фасада.  Без полного набора пинов вердикт не
+выносится.
+
+Код возврата: 0 — PASS, 1 — FAIL, 2 — ошибка входа, 3 — NOT_MEASURED
+(включая недоступный сервер и объём ниже приёмочного).  Артефакт прогона —
+JSON схемы ``axiom-role-acceptance/1``; поля ``status``/``acceptance_status``
+и ``not_measured_reasons`` добавлены к прежним.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import re
 import statistics
 import sys
@@ -214,9 +234,282 @@ MAX_TTFT_MS = 2000.0
 DEFAULT_TIMEOUT_SECS = 90.0
 DEFAULT_MAX_TOKENS = 1024
 
+#: Загрузка чекпойнта и компиляция — до измеряемых запросов (lazy load
+#: фасада иначе попал бы в TTFT первого ответа; 503 без модели — стоп).
+DEFAULT_WARMUP_TIMEOUT_SECS = 600.0
+
+#: Объём приёмки роли (ROLES-IN-ARCHSPINE §7, ADR-080 AS-2).  Меньше —
+#: только справочный прогон ``--diagnostic``; вердикта он не даёт.
+MIN_ACCEPTANCE_N = 150
+
+#: Статусы приёмки (AD-2: механический вердикт, без «частичного PASS»).
+STATUS_PASS = "PASS"
+STATUS_FAIL = "FAIL"
+STATUS_NOT_MEASURED = "NOT_MEASURED"
+
+#: Ожидаемый формат промпта сервера (ADR-083, канон ``chat-v1``).
+EXPECTED_PROMPT_FORMAT = "tokens"
+
 
 class InputError(Exception):
     """Ошибка входа приёмки (код возврата 2)."""
+
+
+def sha256_file(path: Path) -> str:
+    """sha256 файла; нечитаемый файл — ошибка входа (2), не пустая строка."""
+    digest = hashlib.sha256()
+    try:
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError as exc:
+        raise InputError(f"не читается {path}: {exc}") from exc
+    return digest.hexdigest()
+
+
+def _repo_sha256(relative: str) -> Optional[str]:
+    """sha256 файла репозитория (пин кода без зависимости от git)."""
+    path = Path(__file__).resolve().parents[1] / relative
+    try:
+        return sha256_file(path)
+    except InputError:
+        return None
+
+
+def health_url(base_url: str) -> str:
+    """``/health`` фасада из OpenAI-совместимого ``base_url`` (…/v1)."""
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[: -len("/v1")]
+    return root + "/health"
+
+
+def probe_health(base_url: str, timeout: float = 5.0) -> dict[str, Any]:
+    """Проверить, что фасад поднят и модель загружена, ДО дорогих запросов.
+
+    Возвращает ``{ok, url, error, data}`` без исключений: недоступность —
+    это стоп-правило ``server_unavailable``, а не падение эвала.
+    """
+    url = health_url(base_url)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        request = urllib.request.Request(url, method="GET")
+        with opener.open(request, timeout=timeout) as response:
+            raw = response.read()
+    except Exception as exc:  # noqa: BLE001 — недоступность = NOT_MEASURED
+        return {
+            "ok": False,
+            "url": url,
+            "error": f"{type(exc).__name__}: {exc}",
+            "data": None,
+        }
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {
+            "ok": False,
+            "url": url,
+            "error": f"ответ /health не JSON: {exc}",
+            "data": None,
+        }
+    if not isinstance(data, dict):
+        return {
+            "ok": False,
+            "url": url,
+            "error": "/health вернул не объект",
+            "data": None,
+        }
+    return {"ok": True, "url": url, "error": None, "data": data}
+
+
+def warmup_server(
+    base_url: str, model: str, timeout: float = DEFAULT_WARMUP_TIMEOUT_SECS
+) -> dict[str, Any]:
+    """Один запрос ``max_tokens=1``, чтобы фасад загрузил чекпойнт.
+
+    Фасад грузит модель лениво: ``/health`` до первого запроса отдаёт
+    ``loaded=false`` даже у исправного сервера.  Прогрев отделяет загрузку и
+    компиляцию от измеряемых ответов и отличает «ещё не загружено» от
+    «загрузить невозможно» (503 на прогреве — стоп ``model_not_loaded``).
+    """
+    url = base_url.rstrip("/") + "/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": "warmup"}],
+        "temperature": 0.0,
+        "seed": 1337,
+        "max_tokens": 1,
+        "stream": False,
+    }
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    started = time.perf_counter()
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            raw = response.read()
+        elapsed = time.perf_counter() - started
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = exc.read().decode("utf-8", errors="replace")[:300]
+        except OSError:
+            detail = ""
+        return {
+            "ok": False,
+            "error": f"HTTP {exc.code}: {detail}".strip(),
+            "elapsed_seconds": round(time.perf_counter() - started, 3),
+        }
+    except Exception as exc:  # noqa: BLE001 — отказ прогрева = стоп
+        return {
+            "ok": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "elapsed_seconds": round(time.perf_counter() - started, 3),
+        }
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return {
+            "ok": False,
+            "error": f"ответ прогрева не JSON: {exc}",
+            "elapsed_seconds": round(elapsed, 3),
+        }
+    return {
+        "ok": True,
+        "error": None,
+        "elapsed_seconds": round(elapsed, 3),
+        "loaded": True,
+        "choices": len(body.get("choices") or []) if isinstance(body, dict) else 0,
+    }
+
+
+def expected_decode_guard(roles: list[str]) -> Optional[str]:
+    """Один режим guard на прогон: для одной роли — её guard, иначе None."""
+    return roles[0] if len(roles) == 1 else None
+
+
+def environment_pin_mismatches(args: argparse.Namespace) -> list[str]:
+    """Расхождения объявленных пинов с окружением процесса (AD-11).
+
+    Проверяются только переменные, которые реально заданы: eval может жить
+    в отдельной оболочке от сервера, и требовать от него JAX-переменные
+    значило бы мерить оболочку, а не прогон.  Если переменная задана и
+    расходится с флагом — это дефект пина, а не «другое окружение».
+    """
+    mismatches: list[str] = []
+    backend = os.environ.get("NET_JAX_BACKEND")
+    if args.backend and backend and backend != args.backend:
+        mismatches.append(
+            f"NET_JAX_BACKEND={backend!r} != --backend={args.backend!r}"
+        )
+    platforms = os.environ.get("JAX_PLATFORMS")
+    if args.backend == "gpu" and platforms and "cuda" not in platforms.lower():
+        mismatches.append(
+            f"JAX_PLATFORMS={platforms!r} не содержит cuda при --backend=gpu"
+        )
+    precision = os.environ.get("JAX_DEFAULT_MATMUL_PRECISION")
+    if args.precision and precision and precision != args.precision:
+        mismatches.append(
+            "JAX_DEFAULT_MATMUL_PRECISION="
+            f"{precision!r} != --precision={args.precision!r}"
+        )
+    xla_flags = os.environ.get("XLA_FLAGS")
+    if args.determinism and xla_flags and args.determinism not in xla_flags:
+        mismatches.append(
+            f"XLA_FLAGS={xla_flags!r} не содержит {args.determinism!r}"
+        )
+    return mismatches
+
+
+def build_pins(
+    args: argparse.Namespace,
+    golden_path: Path,
+    golden_sha256: str,
+    seed: int,
+    roles: list[str],
+) -> dict[str, Any]:
+    """Пины окружения и идентичности прогона (AD-11, ADR-083 §5).
+
+    Пины — операторские: фасад этой ревизии не отдаёт бэкенд/точность в
+    ``/health``.  Отчёт фиксирует их рядом с сырым ``/health``, чтобы вердикт
+    нельзя было перенести на другое окружение молча.
+    """
+    guard_expected = expected_decode_guard(roles)
+    golden_match: Optional[bool] = None
+    if args.expect_golden_sha256:
+        golden_match = golden_sha256 == args.expect_golden_sha256
+    pins: dict[str, Any] = {
+        "backend": args.backend,
+        "precision": args.precision,
+        "determinism": args.determinism,
+        "seed": int(seed),
+        "request_seed": int(args.seed),
+        "temperature": 0.0,
+        "model": args.model,
+        "base_url": args.base_url,
+        "server_prompt_format": args.server_prompt_format,
+        "expected_prompt_format": EXPECTED_PROMPT_FORMAT,
+        "decode_guard": args.decode_guard,
+        "expected_decode_guard": guard_expected,
+        "server_role_max_tokens": int(args.role_max_tokens),
+        "server_no_repeat_ngram": int(args.no_repeat_ngram),
+        "request_max_tokens": DEFAULT_MAX_TOKENS,
+        "render": args.render,
+        "timeout_seconds": float(args.timeout),
+        "max_runtime_seconds": float(args.max_runtime),
+        "warmup": not bool(args.no_warmup),
+        "warmup_timeout_seconds": float(args.warmup_timeout),
+        "checkpoint": {
+            "path": args.ckpt,
+            "tree_hash": args.ckpt_tree_hash,
+        },
+        "tokenizer": args.tokenizer,
+        "config": args.config,
+        "process_env": {
+            "NET_JAX_BACKEND": os.environ.get("NET_JAX_BACKEND"),
+            "JAX_PLATFORMS": os.environ.get("JAX_PLATFORMS"),
+            "JAX_DEFAULT_MATMUL_PRECISION": os.environ.get(
+                "JAX_DEFAULT_MATMUL_PRECISION"
+            ),
+            "AXIOM_COMPUTE_DTYPE": os.environ.get("AXIOM_COMPUTE_DTYPE"),
+            "XLA_FLAGS": os.environ.get("XLA_FLAGS"),
+        },
+        "code_sha256": {
+            "tools/eval_roles.py": _repo_sha256("tools/eval_roles.py"),
+            "env/pocket_server.py": _repo_sha256("env/pocket_server.py"),
+        },
+        "golden": {
+            "path": str(golden_path),
+            "sha256": golden_sha256,
+            "expected_sha256": args.expect_golden_sha256,
+            "match": golden_match,
+        },
+    }
+    missing: list[str] = []
+    for field in ("backend", "precision", "determinism"):
+        if not getattr(args, field):
+            missing.append(field)
+    if not args.ckpt:
+        missing.append("checkpoint.path")
+    if not args.ckpt_tree_hash:
+        missing.append("checkpoint.tree_hash")
+    if not args.tokenizer:
+        missing.append("tokenizer")
+    if args.server_prompt_format != EXPECTED_PROMPT_FORMAT:
+        missing.append(f"server_prompt_format={EXPECTED_PROMPT_FORMAT}")
+    if guard_expected and args.decode_guard != guard_expected:
+        missing.append(f"decode_guard={guard_expected}")
+    pins["missing"] = missing
+    pins["complete"] = not missing
+    return pins
+
+
+def stop_rule(code: str, detail: str) -> dict[str, str]:
+    """Запись стоп-правила: код (машинный) и факт (человеческий)."""
+    return {"code": code, "detail": detail}
 
 
 # ---------------------------------------------------------------------------
@@ -863,6 +1156,7 @@ def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
         "false_complete": int(false_complete),
         "invented_step_refs": int(invented),
         "n": total,
+        "measured_n": int(total - errors),
         "errors": errors,
     }
     metrics["passed"] = bool(
@@ -944,6 +1238,7 @@ def evaluate_r4(samples: list[dict[str, Any]]) -> dict[str, Any]:
         "json_valid": _ratio(json_valid, total),
         "schema_valid": _ratio(schema_valid, total),
         "n": total,
+        "measured_n": int(total - errors),
         "errors": errors,
     }
     metrics["passed"] = bool(
@@ -1058,6 +1353,7 @@ def evaluate_r2(
         "se": se,
         "wilson_95": [low, high],
         "n": total,
+        "measured_n": int(total - errors),
         "errors": errors,
         "null_share": _ratio(null_pred, total),
         "expected_null_share": _ratio(null_expected, total),
@@ -1288,15 +1584,31 @@ def collect_samples(
     timeout: float,
     render: str = "none",
     render_max_chars: int = DEFAULT_RENDER_MAX_CHARS,
+    max_runtime: float = 0.0,
+    state: Optional[dict[str, Any]] = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], Optional[int]]:
-    """Собрать ответы по всем ролям; вернуть samples, latency и seed сервера."""
+    """Собрать ответы по всем ролям; вернуть samples, latency и seed сервера.
+
+    ``max_runtime`` > 0 — общий лимит прогона (AD-8): между запросами
+    проверяется дедлайн, таймаут запроса урезается остатком; исчерпание
+    фиксируется в ``state["runtime_exhausted"]`` (вердикт тогда
+    NOT_MEASURED, а не PASS/FAIL по части).
+    """
     samples: dict[str, list[dict[str, Any]]] = {}
     latency_samples: list[dict[str, Any]] = []
     server_seed: Optional[int] = None
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    started = time.monotonic()
+    exhausted = False
     for role, records in selected.items():
         role_samples: list[dict[str, Any]] = []
         for record in records:
+            remaining = 0.0
+            if max_runtime > 0:
+                remaining = max_runtime - (time.monotonic() - started)
+                if remaining <= 0:
+                    exhausted = True
+                    break
             user_text = ""
             for message in record["messages"]:
                 if message.get("role") == "user":
@@ -1324,7 +1636,11 @@ def collect_samples(
                         max_chars=render_max_chars,
                     ),
                     seed=seed,
-                    timeout=timeout,
+                    timeout=(
+                        min(timeout, remaining)
+                        if max_runtime > 0 and remaining > 0
+                        else timeout
+                    ),
                 )
                 latency = {
                     "call_seconds": response["call_seconds"],
@@ -1333,7 +1649,10 @@ def collect_samples(
                 }
                 if response["seed"] is not None and server_seed is None:
                     server_seed = int(response["seed"])
-            if latency is not None:
+            # Латентность отказа (503/таймаут) — не измерение декода: иначе
+            # прогон из 50 мгновенных 503 «проходит» порог TTFT (наблюдалось
+            # в acceptance-50-guard.json).  Считаем только успешные ответы.
+            if latency is not None and not response.get("error"):
                 latency_samples.append(latency)
             role_samples.append(
                 {
@@ -1345,6 +1664,11 @@ def collect_samples(
                 }
             )
         samples[role] = role_samples
+        if exhausted:
+            break
+    if state is not None:
+        state["runtime_exhausted"] = exhausted
+        state["elapsed_seconds"] = round(time.monotonic() - started, 3)
     return samples, latency_samples, server_seed
 
 
@@ -1391,6 +1715,103 @@ def build_parser() -> argparse.ArgumentParser:
         default=1337,
         help="seed запросов (возврат сервера важнее; по умолчанию пин 1337)",
     )
+    parser.add_argument(
+        "--min-n",
+        type=int,
+        default=MIN_ACCEPTANCE_N,
+        help="объём приёмки: меньше 150 — только с --diagnostic "
+        "(вердикта такой прогон не даёт)",
+    )
+    parser.add_argument(
+        "--diagnostic",
+        action="store_true",
+        help="справочный прогон ниже объёма/без полных пинов: числа пишутся, "
+        "статус остаётся NOT_MEASURED",
+    )
+    parser.add_argument(
+        "--backend",
+        default=None,
+        help="пин бэкенда прогона (NET_JAX_BACKEND, например gpu)",
+    )
+    parser.add_argument(
+        "--precision",
+        default=None,
+        help="пин политики точности (jax_default_matmul_precision, ADR-010)",
+    )
+    parser.add_argument(
+        "--determinism",
+        default=None,
+        help="пин детерминизма операций (например xla_gpu_deterministic_ops)",
+    )
+    parser.add_argument("--ckpt", default=None, help="путь чекпойнта сервера")
+    parser.add_argument(
+        "--ckpt-tree-hash",
+        default=None,
+        help="tree_hash чекпойнта (stage-journal.json#/checkpoint/tree_hash)",
+    )
+    parser.add_argument(
+        "--tokenizer", default=None, help="путь tokenizer.model сервера"
+    )
+    parser.add_argument(
+        "--config",
+        default="net/config-arch195m.json",
+        help="конфиг модели (пин; по умолчанию net/config-arch195m.json)",
+    )
+    parser.add_argument(
+        "--server-prompt-format",
+        choices=("tokens", "text"),
+        default=EXPECTED_PROMPT_FORMAT,
+        help="ожидаемая раскладка входа сервера (канон chat-v1: tokens)",
+    )
+    parser.add_argument(
+        "--decode-guard",
+        choices=("none", "r9", "r4", "r2"),
+        default=None,
+        help="ожидаемый режим сервера; по умолчанию guard единственной роли "
+        "(для r9 — r9), для нескольких ролей — none",
+    )
+    parser.add_argument(
+        "--role-max-tokens",
+        type=int,
+        default=1024,
+        help="пин --role-max-tokens сервера (потолок выхода роли)",
+    )
+    parser.add_argument(
+        "--no-repeat-ngram",
+        type=int,
+        default=0,
+        help="пин --no-repeat-ngram сервера (0 — бан выключен)",
+    )
+    parser.add_argument(
+        "--expect-golden-sha256",
+        default=None,
+        help="ожидаемый sha256 golden (AD-4/AD-11): несовпадение — "
+        "NOT_MEASURED, а не тихий прогон на другом наборе",
+    )
+    parser.add_argument(
+        "--health-timeout",
+        type=float,
+        default=5.0,
+        help="таймаут GET /health перед дорогими запросами (с)",
+    )
+    parser.add_argument(
+        "--warmup-timeout",
+        type=float,
+        default=DEFAULT_WARMUP_TIMEOUT_SECS,
+        help="таймаут прогрева (загрузка чекпойнта + компиляция), с",
+    )
+    parser.add_argument(
+        "--no-warmup",
+        action="store_true",
+        help="не прогревать сервер (тогда загрузка попадёт в первый ответ)",
+    )
+    parser.add_argument(
+        "--max-runtime",
+        type=float,
+        default=0.0,
+        help="общий лимит прогона в секундах (AD-8; 0 — без лимита); "
+        "исчерпание — NOT_MEASURED",
+    )
     return parser
 
 
@@ -1417,16 +1838,35 @@ def main(argv: Optional[list[str]] = None) -> int:
     try:
         if args.n <= 0:
             raise InputError("--n должен быть > 0")
+        if args.min_n <= 0:
+            raise InputError("--min-n должен быть > 0")
+        if not args.diagnostic and args.min_n < MIN_ACCEPTANCE_N:
+            raise InputError(
+                f"--min-n={args.min_n} ниже объёма приёмки {MIN_ACCEPTANCE_N}: "
+                "понижение объёма возможно только с --diagnostic (вердикта "
+                "такой прогон не даёт)"
+            )
         if args.timeout <= 0:
             raise InputError("--timeout должен быть > 0")
+        if args.health_timeout <= 0:
+            raise InputError("--health-timeout должен быть > 0")
+        if args.warmup_timeout <= 0:
+            raise InputError("--warmup-timeout должен быть > 0")
+        if args.max_runtime < 0:
+            raise InputError("--max-runtime должен быть >= 0")
         roles = _parse_roles(args.roles)
+        if args.decode_guard is None:
+            args.decode_guard = expected_decode_guard(roles) or "none"
         golden_path = Path(args.golden)
+        golden_sha = sha256_file(golden_path)
         selected = load_golden(golden_path, roles, args.n)
         stub_responses = (
             load_stub_responses(Path(args.stub_responses))
             if args.stub_responses is not None
             else None
         )
+        # Кассета важнее base-url: офлайн-прогон не должен трогать сеть/GPU.
+        live = args.base_url is not None and stub_responses is None
         offline = args.base_url is None and stub_responses is None
         if offline:
             if set(roles) - {"r2"}:
@@ -1435,47 +1875,207 @@ def main(argv: Optional[list[str]] = None) -> int:
                     "возможна только для R2 (keyword-база); ролям R9/R4 "
                     "нужны ответы сервера или кассеты"
                 )
-            samples = {
-                "r2": [
-                    {
-                        "id": record["id"],
-                        "content": json.dumps(
-                            keyword_baseline_call(record_user_text(record)),
-                            ensure_ascii=False,
-                            separators=(",", ":"),
-                        ),
-                        "error": None,
-                        "expected": record["meta"]["expected"],
-                        "user_text": record_user_text(record),
-                    }
-                    for record in selected["r2"]
-                ]
-            }
-            latency_samples: list[dict[str, Any]] = []
-            server_seed: Optional[int] = None
-        else:
-            samples, latency_samples, server_seed = collect_samples(
-                selected,
-                stub_responses=stub_responses,
-                base_url=args.base_url,
-                model=args.model,
-                seed=args.seed,
-                timeout=args.timeout,
-                render=args.render,
+        scope = (
+            "keyword_baseline"
+            if offline
+            else (
+                "mechanics_only"
+                if stub_responses is not None
+                else "role_acceptance"
             )
-        subject = "keyword_baseline" if offline else "model"
+        )
+        pins = build_pins(args, golden_path, golden_sha, args.seed, roles)
+        pins["golden"]["records_by_role"] = {
+            role.upper(): len(selected.get(role, [])) for role in roles
+        }
+        stop_rules: list[dict[str, str]] = []
+
+        # -- предполётные стоп-правила: до дорогих запросов ------------------
+        health: Optional[dict[str, Any]] = None
+        if live:
+            assert args.base_url is not None
+            if pins["golden"]["match"] is False:
+                stop_rules.append(
+                    stop_rule(
+                        "golden_sha256_mismatch",
+                        f"golden sha256={golden_sha}, ожидался "
+                        f"{args.expect_golden_sha256}",
+                    )
+                )
+            if not pins["complete"]:
+                stop_rules.append(
+                    stop_rule(
+                        "environment_pins_incomplete",
+                        "нет пинов: " + ", ".join(pins["missing"]),
+                    )
+                )
+            for mismatch in environment_pin_mismatches(args):
+                stop_rules.append(
+                    stop_rule("environment_pin_mismatch", mismatch)
+                )
+            if args.n < args.min_n:
+                stop_rules.append(
+                    stop_rule(
+                        "n_below_acceptance_volume",
+                        f"--n={args.n} < --min-n={args.min_n}",
+                    )
+                )
+            for role in roles:
+                available = len(selected.get(role, []))
+                if available < args.min_n:
+                    stop_rules.append(
+                        stop_rule(
+                            "golden_below_acceptance_volume",
+                            f"{role.upper()}: в golden {available} записей "
+                            f"< {args.min_n}",
+                        )
+                    )
+            health = probe_health(args.base_url, args.health_timeout)
+            if not health["ok"]:
+                stop_rules.append(
+                    stop_rule(
+                        "server_unavailable",
+                        f"GET {health['url']}: {health['error']}",
+                    )
+                )
+            else:
+                loaded = health["data"].get("loaded") if health["data"] else None
+                if loaded is True or args.no_warmup:
+                    health["warmup"] = {
+                        "ok": True,
+                        "skipped": True,
+                        "reason": (
+                            "health.loaded=true"
+                            if loaded is True
+                            else "--no-warmup"
+                        ),
+                    }
+                else:
+                    warmup = warmup_server(
+                        args.base_url, args.model, args.warmup_timeout
+                    )
+                    health["warmup"] = warmup
+                if health["warmup"].get("ok") is False:
+                    stop_rules.append(
+                        stop_rule(
+                            "model_not_loaded",
+                            "прогрев не загрузил модель: "
+                            f"{health['warmup'].get('error')} "
+                            "(каждый ответ был бы 503)",
+                        )
+                    )
+
+        can_collect = True
+        if live:
+            can_collect = bool(health and health["ok"]) and not any(
+                item["code"] == "model_not_loaded" for item in stop_rules
+            )
+            # Ниже объёма/без пинов не тратим GPU: только явная диагностика.
+            if stop_rules and not args.diagnostic:
+                can_collect = False
+
+        samples: dict[str, list[dict[str, Any]]] = {}
+        latency_samples: list[dict[str, Any]] = []
+        server_seed: Optional[int] = None
+        runtime_state: dict[str, Any] = {}
+        if can_collect:
+            if offline:
+                samples = {
+                    "r2": [
+                        {
+                            "id": record["id"],
+                            "content": json.dumps(
+                                keyword_baseline_call(record_user_text(record)),
+                                ensure_ascii=False,
+                                separators=(",", ":"),
+                            ),
+                            "error": None,
+                            "expected": record["meta"]["expected"],
+                            "user_text": record_user_text(record),
+                        }
+                        for record in selected["r2"]
+                    ]
+                }
+            else:
+                samples, latency_samples, server_seed = collect_samples(
+                    selected,
+                    stub_responses=stub_responses,
+                    base_url=args.base_url or "",
+                    model=args.model,
+                    seed=args.seed,
+                    timeout=args.timeout,
+                    render=args.render,
+                    render_max_chars=DEFAULT_RENDER_MAX_CHARS,
+                    max_runtime=args.max_runtime,
+                    state=runtime_state,
+                )
+                if runtime_state.get("runtime_exhausted"):
+                    stop_rules.append(
+                        stop_rule(
+                            "runtime_budget_exceeded",
+                            f"лимит --max-runtime={args.max_runtime:g} с "
+                            f"исчерпан после {runtime_state.get('elapsed_seconds')} с; "
+                            "вердикт не выносится (AD-8)",
+                        )
+                    )
+                if live and server_seed is not None and int(server_seed) != int(
+                    args.seed
+                ):
+                    stop_rules.append(
+                        stop_rule(
+                            "seed_mismatch",
+                            f"сервер вернул seed={server_seed}, ожидался "
+                            f"{args.seed} (AD-11: детерминизм запиннен)",
+                        )
+                    )
 
         roles_out: dict[str, dict[str, Any]] = {}
         role_verdicts: list[bool] = []
-        if "r9" in roles:
-            roles_out["R9"] = evaluate_r9(samples["r9"])
-            role_verdicts.append(roles_out["R9"]["passed"])
-        if "r4" in roles:
-            roles_out["R4"] = evaluate_r4(samples["r4"])
-            role_verdicts.append(roles_out["R4"]["passed"])
-        if "r2" in roles:
-            roles_out["R2"] = evaluate_r2(samples["r2"], subject=subject)
-            role_verdicts.append(roles_out["R2"]["passed"])
+        for role in roles:
+            if role not in samples:
+                continue
+            if role == "r9":
+                block = evaluate_r9(samples["r9"])
+            elif role == "r4":
+                block = evaluate_r4(samples["r4"])
+            else:
+                block = evaluate_r2(
+                    samples["r2"],
+                    subject="keyword_baseline" if offline else "model",
+                )
+            roles_out[role.upper()] = block
+            role_verdicts.append(bool(block["passed"]))
+
+        if live and can_collect:
+            pre_codes = {item["code"] for item in stop_rules}
+            volume_stops = {
+                "n_below_acceptance_volume",
+                "golden_below_acceptance_volume",
+            }
+            if not (pre_codes & volume_stops):
+                for role in roles:
+                    block = roles_out.get(role.upper())
+                    if block is None:
+                        continue
+                    total = int(block["n"])
+                    errors = int(block["errors"])
+                    measured = int(block.get("measured_n", total - errors))
+                    if total > 0 and errors >= total:
+                        stop_rules.append(
+                            stop_rule(
+                                "all_requests_failed",
+                                f"{role.upper()}: {errors}/{total} запросов "
+                                "завершились ошибкой — ответов модели нет",
+                            )
+                        )
+                    elif measured < args.min_n:
+                        stop_rules.append(
+                            stop_rule(
+                                "measured_n_below_acceptance_volume",
+                                f"{role.upper()}: измерено {measured} "
+                                f"< {args.min_n} (ошибок {errors} из {total})",
+                            )
+                        )
 
         latency = latency_summary(latency_samples)
         latency["source"] = (
@@ -1483,8 +2083,45 @@ def main(argv: Optional[list[str]] = None) -> int:
             if not latency["measured"]
             else ("stub" if stub_responses is not None else "server")
         )
+        latency["failed_calls"] = sum(
+            int(block.get("errors", 0)) for block in roles_out.values()
+        )
         latency_pass = latency_passed(latency, args.timeout)
         latency["passed"] = latency_pass
+
+        # -- статус: NOT_MEASURED не маскируется PASS/FAIL -------------------
+        reasons: list[str] = []
+        if offline:
+            reasons.append("model_not_measured")
+        elif stub_responses is not None:
+            reasons.append("mechanics_only")
+        reasons.extend(item["code"] for item in stop_rules)
+        if live and args.diagnostic:
+            reasons.append("diagnostic_requested")
+        seen: set[str] = set()
+        reasons = [item for item in reasons if not (item in seen or seen.add(item))]
+
+        metrics_pass = bool(role_verdicts) and all(role_verdicts)
+        if latency_pass is False:
+            metrics_pass = False
+        if live:
+            acceptance_status = (
+                STATUS_NOT_MEASURED
+                if reasons
+                else (STATUS_PASS if metrics_pass else STATUS_FAIL)
+            )
+            run_status = acceptance_status
+        else:
+            run_status = STATUS_PASS if metrics_pass else STATUS_FAIL
+            acceptance_status = STATUS_NOT_MEASURED
+
+        for block in roles_out.values():
+            if live and run_status == STATUS_NOT_MEASURED:
+                block["status"] = STATUS_NOT_MEASURED
+            else:
+                block["status"] = (
+                    STATUS_PASS if block["passed"] else STATUS_FAIL
+                )
 
         thresholds: dict[str, Any] = {}
         if "r9" in roles:
@@ -1498,12 +2135,11 @@ def main(argv: Optional[list[str]] = None) -> int:
             "ttft_ms": MAX_TTFT_MS,
             "call_seconds": float(args.timeout),
         }
+        thresholds["acceptance"] = {
+            "min_n": int(args.min_n),
+            "volume_fixed": MIN_ACCEPTANCE_N,
+        }
 
-        verdict = (
-            "PASS"
-            if role_verdicts and all(role_verdicts) and latency_pass is not False
-            else "FAIL"
-        )
         report = {
             "schema": SCHEMA,
             "prompt_version": PROMPT_VERSION,
@@ -1516,19 +2152,36 @@ def main(argv: Optional[list[str]] = None) -> int:
             "model": args.model,
             "seed": int(server_seed if server_seed is not None else args.seed),
             "n": sum(len(items) for items in samples.values()),
+            "n_requested": int(args.n),
+            "n_min": int(args.min_n),
+            "requested_roles": [role.upper() for role in roles],
+            "scope": scope,
+            "status": run_status,
+            "acceptance_status": acceptance_status,
+            "verdict": run_status,
+            "verdict_scope": scope,
+            "acceptance_eligible": bool(live and not reasons),
+            "diagnostic": bool(args.diagnostic),
+            "not_measured_reasons": reasons,
+            "stop_rules": stop_rules,
             "measuring": {
-                "subject": subject,
-                "model_measured": not offline,
+                "subject": (
+                    "keyword_baseline"
+                    if offline
+                    else ("mechanics" if stub_responses is not None else "model")
+                ),
+                "model_measured": bool(live),
                 "answers_source": (
                     "stub"
                     if stub_responses is not None
-                    else ("server" if args.base_url is not None else "none")
+                    else ("server" if live else "none")
                 ),
             },
+            "pins": pins,
+            "health": health,
             "roles": roles_out,
             "latency": latency,
             "thresholds": thresholds,
-            "verdict": verdict,
         }
 
         if args.out:
@@ -1543,14 +2196,26 @@ def main(argv: Optional[list[str]] = None) -> int:
                 raise InputError(f"не пишется {out_path}: {exc}") from exc
 
         sys.stdout.write(
-            f"eval_roles: {verdict} "
+            f"eval_roles: scope={scope} status={run_status} "
+            f"acceptance={acceptance_status} "
+            f"reasons={','.join(reasons) if reasons else 'none'} "
+            f"n={report['n']}/{args.min_n}\n"
+        )
+        sys.stdout.write(
+            f"eval_roles: {run_status} "
             + " ".join(
                 f"{name}={'pass' if block['passed'] else 'fail'}"
                 for name, block in roles_out.items()
             )
-            + f" latency={latency['source']}:{'n/a' if latency_pass is None else ('pass' if latency_pass else 'fail')}\n"
+            + f" latency={latency['source']}:"
+            + (
+                "n/a"
+                if latency_pass is None
+                else ("pass" if latency_pass else "fail")
+            )
+            + "\n"
         )
-        if "r2" in roles:
+        if "R2" in roles_out:
             r2 = roles_out["R2"]
             win = r2["delta_vs_baseline"]["win"]
             win_text = "not_measured" if win is None else ("yes" if win else "no")
@@ -1567,7 +2232,13 @@ def main(argv: Optional[list[str]] = None) -> int:
                 f"baseline_accuracy={r2['baseline']['accuracy']:.6f} "
                 f"win_over_baseline={win_text}\n"
             )
-        return 0 if verdict == "PASS" else 1
+        if live:
+            if acceptance_status == STATUS_PASS:
+                return 0
+            if acceptance_status == STATUS_FAIL:
+                return 1
+            return 3
+        return 0 if run_status == STATUS_PASS else 1
     except InputError as exc:
         sys.stderr.write(f"eval_roles: {exc}\n")
         return 2

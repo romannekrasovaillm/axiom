@@ -1,0 +1,130 @@
+{
+  "schema": "axiom-role-acceptance/1",
+  "prompt_version": "chat-v1",
+  "render": "none",
+  "render_max_chars": 1200,
+  "generated_at": "2026-11-28T19:29:03Z",
+  "model": "axiom-arch-slice",
+  "seed": 1337,
+  "n": 0,
+  "n_requested": 150,
+  "n_min": 150,
+  "requested_roles": [
+    "R9"
+  ],
+  "scope": "role_acceptance",
+  "status": "NOT_MEASURED",
+  "acceptance_status": "NOT_MEASURED",
+  "verdict": "NOT_MEASURED",
+  "verdict_scope": "role_acceptance",
+  "acceptance_eligible": false,
+  "diagnostic": false,
+  "not_measured_reasons": [
+    "server_unavailable"
+  ],
+  "stop_rules": [
+    {
+      "code": "server_unavailable",
+      "detail": "GET http://127.0.0.1:9/health: URLError: <urlopen error [Errno 111] Connection refused>"
+    }
+  ],
+  "measuring": {
+    "subject": "model",
+    "model_measured": true,
+    "answers_source": "server"
+  },
+  "pins": {
+    "backend": "gpu",
+    "precision": "highest",
+    "determinism": "xla_gpu_deterministic_ops",
+    "seed": 1337,
+    "request_seed": 1337,
+    "temperature": 0.0,
+    "model": "axiom-arch-slice",
+    "base_url": "http://127.0.0.1:9/v1",
+    "server_prompt_format": "tokens",
+    "expected_prompt_format": "tokens",
+    "decode_guard": "r9",
+    "expected_decode_guard": "r9",
+    "server_role_max_tokens": 1024,
+    "server_no_repeat_ngram": 0,
+    "request_max_tokens": 1024,
+    "render": "none",
+    "timeout_seconds": 90.0,
+    "max_runtime_seconds": 2100.0,
+    "warmup": true,
+    "warmup_timeout_seconds": 600.0,
+    "checkpoint": {
+      "path": "/models/sft_step_1600",
+      "tree_hash": "8331840f"
+    },
+    "tokenizer": "/models/tokenizer.model",
+    "config": "net/config-arch195m.json",
+    "process_env": {
+      "NET_JAX_BACKEND": null,
+      "JAX_PLATFORMS": null,
+      "JAX_DEFAULT_MATMUL_PRECISION": null,
+      "AXIOM_COMPUTE_DTYPE": null,
+      "XLA_FLAGS": null
+    },
+    "code_sha256": {
+      "tools/eval_roles.py": "8befe40effb890ca524e092f30de80fae14bc9dcd5a0d5e59dbf0817dd31e97d",
+      "env/pocket_server.py": "fbfa601489f768c9f27bc358f976c7357658ce98e753f50f8607f5773d1fa348"
+    },
+    "golden": {
+      "path": "evidence/runs/eval-r9-v2/fixtures/r9-mechanics-150.jsonl",
+      "sha256": "43fde728a3fa3c8d825c6f26f06d34d6dd0dbec568e6438d3dd376ec9165c549",
+      "expected_sha256": null,
+      "match": null,
+      "records_by_role": {
+        "R9": 150
+      }
+    },
+    "missing": [],
+    "complete": true
+  },
+  "health": {
+    "ok": false,
+    "url": "http://127.0.0.1:9/health",
+    "error": "URLError: <urlopen error [Errno 111] Connection refused>",
+    "data": null
+  },
+  "roles": {},
+  "latency": {
+    "measured": false,
+    "samples": 0,
+    "ttft_ms": {
+      "median": null,
+      "p95": null
+    },
+    "tokens_per_sec": {
+      "median": null,
+      "p95": null
+    },
+    "call_seconds": {
+      "median": null,
+      "p95": null
+    },
+    "source": "none",
+    "failed_calls": 0,
+    "passed": null
+  },
+  "thresholds": {
+    "r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 90.0
+    },
+    "acceptance": {
+      "min_n": 150,
+      "volume_fixed": 150
+    }
+  }
+}

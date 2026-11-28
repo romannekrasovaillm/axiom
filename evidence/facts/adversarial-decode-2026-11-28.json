@@ -1,0 +1,75 @@
+{
+  "schema": "axiom-adversarial-decode/1",
+  "date": "2026-11-28",
+  "subject": "Адверсариальный аудит компактного JSON-декода и приоритета масок (A1): ложный бан, дедлок, обрыв, компактность, контракт",
+  "role": "adversarial (qw-adv-1, offer-44)",
+  "verdict": {
+    "class_1_false_ban": "confirmed",
+    "class_2_deadlock": "confirmed",
+    "class_3_truncation": "partial: budget truncation F11 and false max_tokens mark F7; grammar constructs C1/C2 reach accepting",
+    "class_4_compactness": "confirmed",
+    "class_5_contract": "partial: extra/missing rejected; value constraints (minLength/pattern/minimum) accepted by guard and rejected by eval oracle; parser/allowlist gaps"
+  },
+  "probe": {
+    "command": "python3 tools/adversarial_decode_probe.py",
+    "checks_total": 14,
+    "defects_reproduced": 12,
+    "controls_ok": 2,
+    "unit_regress": "python3 -m unittest env.tests.test_decode_guard_adversarial -v → OK (expected failures=7)",
+    "real_tokenizer_command": "python3 tools/adversarial_decode_probe.py --tokenizer .scratch/pipeline-v6/tok48k/variantB/tokenizer.json"
+  },
+  "headline": {
+    "id": "ADV-DECODE-F3",
+    "claim": "Штатный ключ R9 conflicts_with_prior_decisions недостижим при --no-repeat-ngram 4: no-repeat банит единственный разрешённый токен '_' в состоянии key_string; 500 grammar_deadlock",
+    "synthetic": "prompt=b'conflicts_with_prior_decisions<|assistant|>'; out=b'{\"status\":\"complete\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior'; n=4; allowed_ids={111}; banned covers vocab",
+    "real_tokenizer": "prompt=SYSTEM_R9+<|assistant|>; out same prefix; n=4; allowed_ids={66 ('_')}; banned covers vocab 48000",
+    "why_a1_insufficient": "бан срабатывает в key_string; 10/10 golden R9 дают первый бан в key_string (3) или string (7), т.е. A1 'только в строковых состояниях' не снимает ни одного",
+    "method_note": "целевой токен дописывался даже при попадании в banned, чтобы проверить следующий шаг; 'дедлок' — на эталонном пути, модель обязана перетокенизировать"
+  },
+  "real_tokenizer": {
+    "artifact": ".scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+    "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "vocab_size": 48000,
+    "special_ids": {"pad": 0, "bos": 1, "eos": 2},
+    "records": "evidence/sft-r9-2026-11-28/raw-pairs-step1408.jsonl (10 записей)",
+    "hard_deadlocks_on_golden_path": 10,
+    "first_banned_state": {"key_string": 3, "string": 7},
+    "target_tokens_banned_before_deadlock": "35/858 (4.1%)",
+    "deadlock_state": "key_string",
+    "note": "production tokenizer ~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model в песочнице не смонтирован; артефакт репозитория — доказательство механизма, не приёмочные числа"
+  },
+  "findings": [
+    {"id": "ADV-DECODE-F1", "severity": "critical", "title": "no-repeat банит eos на accepting → 500 grammar_deadlock"},
+    {"id": "ADV-DECODE-F2", "severity": "high", "title": "no-repeat банит единственный разрешённый токен"},
+    {"id": "ADV-DECODE-F3", "severity": "critical", "title": "ключ R9 conflicts_with_prior_decisions недостижим (n=4)"},
+    {"id": "ADV-DECODE-F4", "severity": "critical", "title": "дедлок на префиксе дубликата ключа без no-repeat"},
+    {"id": "ADV-DECODE-F5", "severity": "medium", "title": "\\u-escape в ключе/enum отвергнут"},
+    {"id": "ADV-DECODE-F6", "severity": "high", "title": "компактность: незначащий whitespace разрешён"},
+    {"id": "ADV-DECODE-F7", "severity": "low", "title": "закрытый объект на потолке помечен max_tokens/truncated"},
+    {"id": "ADV-DECODE-F8", "severity": "medium", "title": "grammar_accept не означает schema_valid (value-ограничения)"},
+    {"id": "ADV-DECODE-F9", "severity": "high", "title": "</tool_call> внутри строки теряет валидный вызов"},
+    {"id": "ADV-DECODE-F10", "severity": "high", "title": "дедлок → HTTP 500 вместо 200+guard_deadlock"},
+    {"id": "ADV-DECODE-F11", "severity": "medium", "title": "длинная строка обрывает объект по role_max_tokens"},
+    {"id": "ADV-DECODE-F12", "severity": "high", "title": "allowlist инструментов R2 не проверяется"},
+    {"id": "ADV-DECODE-F13", "severity": "medium", "title": "невалидный UTF-8 в ключе: accepting недостижим"}
+  ],
+  "not_confirmed": {
+    "extra_or_missing_fields": "грамматика отвергает лишние поля и отсутствие required (R9/R4/R2)",
+    "nested_refs": "вложенные и ромбовидные $ref компилируются и принимаются; рекурсивный $ref честно отвергается",
+    "constructs": "пустые объекты/массивы, null, числа, \\u в значениях, длинные строки (грамматика), ключи с дефисом — accepting",
+    "grammar_premature_accept": "не обнаружено; accepting только при пустом стеке"
+  },
+  "limits": [
+    "A1 delta отсутствует в чекауте: mission-файл и gitdir не смонтированы; проверен текущий HEAD",
+    "production tokenizer не смонтирован; real-tokenizer числа сняты на локальном артефакте",
+    "GPU не запускался (AD-7); generate_fast подменялся заглушкой",
+    "pytest/spine в песочнице отсутствуют; spine control check должен выполнить исполнитель вне песочницы",
+    "F11/F7 — стоп-правило/наблюдаемость, не ошибка грамматики; F8 — value-ограничения, делегированные оракулу"
+  ],
+  "artifacts": [
+    "docs/reviews/ADVERSARIAL-DECODE-2026-11-28.ru.md",
+    "docs/reviews/ADVERSARIAL-DECODE-2026-11-28.board.jsonl",
+    "tools/adversarial_decode_probe.py",
+    "env/tests/test_decode_guard_adversarial.py"
+  ]
+}

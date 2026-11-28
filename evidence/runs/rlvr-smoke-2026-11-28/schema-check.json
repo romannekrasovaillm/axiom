@@ -1,0 +1,40 @@
+{
+  "schema": "rlvr-smoke-schema-check/1",
+  "date": "2026-11-28",
+  "required": [
+    "schema",
+    "status",
+    "pre_rl_gate",
+    "constant_group_share",
+    "clamped_share",
+    "viable_share",
+    "clip_frac",
+    "kl_sample_train_mean",
+    "tokenizer",
+    "sft_checkpoint",
+    "seed",
+    "stop_rule"
+  ],
+  "journals": {
+    "smoke-small/stage-journal.json": {
+      "sha256": "5edc5ee560bcd49c1b177084b3299779dfe82b8219437ff457b4d7a0f47288e8",
+      "schema": "axiom-rl-roles-journal/2",
+      "status": "ok",
+      "fields_ok": true,
+      "missing_or_bad": [],
+      "home_path_hits": [],
+      "pre_rl_gate_passed": true,
+      "stop_rule_decision": "not_applicable"
+    },
+    "smoke-stop/stage-journal.json": {
+      "sha256": "e8ab151b1fca2118ebb9c791cb431bd90f22b53a3955ef22af9a9c74dedcbfa8",
+      "schema": "axiom-rl-roles-journal/2",
+      "status": "stopped_no_delta",
+      "fields_ok": true,
+      "missing_or_bad": [],
+      "home_path_hits": [],
+      "pre_rl_gate_passed": true,
+      "stop_rule_decision": "stop"
+    }
+  }
+}

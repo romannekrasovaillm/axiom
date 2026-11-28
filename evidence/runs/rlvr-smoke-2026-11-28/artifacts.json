@@ -1,0 +1,71 @@
+{
+  "schema": "rlvr-smoke-artifacts/1",
+  "date": "2026-11-28",
+  "files": [
+    {
+      "path": "docs/reviews/RLVR-SMOKE-2026-11-28.ru.md",
+      "bytes": 37510,
+      "sha256": "4a8bb8e7d85dd0cf32aff36ee11da7985f70ae66bcfd2d7812cc2f10c2e47a31"
+    },
+    {
+      "path": "docs/reviews/RLVR-SMOKE-2026-11-28.board.jsonl",
+      "bytes": 8212,
+      "sha256": "7a5240a0f9db74d5707c83dccf71e71a025897022c6fbd8926ec4a25919b2853"
+    },
+    {
+      "path": "evidence/facts/rl-roles-budget-2026-11-28.json",
+      "bytes": 3031,
+      "sha256": "2c18a1251842c54946694ed95960e20fb8f430755950c0922c2c73710b8638da"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/budget-check.log",
+      "bytes": 162,
+      "sha256": "8676a26a0c7704151aa23b4a703e4e250d5fdd20847bb10496540ec77ff0d717"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/card.json",
+      "bytes": 763,
+      "sha256": "96f4727655a7fa80a3044eab1cb0c7751625b93f2b8a65a9fa29a0a77a2bdbd4"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/golden.jsonl",
+      "bytes": 1576,
+      "sha256": "af49fcce90ad44fba173bb87dd2fe21184eb29a4d02d456ce0ef1aef5141db72"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/rollouts.jsonl",
+      "bytes": 4655,
+      "sha256": "b8e32a1a017fbb72f3c198b588e571342e0172cacffa5048d59ccba4c459ed56"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/train.jsonl",
+      "bytes": 1181,
+      "sha256": "a6032102251a31c465f738ec6f1de19c1f309618f18b712088b57eea10b91351"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/make_fixtures.py",
+      "bytes": 5277,
+      "sha256": "17966c179a0d5e3a757daf948eb4b7af30dd5fbb15747139aea41400d1446077"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/schema-check.json",
+      "bytes": 1054,
+      "sha256": "5ad71ab93c1ca225701c4587b234edd1b44a82922c07b38a2a88b87a476cbcf5"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/smoke-small/stage-journal.json",
+      "bytes": 5824,
+      "sha256": "5edc5ee560bcd49c1b177084b3299779dfe82b8219437ff457b4d7a0f47288e8"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/smoke-stop/stage-journal.json",
+      "bytes": 11843,
+      "sha256": "e8ab151b1fca2118ebb9c791cb431bd90f22b53a3955ef22af9a9c74dedcbfa8"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/test-run.log",
+      "bytes": 5012,
+      "sha256": "0786dfc151c811fed6b4f808f9609f188610471cf322d0f14536046e1c6eeb98"
+    }
+  ]
+}

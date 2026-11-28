@@ -1,0 +1,4 @@
+# 2026-11-28T22:27:44+03:00
+python3 -c 'check_budget_gate.validate_estimate(evidence/facts/rl-roles-budget-2026-11-28.json, rl-roles-2026-11-28)'
+errors: []
+PASS

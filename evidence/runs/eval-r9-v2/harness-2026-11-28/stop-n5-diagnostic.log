@@ -1,0 +1,2 @@
+eval_roles: scope=role_acceptance status=NOT_MEASURED acceptance=NOT_MEASURED reasons=n_below_acceptance_volume,golden_below_acceptance_volume,diagnostic_requested n=5/150
+eval_roles: NOT_MEASURED R9=fail latency=server:pass

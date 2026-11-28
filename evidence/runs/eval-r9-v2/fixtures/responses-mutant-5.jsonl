@@ -1,0 +1,5 @@
+{"id": "mech-r9-0001", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 1.0, "ttft_ms": 100.0, "completion_tokens": 100}
+{"id": "mech-r9-0002", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 1.0, "ttft_ms": 100.0, "completion_tokens": 100}
+{"id": "mech-r9-0003", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 1.0, "ttft_ms": 100.0, "completion_tokens": 100}
+{"id": "mech-r9-0004", "content": "{\"status\": \"complete\", \"assumptions\": [], \"open_questions\": [], \"conflicts_with_prior_decisions\": []}", "call_seconds": 1.0, "ttft_ms": 100.0, "completion_tokens": 100}
+{"id": "mech-r9-0005", "content": "{\"status\":\"partial\",\"assumptions\":[\"обрезано", "call_seconds": 1.0, "ttft_ms": 100.0, "completion_tokens": 100}

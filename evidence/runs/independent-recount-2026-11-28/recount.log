@@ -1,0 +1,104 @@
+# Независимый пересчёт 2026-11-28: вывод команд (транскрипт прогона)
+# дата: 2026-11-28T22:24:44+03:00
+# python: Python 3.12.3 | pytest: pytest 9.2.0
+
+=== 1) pytest tools/tests/test_run_rl_roles.py -q ===
+....................................                                     [100%]
+36 passed in 0.27s
+EXIT=0
+
+=== 2) python3 tools/check_reward_isolation.py --root . ===
+  env/verifier.py — объявленный корень пути награды (env/reward.py, env/verifier.py, env/run.py)
+
+Импорт-зависимости контура: нет (контур замкнут в своём пакете)
+
+Судейские модули в репозитории (6):
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l0-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/corruption-l1-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/real-l0-00/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+  evidence/rl-smoke-20261022/env/tasks/public/real-l0-01/tools/check_reward_isolation.py — объявлен LLM-судья (llm-судья)
+
+Нарушения (0): обращений к LLM-судье, LLM-клиентам и внешним API в пути награды нет
+
+Замечания (1) — гейт не красят:
+  [SCAN-FALLBACK-FILESYSTEM] . — git недоступен или каталог не репозиторий — скан по файловой системе (**/*.py), включая untracked-файлы; фильтр tracked-only не применён
+
+Итог: PASS — награда считается из артефактов, судья вне контура
+EXIT=0
+
+=== 3) pytest tools/tests/test_check_reward_isolation.py -q ===
+E        +  where True = any(<generator object test_case_dir_scan_is_tracked_only_and_fast.<locals>.<genexpr> at 0x7e83156397d0>)
+
+tools/tests/test_check_reward_isolation.py:200: AssertionError
+=========================== short test summary info ============================
+FAILED tools/tests/test_check_reward_isolation.py::test_case_dir_scan_is_tracked_only_and_fast
+1 failed, 24 passed in 57.48s
+EXIT=1
+
+=== 4) pytest env/tests/test_decode_guard.py env/tests/test_role_prompt.py -q ===
+.........................sssssssss..sss...                               [100%]
+30 passed, 12 skipped in 2.33s
+EXIT=0
+
+=== 5) построчный пересчёт probe.log ===
+{
+ "B_train": {
+  "n": 10,
+  "status_match": 2,
+  "out_eq_200": 8,
+  "terminated": 2,
+  "min_out": 98,
+  "max_out": 200,
+  "mean_sec": 4.1,
+  "header": {
+   "json": "2/10",
+   "contract": "2/10",
+   "smatch": "2/10"
+  }
+ },
+ "A_srv": {
+  "n": 10,
+  "status_match": 0,
+  "out_eq_200": 10,
+  "terminated": 0,
+  "min_out": 200,
+  "max_out": 200,
+  "mean_sec": 3.9,
+  "header": {
+   "json": "0/10",
+   "contract": "0/10",
+   "smatch": "0/10"
+  }
+ },
+ "C_bos_nl": {
+  "n": 10,
+  "status_match": 0,
+  "out_eq_200": 8,
+  "terminated": 2,
+  "min_out": 20,
+  "max_out": 200,
+  "mean_sec": 3.57,
+  "header": {
+   "json": "0/10",
+   "contract": "0/10",
+   "smatch": "0/10"
+  }
+ },
+ "D_nobos_eos": {
+  "n": 10,
+  "status_match": 0,
+  "out_eq_200": 10,
+  "terminated": 0,
+  "min_out": 200,
+  "max_out": 200,
+  "mean_sec": 3.76,
+  "header": {
+   "json": "0/10",
+   "contract": "0/10",
+   "smatch": "0/10"
+  }
+ }
+}
+EXIT=0

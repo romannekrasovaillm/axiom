@@ -1,0 +1,443 @@
+{
+  "schema": "axiom-rl-roles-journal/2",
+  "status": "stopped_no_delta",
+  "role": "r9",
+  "seed": 1337,
+  "steps": 20,
+  "requested_steps": 20,
+  "group_size": 2,
+  "prompts_per_step": 1,
+  "rollouts_total": 40,
+  "rollouts_planned": 40,
+  "rollouts_generated": 40,
+  "temperature": 1.0,
+  "temperature_deviation": null,
+  "loss_fn": "clipped_is",
+  "clip_ratio": 0.2,
+  "beta": 0.0,
+  "kl_discount": 0.0,
+  "drop_constant_groups": "on",
+  "max_group_resamples": 3,
+  "eval_every": 10,
+  "pre_rl_gate": {
+    "contract_shape": 1.0,
+    "reward_std": 1.0,
+    "overflow_p95": 0.018311,
+    "decode_toks": 120.0,
+    "passed": true,
+    "thresholds": {
+      "contract_shape": 0.9,
+      "reward_std": 0.2,
+      "overflow_p95_max": 1.0,
+      "decode_toks_min": 90.0
+    },
+    "definitions": "contract_shape — доля проб-роллаутов с формой контракта; reward_std — доля проб-групп с непустой дисперсией награды (ADR-084 §2: ≥0.2 при группе 8); overflow_p95 — p95 контекст/max_len; decode_toks — медиана ток/с"
+  },
+  "reward_mean_first": 0.65,
+  "reward_mean_last": 0.15,
+  "constant_group_share": 0.0,
+  "clamped_share": 0.0,
+  "viable_share": 1.0,
+  "clip_frac": 0.5,
+  "kl_sample_train_mean": 0.14189394,
+  "golden_before": {
+    "step": 0,
+    "n": 4,
+    "status_match": 1.0,
+    "json_valid": 1.0,
+    "roles": {
+      "r9": {
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "status_match": 1.0,
+        "false_complete": 0,
+        "invented_step_refs": 0,
+        "n": 4,
+        "errors": 0,
+        "passed": true
+      }
+    }
+  },
+  "golden_after": {
+    "step": 20,
+    "n": 4,
+    "status_match": 1.0,
+    "json_valid": 1.0,
+    "roles": {
+      "r9": {
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "status_match": 1.0,
+        "false_complete": 0,
+        "invented_step_refs": 0,
+        "n": 4,
+        "errors": 0,
+        "passed": true
+      }
+    }
+  },
+  "golden_history": [
+    {
+      "step": 10,
+      "n": 4,
+      "status_match": 1.0,
+      "json_valid": 1.0,
+      "roles": {
+        "r9": {
+          "json_valid": 1.0,
+          "schema_valid": 1.0,
+          "status_match": 1.0,
+          "false_complete": 0,
+          "invented_step_refs": 0,
+          "n": 4,
+          "errors": 0,
+          "passed": true
+        }
+      }
+    },
+    {
+      "step": 20,
+      "n": 4,
+      "status_match": 1.0,
+      "json_valid": 1.0,
+      "roles": {
+        "r9": {
+          "json_valid": 1.0,
+          "schema_valid": 1.0,
+          "status_match": 1.0,
+          "false_complete": 0,
+          "invented_step_refs": 0,
+          "n": 4,
+          "errors": 0,
+          "passed": true
+        }
+      }
+    }
+  ],
+  "budget": {
+    "plan": "evidence/budget/axiom-rl-roles-v1.json",
+    "gpu_hours_limit": 1.5,
+    "gpu_hours_used": 0.0,
+    "usd_limit": 0.0,
+    "wall_clock_s": 0.002,
+    "within_limit": true
+  },
+  "tokenizer": {
+    "source": "--tokenizer-hash",
+    "hash": "smoke-fixture"
+  },
+  "sft_checkpoint": {
+    "path": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000",
+    "tree_hash": "smoke-fixture"
+  },
+  "stop_rule": {
+    "evaluated": true,
+    "decision": "stop",
+    "status": "stopped_no_delta",
+    "threshold_steps": 20,
+    "steps_executed": 20,
+    "delta": 0.0,
+    "rule": "ADR-085 §10: после 20 шагов дельта status_match на golden ≤ 0 — остановка (stopped_no_delta)",
+    "reason": "дельта status_match не положительна после 20 шагов"
+  },
+  "definitions": {
+    "constant_group_share": "константные сгенерированные группы / все сгенерированные группы (включая попытки пересэмплирования)",
+    "clamped_share": "роллауты с stop_reason ∈ {max_tokens, timeout} / все сгенерированные роллауты",
+    "viable_share": "жизнеспособные финальные группы / финальные группы",
+    "clip_frac": "токены с ρ вне [1−ε, 1+ε] / токены с посчитанным лоссом",
+    "kl_sample_train_mean": "средний per-token KL (logp_policy − logp_ref) по токенам ответов",
+    "reward_mean_first_last": "средняя награда (после клампа) по роллаутам финальных групп первого/последнего шага",
+    "rollouts_total": "steps × prompts_per_step × group_size (номинал)",
+    "advantage": "a_i = r_i − mean(r), без деления на std (ADR-085 §1)",
+    "loss": "min(ρ·a, clip(ρ, 1−ε, 1+ε)·a) по токенам ответа; KL — только в преимуществах (ADR-085 §5–6)"
+  },
+  "step_history": [
+    {
+      "step": 0,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 1,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 2,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 3,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 4,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 5,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 6,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 7,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 8,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 9,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 10,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 11,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 12,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 13,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 14,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 15,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 16,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 17,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.14655967,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 18,
+      "status": "ok",
+      "reward_mean": 0.65,
+      "loss": 0.0603481,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1525,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    },
+    {
+      "step": 19,
+      "status": "ok",
+      "reward_mean": 0.15,
+      "loss": 0.09196585,
+      "clip_frac": 0.5,
+      "kl_sample_train_mean": 0.1025,
+      "generated_groups": 1,
+      "constant_groups": 0,
+      "final_groups": 1,
+      "viable_groups": 1,
+      "generated_rollouts": 2,
+      "rollouts_used": 2
+    }
+  ],
+  "inputs": {
+    "train": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/train.jsonl",
+    "golden": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/golden.jsonl",
+    "rollouts": "evidence/runs/rlvr-smoke-2026-11-28/fixtures/rollouts.jsonl",
+    "repo_root": "."
+  },
+  "started_at": "2026-11-28T19:15:38.530796+00:00"
+}

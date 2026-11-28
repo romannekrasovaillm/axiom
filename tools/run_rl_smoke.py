@@ -293,6 +293,10 @@ def read_sft_journal(path: Path, repo_root: Optional[Path]) -> dict:
 
     model_config = journal.get("model_config") or {}
     checkpoint = journal.get("checkpoint") or {}
+    tokenizer_block = journal.get("tokenizer")
+    tokenizer_hash = (
+        tokenizer_block.get("hash") if isinstance(tokenizer_block, dict) else None
+    )
     return {
         "path": sft.repo_rel(path, repo_root),
         "schema": journal.get("schema"),
@@ -302,6 +306,13 @@ def read_sft_journal(path: Path, repo_root: Optional[Path]) -> dict:
         "qat_weights_source": source,
         "model_preset": model_config.get("preset"),
         "model_vocab_size_from_journal": model_config.get("vocab_size"),
+        # Пин токенизатора из журнала SFT (offer-41): при `--tokenizer` его
+        # sha256 обязан совпасть, иначе стадия отказала бы fail-closed.
+        "tokenizer_hash_from_journal": tokenizer_hash,
+        # Явный конфиг прогона SFT (ревизия VERIFICATION-LEG): чекпойнт роли
+        # обучен на `net/config-arch195m.json`, и пресет `small` из журнала его
+        # структуру не описывает — RL обязан восстановить ту же конфигурацию.
+        "model_config_source": model_config.get("config_source"),
         "checkpoint_tree_hash_from_journal": checkpoint.get("tree_hash"),
     }
 
@@ -321,6 +332,80 @@ def model_vocab_size(tokenizer) -> int:
     max_id = max(tokenizer._merge_id.values()) if tokenizer._merge_id else 0
     max_emitted = max(3 + 256 - 1, max_id)
     return 1 << max(10, int(max_emitted).bit_length())
+
+
+def tokenizer_path_arg(args: argparse.Namespace) -> Optional[Path]:
+    """Путь реального BPE из ``--tokenizer PATH`` | ``--tokenizer-dir DIR``.
+
+    Семантика та же, что у ``tools/run_sft_smoke.py``: ``--tokenizer`` — файл
+    ``tokenizer.model`` (``tokenizers-json/v1``); ``--tokenizer-dir`` — каталог,
+    в котором он лежит (имя файла фиксировано — так его ищет
+    ``env/pocket_server.py``).  Флаги взаимоисключающие (см. ``parse_args``).
+    ``None`` — реальный токенизатор не задан, стадия работает на заглушке
+    (прежнее поведение, регресс offer-41).
+    """
+    tokenizer = getattr(args, "tokenizer", None)
+    tokenizer_dir = getattr(args, "tokenizer_dir", None)
+    sft = _load_sft_runner()
+    if tokenizer:
+        return sft.case_path(os.path.expanduser(str(tokenizer)))
+    if tokenizer_dir:
+        return sft.case_path(os.path.expanduser(str(tokenizer_dir))) / "tokenizer.model"
+    return None
+
+
+def load_stage_tokenizer(
+    path, sft_journal: dict, repo_root: Optional[Path]
+) -> tuple[Any, dict]:
+    """Реальный BPE стадии RL (offer-41) + пин журнала SFT.
+
+    Загрузка — ``tools/build_sft_mix.TokenizerV2`` (через
+    ``run_sft_smoke.load_tokenizer_v2``: тот же словарь, которым размечены
+    претрейн и SFT).  Если в журнале SFT есть ``tokenizer.hash``, он сверяется
+    с sha256 файла ``tokenizer.model``: расхождение — отказ с **обоими**
+    хешами (fail-closed), а не «подхватить другой словарь».
+
+    ``model_vocab_size`` сюда не входит: при реальном токенизаторе он берётся
+    из журнала SFT (``model_vocab_size_from_journal``), а не пересчитывается
+    по merges заглушки — чекпойнт обязан грузиться в ту же структуру.
+    """
+    sft = _load_sft_runner()
+    tokenizer = sft.load_tokenizer_v2(path)
+    actual = str(getattr(tokenizer, "sha256", "")).strip()
+    pinned = str(sft_journal.get("tokenizer_hash_from_journal") or "").strip()
+    if pinned and not (
+        actual == pinned
+        or actual.startswith(pinned)
+        or pinned.startswith(actual)
+    ):
+        raise StageError(
+            "пин токенизатора не совпал: журнал SFT tokenizer.hash="
+            f"{pinned} != sha256(tokenizer.model)={actual} (fail-closed, "
+            "offer-41)"
+        )
+    journal_vocab = sft_journal.get("model_vocab_size_from_journal")
+    info = {
+        "source": sft.journal_rel(Path(tokenizer.path), repo_root),
+        "hash": actual,
+        "format": str(getattr(tokenizer, "FORMAT", "tokenizers-json/v1")),
+        "vocab_size": int(getattr(tokenizer, "vocab_size", 0)),
+        "merges": len(getattr(tokenizer, "merges", []) or []),
+        "model_vocab_size": (
+            None if journal_vocab is None else int(journal_vocab)
+        ),
+        "ids": {
+            "pad": int(getattr(tokenizer, "pad_id", 0)),
+            "bos": int(getattr(tokenizer, "bos_id", 1)),
+            "eos": int(getattr(tokenizer, "eos_id", 2)),
+        },
+        "pin": {
+            "checked": bool(pinned),
+            "matches": bool(not pinned or actual == pinned
+                            or actual.startswith(pinned)
+                            or pinned.startswith(actual)),
+        },
+    }
+    return tokenizer, info
 
 
 def load_policy(cfg, ckpt_canonical: Path, seed: int, expected_tree_hash: Optional[str]):
@@ -761,19 +846,22 @@ def write_attempt_manifest(path: Path, *, spec: dict, ws_dir: Path, net_run, ver
 # ---------------------------------------------------------------------------
 
 
-def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str):
+def save_stage_checkpoint(params, ckpt_dir: Path, shared: Path, tree_digest: str,
+                          *, subdir: str = CHECKPOINT_SUBDIR):
     """Orbax-чекпойнт RL-стадии: канонически на диске, в репозитории симлинк.
 
     Логика та же, что у SFT-стадии (``tools/run_sft_smoke.py``), но **свой**
     канонический подкаталог: переиспользовать функцию SFT нельзя — она пишет
     в ``checkpoints/sft-smoke`` и затёрла бы чекпойнт предыдущей стадии, то
-    есть уничтожила бы её след (AD-4).
+    есть уничтожила бы её след (AD-4).  ``subdir`` позволяет стадии
+    ``rl_roles`` писать в собственный подкаталог (``checkpoints/rl-roles-<role>``)
+    той же проверенной логикой симлинка/round-trip.
     """
     from net import checkpoint as checkpoint_mod
 
     sft = _load_sft_runner()
     shared = Path(shared)
-    canonical = shared / CHECKPOINT_SUBDIR
+    canonical = shared / subdir
     canonical.mkdir(parents=True, exist_ok=True)
     ckpt_dir = Path(ckpt_dir)
     if ckpt_dir.is_symlink():
@@ -864,6 +952,18 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
                         help="чекпойнт стадии SFT; обязан быть симлинком на ~/gb10-shared")
     parser.add_argument("--sft-journal", default=DEFAULT_SFT_JOURNAL,
                         help="журнал стадии SFT: источник признака qat_weights и конфига")
+    tokenizer_group = parser.add_mutually_exclusive_group()
+    tokenizer_group.add_argument(
+        "--tokenizer", default=None,
+        help="tokenizer.model v2 (tokenizers-json/v1): реальный BPE чекпойнта "
+             "SFT вместо синтетической заглушки (offer-41); hash сверяется с "
+             "--sft-journal, vocab берётся из журнала",
+    )
+    tokenizer_group.add_argument(
+        "--tokenizer-dir", default=None,
+        help="каталог с tokenizer.model (семантика --tokenizer-dir "
+             "env/pocket_server.py); взаимоисключающ с --tokenizer",
+    )
     parser.add_argument("--out", default=DEFAULT_OUT,
                         help="каталог следа стадии (внутри репозитория)")
     parser.add_argument("--steps", type=int, default=10,
@@ -989,25 +1089,67 @@ def run_stage(args: argparse.Namespace) -> tuple[dict[str, Any], bool]:
         )
 
         # --- 2. конфигурация и веса ----------------------------------------
-        tokenizer, tokenizer_hash = sft.canonical_tokenizer()
-        computed_vocab = model_vocab_size(tokenizer)
+        tokenizer_path = tokenizer_path_arg(args)
         from_journal = sft_journal["model_vocab_size_from_journal"]
-        if from_journal is not None and int(from_journal) != computed_vocab:
-            return fail(
-                "failed",
-                f"vocab чекпойнта SFT ({from_journal}) не совпал с посчитанным "
-                f"({computed_vocab}): чекпойнт не восстановится в ту же структуру",
-            )
+        if tokenizer_path is not None:
+            # offer-41: реальный BPE чекпойнта SFT вместо синтетической
+            # заглушки 1024; vocab — из журнала SFT, не по merges заглушки.
+            try:
+                tokenizer, tokenizer_info = load_stage_tokenizer(
+                    tokenizer_path, sft_journal, repo_root
+                )
+            except StageError as exc:
+                return fail("failed", str(exc))
+            if from_journal is None:
+                return fail(
+                    "failed",
+                    "в журнале SFT нет model_config.vocab_size: при реальном "
+                    "токенизаторе модельный vocab берётся из журнала, а не "
+                    "пересчитывается по merges заглушки (offer-41)",
+                )
+            computed_vocab = int(from_journal)
+            if int(tokenizer_info.get("vocab_size") or 0) > computed_vocab:
+                return fail(
+                    "failed",
+                    f"словарь токенизатора ({tokenizer_info['vocab_size']}) "
+                    f"шире vocab чекпойнта SFT ({computed_vocab}): id ответа "
+                    "могли бы выйти за пределы эмбеддингов (fail-closed)",
+                )
+            tokenizer_info["model_vocab_size"] = computed_vocab
+            journal["tokenizer"] = tokenizer_info
+        else:
+            tokenizer, tokenizer_hash = sft.canonical_tokenizer()
+            computed_vocab = model_vocab_size(tokenizer)
+            if from_journal is not None and int(from_journal) != computed_vocab:
+                return fail(
+                    "failed",
+                    f"vocab чекпойнта SFT ({from_journal}) не совпал с посчитанным "
+                    f"({computed_vocab}): чекпойнт не восстановится в ту же структуру",
+                )
+            journal["tokenizer"] = {
+                "hash": tokenizer_hash,
+                # offer-41: поле source — путь или «stub»; прежнее описание
+                # сохранено рядом (source_detail), поведение без флага прежнее.
+                "source": "stub",
+                "source_detail": (
+                    "net/tokenizer.py canonical (net/config.json:tokenizer_hash)"
+                ),
+                "model_vocab_size": computed_vocab,
+            }
         preset = args.model_preset or sft_journal["model_preset"] or "small"
-        cfg = sft.build_model_config(computed_vocab, preset, qat)
-        journal["tokenizer"] = {
-            "hash": tokenizer_hash,
-            "source": "net/tokenizer.py canonical (net/config.json:tokenizer_hash)",
-            "model_vocab_size": computed_vocab,
-            "preset": preset,
-        }
+        config_source = sft_journal.get("model_config_source")
+        config_path = (
+            sft._path_from_journal(config_source, repo_root)
+            if config_source
+            else None
+        )
+        cfg = sft.build_model_config(
+            computed_vocab, preset, qat, config_path=config_path
+        )
+        journal["tokenizer"]["preset"] = preset
         journal["model_config"] = {
             "preset": preset,
+            "config_source": config_source,
             "vocab_size": cfg.vocab_size,
             "qat_enabled": bool(cfg.qat_enabled),
             "hidden": cfg.hidden,

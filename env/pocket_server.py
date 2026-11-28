@@ -92,6 +92,23 @@ DEFAULT_MAX_TOKENS = 512
 
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+RENDERS = ("none", "compact-v1")
+
+
+def _load_role_renderer():
+    """Единый рендерер compact-v1 — ``tools/role_render.py`` (данные/эвал/фасад)."""
+    import importlib.util
+
+    path = REPO_ROOT / "tools" / "role_render.py"
+    if not path.is_file():
+        raise RuntimeError(f"нет рендерера {path}: --render compact-v1 недоступен")
+    spec = importlib.util.spec_from_file_location("axiom_role_render", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
 
 #: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
 #: Раскладка входа (ADR-083): ``env.role_prompt`` — канон ``chat-v1``.
@@ -1271,12 +1288,19 @@ class _RoleGuardDecoder:
                 list(prefix_ids), self.no_repeat_ngram, self.table.vocab_size
             )
             if repeated:
-                banned = banned | repeated
+                merged = banned | repeated
+                if len(merged) >= self.table.vocab_size:
+                    # no-repeat запретил всё, что разрешала грамматика:
+                    # структура важнее антиповтора — ослабляем no-repeat
+                    # (реальный дефект R9: 500 grammar_deadlock на длинном
+                    # ответе), а не роняем запрос.
+                    merged = banned
+                banned = merged
         if len(banned) >= self.table.vocab_size:
             raise PocketError(
                 500,
                 "grammar_deadlock",
-                "грамматика и no-repeat запретили весь словарь",
+                "грамматика запретила весь словарь",
             )
         return banned
 
@@ -1383,6 +1407,8 @@ class PocketModel:
         tokenizer_dir: Optional[Path] = None,
         decode_guard: str = "none",
         prompt_format: str = "text",
+        render: str = "none",
+        render_max_chars: int = 1200,
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
@@ -1404,6 +1430,8 @@ class PocketModel:
                 "доступен только text (заглушка не токенизирует канон)"
             )
         self.prompt_format = str(prompt_format)
+        self.render = "none" if self.stub else render
+        self.render_max_chars = int(render_max_chars)
         self.role_max_tokens = int(role_max_tokens)
         self.no_repeat_ngram = int(no_repeat_ngram)
         if schema_path is None:
@@ -1542,6 +1570,9 @@ class PocketModel:
         no-repeat» уходит в ``generate_fast`` хуком ``ban_fn``; на принимающем
         состоянии грамматики маска разрешает только ``eos``.
         """
+        if self.render != "none":
+            renderer = _load_role_renderer()
+            messages = renderer.render_compact(messages, max_chars=self.render_max_chars)
         guard = self.decode_guard
         prompt = build_prompt(messages, tools)
         if self.stub:
@@ -2068,6 +2099,8 @@ def create_server(
     tokenizer_dir: Optional[str | Path] = None,
     decode_guard: str = "none",
     prompt_format: str = "text",
+    render: str = "none",
+    render_max_chars: int = 1200,
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
@@ -2082,6 +2115,8 @@ def create_server(
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
         decode_guard=decode_guard,
         prompt_format=prompt_format,
+        render=render,
+        render_max_chars=render_max_chars,
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
@@ -2105,6 +2140,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--host", default=DEFAULT_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument(
+        "--render", choices=RENDERS, default="none",
+        help="рендер входа роли: compact-v1 — плоская таблица журнала (tools/role_render.py)",
+    )
+    parser.add_argument(
+        "--render-max-chars", type=int, default=1200,
+    )
     parser.add_argument(
         "--prompt-format", choices=PROMPT_FORMATS, default="tokens",
         help="раскладка входа: tokens — канон chat-v1 (BOS, EOS-разделители "
@@ -2197,6 +2239,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         tokenizer_dir=args.tokenizer_dir,
         decode_guard=args.decode_guard,
         prompt_format=args.prompt_format,
+        render=args.render,
+        render_max_chars=args.render_max_chars,
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,

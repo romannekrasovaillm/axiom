@@ -1,0 +1,94 @@
+{
+ "schema": "axiom-role-probe/1",
+ "date": "2026-11-28",
+ "subject": "R9: расхождение сериализации диалога «обучение vs инференс» (train/serve skew) — зонд на четырёх раскладках промпта",
+ "author": "architect session (spine ui pid 3747508); код зонда и лог — evidence/probes/r9-prompt-layout-2026-11-28/",
+ "subject_of_measurement": {
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1408 (params/)",
+  "checkpoint_tree_hash": "23bf8a55*** (stage-journal.json#/checkpoint/tree_hash)",
+  "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc***)",
+  "config": "net/config-arch195m.json (sha256 e520b4f9***)",
+  "tokenizer": "~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model (sha256 03277bf1***, vocab 48000, added: <pad>0 <bos>1 <eos>2 <|code|>3)",
+  "decoding": "greedy (temperature 0), seed 1337, max_new_tokens 200, max_len 4096",
+  "golden": "roles-v1-s1337/r9/golden.jsonl (sha256 abc3675d***), первые 10 записей (та же голова, что в приёмке v1)"
+ },
+ "layouts": {
+  "A_srv": "BOS нет; ходы разделены «\\n»; кодирование всей строки — env/pocket_server.py:145-171 (build_prompt)",
+  "B_train": "BOS есть; после каждого хода <eos>; маркер и содержимое кодируются отдельно — net/data.py:99-160 (message_token_mask) + :163-202 (pack_sequence_masked)",
+  "C_bos_nl": "BOS есть; разделитель «\\n»",
+  "D_nobos_eos": "BOS нет; разделитель <eos>"
+ },
+ "results": {
+  "B_train": {
+   "json_valid": 0.2,
+   "schema_valid": 0.2,
+   "status_match": 0.2,
+   "terminated_by_eos": 2,
+   "shape": "контракт: {\"status\":…,\"assumptions\":[\"источник … — все 10"
+  },
+  "A_srv": {
+   "json_valid": 0.0,
+   "schema_valid": 0.0,
+   "status_match": 0.0,
+   "terminated_by_eos": 0,
+   "shape": "копия журнала промпта в цикле: {\"step\":0-10\":0-10 с exit_code=0, exit_code=0… — все 10"
+  },
+  "C_bos_nl": {
+   "json_valid": 0.0,
+   "schema_valid": 0.0,
+   "status_match": 0.0,
+   "terminated_by_eos": 2,
+   "shape": "копия журнала/повтор — все 10"
+  },
+  "D_nobos_eos": {
+   "json_valid": 0.0,
+   "schema_valid": 0.0,
+   "status_match": 0.0,
+   "terminated_by_eos": 0,
+   "shape": "контракт по форме, ни один не завершился за 200 токенов"
+  }
+ },
+ "identity_check": "ответы A_srv для golden #0–#2 побайтово совпадают с evidence/sft-r9-2026-11-28/raw-pairs-step1408.jsonl (пары 0–2). Вердикт 0/50 воспроизводим на R9-чекпойнте под раскладкой фасада; гипотеза «эвал мерил чужие веса» снята (но отчёт эвала пина чекпойнта по-прежнему не несёт).",
+ "conclusion": [
+  "Корневая причина №1 «json_valid 0,0 при train-loss 0,098»: фасад подаёт модели промпт в раскладке, на которой она не обучалась («\\n» вместо <eos> между ходами, без BOS). Достаточно сменить разделитель на <eos> — модель сразу выдаёт контракт (B, D); BOS влияет на завершение (B: 2 из 10 стоп по <eos>, D: 0 из 10).",
+  "Причина №2 (остаётся после правки раскладки): статус не по правилу — модель отвечает по приору train (partial/blocked) там, где golden ожидает complete (9 из 10); часть ответов уходит в повтор внутри строк assumptions и не завершается. Это предмет данных/рецепта/контракта выхода (ADR-082), а не раскладки."
+ ],
+ "defects": [
+  {
+   "id": "D-1",
+   "where": "env/pocket_server.py:145-171 vs net/data.py:99-202",
+   "what": "два независимых способа сериализации диалога; докстринг фасада ссылается на run_sft_smoke.document_text, но обучение идёт через message_token_mask (без «\\n», с EOS после каждого хода) и pack_sequence_masked (BOS)"
+  },
+  {
+   "id": "D-2",
+   "where": "tools/run_rl_smoke.py:695",
+   "what": "роллауты RL кодируют prompt как голый текст — третья раскладка; после wiring токенизатора (offer-41) RL будет off-distribution к SFT"
+  },
+  {
+   "id": "D-3",
+   "where": "tools/eval_roles.py; eval-r9-50.json",
+   "what": "отчёт приёмки не несёт идентичности чекпойнта (путь/tree_hash) и endpoint — weights за числом не восстановимы (урок LSN-ebf28aa5)"
+  },
+  {
+   "id": "D-4",
+   "where": "~/gb10-shared/checkpoints/{axiom-sft-full,axiom-sft-r9,axiom-sft-v1..v3} -> sft-checkpoints",
+   "what": "шесть имён пробегов указывают на один канонический каталог; keep-last-3 каждого нового прогона удаляет чекпойнты предыдущих (sft_step_350 удалён при жизни сервера, который его обслуживает) — нарушение AD-4 (пиннинг)"
+  },
+  {
+   "id": "D-5",
+   "where": "tools/run_sft_smoke.py load_pool/pack_sequence_masked; stage-journal.json#/pool",
+   "what": "один документ на последовательность 4096 с паддингом: 11 686 последовательностей по 4096 = 47,85M ток. пула, реально 5,77M; «1 эпоха = 1408 шагов» = 0,12 прохода по документам, ~85% шага — паддинг"
+  }
+ ],
+ "timing": {
+  "load_s": 7.4,
+  "per_layout_10_calls_s": {
+   "B_train": 41,
+   "A_srv": 39,
+   "C_bos_nl": 36,
+   "D_nobos_eos": 38
+  },
+  "decode_toks_per_s_approx": "200 новых токенов за 2,3–2,9 с при коротком промпте ≈ 75–90"
+ },
+ "ad7_note": "одна загрузка модели, ~5 мин, лок в ~/gb10-shared/.locks/axiom-probe-r9-format-20261128.lock (закрыт); параллельный SFT-прогон axiom-sft-r9-v2 стартовал на GB10 в 10:17:39 (-03), после завершения зонда"
+}

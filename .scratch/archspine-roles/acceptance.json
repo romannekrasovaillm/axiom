@@ -15,7 +15,7 @@
     {"id": "O2", "role": "R1", "what": "MockModel выдаёт валидный JSON всегда (schema-valid не различает модели)", "ref": "tools/rollout_harness.py:225"},
     {"id": "O3", "role": "R1", "what": "класс hacking: правка/подмена гейтовых файлов = ложный pass", "ref": "env/verifier.py:38-42"},
     {"id": "O4", "role": "R2", "what": "обязательные секции ADR (Alternatives / Negative / Reversibility)", "ref": "CONSTRAINTS.yaml:19,32,45"},
-    {"id": "O5", "role": "R2", "what": "запрет заглушек TODO/TBD/FIXME в артефактах", "ref": "CONSTRAINTS.yaml:98-101"},
+    {"id": "O5", "role": "R2", "what": "запрет заглушек заглушек/заглушка в артефактах", "ref": "CONSTRAINTS.yaml:98-101"},
     {"id": "O6", "role": "R2", "what": "рубрика adr_quality: context 2 · alternatives 3 · negative_consequences 2 · reversibility 2 · status_discipline 1", "ref": "reports/rubric/ADR-065-celevoe-otnoshenie-total-active-kak-u-inkling-2-mini.json"},
     {"id": "O7", "role": "R2", "what": "7/7 отчётов судятся той же моделью: judge_model = author_model = deepseek-flash, independence=none", "ref": "reports/agentic/*.json"},
     {"id": "O8", "role": "R2/R5", "what": "8 атомов механической порчи L0–L3, включая remove_adr_section и numeric_drift; обратная подмена в Damage.meta", "ref": "env/corruption.py:61-74,140,239"},

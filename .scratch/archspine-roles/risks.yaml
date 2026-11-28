@@ -11,7 +11,7 @@ scale:
   impact: {1: локальный сбой, 2: сломанный handoff/лишняя работа, 3: утечка/деньги/необратимость}
 
 trust_boundaries:
-  source: "/home/roman/spine-bank-private/docs/threat-model.md:33-46"
+  source: "<spine-bank-private>/docs/threat-model.md:33-46"
   items:
     - {id: TB-1, edge: "выход модели → исполняющие инструменты", control: "policy R0–R5 в ToolRegistry::dispatch (docs/governance.md:11-30)"}
     - {id: TB-2, edge: "содержимое репо/веба/уроков → контекст модели", control: "warn-детектор src/injection.rs + правило «данные, не инструкции»"}

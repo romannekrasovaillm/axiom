@@ -4,11 +4,11 @@ status: draft
 generated_fact: true
 date: 2026-11-22
 scope:
-  model_repo: /home/roman/axiom
-  harness_repo: /home/roman/archspine          # живой: v0.8.8, HEAD 2026-11-22
-  harness_repo_stale: /home/roman/spine-bank   # снапшот 2026-10-18, номера строк иные
+  model_repo: <репозиторий кейса>
+  harness_repo: <харнесс archspine>          # живой: v0.8.8, HEAD 2026-11-22
+  harness_repo_stale: ~/spine-bank   # снапшот 2026-10-18, номера строк иные
   note: >-
-    Задание указывало ~/spine-bank; факты сверены с /home/roman/archspine
+    Задание указывало ~/spine-bank; факты сверены с <харнесс archspine>
     (196 ADR, src/llm/{replay,quota}.rs) — он и есть актуальный харнесс.
 
 assumptions:

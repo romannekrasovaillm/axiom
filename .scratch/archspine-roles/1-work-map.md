@@ -3,8 +3,8 @@
 Дата: 2026-11-22. `generated_fact` (чтение артефактов) + `[inferred]` с метками. Режим `reverse_discovery` в кейсе уже пройден (4/4 native, `.arch-handoff/mode-ledger.jsonl`).
 ## 0. Источники (что реально прочитано)
 
-- `/home/roman/axiom`: `ARCHITECTURE-SPINE.md` (AD-1…AD-13), `CONSTRAINTS.yaml` (60 правил), `.arch-handoff/{mode.json,mode-ledger.jsonl}`, `.arch-handoff.stale-*` (полный пакет), `docs/CASE-PASSPORT.ru.md:44-46` (гейты A3/A4/A5), `docs/specs/ENVIRONMENT-V1.md:102`, `env/`, `tools/check_reward_isolation.py`, `tools/check_handoff_ruleset.py`, `reports/{agentic,rubric,inbox,discovery}`.
-- `/home/roman/spine-bank-private`: `docs/{modes,verdict,rule-strength,governance,tools,INVERSION,ARCHITECT-IN-HARNESS}.md`; `assets/modes/{design,audit,reverse_discovery,pr_review}.yaml`; `src/modes/{resolve,scope,provenance}.rs`, `src/gate/{readiness,semantic}.rs`, `src/rubric/judge_key.rs`, `src/control/rule_strength.rs`. `/home/roman/spine-bank` — тот же код (Cargo, `src/`, 0.7.x). В кейсе axiom бинарь называется `arch-ml` (AGENTS.md), в форке — `arch-be`/`spine`; контур идентичен.
+- `<репозиторий кейса>`: `ARCHITECTURE-SPINE.md` (AD-1…AD-13), `CONSTRAINTS.yaml` (60 правил), `.arch-handoff/{mode.json,mode-ledger.jsonl}`, `.arch-handoff.stale-*` (полный пакет), `docs/CASE-PASSPORT.ru.md:44-46` (гейты A3/A4/A5), `docs/specs/ENVIRONMENT-V1.md:102`, `env/`, `tools/check_reward_isolation.py`, `tools/check_handoff_ruleset.py`, `reports/{agentic,rubric,inbox,discovery}`.
+- `<spine-bank-private>`: `docs/{modes,verdict,rule-strength,governance,tools,INVERSION,ARCHITECT-IN-HARNESS}.md`; `assets/modes/{design,audit,reverse_discovery,pr_review}.yaml`; `src/modes/{resolve,scope,provenance}.rs`, `src/gate/{readiness,semantic}.rs`, `src/rubric/judge_key.rs`, `src/control/rule_strength.rs`. `~/spine-bank` — тот же код (Cargo, `src/`, 0.7.x). В кейсе axiom бинарь называется `arch-ml` (AGENTS.md), в форке — `arch-be`/`spine`; контур идентичен.
 
 ## 1. Три исполнителя и главное правило разделения
 

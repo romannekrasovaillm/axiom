@@ -2,8 +2,8 @@
   "schema": "archspine-roles/language-points/v1",
   "lens": "2/8",
   "generated_for": "раскладка ролей: где выход — свободный текст",
-  "case": "/home/roman/axiom",
-  "harness": "/home/roman/archspine",
+  "case": "<репозиторий кейса>",
+  "harness": "<харнесс archspine>",
   "verifiability_scale": {
     "S": "схема/структура — парсится механически",
     "R": "regex/fitness-правило",

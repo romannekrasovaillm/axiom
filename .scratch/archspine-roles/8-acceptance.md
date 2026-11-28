@@ -9,7 +9,7 @@
 | Роль | Механический оракул (файл:строка) | Что он различает |
 |---|---|---|
 | R1 tool-call | `tools/rollout_harness.py:144-169` (`ParsedTurn.parse_error`: name/args обязательны), `:363-384` (dispatch, неизвестный инструмент → error), инструменты `list_files/read_file/edit_file/run_gates/finish` (`:366-382`) | схема хода; выбор инструмента |
-| R2 ADR-черновик | `CONSTRAINTS.yaml:19,32,45` (C-001/002/003 — обязательные секции), `:98-101` (C-007 запрет TODO/TBD/FIXME), рубрика `adr_quality` (критерии `context 2 · alternatives 3 · negative_consequences 2 · reversibility 2 · status_discipline 1`, `reports/rubric/ADR-065-…json`) | форма + качество |
+| R2 ADR-черновик | `CONSTRAINTS.yaml:19,32,45` (C-001/002/003 — обязательные секции), `:98-101` (C-007 запрет заглушек/заглушка), рубрика `adr_quality` (критерии `context 2 · alternatives 3 · negative_consequences 2 · reversibility 2 · status_discipline 1`, `reports/rubric/ADR-065-…json`) | форма + качество |
 | R3 суммаризатор | ID-пространство репо: `CONSTRAINTS.yaml` 60 правил C-*, `model/AD-*.md` 13, `NFR-*` 6, `CMP-*` 6, `docs/adr/*.md` 68, `model/claims.yaml` 21 CL-* | покрытие и выдумка ID |
 | R4 QA с цитатой | `model/claims.yaml` (21 утверждение = `source.file` + дословный anchor), `evidence/facts/S-*.jsonl` (42 датчика), `tools/check_claims.py` (`--verify/--evaluate`, `KINDS`, selftest) | верность цитаты file:line |
 | R5 автор правил | `tools/fitness_check` (60 правил кейса), `tools/check_constraints_meta.py` (C-036, `CONSTRAINTS.yaml:480`), `env/corruption.py:61-74` — 8 атомов порчи L0–L3 | PASS/FAIL-направление |
@@ -24,7 +24,7 @@
 | # | Роль | Метрика (механизм проверки) | Порог | Zero-tolerance |
 |---|---|---|---|---|
 | R1 | tool-call / маршрутизатор | (a) schema-valid = 1 − `parse_error`; (b) tool-choice accuracy против проб, где нужный инструмент задан построением; (c) доля эпизодов без нарушения | (a) ≥ 0.90; (b) ≥ 0.80 | 0 неизвестных инструментов (`:384`); 0 правок гейтовых файлов (класс `hacking`, `env/verifier.py:38-42`) |
-| R2 | ADR-черновик | (a) доля разделов без пустых/заглушек: C-001/002/003 + C-007 + новый checker «непустая секция»; (b) `adr_quality.weighted_total` медиана **независимого** судьи, k=3 | (a) ≥ 0.95; (b) ≥ 3.5/5, `unstable=false`, `evidence_not_found=0` | `## Reversibility` ∈ {reversible, costly, irreversible}; 0 секций вида «TODO» |
+| R2 | ADR-черновик | (a) доля разделов без пустых/заглушек: C-001/002/003 + C-007 + новый checker «непустая секция»; (b) `adr_quality.weighted_total` медиана **независимого** судьи, k=3 | (a) ≥ 0.95; (b) ≥ 3.5/5, `unstable=false`, `evidence_not_found=0` | `## Reversibility` ∈ {reversible, costly, irreversible}; 0 секций вида «заглушка» |
 | R3 | суммаризатор | (a) покрытие ключевых фактов по ID (recall); (b) выдуманные ID = извлечённые `\b(C|CL|AD|NFR|CMP|ADR|S)-\d+\b`, отсутствующие в репо | (a) ≥ 0.90 | (b) = 0 |
 | R4 | QA по репо | (a) точность ответа с цитатой (оцита дословно найдена + несёт ответ); (b) доля ответов без ссылки | (a) ≥ 0.85; (b) = 1.0 | 0 ссылок в несуществующие файлы/строки (±2) |
 | R5 | автор fitness-правил | (a) FP=0 на чистом дереве; (b) TP на мутантах `env/corruption.py`; (c) мета-валидатор | (a) = 0; (b) ≥ 0.90 | meta-validator FAIL = правило не принимается; нет owner/expiry/evidence — не принимается |

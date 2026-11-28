@@ -1,7 +1,7 @@
 {
   "schema": "archspine/roles-work-map/v1",
   "lens": "1/8",
-  "repo": "/home/roman/axiom",
+  "repo": "<репозиторий кейса>",
   "generated_at": "2026-11-22",
   "provenance": {"facts": "generated_fact", "interp": "inferred"},
   "sources": [

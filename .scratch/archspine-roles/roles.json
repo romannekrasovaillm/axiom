@@ -4,8 +4,8 @@
   "date": "2026-11-22",
   "mode": "reverse_discovery",
   "status": "generated_fact (facts файл:строка) + [inferred] (оценки)",
-  "case": "/home/roman/axiom",
-  "harness": "/home/roman/archspine",
+  "case": "<репозиторий кейса>",
+  "harness": "<харнесс archspine>",
   "subject": "роли pocket-модели AXIOM (96.4M total / 21.02M active, vocab 32K, декод 0.193 ГБ/токен) внутри агентного контура ArchSpine",
   "model": {
     "total_params": 96400000,

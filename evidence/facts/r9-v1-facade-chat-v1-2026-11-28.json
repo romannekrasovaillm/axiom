@@ -1,0 +1,32 @@
+{
+ "schema": "axiom-role-measurement/1",
+ "date": "2026-11-28",
+ "subject": "R9, SFT v1 (sft_step_1408, LR 2e-4) под раскладкой chat-v1 ЧЕРЕЗ ФАСАД, без грамматики: 30 golden",
+ "subject_of_measurement": {
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v1-archive/sft_step_1408 (params/), tree_hash 23bf8a55***",
+  "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc***)",
+  "config": "net/config-arch195m.json (sha256 e520b4f9***)",
+  "tokenizer": "tokenizer.model sha256 03277bf1***, vocab 48000",
+  "serving_code": "ветка f48d2bc4 (env/role_prompt.build_prompt_ids с BOS; --prompt-format tokens), порт 8097, max_len 4096, decode-guard none",
+  "golden": "roles-v1-s1337/r9/golden.jsonl sha256 abc3675d***, первые 30",
+  "decoding": "greedy, seed 1337, max_tokens 384"
+ },
+ "results": {
+  "n": 30,
+  "json_valid": 7,
+  "schema_valid": 7,
+  "status_match": 5,
+  "journal_copy": 0,
+  "call_seconds": "1,9–5,2 с (после прогрева)"
+ },
+ "artifacts": {
+  "probe": "evidence/probes/r9-prompt-layout-2026-11-28/probe-v1-facade-chat-v1-n30.txt",
+  "health": "~/gb10-shared/runs/axiom-sft-r9-v2c/probe-v1-health.json"
+ },
+ "conclusion": [
+  "v1 — лучший доступный чекпоинт: json_valid 7/30 (0,23), status_match 5/30 (0,17), копий журнала 0/30. Для сравнения v2b (LR 5e-5): 0/10 и 0/10.",
+  "Гейт RLVR (ADR-084 п.2: json_valid без маски >= 0,2) на v1 ПРОХОДИМ (0,23); на v2b — нет.",
+  "Пороги роли не взяты (json_valid >= 0,95, status_match = 1,0); с грамматикой (продуктовый режим) структура станет валидной по построению, семантика останется предметом RLVR/данных."
+ ],
+ "process_note": "первый запуск v2c (12:52–13:07 -03) шёл без --tokenizer/--resume-from/--config-path (заглушка vocab=1024; GPU 0 %, токенизация на CPU) — моя ошибка сборки команды; остановлен, перезапущен с флагами проверенного запуска v2b (tokenizer 48k hash 03277bf1, base axiom-40m, config-arch195m, XLA 0.32)."
+}

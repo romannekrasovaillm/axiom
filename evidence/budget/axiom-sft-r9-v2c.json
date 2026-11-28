@@ -15,5 +15,12 @@
   ],
   "spec": "docs/specs/SFT-ROLES-STAGE.delta.md",
   "data": "roles-v1-s1337/r9/train.jsonl sha256 878fb2fd***"
- }
+ },
+ "amendments": [
+  {
+   "at": "2026-11-28T20:10:00+03:00",
+   "reason": "первый запуск без --tokenizer/--resume-from/--config-path (заглушка vocab=1024, GPU 0 %) остановлен через ~14 мин; GPU-часы не расходовались (токенизация на CPU); перезапуск 13:07 -03 с флагами проверенного запуска v2b",
+   "gpu_hours_estimate": 2.0
+  }
+ ]
 }

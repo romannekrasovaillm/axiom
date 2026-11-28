@@ -22,15 +22,25 @@
 * ``seed`` из тела запроса, без него — CLI-значение (по умолчанию пин 1337);
   фактический seed возвращается в теле (``x_axiom_seed``) и заголовках
   ``x-axiom-seed``/``x_axiom_seed``;
-* промпт собирается детерминированно в формате
-  ``<|system|>…<|user|>…<|assistant|>`` (``run_sft_smoke.document_text``), без
-  скрытых добавок; каталог инструментов — явная часть системного промпта.
+* раскладка промпта — ``chat-v1`` (ADR-083): ``--prompt-format tokens``
+  (умолчание CLI) кодирует ``env.role_prompt.build_prompt_ids`` — BOS,
+  ``<|role|>content<EOS>`` на каждый ход, ``<|assistant|>``;
+  ``--prompt-format text`` — прежний побайтовый ``build_prompt``
+  (``<|system|>…<|user|>…<|assistant|>``); каталог инструментов — явная
+  часть системного промпта **до** токенизации (``prepare_messages``);
+* контракт выхода роли — ``--decode-guard {none,r9,r4,r2}`` (ADR-082 §2):
+  грамматика JSON по схеме роли маскирует токены через ``ban_fn`` декодера,
+  после закрытия объекта разрешён только ``eos``; ``--no-repeat-ngram``
+  (по умолчанию 4 при включённом guard) и ``--role-max-tokens`` дополняют
+  режим; при ``--stub`` guard недоступен (400 ``invalid_request``).
 
 CLI::
 
     python3 env/pocket_server.py --config-path net/config-arch195m.json \\
         --ckpt PATH --tokenizer-dir DIR --host 127.0.0.1 --port 8099 \\
-        --seed 1337 [--max-len 8192] [--stub]
+        --seed 1337 [--max-len 8192] [--prompt-format tokens|text] \\
+        [--decode-guard none|r9|r4|r2] [--no-repeat-ngram N] \\
+        [--role-max-tokens N] [--schema PATH] [--stub]
 
 ``--stub`` подменяет генератор детерминированной заглушкой: эхо последнего
 user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  Тесты пакета H2
@@ -47,6 +57,7 @@ import re
 import sys
 import threading
 import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
@@ -66,6 +77,54 @@ DEFAULT_MAX_TOKENS = 512
 
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load_role_prompt() -> Any:
+    """Загрузить ``env/role_prompt.py`` в любом режиме импорта.
+
+    Фасад живёт в трёх режимах: пакетный импорт (``env.pocket_server``),
+    прямой запуск скриптом (``python3 env/pocket_server.py``) и загрузка по
+    пути в тестах (``importlib``) — канон раскладки обязан найтись во всех.
+    """
+    try:
+        from env import role_prompt as module  # пакетный импорт
+
+        return module
+    except ImportError:
+        pass
+    try:
+        import role_prompt as module  # прямой запуск скриптом
+
+        return module
+    except ImportError:
+        pass
+    import importlib.util
+
+    path = Path(__file__).resolve().with_name("role_prompt.py")
+    spec = importlib.util.spec_from_file_location("pocket_role_prompt", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"не найден env/role_prompt.py: {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("pocket_role_prompt", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+_role_prompt = _load_role_prompt()
+CHAT_LAYOUT = _role_prompt.CHAT_LAYOUT
+build_prompt_ids = _role_prompt.build_prompt_ids
+prepare_messages = _role_prompt.prepare_messages
+render_tool_catalog = _role_prompt.render_tool_catalog
+tokenizer_special_ids = _role_prompt.tokenizer_special_ids
+
+#: Режимы контракта выхода роли; ``none`` — прежнее поведение побайтово.
+GUARD_ROLES = ("none", "r9", "r4", "r2")
+
+#: Запрет повтора n-граммы по умолчанию при включённом guard (ADR-082 §2).
+DEFAULT_NO_REPEAT_NGRAM = 4
+
+#: Потолок длины ответа роли, если ``--role-max-tokens`` не задан.
+DEFAULT_ROLE_MAX_TOKENS = 512
 
 #: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
 _TOOL_CALL_RE = re.compile(r"<tool_call>(.*?)</tool_call>", re.DOTALL)
@@ -127,44 +186,16 @@ def normalize_tools(tools: Any) -> list[dict[str, Any]]:
     return normalized
 
 
-def render_tool_catalog(tools: list[dict[str, Any]]) -> str:
-    """Каталог инструментов для системного промпта (детерминированный JSON)."""
-    if not tools:
-        return ""
-    rendered = json.dumps(
-        tools, ensure_ascii=False, sort_keys=True, indent=2
-    )
-    return (
-        "\n\n# tools[]\n"
-        + rendered
-        + "\nВызов инструмента — ровно один блок "
-        '<tool_call>{"name": "...", "args": {...}}</tool_call>.'
-    )
-
-
 def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
-    """Детерминированный промпт ``<|role|>content`` + завершающий assistant-тег.
+    """Прежний текстовый промпт ``<|role|>content`` + assistant-тег (legacy).
 
     Каталог ``tools[]`` дописывается в системное сообщение (первое, если оно
-    есть; иначе вставляется синтетическое system-сообщение в начало).  Это
-    единственная добавка к сообщениям запроса — фиксированная и проверяемая.
+    есть; иначе вставляется синтетическое system-сообщение в начало) — той же
+    ``prepare_messages``, что и у токенной раскладки, поэтому ``text`` и
+    ``tokens`` видят одинаковые ходы.  Живёт до 2027-01-31 как регресс
+    ``--prompt-format text`` (ADR-083, решение 4).
     """
-    normalized = normalize_tools(tools)
-    catalog = render_tool_catalog(normalized)
-
-    prepared: list[dict[str, str]] = []
-    for index, message in enumerate(messages):
-        item = {
-            "role": str(message["role"]),
-            "content": str(message["content"]),
-        }
-        if index == 0 and item["role"] == "system" and catalog:
-            item["content"] += catalog
-            catalog = ""
-        prepared.append(item)
-    if catalog:
-        prepared.insert(0, {"role": "system", "content": catalog.lstrip("\n")})
-
+    prepared = prepare_messages(messages, normalize_tools(tools))
     parts = [f"<|{item['role']}|>{item['content']}" for item in prepared]
     parts.append("<|assistant|>")
     return "\n".join(parts)
@@ -225,6 +256,734 @@ def compose_message(text: str, had_tools: bool) -> tuple[dict[str, Any], str]:
         # Мост активен, но вызов не разобран — явный пустой список (fail-closed).
         message["tool_calls"] = []
     return message, ("tool_calls" if call is not None else "stop")
+
+
+# ---------------------------------------------------------------------------
+# Контракт выхода роли: грамматика JSON по схеме + no-repeat (ADR-082 §2)
+# ---------------------------------------------------------------------------
+
+#: Конверт tool-call: при ``tools[]`` грамматика R2 говорит его байтами.
+TOOL_CALL_OPEN = b"<tool_call>"
+TOOL_CALL_CLOSE = b"</tool_call>"
+
+_WS_BYTES = frozenset(b" \t\r\n")
+_DIGIT_BYTES = frozenset(b"0123456789")
+_JSON_KINDS = frozenset(
+    {"object", "array", "string", "integer", "number", "boolean", "null"}
+)
+
+#: Встроенные схемы ответа ролей — копия ``$defs`` из role-sft-v1.schema.json.
+_BUILTIN_ROLE_SCHEMAS: dict[str, dict[str, Any]] = {
+    "r9": {
+        "type": "object",
+        "required": [
+            "status",
+            "assumptions",
+            "open_questions",
+            "conflicts_with_prior_decisions",
+        ],
+        "additionalProperties": False,
+        "properties": {
+            "status": {"enum": ["complete", "partial", "blocked"]},
+            "assumptions": {"type": "array", "items": {"type": "string"}},
+            "open_questions": {"type": "array", "items": {"type": "string"}},
+            "conflicts_with_prior_decisions": {
+                "type": "array",
+                "items": {"type": "string"},
+            },
+        },
+    },
+    "r4": {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "required": [
+                "finding_id",
+                "file",
+                "line",
+                "quote",
+                "ru_comment",
+                "severity",
+            ],
+            "additionalProperties": False,
+            "properties": {
+                "finding_id": {"type": "string"},
+                "file": {"type": "string"},
+                "line": {"type": "integer"},
+                "quote": {"type": "string"},
+                "ru_comment": {"type": "string"},
+                "severity": {"enum": ["info", "warn", "error"]},
+            },
+        },
+    },
+    "r2": {
+        "anyOf": [
+            {"type": "null"},
+            {
+                "type": "object",
+                "required": ["name", "arguments"],
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string"},
+                    "arguments": {"type": "object"},
+                },
+            },
+        ]
+    },
+}
+
+
+class _SchemaNode:
+    """Узел скомпилированной JSON-схемы (тип, свойства, enum, элементы)."""
+
+    __slots__ = (
+        "kind",
+        "props",
+        "required",
+        "additional",
+        "enum",
+        "items",
+        "nullable",
+    )
+
+    def __init__(
+        self,
+        kind: str,
+        *,
+        props: Optional[dict[str, int]] = None,
+        required: tuple[str, ...] = (),
+        additional: bool = True,
+        enum: Optional[tuple[str, ...]] = None,
+        items: Optional[int] = None,
+        nullable: bool = False,
+    ) -> None:
+        self.kind = kind
+        self.props = props or {}
+        self.required = required
+        self.additional = additional
+        self.enum = enum
+        self.items = items
+        self.nullable = nullable
+
+    def clone(self, *, nullable: bool) -> "_SchemaNode":
+        return _SchemaNode(
+            self.kind,
+            props=self.props,
+            required=self.required,
+            additional=self.additional,
+            enum=self.enum,
+            items=self.items,
+            nullable=nullable,
+        )
+
+
+def _compile_schema(
+    schema: Optional[Mapping[str, Any]], *, role: Optional[str] = None
+) -> tuple[list[_SchemaNode], int, int]:
+    """Скомпилировать JSON-схему в узлы грамматики: ``(узлы, корень, any)``.
+
+    Поддержан рабочий набор схем ролей (ADR-082 §2): тип, ``properties`` +
+    ``additionalProperties``, ``required``, ``enum`` строк, ``items``,
+    ``anyOf``/``oneOf`` с ``null`` и ``$ref`` на ``#/$defs/...``.  Остальные
+    ключи (``pattern``, ``minLength``…) грамматику не меняют — их проверяет
+    механический оракул роли, а не декодер.
+    """
+    if not isinstance(schema, Mapping):
+        schema = _BUILTIN_ROLE_SCHEMAS.get(role or "", {})
+    document: Mapping[str, Any] = schema
+    root_schema: Mapping[str, Any] = schema
+    if (
+        isinstance(schema, Mapping)
+        and "type" not in schema
+        and "properties" not in schema
+        and "anyOf" not in schema
+        and "oneOf" not in schema
+        and "$ref" not in schema
+    ):
+        defs = schema.get("$defs") if isinstance(schema, Mapping) else None
+        if isinstance(defs, Mapping) and role and isinstance(defs.get(role), Mapping):
+            # Файл role-sft-v1.schema.json: ответ роли лежит в $defs/<role>.
+            root_schema = defs[role]  # type: ignore[assignment]
+
+    nodes: list[_SchemaNode] = []
+    any_index: Optional[int] = None
+
+    def add(node: _SchemaNode) -> int:
+        nodes.append(node)
+        return len(nodes) - 1
+
+    def ensure_any() -> int:
+        nonlocal any_index
+        if any_index is None:
+            any_index = add(_SchemaNode("any"))
+        return any_index
+
+    def resolve_ref(ref: Any) -> Optional[Mapping[str, Any]]:
+        if not isinstance(ref, str) or not ref.startswith("#/"):
+            return None
+        target: Any = document
+        for part in ref[2:].split("/"):
+            part = part.replace("~1", "/").replace("~0", "~")
+            if not isinstance(target, Mapping) or part not in target:
+                return None
+            target = target[part]
+        return target if isinstance(target, Mapping) else None
+
+    def compile_node(spec: Any) -> int:
+        if not isinstance(spec, Mapping):
+            return ensure_any()
+        ref = spec.get("$ref")
+        if ref is not None:
+            target = resolve_ref(ref)
+            return compile_node(target) if target is not None else ensure_any()
+        alternative = spec.get("anyOf") or spec.get("oneOf")
+        if isinstance(alternative, list):
+            nullable = any(
+                isinstance(item, Mapping) and item.get("type") == "null"
+                for item in alternative
+            )
+            options = [
+                item
+                for item in alternative
+                if not (isinstance(item, Mapping) and item.get("type") == "null")
+            ]
+            if len(options) == 1:
+                index = compile_node(options[0])
+            else:
+                index = ensure_any()
+            if nullable:
+                index = add(nodes[index].clone(nullable=True))
+            return index
+        raw_kind = spec.get("type")
+        nullable = False
+        if isinstance(raw_kind, list):
+            nullable = "null" in raw_kind
+            kinds = [kind for kind in raw_kind if kind != "null"]
+            raw_kind = kinds[0] if len(kinds) == 1 else "any"
+        enum = spec.get("enum")
+        enum_values: Optional[tuple[str, ...]] = None
+        if isinstance(enum, list) and all(isinstance(value, str) for value in enum):
+            enum_values = tuple(str(value) for value in enum)
+        if raw_kind in _JSON_KINDS:
+            kind = str(raw_kind)
+        elif enum_values is not None:
+            kind = "string"
+        else:
+            kind = "any"
+        if enum_values is not None:
+            kind = "string"
+        if kind == "object":
+            raw_props = spec.get("properties")
+            props: dict[str, int] = {}
+            if isinstance(raw_props, Mapping):
+                for name, sub in raw_props.items():
+                    props[str(name)] = compile_node(sub)
+            additional = spec.get("additionalProperties", True)
+            additional = True if isinstance(additional, Mapping) else bool(additional)
+            raw_required = spec.get("required")
+            required = tuple(
+                str(name)
+                for name in (raw_required if isinstance(raw_required, list) else [])
+                if isinstance(name, str)
+            )
+            return add(
+                _SchemaNode(
+                    "object",
+                    props=props,
+                    required=required,
+                    additional=additional,
+                    nullable=nullable,
+                )
+            )
+        if kind == "array":
+            items = compile_node(spec.get("items")) if isinstance(
+                spec.get("items"), Mapping
+            ) else ensure_any()
+            return add(_SchemaNode("array", items=items, nullable=nullable))
+        if kind == "string":
+            return add(
+                _SchemaNode("string", enum=enum_values, nullable=nullable)
+            )
+        return add(_SchemaNode(kind, nullable=nullable))
+
+    root = compile_node(root_schema)
+    any_idx = ensure_any()
+    return nodes, root, any_idx
+
+
+class _TrieNode:
+    """Узел байтового префиксного дерева словаря токенов."""
+
+    __slots__ = ("children", "ends", "all_ids", "uid")
+
+    def __init__(self, uid: int) -> None:
+        self.children: dict[int, "_TrieNode"] = {}
+        self.ends: list[int] = []
+        self.all_ids: list[int] = []
+        self.uid = uid
+
+
+def _build_byte_trie(
+    token_bytes: Callable[[int], bytes], vocab_size: int, eos_id: int
+) -> _TrieNode:
+    """Префиксное дерево ``id -> байты`` без ``eos`` (его ведёт грамматика)."""
+    root = _TrieNode(0)
+    counter = 1
+    for token_id in range(int(vocab_size)):
+        if token_id == int(eos_id):
+            continue
+        data = token_bytes(token_id) or b""
+        if not data:
+            continue
+        node = root
+        for byte in data:
+            child = node.children.get(byte)
+            if child is None:
+                child = _TrieNode(counter)
+                counter += 1
+                node.children[byte] = child
+            child.all_ids.append(token_id)
+            node = child
+        node.ends.append(token_id)
+    return root
+
+
+class RoleJsonGrammar:
+    """Инкрементальная грамматика JSON по схеме роли (ADR-082 §2).
+
+    Состояние — байтовый префикс выхода: токен запрещён, если его байты
+    выводят автомат из допустимых состояний.  Внутри строк ограничений нет
+    (свободный русский текст) — кроме перечислений схемы (``enum``) и имён
+    свойств при ``additionalProperties: false``.  На принимающем состоянии
+    (объект/массив закрыт) разрешён только ``eos``.  При ``tools[]`` роль R2
+    говорит в конверте ``<tool_call>…</tool_call>``.
+    """
+
+    def __init__(
+        self,
+        *,
+        role: str,
+        token_bytes: Callable[[int], bytes],
+        vocab_size: int,
+        eos_id: int,
+        tools: bool = False,
+        schema: Optional[Mapping[str, Any]] = None,
+    ) -> None:
+        self.role = str(role)
+        self.vocab_size = int(vocab_size)
+        self.eos_id = int(eos_id)
+        self._token_bytes = token_bytes
+        self._nodes, self._root, self._any = _compile_schema(
+            schema, role=self.role
+        )
+        self._envelope = bool(tools) and self.role == "r2"
+        self._prop_bytes: dict[int, dict[bytes, int]] = {}
+        self._required_bytes: dict[int, tuple[bytes, ...]] = {}
+        for index, node in enumerate(self._nodes):
+            if node.kind in ("object", "any"):
+                self._prop_bytes[index] = {
+                    name.encode("utf-8"): child
+                    for name, child in node.props.items()
+                }
+                self._required_bytes[index] = tuple(
+                    name.encode("utf-8") for name in node.required
+                )
+        self._enum_bytes: dict[int, tuple[bytes, ...]] = {}
+        for index, node in enumerate(self._nodes):
+            if node.enum:
+                self._enum_bytes[index] = tuple(
+                    value.encode("utf-8") for value in node.enum
+                )
+        self._trie = _build_byte_trie(token_bytes, self.vocab_size, self.eos_id)
+        self._state: Any = self._initial_state()
+        self._fed = 0
+        self._transitions: dict[tuple[Any, int], Any] = {}
+        self._banned_cache: dict[tuple[Any, int], frozenset[int]] = {}
+        self._all_ids = tuple(range(self.vocab_size))
+
+    # -- состояние и переходы ----------------------------------------------
+
+    def _initial_state(self) -> Any:
+        return ("pre", 0) if self._envelope else ("body", ())
+
+    def _bytes_of(self, token_id: int) -> bytes:
+        try:
+            data = self._token_bytes(int(token_id))
+        except Exception:  # noqa: BLE001 — неизвестный id не должен ломать декод
+            return b""
+        return data or b""
+
+    def _advance(self, generated: Sequence[int]) -> Any:
+        ids = [int(token) for token in generated]
+        if len(ids) < self._fed:
+            self._state = self._initial_state()
+            self._fed = 0
+        state = self._state
+        for token_id in ids[self._fed:]:
+            for byte in self._bytes_of(token_id):
+                state = self._step(state, byte)
+                if state is None:
+                    self._fed = len(ids)
+                    self._state = None
+                    return None
+        self._fed = len(ids)
+        self._state = state
+        return state
+
+    def _step(self, state: Any, byte: int) -> Any:
+        if state is None:
+            return None
+        key = (state, byte)
+        if key in self._transitions:
+            return self._transitions[key]
+        nxt = self._step_uncached(state, int(byte))
+        self._transitions[key] = nxt
+        return nxt
+
+    def _step_uncached(self, state: Any, byte: int) -> Any:
+        mode = state[0]
+        if mode == "done":
+            return None
+        if mode == "pre":
+            index = state[1]
+            if byte != TOOL_CALL_OPEN[index]:
+                return None
+            index += 1
+            return ("body", ()) if index == len(TOOL_CALL_OPEN) else ("pre", index)
+        if mode == "suf":
+            index = state[1]
+            if byte != TOOL_CALL_CLOSE[index]:
+                return None
+            index += 1
+            return ("done",) if index == len(TOOL_CALL_CLOSE) else ("suf", index)
+        if mode == "esc":
+            return ("str", state[1])
+        if mode == "str":
+            stack = state[1]
+            if byte == 0x22:  # '"' закрывает строку
+                return self._commit(stack)
+            if byte == 0x5C:  # '\' — экранирование, следующий байт свободен
+                return ("esc", stack)
+            return state
+        if mode == "estr":
+            stack, node_index, buffer = state[1], state[2], state[3]
+            values = self._enum_bytes.get(node_index, ())
+            if byte == 0x22:
+                completed = bytes(buffer) in values
+                return self._commit(stack) if completed else None
+            candidate = buffer + bytes((byte,))
+            if any(value.startswith(candidate) for value in values):
+                return ("estr", stack, node_index, candidate)
+            return None
+        if mode == "key":
+            return self._step_key(state, byte)
+        if mode == "num":
+            return self._step_number(state, byte)
+        if mode == "lit":
+            stack, word, index = state[1], state[2], state[3]
+            if byte != word[index]:
+                return None
+            index += 1
+            if index == len(word):
+                return self._commit(stack)
+            return ("lit", stack, word, index)
+        if mode == "body":
+            return self._step_body(state[1], byte)
+        return None
+
+    def _step_key(self, state: Any, byte: int) -> Any:
+        stack, buffer = state[1], state[2]
+        frame = stack[-1]
+        node = self._nodes[frame[1]]
+        props = self._prop_bytes.get(frame[1]) or {}
+        seen = frame[3]
+        if byte == 0x22:  # '"' закрывает имя ключа
+            if props and not node.additional:
+                if buffer not in props or buffer in seen:
+                    return None
+                child = props[buffer]
+            elif not node.additional:
+                return None
+            else:
+                child = props.get(buffer, self._any)
+            new_frame = ("o", frame[1], "colon", seen + (buffer,), child)
+            return ("body", stack[:-1] + (new_frame,))
+        if byte == 0x5C or byte < 0x20:  # экранированные ключи не поддержаны
+            return None
+        candidate = buffer + bytes((byte,))
+        if props and not node.additional:
+            allowed = [name for name in props if name not in seen]
+            if not any(name.startswith(candidate) for name in allowed):
+                return None
+        return ("key", stack, candidate)
+
+    def _step_body(self, stack: tuple, byte: int) -> Any:
+        if not stack:
+            return self._start_value(stack, self._root, byte)
+        frame = stack[-1]
+        node = self._nodes[frame[1]]
+        phase = frame[2]
+        if frame[0] == "a":
+            if phase == "comma":
+                if byte in _WS_BYTES:
+                    return ("body", stack)
+                if byte == 0x2C:  # ','
+                    return ("body", stack[:-1] + (("a", frame[1], "next"),))
+                if byte == 0x5D:  # ']'
+                    return self._pop(stack)
+                return None
+            if byte in _WS_BYTES:
+                return ("body", stack)
+            if byte == 0x5D and phase == "first":
+                return self._pop(stack)
+            child = node.items if node.items is not None else self._any
+            return self._start_value(stack, child, byte)
+        # объект
+        if phase in ("first", "next"):
+            if byte in _WS_BYTES:
+                return ("body", stack)
+            if byte == 0x22:
+                return ("key", stack, b"")
+            if byte == 0x7D and phase == "first":  # '}'
+                required = self._required_bytes.get(frame[1], ())
+                if any(name not in frame[3] for name in required):
+                    return None
+                return self._pop(stack)
+            return None
+        if phase == "colon":
+            if byte in _WS_BYTES:
+                return ("body", stack)
+            if byte == 0x3A:  # ':'
+                updated = ("o", frame[1], "value", frame[3], frame[4])
+                return ("body", stack[:-1] + (updated,))
+            return None
+        if phase == "value":
+            child = frame[4] if frame[4] >= 0 else self._any
+            return self._start_value(stack, child, byte)
+        if phase == "comma":
+            if byte in _WS_BYTES:
+                return ("body", stack)
+            if byte == 0x2C:  # ','
+                updated = ("o", frame[1], "next", frame[3], -1)
+                return ("body", stack[:-1] + (updated,))
+            if byte == 0x7D:
+                required = self._required_bytes.get(frame[1], ())
+                if any(name not in frame[3] for name in required):
+                    return None
+                return self._pop(stack)
+            return None
+        return None
+
+    def _start_value(self, stack: tuple, node_index: int, byte: int) -> Any:
+        node = self._nodes[node_index]
+        kind = node.kind
+        if byte in _WS_BYTES:
+            return ("body", stack)
+        if byte == 0x7B:  # '{'
+            if kind in ("object", "any"):
+                return ("body", stack + (("o", node_index, "first", (), -1),))
+            return None
+        if byte == 0x5B:  # '['
+            if kind in ("array", "any"):
+                return ("body", stack + (("a", node_index, "first"),))
+            return None
+        if byte == 0x22:  # '"'
+            if kind == "string":
+                if node.enum:
+                    return ("estr", stack, node_index, b"")
+                return ("str", stack)
+            if kind == "any":
+                return ("str", stack)
+            return None
+        if byte == 0x6E:  # 'n'
+            if kind in ("null", "any") or node.nullable:
+                return ("lit", stack, b"null", 1)
+            return None
+        if byte == 0x74:  # 't'
+            if kind in ("boolean", "any"):
+                return ("lit", stack, b"true", 1)
+            return None
+        if byte == 0x66:  # 'f'
+            if kind in ("boolean", "any"):
+                return ("lit", stack, b"false", 1)
+            return None
+        if byte == 0x2D or byte in _DIGIT_BYTES:  # '-' или цифра
+            if kind in ("number", "integer", "any"):
+                if byte == 0x2D:
+                    return ("num", stack, "neg")
+                return ("num", stack, "zero" if byte == 0x30 else "int")
+            return None
+        return None
+
+    def _step_number(self, state: Any, byte: int) -> Any:
+        stack, sub = state[1], state[2]
+        if sub == "neg":
+            if byte in _DIGIT_BYTES:
+                return ("num", stack, "zero" if byte == 0x30 else "int")
+            return None
+        if sub == "zero":
+            if byte == 0x2E:
+                return ("num", stack, "dot")
+            if byte in (0x65, 0x45):  # 'e'/'E'
+                return ("num", stack, "exp")
+            if byte in _DIGIT_BYTES:  # ведущий ноль запрещён JSON
+                return None
+            return self._finish_number(stack, byte)
+        if sub == "int":
+            if byte in _DIGIT_BYTES:
+                return state
+            if byte == 0x2E:
+                return ("num", stack, "dot")
+            if byte in (0x65, 0x45):
+                return ("num", stack, "exp")
+            return self._finish_number(stack, byte)
+        if sub == "dot":
+            if byte in _DIGIT_BYTES:
+                return ("num", stack, "frac")
+            return None
+        if sub == "frac":
+            if byte in _DIGIT_BYTES:
+                return state
+            if byte in (0x65, 0x45):
+                return ("num", stack, "exp")
+            return self._finish_number(stack, byte)
+        if sub == "exp":
+            if byte in (0x2B, 0x2D):
+                return ("num", stack, "exp_sign")
+            if byte in _DIGIT_BYTES:
+                return ("num", stack, "exp_digits")
+            return None
+        if sub == "exp_sign":
+            if byte in _DIGIT_BYTES:
+                return ("num", stack, "exp_digits")
+            return None
+        if sub == "exp_digits":
+            if byte in _DIGIT_BYTES:
+                return state
+            return self._finish_number(stack, byte)
+        return None
+
+    def _finish_number(self, stack: tuple, byte: int) -> Any:
+        committed = self._commit(stack)
+        if committed is None:
+            return None
+        return self._step(committed, byte)
+
+    def _commit(self, stack: tuple) -> Any:
+        """Скаляр/закрытый контейнер завершён: сдвинуть фазу родителя."""
+        if not stack:
+            return ("suf", 0) if self._envelope else ("done",)
+        frame = stack[-1]
+        if frame[0] == "o":
+            if frame[2] != "value":
+                return None
+            updated = ("o", frame[1], "comma", frame[3], -1)
+        else:
+            if frame[2] not in ("first", "next"):
+                return None
+            updated = ("a", frame[1], "comma")
+        return ("body", stack[:-1] + (updated,))
+
+    def _pop(self, stack: tuple) -> Any:
+        """Закрыть текущий контейнер и завершить его как значение родителя."""
+        return self._commit(stack[:-1])
+
+    # -- маска следующего токена -------------------------------------------
+
+    def banned(self, generated: Sequence[int]) -> set[int]:
+        """id, которые нельзя дописать после префикса ``generated``."""
+        state = self._advance(generated)
+        if state is None or state[0] == "done":
+            return {tid for tid in self._all_ids if tid != self.eos_id}
+        banned = set(self._banned_under(state, self._trie))
+        if 0 <= self.eos_id < self.vocab_size:
+            banned.add(self.eos_id)  # eos допустим только на принимающем
+        return banned
+
+    def _banned_under(self, state: Any, node: _TrieNode) -> frozenset[int]:
+        key = (state, node.uid)
+        cached = self._banned_cache.get(key)
+        if cached is not None:
+            return cached
+        banned: set[int] = set()
+        for byte, child in node.children.items():
+            nxt = self._step(state, byte)
+            if nxt is None:
+                banned.update(child.all_ids)
+            else:
+                banned |= self._banned_under(nxt, child)
+        frozen = frozenset(banned)
+        self._banned_cache[key] = frozen
+        return frozen
+
+
+def _banned_next_tokens(ids: Sequence[int], n: int, vocab_size: int) -> set[int]:
+    """Токены, дописывание которых создаёт повтор ``n``-граммы (ADR-082 §2).
+
+    Для каждого ``t``: если ``ids[-(n-1):] + [t]`` уже встречалось в
+    ``ids`` — ``t`` запрещён.  Та же семантика, что у
+    ``env.jaxlm_adapter._banned_next_tokens``.
+    """
+    if n < 2 or len(ids) < n - 1:
+        return set()
+    prefix = tuple(int(token) for token in ids[-(n - 1):])
+    banned: set[int] = set()
+    for start in range(0, len(ids) - n + 1):
+        gram = tuple(int(token) for token in ids[start : start + n])
+        if gram[: n - 1] == prefix:
+            banned.add(gram[-1])
+    return {token for token in banned if 0 <= token < vocab_size}
+
+
+class RoleGuard:
+    """``ban_fn`` контракта выхода: грамматика роли + no-repeat (ADR-082 §2).
+
+    Слияние запретов живёт в одном месте (``_banned``).  Если объединение
+    грамматики и no-repeat покрывает весь словарь, ослабляется именно
+    no-repeat: защита от повторов — эвристика, и на длинном ответе она
+    запирала весь словарь (реальный дефект R9: ``max_tokens=384`` → 500
+    ``grammar_deadlock``).  ``PocketError`` бросается только если сама
+    грамматика запретила всё — это отказ схемы, а не конфликт правил.
+    """
+
+    def __init__(
+        self,
+        *,
+        grammar: RoleJsonGrammar,
+        no_repeat_ngram: int,
+        vocab_size: int,
+        prompt_len: int,
+        eos_id: int,
+    ) -> None:
+        self.grammar = grammar
+        self.no_repeat_ngram = int(no_repeat_ngram)
+        self.vocab_size = int(vocab_size)
+        self.prompt_len = int(prompt_len)
+        self.eos_id = int(eos_id)
+
+    def _banned(self, prefix: Sequence[int]) -> set[int]:
+        generated = [int(token) for token in list(prefix)[self.prompt_len:]]
+        banned = set(self.grammar.banned(generated))
+        if len(banned) >= self.vocab_size:
+            raise PocketError(
+                500,
+                "grammar_deadlock",
+                "грамматика роли запретила весь словарь",
+            )
+        if self.no_repeat_ngram >= 2:
+            repeated = _banned_next_tokens(
+                generated, self.no_repeat_ngram, self.vocab_size
+            )
+            merged = banned | repeated
+            if len(merged) >= self.vocab_size:
+                # Ослабление no-repeat: возвращаем запреты грамматики без
+                # repeated, eos остаётся доступным (иначе — тупик 500).
+                return banned
+            return merged
+        return banned
+
+    def ban_fn(self, prefix: Sequence[int]) -> set[int]:
+        return self._banned(prefix)
 
 
 # ---------------------------------------------------------------------------
@@ -292,24 +1051,25 @@ class _TokenizerAdapter:
     def encode(self, text: str) -> list[int]:
         return [int(token) for token in self.tokenizer.encode(text)]
 
+    def token_bytes(self, token_id: int) -> bytes:
+        """Байты токена (ByteLevel-обратное отображение) — вход грамматики."""
+        raw_id = int(token_id)
+        added = self._added_tokens.get(raw_id)
+        if added is not None:
+            return added.encode("utf-8")
+        token = self._id_to_token.get(raw_id, "")
+        data = bytearray()
+        for char in token:
+            byte = self._unicode_to_byte.get(char)
+            if byte is None:
+                # Не ByteLevel-символ (спецтокен в vocab) — как есть.
+                data.extend(char.encode("utf-8"))
+            else:
+                data.append(byte)
+        return bytes(data)
+
     def decode(self, ids: list[int]) -> str:
-        chunks: list[bytes] = []
-        for raw_id in ids:
-            token_id = int(raw_id)
-            added = self._added_tokens.get(token_id)
-            if added is not None:
-                chunks.append(added.encode("utf-8"))
-                continue
-            token = self._id_to_token.get(token_id, "")
-            data = bytearray()
-            for char in token:
-                byte = self._unicode_to_byte.get(char)
-                if byte is None:
-                    # Не ByteLevel-символ (спецтокен в vocab) — как есть.
-                    data.extend(char.encode("utf-8"))
-                else:
-                    data.append(byte)
-            chunks.append(bytes(data))
+        chunks = [self.token_bytes(int(raw_id)) for raw_id in ids]
         return b"".join(chunks).decode("utf-8", errors="replace")
 
 
@@ -394,13 +1154,46 @@ class PocketModel:
         config_path: Optional[Path] = None,
         ckpt: Optional[Path] = None,
         tokenizer_dir: Optional[Path] = None,
+        prompt_format: str = "text",
+        decode_guard: str = "none",
+        no_repeat_ngram: Optional[int] = None,
+        role_max_tokens: Optional[int] = None,
+        schema: Optional[Mapping[str, Any]] = None,
     ) -> None:
+        prompt_format = str(prompt_format)
+        if prompt_format not in ("text", "tokens"):
+            raise ValueError(
+                f"prompt_format={prompt_format!r} не из ('text', 'tokens')"
+            )
+        decode_guard = str(decode_guard)
+        if decode_guard not in GUARD_ROLES:
+            raise ValueError(
+                f"decode_guard={decode_guard!r} не из {list(GUARD_ROLES)}"
+            )
+        if no_repeat_ngram is None:
+            no_repeat_ngram = (
+                DEFAULT_NO_REPEAT_NGRAM if decode_guard != "none" else 0
+            )
+        no_repeat_ngram = int(no_repeat_ngram)
+        if no_repeat_ngram < 0:
+            raise ValueError("no_repeat_ngram должен быть >= 0")
+        if role_max_tokens is None:
+            role_max_tokens = DEFAULT_ROLE_MAX_TOKENS
+        role_max_tokens = int(role_max_tokens)
+        if role_max_tokens <= 0:
+            raise ValueError("role_max_tokens должен быть > 0")
         self.seed = int(seed)
         self.max_len = int(max_len)
         self.stub = bool(stub)
         self.config_path = config_path
         self.ckpt = ckpt
         self.tokenizer_dir = tokenizer_dir
+        #: ``--stub`` не кодирует промпт: токенная раскладка вырождается в text.
+        self.prompt_format = "text" if self.stub else prompt_format
+        self.decode_guard = decode_guard
+        self.no_repeat_ngram = no_repeat_ngram
+        self.role_max_tokens = role_max_tokens
+        self.schema = schema
 
         self._load_lock = threading.Lock()
         self._generate_lock = threading.Lock()
@@ -477,6 +1270,30 @@ class PocketModel:
         )
         return f"{echo}\n<tool_call>{payload}</tool_call>"
 
+    def _make_guard(
+        self, *, prompt_len: int, eos_id: int, tools: Any
+    ) -> RoleGuard:
+        """Guard контракта выхода для одного запроса (новое состояние)."""
+        tokenizer = self._tokenizer
+        assert tokenizer is not None
+        cfg_vocab = int(getattr(self._cfg, "vocab_size", 0) or 0)
+        vocab_size = cfg_vocab or int(getattr(tokenizer, "vocab_size", 0) or 0)
+        grammar = RoleJsonGrammar(
+            role=self.decode_guard,
+            token_bytes=tokenizer.token_bytes,
+            vocab_size=vocab_size,
+            eos_id=eos_id,
+            tools=bool(tools),
+            schema=self.schema,
+        )
+        return RoleGuard(
+            grammar=grammar,
+            no_repeat_ngram=self.no_repeat_ngram,
+            vocab_size=vocab_size,
+            prompt_len=int(prompt_len),
+            eos_id=eos_id,
+        )
+
     def generate(
         self,
         messages: list[dict[str, Any]],
@@ -487,9 +1304,14 @@ class PocketModel:
         max_tokens: int,
         seed: int,
     ) -> tuple[str, int, int, bool]:
-        """Вернуть ``(текст, prompt_tokens, completion_tokens, truncated)``."""
-        prompt = build_prompt(messages, tools)
+        """Вернуть ``(текст, prompt_tokens, completion_tokens, truncated)``.
+
+        Порядок (ADR-082 §2): сначала строится промпт (``tokens``|``text``),
+        затем к выходу применяется guard; длина входа и ``context_overflow``
+        считаются по итоговому списку id.
+        """
         if self.stub:
+            prompt = build_prompt(messages, tools)
             prompt_tokens = approx_tokens(prompt)
             if prompt_tokens > self.max_len:
                 raise PocketError(
@@ -503,7 +1325,14 @@ class PocketModel:
         self.ensure_loaded()
         tokenizer = self._tokenizer
         assert tokenizer is not None
-        prompt_ids = tokenizer.encode(prompt)
+        _, bos_id, eos_id = tokenizer_special_ids(tokenizer)
+        if self.prompt_format == "tokens":
+            prepared = prepare_messages(messages, normalize_tools(tools))
+            prompt_ids = build_prompt_ids(
+                tokenizer, prepared, bos_id=bos_id, eos_id=eos_id
+            )
+        else:
+            prompt_ids = tokenizer.encode(build_prompt(messages, tools))
         if len(prompt_ids) > self.max_len:
             raise PocketError(
                 400,
@@ -514,6 +1343,12 @@ class PocketModel:
         new_tokens = min(int(max_tokens), room)
         if new_tokens <= 0:
             return "", len(prompt_ids), 0, False
+        ban_fn: Optional[Callable[[Sequence[int]], Iterable[int]]] = None
+        if self.decode_guard != "none":
+            guard = self._make_guard(
+                prompt_len=len(prompt_ids), eos_id=eos_id, tools=tools
+            )
+            ban_fn = guard.ban_fn
         with self._generate_lock:
             out_ids = self._generate_fast(
                 self._params,
@@ -523,7 +1358,9 @@ class PocketModel:
                 float(temperature),
                 int(seed),
                 top_p=float(top_p),
+                eos_token_id=int(eos_id),
                 max_len=self.max_len,
+                ban_fn=ban_fn,
             )
         text = tokenizer.decode([int(token) for token in out_ids])
         truncated = len(out_ids) >= new_tokens
@@ -607,6 +1444,18 @@ class PocketApp:
             DEFAULT_MAX_TOKENS,
         )
 
+        if self.model.decode_guard != "none":
+            if self.model.stub:
+                raise PocketError(
+                    400,
+                    "invalid_request",
+                    "--decode-guard несовместим с --stub: "
+                    "грамматика проверяется на модели, не на заглушке",
+                )
+            # Роли детерминированы (AD-11): guard работает только с argmax.
+            temperature = 0.0
+            max_tokens = min(int(max_tokens), int(self.model.role_max_tokens))
+
         tools = normalize_tools(payload.get("tools"))
         text, prompt_tokens, completion_tokens, truncated = self.model.generate(
             messages,
@@ -632,6 +1481,8 @@ class PocketApp:
             "finish_reason": finish_reason,
             "prompt_tokens": int(prompt_tokens),
             "completion_tokens": int(completion_tokens),
+            "prompt_format": self.model.prompt_format,
+            "decode_guard": self.model.decode_guard,
         }
 
     def chat(self, payload: Any) -> dict[str, Any]:
@@ -655,6 +1506,8 @@ class PocketApp:
                 "total_tokens": result["prompt_tokens"] + result["completion_tokens"],
             },
             "x_axiom_seed": result["seed"],
+            "x_axiom_prompt_format": result["prompt_format"],
+            "x_axiom_decode_guard": result["decode_guard"],
         }
 
     def chat_stream(self, payload: Any) -> tuple[int, list[dict[str, Any]]]:
@@ -673,6 +1526,8 @@ class PocketApp:
                 "model": MODEL_NAME,
                 "choices": choices,
                 "x_axiom_seed": result["seed"],
+                "x_axiom_prompt_format": result["prompt_format"],
+                "x_axiom_decode_guard": result["decode_guard"],
             }
 
         message = result["message"]
@@ -772,10 +1627,25 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.send_header("X-Axiom-Seed", str(seed))
         self.send_header("x_axiom_seed", str(seed))
+        model = self.app.model
+        self.send_header("x_axiom_prompt_format", model.prompt_format)
+        if model.decode_guard != "none":
+            self.send_header("x-axiom-decode-guard", model.decode_guard)
+        finish_reason = self._stream_finish_reason(chunks)
+        if finish_reason:
+            self.send_header("x-axiom-finish-reason", finish_reason)
         self.end_headers()
         self.wfile.write(payload)
         self.wfile.flush()
         self.close_connection = True
+
+    @staticmethod
+    def _stream_finish_reason(chunks: list[dict[str, Any]]) -> str:
+        for item in chunks:
+            for choice in item.get("choices") or []:
+                if choice.get("finish_reason") is not None:
+                    return str(choice["finish_reason"])
+        return ""
 
     def _send_error(self, error: PocketError) -> None:
         self._send_json(
@@ -851,14 +1721,19 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_stream(seed, chunks)
             return
         seed = int(response["x_axiom_seed"])
-        self._send_json(
-            200,
-            response,
-            headers={
-                "X-Axiom-Seed": str(seed),
-                "x_axiom_seed": str(seed),
-            },
-        )
+        headers = {
+            "X-Axiom-Seed": str(seed),
+            "x_axiom_seed": str(seed),
+            "x_axiom_prompt_format": str(response["x_axiom_prompt_format"]),
+            "x-axiom-finish-reason": str(
+                response["choices"][0]["finish_reason"]
+            ),
+        }
+        if response["x_axiom_decode_guard"] != "none":
+            headers["x-axiom-decode-guard"] = str(
+                response["x_axiom_decode_guard"]
+            )
+        self._send_json(200, response, headers=headers)
 
 
 class PocketHTTPServer(ThreadingHTTPServer):
@@ -882,8 +1757,18 @@ def create_server(
     config_path: Optional[str | Path] = None,
     ckpt: Optional[str | Path] = None,
     tokenizer_dir: Optional[str | Path] = None,
+    prompt_format: str = "text",
+    decode_guard: str = "none",
+    no_repeat_ngram: Optional[int] = None,
+    role_max_tokens: Optional[int] = None,
+    schema: Optional[Mapping[str, Any]] = None,
 ) -> PocketHTTPServer:
-    """Собрать сервер без запуска (тесты поднимают его в потоке)."""
+    """Собрать сервер без запуска (тесты поднимают его в потоке).
+
+    Библиотечные умолчания — консервативные: ``prompt_format="text"`` и
+    ``decode_guard="none"`` (прежнее поведение).  CLI задаёт канон отдельно:
+    ``--prompt-format`` по умолчанию ``tokens`` (ADR-083, решение 4).
+    """
     model = PocketModel(
         seed=seed,
         max_len=max_len,
@@ -891,6 +1776,11 @@ def create_server(
         config_path=Path(config_path) if config_path is not None else None,
         ckpt=Path(ckpt) if ckpt is not None else None,
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
+        prompt_format=prompt_format,
+        decode_guard=decode_guard,
+        no_repeat_ngram=no_repeat_ngram,
+        role_max_tokens=role_max_tokens,
+        schema=schema,
     )
     app = PocketApp(model, default_seed=seed)
     return PocketHTTPServer((host, port), app)
@@ -914,6 +1804,38 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
     parser.add_argument(
+        "--prompt-format",
+        choices=("tokens", "text"),
+        default="tokens",
+        help="раскладка промпта: tokens — chat-v1 (ADR-083), text — legacy",
+    )
+    parser.add_argument(
+        "--decode-guard",
+        choices=GUARD_ROLES,
+        default="none",
+        help="контракт выхода роли: грамматика JSON по схеме (ADR-082 §2)",
+    )
+    parser.add_argument(
+        "--no-repeat-ngram",
+        type=int,
+        default=None,
+        help=(
+            "запрет повтора n-граммы "
+            f"(по умолчанию {DEFAULT_NO_REPEAT_NGRAM} при --decode-guard != none)"
+        ),
+    )
+    parser.add_argument(
+        "--role-max-tokens",
+        type=int,
+        default=None,
+        help=f"потолок max_tokens роли (по умолчанию {DEFAULT_ROLE_MAX_TOKENS})",
+    )
+    parser.add_argument(
+        "--schema",
+        default=None,
+        help="путь к JSON-схеме ответа (по умолчанию встроенная схема роли)",
+    )
+    parser.add_argument(
         "--stub",
         action="store_true",
         help="детерминированная заглушка без JAX/чекпоинта (тесты)",
@@ -926,6 +1848,24 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.max_len <= 0:
         sys.stderr.write("pocket_server: --max-len должен быть > 0\n")
         return 2
+    if args.no_repeat_ngram is not None and args.no_repeat_ngram < 0:
+        sys.stderr.write("pocket_server: --no-repeat-ngram должен быть >= 0\n")
+        return 2
+    if args.role_max_tokens is not None and args.role_max_tokens <= 0:
+        sys.stderr.write("pocket_server: --role-max-tokens должен быть > 0\n")
+        return 2
+    schema = None
+    if args.schema is not None:
+        try:
+            schema = json.loads(
+                Path(args.schema).read_text(encoding="utf-8")
+            )
+        except (OSError, json.JSONDecodeError) as exc:
+            sys.stderr.write(f"pocket_server: --schema не читается: {exc}\n")
+            return 2
+        if not isinstance(schema, dict):
+            sys.stderr.write("pocket_server: --schema должен быть JSON-объектом\n")
+            return 2
     if not args.stub:
         missing = [
             flag
@@ -951,11 +1891,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         config_path=args.config_path,
         ckpt=args.ckpt,
         tokenizer_dir=args.tokenizer_dir,
+        prompt_format=args.prompt_format,
+        decode_guard=args.decode_guard,
+        no_repeat_ngram=args.no_repeat_ngram,
+        role_max_tokens=args.role_max_tokens,
+        schema=schema,
     )
     host, port = server.server_address[0], server.server_address[1]
     sys.stderr.write(
         f"pocket_server: http://{host}:{port} model={MODEL_NAME} "
         f"seed={args.seed} stub={bool(args.stub)} "
+        f"prompt_format={server.app.model.prompt_format} "
+        f"decode_guard={server.app.model.decode_guard} "
         f"loaded={bool(server.app.model.loaded)}\n"
     )
     try:

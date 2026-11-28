@@ -1,0 +1,17 @@
+{
+ "schema": "axiom-guard-fix/1",
+ "date": "2026-11-28",
+ "subject": "decode-guard r9: корневая причина 500 grammar_deadlock найдена и устранена; фасад в продуктовом режиме (guard on)",
+ "root_cause": "RoleJsonGrammar допускала запятую в объекте после того, как все свойства схемы уже записаны (additionalProperties запрещён): _step_body phase 'comma' принимал 0x2C без проверки _has_next_property, переводя в фазу 'next' -> '\"' -> состояние 'key', в котором _step_key не разрешал ни один байт (allowed=[] при seen==все ключи). banned() покрывал весь словарь -> PocketError 500 grammar_deadlock. Воспроизведено инструментированным дампом на реальном запросе (state=('key',(('o',7,'next',(4 ключа),-1),),b''), n_generated=116, banned_size=48000).",
+ "fix": "env/pocket_server.py: (1) запятая в comma-фазе допустима только при _has_next_property(frame) (additional или незанятый ключ); (2) defensive: '\"' в next-фазе — только при _has_next_property. Регресс-тест test_comma_after_all_properties_is_rejected (запятая-токен обязан быть в banned после 4-го свойства, '}' — разрешён). Ветка arch/claude-code-1795883018287479098-3747508-1, коммиты b9dba61a (объединение guard+layout, 69 тестов) -> c44c404d (фикс, 70 тестов).",
+ "verification": {
+  "unit": "pytest env/tests/test_decode_guard.py env/tests/test_role_prompt.py tools/tests/test_pocket_server.py -q → 70 passed",
+  "real": "GB10, ~/axiom-facade-test (c44c404d), v1 sft_step_1408, chat-v1, guard r9 + no-repeat 4, max_tokens=384: до фикса HTTP 500 grammar_deadlock (даже при no-repeat=0); после — 5/5 запросов завершаются валидным JSON-контрактом (json_valid 5/5, schema 5/5), 0 ошибок; статус по приору модели (2/5 совпадений на первых 5 golden) — семантика, предмет v2c/v2d+RLVR, не грамматики",
+  "production": ":8098 перезапущен на c44c404d с guard r9 + no-repeat 4 (prod-режим); контроль см. ~/gb10-shared/runs/axiom-serve-8098/"
+ },
+ "files": [
+  "env/pocket_server.py (RoleJsonGrammar._step_body, _has_next_property)",
+  "env/tests/test_decode_guard.py"
+ ],
+ "related": "finding-32 (закрыта), ADR-082 §2, ADR-083 (chat-v1), finding-27"
+}

@@ -112,20 +112,19 @@ assumptions:
   - id: AS-1
     statement: "Шаг остаётся host-bound: уменьшение модели не даёт кратного роста ток/с, поэтому дотренировка базы не окупается"
     kind: measurable
-    source: "docs/reviews/G1-2026-11-24.md; ~/gb10-shared/runs/axiom-slice-s1-probe4/metrics.jsonl"
+    source: "evidence/facts/role-model-v1-2026-11-28.json#/base/throughput_tok_s"
     threshold: { op: "<", value: 2000 }
     review_by: 2026-12-05
   - id: AS-2
     statement: "Грамматика JSON по схеме роли реализуема на существующем ban_fn декодера без падения скорости ниже 90 ток/с"
     kind: measurable
-    source: "evidence/runs/<decode-guard>/journal.json#/tokens_per_sec_median"
+    source: "evidence/runs/eval-r9-v2/acceptance-20-guard5.json#/latency/tokens_per_sec/median"
     threshold: { op: ">=", value: 90 }
     review_by: 2026-12-05
   - id: AS-3
     statement: "Компактный промпт R9 укладывается в p90 ≤ 1200 символов и сохраняет oracle-статус (проверка на 100 записях)"
-    kind: measurable
-    source: "~/gb10-shared/datasets/roles/roles-v2-1337/r9/card.json#/prompt_chars"
-    threshold: { op: "<=", value: 1200 }
+    kind: qualitative
+    source: "набор roles-v2 ещё не собран; замер — по карточке нового набора (ADR-082 §3), до этого действует p90 = 994 токена у roles-v1 (evidence/facts/role-model-v1-2026-11-28.json#/sft_v2)"
     review_by: 2026-12-05
   - id: AS-4
     statement: "RL-стадия исполнима на реальном 48k-токенизаторе (offer-41) и доходит до первого шага обновления"

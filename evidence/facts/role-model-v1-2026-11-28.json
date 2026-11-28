@@ -55,7 +55,7 @@
       "tokens_per_sec_median": 95.73,
       "call_seconds_median": 10.697,
       "verdict": "FAIL",
-      "observation": "модель выдаёт контракт по форме ({"status": …), но не закрывает объект и продолжает; json.loads не проходит"
+      "observation": "модель выдаёт контракт по форме ({\"status\": …), но не закрывает объект и продолжает; json.loads не проходит"
     },
     "run_with_guard": {
       "command": "тот же эвал, сервер с --decode-guard r9 --role-max-tokens 512, no-repeat 0",

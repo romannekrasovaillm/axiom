@@ -100,21 +100,18 @@ ADR-084 перенёс из анонса Inkling 2 **форму** RLVR: одна
 assumptions:
   - id: AS-1
     statement: "Фильтр константных групп снижает долю пустых шагов до < 0,5 при группе 8 на награде R9"
-    kind: measurable
-    source: "evidence/rl-roles-r9/stage-journal.json#/constant_group_share"
-    threshold: { op: "<", value: 0.5 }
+    kind: qualitative
+    source: "метрика constant_group_share появится в evidence/rl-roles-r9/stage-journal.json после первого прогона RLVR; до него действует расчёт §3 Context (p=0,1 → 82 % константных групп без фильтра)"
     review_by: 2026-12-10
   - id: AS-2
     statement: "Клиппированное отношение с ε=0,2 не разрушает обучение на 20 шагах (дельта golden > 0)"
-    kind: measurable
-    source: "evidence/rl-roles-r9/stage-journal.json#/golden_after/status_match"
-    threshold: { op: ">", value: 0 }
+    kind: qualitative
+    source: "проверяется по stage-journal §9 (golden_before/after) после прогона; альтернатива при провале — --loss-fn importance_sampling с β>0"
     review_by: 2026-12-10
   - id: AS-3
     statement: "T=1 не увеличивает constant_group_share выше 0,5 при группе 8"
-    kind: measurable
-    source: "evidence/rl-roles-r9/stage-journal.json#/constant_group_share"
-    threshold: { op: "<", value: 0.5 }
+    kind: qualitative
+    source: "измеряется тем же журналом после прогона; до прогона — процедурный контроль: T фиксируется в журнале, отклонение от 1 допустимо только при β=0"
     review_by: 2026-12-10
   - id: AS-4
     statement: "KL в преимуществах (β>0) эквивалентен отдельному члену лосса по направлению регуляризации при β→0"

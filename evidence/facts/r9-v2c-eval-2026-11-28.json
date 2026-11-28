@@ -1,0 +1,40 @@
+{
+ "schema": "axiom-role-measurement/1",
+ "date": "2026-11-28",
+ "subject": "R9, SFT v2c (sft_step_4000, LR 2e-4, 4000 шагов, seq 1024) под chat-v1 через фасад: ПРОРЫВ по семантике",
+ "subject_of_measurement": {
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000 (params/)",
+  "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc***)",
+  "config": "net/config-arch195m.json",
+  "tokenizer": "tokenizer.model sha256 03277bf1***",
+  "data": "roles-v1-s1337/r9/train.jsonl (11 686, LR 2e-4 cosine warmup 3%, 4000 документов = 34% пула)",
+  "serving_code": "ветка 82de2c80 (guard+layout+render), порт 8097/8098, max_len 4096",
+  "golden": "roles-v1-s1337/r9/golden.jsonl, первые 30",
+  "decoding": "greedy, seed 1337, max_tokens 384"
+ },
+ "results": {
+  "n": 30,
+  "json_valid": 27,
+  "schema_valid": 27,
+  "status_match": 27,
+  "journal_copy": 0,
+  "call_seconds": "6–21 с"
+ },
+ "comparison": {
+  "v1 (LR 2e-4, 1408 шагов)": "json_valid 7/30, status_match 5/30",
+  "v2b (LR 5e-5, 1600 шагов)": "0/10, 0/10",
+  "v2c (LR 2e-4, 4000 шагов)": "27/30, 27/30 — статус совпадает в 90% случаев БЕЗ грамматики"
+ },
+ "with_guard_on_8098": "5/5 валидный контракт + 5/5 совпадение статуса на первых 5 golden (продуктовый режим)",
+ "why": "тот же LR v1 (2e-4) с покрытием 34% пула: обучающий сигнал достаточен, приоры train/golden выучиваются правилом (эталоны согласованы с оракулом 0/11 686 — evidence/facts/r9-status-rule-consistency-2026-11-28.json)",
+ "failures": "3 из 30: ответы не завершаются в 384 токена (max_tokens; при 1024 — атрибут verify), 1 из них невалидный JSON по обрезу",
+ "artifacts": {
+  "probe30": "evidence/probes/r9-prompt-layout-2026-11-28/probe-v2c-facade-chat-v1-n30.txt",
+  "journal": "~/axiom-feat/evidence/runs/axiom-sft-r9-v2c/stage-journal.json",
+  "serve_lock": "~/gb10-shared/.locks/axiom-serve-8098.lock"
+ },
+ "conclusion": [
+  ":8098 переведён на v2c sft_step_4000 + guard r9 + no-repeat 4 (инкумбент score 2727 против 507 у v1)",
+  "Осталось до порогов ROLES §7 (json_valid >= 0,95, status_match = 1,0): 3 из 30 на golden — вероятная причина длина ответа (384 ток.), полная приёмка n=150 покажет точное число; затем RLVR (гейт входа пройден с запасом: json_valid 0,9 без маски)"
+ ]
+}

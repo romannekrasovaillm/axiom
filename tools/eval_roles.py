@@ -40,6 +40,11 @@ CLI::
 (jsonl ``{id, content}``; необязательные ``ttft_ms``/``call_seconds``/
 ``completion_tokens`` включают расчёт латентности): сервер не нужен.
 
+``--render {none,compact-v1}`` — рендер сообщений после ``request_messages``
+и перед отправкой (``tools/role_render.py``, ADR-082 §3); по умолчанию
+``none``.  Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` и
+``render_max_chars``.
+
 Код возврата: 0 — PASS, 1 — FAIL, 2 — ошибка входа.  Артефакт прогона —
 JSON схемы ``axiom-role-acceptance/1``.
 """
@@ -59,7 +64,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+import role_render
+
 SCHEMA = "axiom-role-acceptance/1"
+#: Версия промпта фасада: компактный рендер — часть контракта входа (ADR-082 §3).
+PROMPT_VERSION = "chat-v1"
+#: Потолок user-сообщения после рендера; фиксируется в отчёте.
+DEFAULT_RENDER_MAX_CHARS = role_render.DEFAULT_MAX_CHARS
+SUPPORTED_RENDERS = ("none", role_render.RENDER_ID)
 ROLE_CONTRACT = "axiom/role-sft-v1"
 SUPPORTED_ROLES = ("r9", "r4", "r2")
 STATUS_ENUM = {"complete", "partial", "blocked"}
@@ -335,6 +347,20 @@ def request_messages(record: dict[str, Any]) -> list[dict[str, str]]:
     if messages and messages[-1]["role"] == "assistant":
         messages.pop()
     return messages
+
+
+def apply_render(
+    messages: list[dict[str, str]],
+    render: str,
+    *,
+    max_chars: int = DEFAULT_RENDER_MAX_CHARS,
+) -> list[dict[str, str]]:
+    """Рендер входа перед отправкой: ``none`` — identity, иначе compact-v1."""
+    if render == "none":
+        return messages
+    if render == role_render.RENDER_ID:
+        return role_render.render_compact(messages, max_chars=max_chars)
+    raise InputError(f"рендер {render!r} не поддерживается ({SUPPORTED_RENDERS})")
 
 
 # ---------------------------------------------------------------------------
@@ -1260,6 +1286,8 @@ def collect_samples(
     model: str,
     seed: int,
     timeout: float,
+    render: str = "none",
+    render_max_chars: int = DEFAULT_RENDER_MAX_CHARS,
 ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], Optional[int]]:
     """Собрать ответы по всем ролям; вернуть samples, latency и seed сервера."""
     samples: dict[str, list[dict[str, Any]]] = {}
@@ -1290,7 +1318,11 @@ def collect_samples(
                     opener,
                     base_url=base_url,
                     model=model,
-                    messages=request_messages(record),
+                    messages=apply_render(
+                        request_messages(record),
+                        render,
+                        max_chars=render_max_chars,
+                    ),
                     seed=seed,
                     timeout=timeout,
                 )
@@ -1341,6 +1373,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="артефакт приёмки (если не задан — только вывод в stdout)",
     )
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECS)
+    parser.add_argument(
+        "--render",
+        default="none",
+        choices=SUPPORTED_RENDERS,
+        help="рендер входа перед отправкой: none (исходные messages) | "
+        "compact-v1 (плоская таблица журнала, ADR-082 §3)",
+    )
     parser.add_argument(
         "--stub-responses",
         default=None,
@@ -1422,6 +1461,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 model=args.model,
                 seed=args.seed,
                 timeout=args.timeout,
+                render=args.render,
             )
         subject = "keyword_baseline" if offline else "model"
 
@@ -1466,6 +1506,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
         report = {
             "schema": SCHEMA,
+            "prompt_version": PROMPT_VERSION,
+            "render": args.render,
+            "render_max_chars": DEFAULT_RENDER_MAX_CHARS,
             "generated_at": datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat()

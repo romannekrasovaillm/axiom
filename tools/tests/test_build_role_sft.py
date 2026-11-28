@@ -31,6 +31,7 @@ from __future__ import annotations
 import atexit
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -50,6 +51,7 @@ for _path in (str(TOOLS_DIR), str(REPO_ROOT)):
         sys.path.insert(0, _path)
 
 import build_role_sft as roles  # noqa: E402
+import role_render  # noqa: E402
 
 FIXED_DATE = "2026-01-01T00:00:00+00:00"
 N_R9 = 60
@@ -1101,3 +1103,190 @@ def test_validator_rejects_broken_records() -> None:
     long_comment = json.loads(json.dumps(r4))
     long_comment["meta"]["expected"][0]["ru_comment"] = "ю" * 201
     assert roles.validate_record(long_comment)
+
+
+# --------------------------------------------------------------------------- #
+# Компактный вход (--prompt-format compact, ADR-082 §3)
+# --------------------------------------------------------------------------- #
+
+_COMPACT: dict | None = None
+
+
+def _run_build_compact(
+    repo: Path, evidence: Path, out_dir: Path
+) -> subprocess.CompletedProcess:
+    env = _sandbox_env()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return subprocess.run(
+        [
+            sys.executable,
+            str(TOOL),
+            "--repo", str(repo),
+            "--evidence", str(evidence),
+            "--docs", "docs/adr",
+            "--spine", "ARCHITECTURE-SPINE.md",
+            "--constraints", "CONSTRAINTS.yaml",
+            "--config", str(CONFIG_PATH),
+            "--out", str(out_dir / "train.jsonl"),
+            "--golden-out", str(out_dir / "golden.jsonl"),
+            "--card", str(out_dir / "card.json"),
+            "--roles", "r9,r4",
+            "--n-r9", str(N_R9),
+            "--n-r4", str(N_R4),
+            "--synth-r4", str(N_SYNTH),
+            "--golden-frac", str(GOLDEN_FRAC),
+            "--seed", str(SEED),
+            "--prompt-format", "compact",
+        ],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+
+def _compact_build() -> dict:
+    """Компактная сборка в той же песочнице; второй прогон — для детерминизма."""
+    global _COMPACT
+    if _COMPACT is not None:
+        return _COMPACT
+    _build()
+    assert _SANDBOX is not None
+    first = _SANDBOX / "compact-first"
+    proc = _run_build_compact(_SANDBOX / "repo", _SANDBOX / "evidence", first)
+    assert proc.returncode == 0, proc.stderr
+    second = _SANDBOX / "compact-second"
+    proc = _run_build_compact(_SANDBOX / "repo", _SANDBOX / "evidence", second)
+    assert proc.returncode == 0, proc.stderr
+    _COMPACT = {
+        "first": first,
+        "second": second,
+        "train": _read_jsonl(first / "train.jsonl"),
+        "golden": _read_jsonl(first / "golden.jsonl"),
+        "card": json.loads((first / "card.json").read_text(encoding="utf-8")),
+    }
+    return _COMPACT
+
+
+def _rank(values: list[int], quantile: float) -> int:
+    """Независимый nearest-rank перцентиль для сверки карточки."""
+    ordered = sorted(values)
+    rank = max(1, math.ceil(quantile * len(ordered)))
+    return ordered[min(rank, len(ordered)) - 1]
+
+
+def test_prompt_format_compact_renders_train_only() -> None:
+    legacy = _build()
+    compact = _compact_build()
+    # Golden не пересобирается (ADR-080/081): файл побайтно тот же.
+    assert (legacy["out_first"] / "golden.jsonl").read_bytes() == (
+        compact["first"] / "golden.jsonl"
+    ).read_bytes()
+    default_train = {record["id"]: record for record in legacy["train"]}
+    compact_train = {record["id"]: record for record in compact["train"]}
+    assert set(default_train) == set(compact_train)
+    for record_id, record in compact_train.items():
+        source = default_train[record_id]
+        assert record["messages"][0] == source["messages"][0], record_id
+        assert _assistant(record) == _assistant(source), record_id
+        assert len(_user(record)) <= len(_user(source)), record_id
+        if record["role"] == "R9":
+            assert '[{"step"' not in _user(record), record_id
+            assert "\t" in _user(record), record_id
+        else:
+            # У R4/R2 нет массива журнала — текст user не меняется.
+            assert _user(record) == _user(source), record_id
+    # Повторный компактный прогон побайтно детерминирован.
+    for name in ("train.jsonl", "golden.jsonl"):
+        assert (compact["first"] / name).read_bytes() == (
+            compact["second"] / name
+        ).read_bytes(), name
+    first_card = json.loads(
+        (compact["first"] / "card.json").read_text(encoding="utf-8")
+    )
+    second_card = json.loads(
+        (compact["second"] / "card.json").read_text(encoding="utf-8")
+    )
+    first_card.pop("created_at")
+    second_card.pop("created_at")
+    assert first_card == second_card
+
+
+def test_compact_card_reports_truncation_and_lengths() -> None:
+    legacy = _build()
+    compact = _compact_build()
+    card = compact["card"]
+    assert card["prompt_format"] == "compact"
+    render = card["render"]
+    assert render["id"] == "compact-v1"
+    assert render["max_chars"] == role_render.DEFAULT_MAX_CHARS == 1200
+    assert render["records"] == len(compact["train"])
+    default_train = {record["id"]: record for record in legacy["train"]}
+    before = [len(_user(default_train[r["id"]])) for r in compact["train"]]
+    after = [len(_user(record)) for record in compact["train"]]
+    truncated = sum(
+        1 for record in compact["train"] if role_render.is_truncated(_user(record))
+    )
+    assert render["truncated"] == truncated
+    assert render["truncated_share"] == round(truncated / len(compact["train"]), 6)
+    assert render["user_chars"]["before"] == {
+        "p50": _rank(before, 0.50),
+        "p90": _rank(before, 0.90),
+    }
+    assert render["user_chars"]["after"] == {
+        "p50": _rank(after, 0.50),
+        "p90": _rank(after, 0.90),
+    }
+    assert (
+        render["user_chars"]["after"]["p90"]
+        <= render["user_chars"]["before"]["p90"]
+    )
+
+
+def test_text_prompt_format_card_has_no_render() -> None:
+    card = _build()["card"]
+    assert card["prompt_format"] == "text"
+    assert card["render"] is None
+
+
+def test_render_train_prompt_skips_golden_and_counts_truncation() -> None:
+    steps = [
+        {"step": f"s{index}", "status": "executed", "exit_code": 0}
+        for index in range(80)
+    ]
+    user = "Инструкция.\n" + json.dumps(
+        steps, ensure_ascii=False, separators=(",", ":")
+    )
+
+    def record(record_id: str, split: str) -> dict:
+        return {
+            "id": record_id,
+            "role": "R9",
+            "messages": [
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": user},
+                {"role": "assistant", "content": "{}", "assistant_mask": 1},
+            ],
+            "meta": {"split": split},
+        }
+
+    train_record = record("r9-aaaaaaaaaaaa", "train")
+    golden_record = record("r9-bbbbbbbbbbbb", "golden")
+    stats = roles.render_train_prompt(
+        [train_record, golden_record], max_chars=200
+    )
+    assert stats["id"] == "compact-v1"
+    assert stats["max_chars"] == 200
+    assert stats["records"] == 1
+    assert stats["truncated"] == 1
+    assert stats["truncated_share"] == 1.0
+    rendered = _user(train_record)
+    assert role_render.is_truncated(rendered)
+    assert len(rendered) <= 200
+    assert "\t" in rendered
+    assert _user(golden_record) == user
+    assert stats["user_chars"]["before"] == {"p50": len(user), "p90": len(user)}
+    assert stats["user_chars"]["after"] == {
+        "p50": len(rendered),
+        "p90": len(rendered),
+    }

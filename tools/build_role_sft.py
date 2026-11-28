@@ -55,7 +55,11 @@
 * деление train/golden — ``sha256(seed|id) < golden-frac``; пересечение
   golden∩train по ``id`` и по 12-граммам эталона = 0 (страховка: golden-запись,
   делящая 12-грамм с train, понижается до train и считается в карточке);
-* повторный запуск даёт побайтно те же файлы (кроме ``created_at`` карточки).
+* повторный запуск даёт побайтно те же файлы (кроме ``created_at`` карточки);
+* ``--prompt-format compact`` прогоняет train-записи через общий рендерер
+  ``tools/role_render.py`` (``compact-v1``, ADR-082 §3): первый JSON-массив
+  журнала в user заменяется плоской таблицей; golden не пересобирается, в
+  карточку пишутся доля обрезанных и p50/p90 длины user до/после.
 
 CLI::
 
@@ -89,6 +93,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+import role_render
+
 #: Идентификатор контракта записи (``meta.role_contract``).
 ROLE_CONTRACT = "axiom/role-sft-v1"
 
@@ -112,6 +118,10 @@ R4_HUNK_CHAR_LIMIT = 4000
 
 #: Лимит попыток генерации на роль (защита от вырожденного входа).
 GENERATION_ATTEMPT_FACTOR = 8
+
+#: Форматы пользовательского входа: ``text`` — исходный, ``compact`` — плоская
+#: таблица журнала тем же рендерером, что у эвала и фасада (ADR-082 §3).
+PROMPT_FORMATS = ("text", "compact")
 
 SYSTEM_R9 = (
     "Ты — роль R9 контура ArchSpine. По журналу шагов прогона определи статус "
@@ -2434,6 +2444,74 @@ def assign_splits(
 
 
 # --------------------------------------------------------------------------- #
+# Компактный вход train-записей (ADR-082 §3, role_render compact-v1)
+# --------------------------------------------------------------------------- #
+
+
+def _user_content(record: dict[str, Any]) -> str:
+    for message in record["messages"]:
+        if message.get("role") == "user":
+            return str(message.get("content", ""))
+    return ""
+
+
+def _nearest_rank(values: Sequence[int], quantile: float) -> Optional[int]:
+    """Nearest-rank перцентиль (детерминированный, без интерполяции)."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(quantile * len(ordered)))
+    return ordered[min(rank, len(ordered)) - 1]
+
+
+def render_train_prompt(
+    records: Sequence[dict[str, Any]],
+    *,
+    max_chars: int = role_render.DEFAULT_MAX_CHARS,
+) -> dict[str, Any]:
+    """Применить ``compact-v1`` только к train-записям; вернуть статистику.
+
+    Golden не пересобирается (ADR-080/081): записи других сплитов остаются
+    нетронутыми.  Возвращаемые поля идут в карточку набора.
+    """
+    before: list[int] = []
+    after: list[int] = []
+    truncated = 0
+    for record in records:
+        if record["meta"].get("split") != "train":
+            continue
+        original = _user_content(record)
+        record["messages"] = role_render.render_compact(
+            record["messages"], max_chars=max_chars
+        )
+        rendered = _user_content(record)
+        before.append(len(original))
+        after.append(len(rendered))
+        if role_render.is_truncated(rendered):
+            truncated += 1
+    rendered_count = len(before)
+    return {
+        "id": role_render.RENDER_ID,
+        "max_chars": max_chars,
+        "records": rendered_count,
+        "truncated": truncated,
+        "truncated_share": (
+            round(truncated / rendered_count, 6) if rendered_count else 0.0
+        ),
+        "user_chars": {
+            "before": {
+                "p50": _nearest_rank(before, 0.50),
+                "p90": _nearest_rank(before, 0.90),
+            },
+            "after": {
+                "p50": _nearest_rank(after, 0.50),
+                "p90": _nearest_rank(after, 0.90),
+            },
+        },
+    }
+
+
+# --------------------------------------------------------------------------- #
 # Сборка, карточка, CLI
 # --------------------------------------------------------------------------- #
 
@@ -2532,6 +2610,13 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument("--golden-frac", type=float, default=0.10)
     parser.add_argument("--seed", type=int, default=1337)
+    parser.add_argument(
+        "--prompt-format",
+        default="text",
+        choices=PROMPT_FORMATS,
+        help="text — исходный вход; compact — плоская таблица журнала "
+        "(role_render compact-v1) только для train; golden не пересобирается",
+    )
     return parser.parse_args(argv)
 
 
@@ -2610,6 +2695,10 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
     r94_records = r9_records + r4_records
     r94_records, demoted = assign_splits(r94_records, args.seed, args.golden_frac)
     records = r94_records + r2_records
+    render_stats: Optional[dict[str, Any]] = None
+    if args.prompt_format == "compact":
+        # Golden не пересобирается: рендерятся только train-записи.
+        render_stats = render_train_prompt(records)
     for record in records:
         errors = validate_record(record)
         if errors:
@@ -2663,6 +2752,8 @@ def build(argv: Sequence[str]) -> dict[str, Any]:
         "synth_r4_generated": len(r4_synth),
         "duplicates_share": round(duplicates / generated, 6) if generated else 0.0,
         "golden_demoted_for_ngrams": demoted,
+        "prompt_format": args.prompt_format,
+        "render": render_stats,
         "counts": {
             "total": {
                 "records": len(records),

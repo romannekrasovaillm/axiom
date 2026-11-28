@@ -69,7 +69,7 @@ assumptions:
 ## References
 
 - `docs/adr/ADR-037-povedencheskiy-sloy-datchiki-fakty.md` — факты S-*, `check_claims`, классы вердиктов
-- `docs/adr/ADR-046-stand-bound-pravila-geyta.md` — bounded-работа гейта, `requires`/SKIP
+- `docs/adr/ADR-046-stand-bound-pravila-geyta-cuda-locks-yavnyy-skip-s-obyazatelnoy-otmetkoy-vmesto-lozhnogo-fail-progon-na-gb10-kak-uslovie-priyomki.md` — bounded-работа гейта, `requires`/SKIP
 - `docs/adr/ADR-051-spine-bank-arch-be-0-3-16-kak-vneshniy-kontur-arhitekturnogo-upravleniya-i-kontrolya-dreyfa-keysa-axiom.md` — состав единого гейта
 - `docs/adr/ADR-176*` — границы записи ячейки (`out_of_scope_writes`)
 - `ARCHITECTURE-SPINE.md` AD-10 (стражи предметны), AD-11 (вердикт не зависит от окружения)

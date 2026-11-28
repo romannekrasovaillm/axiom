@@ -1,0 +1,19 @@
+{
+ "run_ref": "axiom-rl-roles-v1",
+ "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+ "gpu_hours_estimate": 1.5,
+ "usd_estimate": 0.0,
+ "limit_usd": 0.0,
+ "budget_method": "смета до запуска (AD-8/C-041): одна совместная стадия, 50 шагов × 4 промпта × группа 8 = 1 600 роллаутов, 4 роли/доли; роллаут ≈ 0,5 с префилл + 160 ток./90 ток/с ≈ 2,3 с → 3 680 с; обновление на шаг ≈ 64 последовательности × ~860 ток. ≈ 55 тыс. ток. forward+backward при ~3–5 тыс. ток/с ≈ 12–18 с → 50 × 16 ≈ 800 с; загрузка/компиляция/чекпоинты ≈ 600 с; итого ≈ 1,4 ч, округлено до 1,5 GPU-ч. Источники: evidence/facts/r9-prompt-layout-probe-2026-11-28.json#/timing (декод), ~/gb10-shared/runs/axiom-sft-r9/stage-journal.json#/timing (шаг обучения)",
+ "created_at": "2026-11-28T19:05:00+03:00",
+ "approved_by": "architect — ADR-084 §3 (роллаут-доминантный бюджет, группа 8); запуск только после гейта входа §2",
+ "stop_rule": "гейт входа fail-closed; дельта golden ≤ 0 после 20 шагов — стоп; превышение 1,5 GPU-ч — стоп и разбор, не «ещё немного шагов» (AD-8)",
+ "links": {
+  "adr": [
+   "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md",
+   "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md"
+  ],
+  "spec": "docs/specs/RLVR-ROLES.delta.md",
+  "tool": "tools/run_rl_roles.py (worktree …-3745604-1, после слияния)"
+ }
+}

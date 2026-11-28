@@ -1,0 +1,83 @@
+{
+ "r2_cleaned": {
+  "schema": "axiom-dataset-fix/1",
+  "date": "2026-11-27",
+  "dataset": "r2-mined-v2",
+  "source": "r2-mined-v1 (mine_r2_pairs, 27.11)",
+  "transform": "дедуп по id → дедуп по sha256 текста → удаление записей с секретами (строгий скан с границей слова)",
+  "before": {
+   "train": 24184,
+   "golden": 2487,
+   "refusal": 50,
+   "dup_ids": 2619,
+   "secret_records": 4
+  },
+  "after": {
+   "train": 21393,
+   "golden": 2186,
+   "refusal": 50,
+   "dup_ids": 0,
+   "secret_records": 0
+  },
+  "removed": {
+   "train": {
+    "dup_id": 2608,
+    "dup_text": 179,
+    "secret": 4
+   },
+   "golden": {
+    "dup_id": 295,
+    "dup_text": 5,
+    "secret": 1
+   }
+  },
+  "card": "~/gb10-shared/datasets/roles/r2-mined-v2/card.json (sha256 файлов внутри)",
+  "status": "interim: артефакт данных, не замена offer-32 (правка добытчика: стабильный id + санитизация на месте); после правки пересобрать и сверить",
+  "note": "роль R2 остаётся неподтверждаемой до стыка mined→снапшот (offer-19) и метрики B1 по позитивам (offer-34/39)"
+ },
+ "r4_ceiling": {
+  "schema": "axiom-dataset-ceiling/1",
+  "date": "2026-11-27",
+  "role": "R4",
+  "question": "можно ли добрать golden до 150 реальной историей",
+  "measured": {
+   "axiom": {
+    "real": 170,
+    "golden": 11
+   },
+   "spine-bank": {
+    "real": 35,
+    "golden": 2
+   },
+   "spine-bank-private": {
+    "real": 60,
+    "golden": 4
+   },
+   "total_real": 265,
+   "total_golden": 17
+  },
+  "method": "tools/build_role_sft.py --roles r4 --synth-r4 0 на каждом репозитории (только реальная история, четыре правила R-TODO/R-HOMEPATH/R-ADR-SECTION/R-THRESHOLD)",
+  "verdict": "потолок реальной истории контура — 265 записей и 17 golden; до 150 golden не дотянуть ни одним набором репозиториев при текущих правилах",
+  "options": [
+   {
+    "id": "O1",
+    "what": "расширить набор правил детекторов (например: удалённый/изменённый порог в YAML кроме THRESHOLD, добавленные заглушки-маркеры, изменения в ARCHITECTURE-SPINE, нарушения приватности в новых файлах)",
+    "needs": "код (offer-20 расширить)",
+    "effect": "пропорционально больше real; golden ≈10% от real"
+   },
+   {
+    "id": "O2",
+    "what": "понизить объём приёмки R4 с n=150 до измеренного потолка (например n=17, 2 SE) и объявить это как есть",
+    "needs": "решение владельца (правка ROLES-IN-ARCHSPINE §3)",
+    "effect": "роль становится измеримой, но доверительный интервал широкий"
+   },
+   {
+    "id": "O3",
+    "what": "разрешить golden из синтетики для R4",
+    "needs": "решение владельца + отмена правила «golden = только реальная история»",
+    "effect": "не рекомендуется: метрика становится тавтологией"
+   }
+  ],
+  "recommendation": "O1 + O2 вместе: расширить правила до ~1 500 real (тогда 150 golden достижимо), а до тех пор мерить R4 на n=17 с явной оговоркой"
+ }
+}

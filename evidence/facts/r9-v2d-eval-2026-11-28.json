@@ -1,0 +1,45 @@
+{
+  "schema": "axiom-role-eval-fact/1",
+  "role": "R9",
+  "run": "eval-v2d-compact-150",
+  "at": "2026-11-28T23:35:00+03:00",
+  "n": 150,
+  "checkpoint": {
+    "path": "~/gb10-shared/checkpoints/sft-checkpoints",
+    "tree_hash": "834fe52e",
+    "stage": "sft-r9-v2d",
+    "steps": 4000,
+    "loss_last": 0.087378
+  },
+  "tokenizer": {
+    "path": "~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+    "hash": "03277bf1"
+  },
+  "golden": {
+    "path": "~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl",
+    "sha256": "abc3675d",
+    "n_records": 314,
+    "n_used": 150
+  },
+  "pins": {
+    "backend": "gpu",
+    "precision": "highest",
+    "determinism": "xla_gpu_deterministic_ops",
+    "prompt_format": "tokens",
+    "decode_guard": "r9",
+    "no_repeat_ngram": 4,
+    "role_max_tokens": 256,
+    "seed": 1337
+  },
+  "numbers": {
+    "json_valid": 0.48,
+    "schema_valid": 0.48,
+    "status_match": 0.44,
+    "false_complete": 3,
+    "invented_step_refs": 154
+  },
+  "verdict": "FAIL",
+  "artifact": "evidence/runs/eval-v2d/acceptance-r9-150-compact.json",
+  "comparison_note": "v2c n=30 guard none: 27/30 (0.90); сравнение некорректно — изменены две оси (чекпойнт и грамматика)",
+  "next": "A/B: v2d guard none n=20; v2c guard r9 n=150; затем решение compact default vs переобучение на компактной сериализации"
+}

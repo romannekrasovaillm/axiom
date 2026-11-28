@@ -144,5 +144,23 @@
   },
   "tests": "36 passed; check_reward_isolation PASS",
   "gate": "RLVR заблокирован гейтом входа ADR-084 §2: форма контракта 0/10 без маски на sft_step_1600 → сначала компактная грамматика"
+ },
+ "merges_2026_11_28": {
+  "owner_approval": "2026-11-28: \"ПРОДОЛЖАЙ АВТОНОМНО Я ДАЮ СОГЛАСИЕ НА ВСЕ МЕРДЖИ И ВЛИТИЯ\"",
+  "commits": {
+   "1974903f": "decode-guard (грамматика, стоп, no-repeat)",
+   "0638fb7f": "prompt-fix (chat-v1: BOS+EOS-разделители, --prompt-format tokens)",
+   "358e90c0": "rlvr-v2 (алгоритмика ADR-085)",
+   "965680fa": "run_rl_smoke --tokenizer (offer-41)",
+   "f4015b90": "фикс дедлока R9 (запятая после последнего свойства) + регресс-тест",
+   "dd656055": "revoke permit co-run-axiom-slice (истёк 2026-11-25)"
+  },
+  "tests": "78 passed (decode_guard 25, role_prompt 17, run_rl_roles 36)",
+  "runtime_smoke": "не выполнен: GPU занят обучением v2d параллельной сессии (AD-7); CPU-путь Orbax падает на sharding=None"
+ },
+ "rlvr_stage_gap": {
+  "finding": "tools/run_rl_roles.py реализует алгоритмический слой (преимущество, фильтр константных групп, grade-then-clamp, клиппированный IS, KL в преимуществах, MinViableGroup, журнал) и потребляет КАССЕТУ роллаутов (--rollouts); генератор роллаутов (модель → кассета) и шаг оптимизатора в него не входят",
+  "evidence": "прогон на синтетической кассете (32 записи): гейт входа отработал fail-closed (contract_shape=0.25 < 0.9), журнал записан со status=gate_failed",
+  "needs": "отдельный инструмент rollout-генерации (сервер фасада → jsonl) и носитель шага оптимизатора net/ — handoff ROLLOUT-GEN"
  }
 }

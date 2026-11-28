@@ -1,0 +1,14 @@
+{
+ "run_ref": "axiom-sft-r9-v2",
+ "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+ "gpu_hours_estimate": 1.5,
+ "usd_estimate": 0.0,
+ "limit_usd": 0.0,
+ "budget_method": "смета до запуска (AD-8/C-041): 2 900 шагов × seq_len 1024; измеренная цена шага при seq 4096 — 5,39 с (axiom-sft-r9), при шаге, линейном по токенам, 1024 ≈ 1,35 с → 2 900 × 1,35 с ≈ 1,1 ч; резерв на компиляцию и чекпойнты — 1,5 GPU-ч. Источник: ~/gb10-shared/runs/axiom-sft-r9/stage-journal.json. Остановка по достижении --steps; превышение сметы — стоп, не «ещё немного» (AD-8)",
+ "created_at": "2026-11-28T16:00:00+03:00",
+ "approved_by": "architect — ADR-082 §4 (рецепт v2: lr 5e-5, один проход по компактному окну, seq_len 1024, отбор чекпойнта по golden)",
+ "links": {
+  "adr": "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md",
+  "spec": "docs/specs/SFT-ROLES-STAGE.delta.md"
+ }
+}

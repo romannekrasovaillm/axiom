@@ -3,11 +3,11 @@
 Собран: 2026-11-22T12:45:36.134012079+00:00
 
 Источники:
-- /home/roman/axiom/.arch/solution/SOLUTION.md
-- /home/roman/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md
-- /home/roman/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md
+- ~/axiom/.arch/solution/SOLUTION.md
+- ~/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md
+- ~/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md
 
-<!-- источник: /home/roman/axiom/.arch/solution/SOLUTION.md -->
+<!-- источник: ~/axiom/.arch/solution/SOLUTION.md -->
 
 # Модель с нуля: собственный претрейн → SFT → RL → MOPD с механическим вердиктом
 
@@ -71,7 +71,7 @@
 
 ## Открытые вопросы
 
-<!-- источник: /home/roman/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md -->
+<!-- источник: ~/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md -->
 
 # ADR-063. MoE-коэффициент L3: 12→48 роутед-экспертов (top-2 неизменен), param_budget 1,6–1,9B
 
@@ -100,7 +100,7 @@
 
 ## References
 
-<!-- источник: /home/roman/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md -->
+<!-- источник: ~/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md -->
 
 # Дельта-спека: MoE-коэффициент и словарь L3
 

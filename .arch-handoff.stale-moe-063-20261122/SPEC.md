@@ -7,7 +7,7 @@
 
 ---
 
-## Источник: /home/roman/axiom/ARCHITECTURE-SPINE.md
+## Источник: ~/axiom/ARCHITECTURE-SPINE.md
 
 # ARCHITECTURE-SPINE — кейс «axiom» (модель с нуля против Kimi K3)
 
@@ -127,7 +127,7 @@
 
 ---
 
-## Источник: /home/roman/axiom/docs/adr/ADR-054-ispolnenie-shaga-donate-argumenty-jit-ustranenie-dtod-kopiy-fyuzing-put-g1-g4.md
+## Источник: ~/axiom/docs/adr/ADR-054-ispolnenie-shaga-donate-argumenty-jit-ustranenie-dtod-kopiy-fyuzing-put-g1-g4.md
 
 ---
 id: ADR-054
@@ -983,7 +983,7 @@ persist); nan-стабилизация (прецеденты 4b/4c — 10-шаг
 
 ---
 
-## Источник: /home/roman/axiom/net/model.py
+## Источник: ~/axiom/net/model.py
 
 """Model assembly — the L3 walking-skeleton network from scratch.
 
@@ -2137,7 +2137,7 @@ def active_param_count(cfg: ModelConfig) -> int:
 
 ---
 
-## Источник: /home/roman/axiom/net/train_loop.py
+## Источник: ~/axiom/net/train_loop.py
 
 """Претрейн-луп скелета L3 (V-4) — потоковый даталоадер, цикл, resume, стоп.
 
@@ -6353,7 +6353,7 @@ __all__ = [
 
 ---
 
-## Источник: /home/roman/axiom/net/kernels/kda_cc_fused_persist.py
+## Источник: ~/axiom/net/kernels/kda_cc_fused_persist.py
 
 """Persistent KDA ``chunked_cc`` scan kernel (ADR-054 Amendment 4, milestone 3).
 

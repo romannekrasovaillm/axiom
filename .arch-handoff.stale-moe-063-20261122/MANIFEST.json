@@ -3,9 +3,9 @@
   "task": "Применить ADR-063: поднять число роутед-экспертов L3 с двенадцати до сорока восьми строго по разделу 2 дельта-спеки docs/specs/DELTA-MOE-VOCAB.ru.md (точные значения счётчиков, полосы бюджета и полный список файлов — там). Перепиннить дефолты схемы, тесты критерия 1 и привязки claims. Код слоёв не трогать, словарь не менять. Приёмка: тесты критерия 1 и маршрутизации зелёные, гейт без исполнения команд, проверка счётчиков без JAX, финальный коммит.",
   "model": "deepseek-flash",
   "sources": [
-    "/home/roman/axiom/.arch/solution/SOLUTION.md",
-    "/home/roman/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md",
-    "/home/roman/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md"
+    "~/axiom/.arch/solution/SOLUTION.md",
+    "~/axiom/docs/adr/ADR-063-moe-koefficient-l3-12-48-routed-ekspertov-top-2.md",
+    "~/axiom/docs/specs/DELTA-MOE-VOCAB.ru.md"
   ],
   "epic_context_chars": 5541,
   "epic_context_tokens": 1385,

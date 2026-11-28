@@ -1,0 +1,19 @@
+{
+ "run_ref": "axiom-eval-r9-v2b",
+ "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+ "gpu_hours_estimate": 0.2,
+ "usd_estimate": 0.0,
+ "limit_usd": 0.0,
+ "budget_method": "смета до запуска (AD-8/C-041): приёмка eval_roles на golden R9 n=150 через фасад — 150 запросов; измерено зондом 28.11: ~0.5 с префилл + ~1.1 с декод (≈90 ток/с, ответ ≤100 ток.) ≈ 1.6 с/запрос → 4 мин; загрузка чекпоинта и компиляция ~2 мин; резерв ×2 → 0.2 GPU-ч. Источник замера: evidence/facts/r9-prompt-layout-probe-2026-11-28.json#/timing. Остановка: фиксированное n=150, без повторов с изменёнными порогами; превышение сметы — стоп и разбор, не «ещё один прогон»",
+ "created_at": "2026-11-28T17:45:00+03:00",
+ "approved_by": "architect — ADR-083 Decision 6 (приёмка только в раскладке chat-v1 с пином чекпойнта); пороги — ROLES-IN-ARCHSPINE §7 без изменений",
+ "links": {
+  "adr": [
+   "docs/adr/ADR-083-edinaya-serializaciya-dialoga-dlya-obucheniya.md",
+   "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md"
+  ],
+  "spec": "docs/specs/ROLES-IN-ARCHSPINE.ru.md",
+  "golden": "~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl (sha256 abc3675d***)"
+ },
+ "stop_rule": "n=150 фиксировано; порог status_match 1.0 и json_valid 0.95 не подкручиваются; при json_valid<0.95 отчёт печатается с chat_layout и tree_hash чекпойнта, вердикт — FAIL, следующий шаг — разбор, а не повтор с другими порогами"
+}

@@ -1,109 +1,148 @@
 {
-  "schema": "axiom-role-model-result/1",
-  "date": "2026-11-28",
-  "subject": "ролевая модель v1 (R9 первая): претрейн 40M-среза → SFT v2 → контракт выхода → приёмка",
-  "adr": ["docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md", "docs/adr/ADR-083-edinaya-serializaciya-dialoga-dlya-obucheniya.md"],
-  "base": {
-    "checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
-    "tree_hash": "c2e7102aa6849537",
-    "tokens_pretrain": 40009728,
-    "gpu_hours_pretrain": 36.165,
-    "params_total": 199464819,
-    "params_active": 42789356,
-    "tokens_per_param": 0.2,
-    "throughput_tok_s": 408.6,
-    "note": "дотренировка не рычаг: 24 GB10-ч ≈ 34,6M токенов = +0,17 ток/параметр; Chinchilla-норма (20 ток/параметр) стоила бы ≈ 2 800 GPU-ч при 405 ток/с"
+ "schema": "axiom-role-model-result/1",
+ "date": "2026-11-28",
+ "subject": "ролевая модель v1 (R9 первая): претрейн 40M-среза → SFT v2 → контракт выхода → приёмка",
+ "adr": [
+  "docs/adr/ADR-082-rolevaya-model-v1-pod-klyuch-kontrakt-vyhoda.md",
+  "docs/adr/ADR-083-edinaya-serializaciya-dialoga-dlya-obucheniya.md"
+ ],
+ "base": {
+  "checkpoint": "~/gb10-shared/checkpoints/axiom-40m/step-00001221",
+  "tree_hash": "c2e7102aa6849537",
+  "tokens_pretrain": 40009728,
+  "gpu_hours_pretrain": 36.165,
+  "params_total": 199464819,
+  "params_active": 42789356,
+  "tokens_per_param": 0.2,
+  "throughput_tok_s": 408.6,
+  "note": "дотренировка не рычаг: 24 GB10-ч ≈ 34,6M токенов = +0,17 ток/параметр; Chinchilla-норма (20 ток/параметр) стоила бы ≈ 2 800 GPU-ч при 405 ток/с"
+ },
+ "sft_v2": {
+  "run": "~/gb10-shared/runs/axiom-sft-r9-v2 (журнал stage-journal.json)",
+  "data": "roles-v1-s1337/r9/train.jsonl (11 686 записей; golden 314 не участвовал)",
+  "steps": 1600,
+  "seq_len": 1024,
+  "lr": 5e-05,
+  "loss_first": 7.005268,
+  "loss_last": 0.386971,
+  "tokens_seen": 1636800,
+  "masked_tokens": 186603,
+  "mask_ratio": 0.114005,
+  "wall_clock_s": 3069.637,
+  "gpu_hours_actual": 0.852677,
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2b-archive/sft_step_1600",
+  "tree_hash": "8331840f",
+  "defect_fixed_during_run": "ретенция чекпойнтов: каталог один на все прогоны, keep_last=3 сортирует по номеру шага → чекпойнты 200..1000 удалялись на фоне v1-чекпойнтов 1350/1400/1408; v1 перенесён в sft-checkpoints-v1-archive, прогон перезапущен на 1600 шагов с save_every=100",
+  "defect_known": "seq_len 1024 при p90 длины последовательности 994 токена: ≈9 % записей train обрезаются по цели"
+ },
+ "prompt_layout_probe": {
+  "source": "evidence/probes/r9-prompt-layout-2026-11-28/probe.log (ADR-083 §2)",
+  "checkpoint": "sft_step_1408 (v1)",
+  "n": 10,
+  "layouts": {
+   "A_server_text": {
+    "json_valid": 0.0,
+    "form": "копия журнала промпта в цикле"
+   },
+   "B_training_tokens": {
+    "json_valid": 0.2,
+    "form": "10/10 контракт по форме, 2 закрылись по eos"
+   },
+   "C_bos_newline": {
+    "json_valid": 0.0
+   },
+   "D_no_bos_eos": {
+    "json_valid": 0.0,
+    "form": "10/10 по форме, ни один не завершился за 200 токенов"
+   }
   },
-  "sft_v2": {
-    "run": "~/gb10-shared/runs/axiom-sft-r9-v2 (журнал stage-journal.json)",
-    "data": "roles-v1-s1337/r9/train.jsonl (11 686 записей; golden 314 не участвовал)",
-    "steps": 1600,
-    "seq_len": 1024,
-    "lr": 5e-05,
-    "loss_first": 7.005268,
-    "loss_last": 0.386971,
-    "tokens_seen": 1636800,
-    "masked_tokens": 186603,
-    "mask_ratio": 0.114005,
-    "wall_clock_s": 3069.637,
-    "gpu_hours_actual": 0.852677,
-    "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2b-archive/sft_step_1600",
-    "tree_hash": "8331840f",
-    "defect_fixed_during_run": "ретенция чекпойнтов: каталог один на все прогоны, keep_last=3 сортирует по номеру шага → чекпойнты 200..1000 удалялись на фоне v1-чекпойнтов 1350/1400/1408; v1 перенесён в sft-checkpoints-v1-archive, прогон перезапущен на 1600 шагов с save_every=100",
-    "defect_known": "seq_len 1024 при p90 длины последовательности 994 токена: ≈9 % записей train обрезаются по цели"
+  "conclusion": "раскладка входа — доминирующий фактор; BOS влияет на завершение; текстовый build_prompt измеряет skew, а не модель"
+ },
+ "acceptance": {
+  "run_without_guard": {
+   "command": "tools/eval_roles.py --base-url http://127.0.0.1:8099/v1 --golden roles-v1-s1337/r9/golden.jsonl --roles r9 --n 50 --seed 1337",
+   "server": "фасад на sft_step_1600, --prompt-format tokens, без грамматики",
+   "json_valid": 0.0,
+   "schema_valid": 0.0,
+   "status_match": 0.0,
+   "ttft_ms_median": 10696.8,
+   "tokens_per_sec_median": 95.73,
+   "call_seconds_median": 10.697,
+   "verdict": "FAIL",
+   "observation": "модель выдаёт контракт по форме ({\"status\": …), но не закрывает объект и продолжает; json.loads не проходит"
   },
-  "prompt_layout_probe": {
-    "source": "evidence/probes/r9-prompt-layout-2026-11-28/probe.log (ADR-083 §2)",
-    "checkpoint": "sft_step_1408 (v1)",
-    "n": 10,
-    "layouts": {
-      "A_server_text": {"json_valid": 0.0, "form": "копия журнала промпта в цикле"},
-      "B_training_tokens": {"json_valid": 0.2, "form": "10/10 контракт по форме, 2 закрылись по eos"},
-      "C_bos_newline": {"json_valid": 0.0},
-      "D_no_bos_eos": {"json_valid": 0.0, "form": "10/10 по форме, ни один не завершился за 200 токенов"}
-    },
-    "conclusion": "раскладка входа — доминирующий фактор; BOS влияет на завершение; текстовый build_prompt измеряет skew, а не модель"
+  "run_with_guard": {
+   "command": "тот же эвал, сервер с --decode-guard r9 --role-max-tokens 512, no-repeat 0",
+   "n": 20,
+   "json_valid": 0.0,
+   "call_seconds_median": 38.369,
+   "tokens_per_sec_median": 13.35,
+   "verdict": "FAIL",
+   "defects": [
+    "грамматика разрешает незначащие пробелы/переводы строк: модель жжёт 256–512 токенов на whitespace-цикл и обрывается по max_tokens",
+    "при --no-repeat-ngram 4 грамматика и бан пересекаются в пустое множество → 500 grammar_deadlock; при no-repeat 0 дедлок наблюдался и на v1-чекпойнте (отмечено соседней сессией на порту 8098)",
+    "скорость декода на 40M-базе: 13–96 ток/с; TTFT 10,7 с против порога 2 с"
+   ]
   },
-  "acceptance": {
-    "run_without_guard": {
-      "command": "tools/eval_roles.py --base-url http://127.0.0.1:8099/v1 --golden roles-v1-s1337/r9/golden.jsonl --roles r9 --n 50 --seed 1337",
-      "server": "фасад на sft_step_1600, --prompt-format tokens, без грамматики",
-      "json_valid": 0.0,
-      "schema_valid": 0.0,
-      "status_match": 0.0,
-      "ttft_ms_median": 10696.8,
-      "tokens_per_sec_median": 95.73,
-      "call_seconds_median": 10.697,
-      "verdict": "FAIL",
-      "observation": "модель выдаёт контракт по форме ({\"status\": …), но не закрывает объект и продолжает; json.loads не проходит"
-    },
-    "run_with_guard": {
-      "command": "тот же эвал, сервер с --decode-guard r9 --role-max-tokens 512, no-repeat 0",
-      "n": 20,
-      "json_valid": 0.0,
-      "call_seconds_median": 38.369,
-      "tokens_per_sec_median": 13.35,
-      "verdict": "FAIL",
-      "defects": [
-        "грамматика разрешает незначащие пробелы/переводы строк: модель жжёт 256–512 токенов на whitespace-цикл и обрывается по max_tokens",
-        "при --no-repeat-ngram 4 грамматика и бан пересекаются в пустое множество → 500 grammar_deadlock; при no-repeat 0 дедлок наблюдался и на v1-чекпойнте (отмечено соседней сессией на порту 8098)",
-        "скорость декода на 40M-базе: 13–96 ток/с; TTFT 10,7 с против порога 2 с"
-      ]
-    },
-    "not_citable": [
-      "acceptance-50-guard.json — 50 ошибок 503 (фасад запускался скриптом без -m env.pocket_server, net не импортировался); прогон недействителен"
-    ]
-  },
-  "semantics": {
-    "status_prior_train": {"blocked": 0.51, "partial": 0.26, "complete": 0.23},
-    "status_prior_golden": {"complete": 0.89, "partial": 0.05, "blocked": 0.06},
-    "observed": "на однозаписном журнале с executed/exit_code=0 модель отвечает blocked — приор train доминирует над правилом",
-    "lever": "RLVR с наградой status_match (tools/run_rl_roles.py) дообучает политику на механический сигнал; без него SFT воспроизводит приор"
-  },
-  "delivered": {
-    "decode_guard": "ветка arch/decode-guard (de2b1a9f): RoleJsonGrammar по $defs схемы, стоп на принимающем состоянии, --role-max-tokens, no-repeat-ngram; 24 теста",
-    "prompt_canon": "ветка arch/prompt-fix (f48d2bc4): env/role_prompt.py, BOS+EOS-разделители, --prompt-format tokens по умолчанию; 32 теста",
-    "rlvr": "ветка arch/rlvr (8f65b6c1): tools/run_rl_roles.py (награда из валидаторов eval_roles, group-advantages, KL), --tokenizer в run_rl_smoke (offer-41); 24 теста, check_reward_isolation PASS",
-    "merge_pending": "ветки не влиты в основную: 'arch fleet merge … --owner-approve' выполняется только из терминала владельца (гейт)"
-  },
-  "verdict": {
-    "r9": "FAIL — контракт не подтверждён: структура не гарантирована (дедлок/whitespace), семантика статуса воспроизводит приор train",
-    "r4": "NOT_MEASURED — golden 11 записей при пороге n ≥ 150 (ADR-080), приёмка невозможна до расширения набора",
-    "r2": "NOT_MEASURED — приоритет после R9 (ADR-082 §6)"
-  },
-  "next_levers": [
-    "грамматика: запретить незначащий whitespace вне строк (канонический компактный JSON) — выход ≈60–90 токенов, декод 3–5 с",
-    "конфликт масок: грамматика приоритетнее n-граммного бана; бан повторов применять только внутри строковых состояний",
-    "RLVR: 50–100 шагов на награде status_match поверх SFT v2 (инструмент готов), затем повторная приёмка n ≥ 150",
-    "данные v2: seq_len по p99 (1671), приоры train от golden, фильтр записей с выдуманными ссылками",
-    "если после этого status_match < 1,0 — честный вывод «роль не подтверждена на 40M-базе», решение о смене носителя (LoRA/отказ) отдельным ADR"
-  ],
-  "evidence_refs": [
-    "~/gb10-shared/runs/axiom-sft-r9-v2/stage-journal.json",
-    "evidence/runs/eval-r9-v2/acceptance-50.json (раскладка chat-v1, без грамматики)",
-    "evidence/runs/eval-r9-v2/acceptance-20-guard5.json (с грамматикой, role-max-tokens 512)",
-    "evidence/runs/eval-r9-v2/acceptance-50-guard.json (недействителен: 50×503)",
-    "evidence/probes/r9-prompt-layout-2026-11-28/probe.log",
-    "evidence/facts/sft-r9-result-2026-11-28.json"
+  "not_citable": [
+   "acceptance-50-guard.json — 50 ошибок 503 (фасад запускался скриптом без -m env.pocket_server, net не импортировался); прогон недействителен"
   ]
+ },
+ "semantics": {
+  "status_prior_train": {
+   "blocked": 0.51,
+   "partial": 0.26,
+   "complete": 0.23
+  },
+  "status_prior_golden": {
+   "complete": 0.89,
+   "partial": 0.05,
+   "blocked": 0.06
+  },
+  "observed": "на однозаписном журнале с executed/exit_code=0 модель отвечает blocked — приор train доминирует над правилом",
+  "lever": "RLVR с наградой status_match (tools/run_rl_roles.py) дообучает политику на механический сигнал; без него SFT воспроизводит приор"
+ },
+ "delivered": {
+  "decode_guard": "ветка arch/decode-guard (de2b1a9f): RoleJsonGrammar по $defs схемы, стоп на принимающем состоянии, --role-max-tokens, no-repeat-ngram; 24 теста",
+  "prompt_canon": "ветка arch/prompt-fix (f48d2bc4): env/role_prompt.py, BOS+EOS-разделители, --prompt-format tokens по умолчанию; 32 теста",
+  "rlvr": "ветка arch/rlvr (8f65b6c1): tools/run_rl_roles.py (награда из валидаторов eval_roles, group-advantages, KL), --tokenizer в run_rl_smoke (offer-41); 24 теста, check_reward_isolation PASS",
+  "merge_pending": "ветки не влиты в основную: 'arch fleet merge … --owner-approve' выполняется только из терминала владельца (гейт)"
+ },
+ "verdict": {
+  "r9": "FAIL — контракт не подтверждён: структура не гарантирована (дедлок/whitespace), семантика статуса воспроизводит приор train",
+  "r4": "NOT_MEASURED — golden 11 записей при пороге n ≥ 150 (ADR-080), приёмка невозможна до расширения набора",
+  "r2": "NOT_MEASURED — приоритет после R9 (ADR-082 §6)"
+ },
+ "next_levers": [
+  "грамматика: запретить незначащий whitespace вне строк (канонический компактный JSON) — выход ≈60–90 токенов, декод 3–5 с",
+  "конфликт масок: грамматика приоритетнее n-граммного бана; бан повторов применять только внутри строковых состояний",
+  "RLVR: 50–100 шагов на награде status_match поверх SFT v2 (инструмент готов), затем повторная приёмка n ≥ 150",
+  "данные v2: seq_len по p99 (1671), приоры train от golden, фильтр записей с выдуманными ссылками",
+  "если после этого status_match < 1,0 — честный вывод «роль не подтверждена на 40M-базе», решение о смене носителя (LoRA/отказ) отдельным ADR"
+ ],
+ "evidence_refs": [
+  "~/gb10-shared/runs/axiom-sft-r9-v2/stage-journal.json",
+  "evidence/runs/eval-r9-v2/acceptance-50.json (раскладка chat-v1, без грамматики)",
+  "evidence/runs/eval-r9-v2/acceptance-20-guard5.json (с грамматикой, role-max-tokens 512)",
+  "evidence/runs/eval-r9-v2/acceptance-50-guard.json (недействителен: 50×503)",
+  "evidence/probes/r9-prompt-layout-2026-11-28/probe.log",
+  "evidence/facts/sft-r9-result-2026-11-28.json"
+ ],
+ "rlvr_algorithm": {
+  "adr": "docs/adr/ADR-085-algoritmika-rlvr-roley-po-referensnoy-realizacii.md",
+  "source": "tinker-cookbook (Thinking Machines Lab): rl/data_processing.py, rl/rollout_limits.py, rl/metrics.py, rl/train.py, recipes/math_rl",
+  "branch": "arch/rlvr-v2 (3f5df004)",
+  "defaults_after": {
+   "group_size": 8,
+   "temperature": 1.0,
+   "beta": 0.0,
+   "drop_constant_groups": "on",
+   "clip_ratio": 0.2,
+   "loss_fn": "clipped_is",
+   "eval_every": 10,
+   "max_group_resamples": 3
+  },
+  "tests": "36 passed; check_reward_isolation PASS",
+  "gate": "RLVR заблокирован гейтом входа ADR-084 §2: форма контракта 0/10 без маски на sft_step_1600 → сначала компактная грамматика"
+ }
 }

@@ -4,7 +4,7 @@
  "subject": "R9: расхождение сериализации диалога «обучение vs инференс» (train/serve skew) — зонд на четырёх раскладках промпта",
  "author": "architect session (spine ui pid 3747508); код зонда и лог — evidence/probes/r9-prompt-layout-2026-11-28/",
  "subject_of_measurement": {
-  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1408 (params/)",
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1408 (params/); после ротации канонического каталога прогоном v2 архивирован в ~/gb10-shared/checkpoints/sft-checkpoints-v1-archive/sft_step_1408 (проверено 2026-11-28)",
   "checkpoint_tree_hash": "23bf8a55*** (stage-journal.json#/checkpoint/tree_hash)",
   "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc***)",
   "config": "net/config-arch195m.json (sha256 e520b4f9***)",
@@ -72,7 +72,7 @@
   {
    "id": "D-4",
    "where": "~/gb10-shared/checkpoints/{axiom-sft-full,axiom-sft-r9,axiom-sft-v1..v3} -> sft-checkpoints",
-   "what": "шесть имён пробегов указывают на один канонический каталог; keep-last-3 каждого нового прогона удаляет чекпойнты предыдущих (sft_step_350 удалён при жизни сервера, который его обслуживает) — нарушение AD-4 (пиннинг)"
+   "what": "шесть имён пробегов указывают на один канонический каталог; keep-last-3 каждого нового прогона удаляет чекпойнты предыдущих (sft_step_350 удалён при жизни сервера, который его обслуживает) — нарушение AD-4 (пиннинг); подтверждено в ходе сессии: v1-чекпоинты сняты из канонического каталога прогоном v2 (архив sft-checkpoints-v1-archive)"
   },
   {
    "id": "D-5",

@@ -22,15 +22,24 @@
 * ``seed`` из тела запроса, без него — CLI-значение (по умолчанию пин 1337);
   фактический seed возвращается в теле (``x_axiom_seed``) и заголовках
   ``x-axiom-seed``/``x_axiom_seed``;
-* промпт собирается детерминированно в формате
-  ``<|system|>…<|user|>…<|assistant|>`` (``run_sft_smoke.document_text``), без
-  скрытых добавок; каталог инструментов — явная часть системного промпта.
+* промпт собирается детерминированно, без скрытых добавок; каталог
+  инструментов — явная часть системного промпта.  Формат выбирается флагом
+  ``--prompt-format``:
+
+  - ``text`` (по умолчанию, прежнее поведение побайтово) — текст
+    ``<|system|>…\\n<|user|>…\\n<|assistant|>`` (``build_prompt``,
+    ``run_sft_smoke.document_text``);
+  - ``tokens`` — ids в раскладке обучения ``net.data.message_token_mask``:
+    ``<|system|>…<eos><|user|>…<eos><|assistant|>`` (``env.role_prompt``,
+    ADR-082: SFT не видит переводов строк между ходами, а EOS-разделители
+    видит).  Длина входа и ``context_overflow`` считаются по ``prompt_ids``,
+    в JSON-ответ добавляется ``x_axiom_prompt_format``.
 
 CLI::
 
     python3 env/pocket_server.py --config-path net/config-arch195m.json \\
         --ckpt PATH --tokenizer-dir DIR --host 127.0.0.1 --port 8099 \\
-        --seed 1337 [--max-len 8192] [--stub]
+        --seed 1337 [--max-len 8192] [--prompt-format text|tokens] [--stub]
 
 ``--stub`` подменяет генератор детерминированной заглушкой: эхо последнего
 user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  Тесты пакета H2
@@ -67,6 +76,21 @@ DEFAULT_MAX_TOKENS = 512
 #: Корень репозитория: ``env/`` лежит в нём; путь не зависит от cwd.
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
+#: Сборщик промпта в токенах обучения (``env.role_prompt``): stdlib-only, на
+#: импорте JAX не тянет — граница ADR-075 сохранена.  Корень репозитория в
+#: ``sys.path`` нужен и при запуске скриптом (``python3 env/pocket_server.py``),
+#: и при загрузке файла по пути (тесты H2): иначе пакет ``env`` не виден.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+try:
+    from env.role_prompt import build_prompt_ids
+except ImportError:  # pragma: no cover — запуск скриптом: sys.path[0] = env/
+    from role_prompt import build_prompt_ids
+
+#: Форматы промпта: ``text`` — прежний ``build_prompt`` побайтово; ``tokens`` —
+#: ids в раскладке SFT (EOS-разделители ходов, ADR-082).
+PROMPT_FORMATS = ("text", "tokens")
+
 #: Ровно один блок вызова; DOTALL — JSON может занимать несколько строк.
 _TOOL_CALL_RE = re.compile(r"<tool_call>(.*?)</tool_call>", re.DOTALL)
 
@@ -92,6 +116,22 @@ def approx_tokens(text: str) -> int:
 # ---------------------------------------------------------------------------
 # Промпт и мост tools[] ↔ <tool_call>
 # ---------------------------------------------------------------------------
+
+
+def tokenizer_special_ids(tokenizer: Any) -> tuple[int, int, int]:
+    """``(pad, bos, eos)`` токенизатора — тот же источник, что у SFT.
+
+    Зеркало ``tools/run_sft_smoke.tokenizer_special_ids`` (импортировать сам
+    инструмент нельзя: он исполняет префлайт JAX уже при импорте): значения
+    читаются из словаря (``TokenizerV2``/``_TokenizerAdapter``) с теми же
+    дефолтами, что у стадии SFT.  ``2`` не хардкодится для реального словаря:
+    у корпусного BPE свои pad/bos/eos из ``added_tokens``.
+    """
+    return (
+        int(getattr(tokenizer, "pad_id", 0)),
+        int(getattr(tokenizer, "bos_id", 1)),
+        int(getattr(tokenizer, "eos_id", 2)),
+    )
 
 
 def normalize_tools(tools: Any) -> list[dict[str, Any]]:
@@ -142,12 +182,17 @@ def render_tool_catalog(tools: list[dict[str, Any]]) -> str:
     )
 
 
-def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
-    """Детерминированный промпт ``<|role|>content`` + завершающий assistant-тег.
+def prepare_messages(
+    messages: list[dict[str, Any]], tools: Any = None
+) -> list[dict[str, str]]:
+    """Сообщения запроса с каталогом ``tools[]`` в системном сообщении.
 
-    Каталог ``tools[]`` дописывается в системное сообщение (первое, если оно
-    есть; иначе вставляется синтетическое system-сообщение в начало).  Это
-    единственная добавка к сообщениям запроса — фиксированная и проверяемая.
+    Каталог (``render_tool_catalog``) дописывается в системное сообщение
+    (первое, если оно есть; иначе вставляется синтетическое system-сообщение в
+    начало).  Это единственная добавка к сообщениям запроса — фиксированная и
+    проверяемая.  Общий путь ``text`` (``build_prompt``) и ``tokens``
+    (``build_prompt_ids``): в ``tokens`` каталог оказывается в system-ходе
+    **до** токенизации, поэтому R2 не теряет схемы инструментов.
     """
     normalized = normalize_tools(tools)
     catalog = render_tool_catalog(normalized)
@@ -164,7 +209,17 @@ def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
         prepared.append(item)
     if catalog:
         prepared.insert(0, {"role": "system", "content": catalog.lstrip("\n")})
+    return prepared
 
+
+def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
+    """Детерминированный промпт ``<|role|>content`` + завершающий assistant-тег.
+
+    Формат ``text`` (прежнее поведение побайтово): ходы разделены ``\\n``, EOS
+    между ходами нет.  Каталог ``tools[]`` — часть системного сообщения
+    (``prepare_messages``).
+    """
+    prepared = prepare_messages(messages, tools)
     parts = [f"<|{item['role']}|>{item['content']}" for item in prepared]
     parts.append("<|assistant|>")
     return "\n".join(parts)
@@ -312,6 +367,20 @@ class _TokenizerAdapter:
             chunks.append(bytes(data))
         return b"".join(chunks).decode("utf-8", errors="replace")
 
+    # Спецтокены словаря — только чтение для ``tokenizer_special_ids``: адаптер
+    # не меняет словарь, а отдаёт те же pad/bos/eos, которыми размечен SFT.
+    @property
+    def pad_id(self) -> int:
+        return int(getattr(self.tokenizer, "pad_id", 0))
+
+    @property
+    def bos_id(self) -> int:
+        return int(getattr(self.tokenizer, "bos_id", 1))
+
+    @property
+    def eos_id(self) -> int:
+        return int(getattr(self.tokenizer, "eos_id", 2))
+
 
 def _load_tokenizer(tokenizer_dir: Path, config_path: Path, cfg: Any) -> _TokenizerAdapter:
     """Загрузить ``tokenizer.model`` и сверить пин конфига/манифеста."""
@@ -391,13 +460,26 @@ class PocketModel:
         seed: int,
         max_len: int,
         stub: bool,
+        prompt_format: str = "text",
         config_path: Optional[Path] = None,
         ckpt: Optional[Path] = None,
         tokenizer_dir: Optional[Path] = None,
     ) -> None:
+        if prompt_format not in PROMPT_FORMATS:
+            raise ValueError(
+                f"prompt_format={prompt_format!r}: ожидается {'|'.join(PROMPT_FORMATS)}"
+            )
+        if prompt_format == "tokens" and stub:
+            # Раскладку токенов задаёт словарь; у заглушки его нет, и выдавать
+            # приближение под именем «tokens» значило бы мерить не то.
+            raise ValueError(
+                "prompt_format=tokens требует tokenizer.model: с --stub "
+                "раскладка обучения не собирается"
+            )
         self.seed = int(seed)
         self.max_len = int(max_len)
         self.stub = bool(stub)
+        self.prompt_format = prompt_format
         self.config_path = config_path
         self.ckpt = ckpt
         self.tokenizer_dir = tokenizer_dir
@@ -487,9 +569,13 @@ class PocketModel:
         max_tokens: int,
         seed: int,
     ) -> tuple[str, int, int, bool]:
-        """Вернуть ``(текст, prompt_tokens, completion_tokens, truncated)``."""
-        prompt = build_prompt(messages, tools)
+        """Вернуть ``(текст, prompt_tokens, completion_tokens, truncated)``.
+
+        В ``tokens`` ``prompt_tokens`` — длина ``prompt_ids`` (ровно токены
+        обучения, ADR-082); в ``text``/``--stub`` — прежняя мера.
+        """
         if self.stub:
+            prompt = build_prompt(messages, tools)
             prompt_tokens = approx_tokens(prompt)
             if prompt_tokens > self.max_len:
                 raise PocketError(
@@ -503,7 +589,15 @@ class PocketModel:
         self.ensure_loaded()
         tokenizer = self._tokenizer
         assert tokenizer is not None
-        prompt_ids = tokenizer.encode(prompt)
+        if self.prompt_format == "tokens":
+            # Каталог tools[] уже в system-сообщении (prepare_messages) — он
+            # токенизируется вместе с ходом, как в SFT, и R2 не теряет схемы.
+            _pad_id, _bos_id, eos_id = tokenizer_special_ids(tokenizer)
+            prompt_ids = build_prompt_ids(
+                tokenizer, prepare_messages(messages, tools), eos_id=eos_id
+            )
+        else:
+            prompt_ids = tokenizer.encode(build_prompt(messages, tools))
         if len(prompt_ids) > self.max_len:
             raise PocketError(
                 400,
@@ -628,6 +722,7 @@ class PocketApp:
             "id": completion_id,
             "created": created,
             "seed": seed,
+            "prompt_format": self.model.prompt_format,
             "message": message,
             "finish_reason": finish_reason,
             "prompt_tokens": int(prompt_tokens),
@@ -637,7 +732,7 @@ class PocketApp:
     def chat(self, payload: Any) -> dict[str, Any]:
         """Полный JSON-ответ ``chat.completion`` (non-stream путь)."""
         result = self._complete(payload)
-        return {
+        response = {
             "id": result["id"],
             "object": "chat.completion",
             "created": result["created"],
@@ -656,6 +751,11 @@ class PocketApp:
             },
             "x_axiom_seed": result["seed"],
         }
+        if result["prompt_format"] == "tokens":
+            # Поле появляется только на новом пути: ``text`` остаётся
+            # побайтово прежним ответом.
+            response["x_axiom_prompt_format"] = result["prompt_format"]
+        return response
 
     def chat_stream(self, payload: Any) -> tuple[int, list[dict[str, Any]]]:
         """Одноразовая SSE-лента: ``(seed, чанки)``; ``[DONE]`` пишет транспорт."""
@@ -666,7 +766,7 @@ class PocketApp:
         )
 
         def chunk(choices: list[dict[str, Any]]) -> dict[str, Any]:
-            return {
+            payload: dict[str, Any] = {
                 "id": result["id"],
                 "object": "chat.completion.chunk",
                 "created": result["created"],
@@ -674,6 +774,9 @@ class PocketApp:
                 "choices": choices,
                 "x_axiom_seed": result["seed"],
             }
+            if result["prompt_format"] == "tokens":
+                payload["x_axiom_prompt_format"] = result["prompt_format"]
+            return payload
 
         message = result["message"]
         delta: dict[str, Any] = {}
@@ -879,6 +982,7 @@ def create_server(
     seed: int = DEFAULT_SEED,
     max_len: int = DEFAULT_MAX_LEN,
     stub: bool = False,
+    prompt_format: str = "text",
     config_path: Optional[str | Path] = None,
     ckpt: Optional[str | Path] = None,
     tokenizer_dir: Optional[str | Path] = None,
@@ -888,6 +992,7 @@ def create_server(
         seed=seed,
         max_len=max_len,
         stub=stub,
+        prompt_format=prompt_format,
         config_path=Path(config_path) if config_path is not None else None,
         ckpt=Path(ckpt) if ckpt is not None else None,
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
@@ -914,6 +1019,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
     parser.add_argument(
+        "--prompt-format",
+        choices=PROMPT_FORMATS,
+        default="tokens",
+        help=(
+            "раскладка промпта: text — build_prompt (прежнее поведение); "
+            "tokens — ids обучения с EOS-разделителями ходов (ADR-082)"
+        ),
+    )
+    parser.add_argument(
         "--stub",
         action="store_true",
         help="детерминированная заглушка без JAX/чекпоинта (тесты)",
@@ -926,6 +1040,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.max_len <= 0:
         sys.stderr.write("pocket_server: --max-len должен быть > 0\n")
         return 2
+    if args.prompt_format == "tokens" and args.stub:
+        # Заглушка не токенизирует: для --stub раскладка всегда текстовая.
+        args.prompt_format = "text"
     if not args.stub:
         missing = [
             flag
@@ -948,6 +1065,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         seed=args.seed,
         max_len=args.max_len,
         stub=args.stub,
+        prompt_format=args.prompt_format,
         config_path=args.config_path,
         ckpt=args.ckpt,
         tokenizer_dir=args.tokenizer_dir,
@@ -956,6 +1074,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     sys.stderr.write(
         f"pocket_server: http://{host}:{port} model={MODEL_NAME} "
         f"seed={args.seed} stub={bool(args.stub)} "
+        f"prompt_format={args.prompt_format} "
         f"loaded={bool(server.app.model.loaded)}\n"
     )
     try:

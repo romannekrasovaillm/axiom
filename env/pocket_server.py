@@ -817,6 +817,10 @@ class RoleJsonGrammar:
                 return (stack, lex, True)
             if byte == _COMMA:
                 if kind == "object":
+                    # all properties used && additional запрещён → запятая
+                    # ведёт в «ключ невозможен» (дедлок всей грамматики).
+                    if not self._has_next_property(node_index, stack[-1][2]):
+                        return _REJECT
                     return (stack, ("key", node_index, False), True)
                 return (stack, ("array_value", node_index), True)
             if kind == "object" and byte == _RBRACE:
@@ -1059,6 +1063,13 @@ class RoleJsonGrammar:
             return _REJECT
         new_top = ("object", node_index, seen, (name, child))
         return (stack[:-1] + (new_top,), ("colon", node_index), True)
+
+    def _has_next_property(self, node_index: int, seen: frozenset | set) -> bool:
+        """Есть ли в объекте ещё допустимый ключ (незанятый или additional)."""
+        node = self._nodes[node_index]
+        if node.additional is not None:
+            return True
+        return any(prop_name not in seen for prop_name, _ in node.props)
 
     def _key_can_extend(self, node_index: int, buf: bytes) -> bool:
         node = self._nodes[node_index]

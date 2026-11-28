@@ -676,3 +676,23 @@ def test_cli_rejects_unknown_guard() -> None:
     with pytest.raises(SystemExit) as excinfo:
         pocket_server.build_parser().parse_args(["--decode-guard", "r5"])
     assert excinfo.value.code == 2
+
+
+def test_r9_trailing_comma_after_last_property_is_rejected() -> None:
+    """Регресс дедлока R9 (28.11): запятая после последнего свойства.
+
+    Реальный дефект: модель закрыла ``conflicts_with_prior_decisions``, послала
+    ``,`` — грамматика приняла её и вошла в состояние «ключ невозможен»
+    (все свойства заняты, ``additionalProperties: false``), весь словарь под
+    запретом → 500 ``grammar_deadlock``. Теперь запятая отвергается сразу,
+    закрывающая скобка остаётся допустимой.
+    """
+    body = (
+        b'{"status":"complete","assumptions":[],"open_questions":[],'
+        b'"conflicts_with_prior_decisions":[]'
+    )
+    grammar = _grammar("r9")
+    assert grammar.feed(body)
+    assert not grammar.feed(b",")
+    assert grammar.feed(b"}")
+    assert grammar.accepting

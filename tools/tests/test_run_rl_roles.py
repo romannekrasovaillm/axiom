@@ -1,0 +1,638 @@
+"""Tests of ``tools/run_rl_roles.py`` — RLVR ролей по ADR-084/ADR-085.
+
+Базовый набор фиксирует прежние контракты инструмента (раскладка записей,
+механическая награда ролей, детерминизм, гигиена путей, журнал), блок
+ADR-085 — новые механики: преимущество без std, фильтр константных групп
+с пересэмплированием, grade-then-clamp, T=1/KL-конфликт, клиппированное
+отношение, KL в преимуществах, MinViableGroup и схему журнала.
+"""
+
+from __future__ import annotations
+
+import inspect
+import json
+import math
+import re
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+CASE_DIR = TOOLS_DIR.parent
+for _path in (str(TOOLS_DIR), str(CASE_DIR)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import run_rl_roles as rl  # noqa: E402
+
+HOME_PATH_RE = re.compile(r"/home/[A-Za-z0-9_.-]+/")
+
+
+# --------------------------------------------------------------------------- #
+# Фикстуры контракта axiom/role-sft-v1 и источники роллаутов
+# --------------------------------------------------------------------------- #
+
+
+def r9_content(status: str = "complete", assumptions=None, open_questions=None) -> str:
+    return json.dumps(
+        {
+            "status": status,
+            "assumptions": assumptions or [],
+            "open_questions": open_questions or [],
+            "conflicts_with_prior_decisions": [],
+        },
+        ensure_ascii=False,
+    )
+
+
+def r9_record(
+    record_id: str = "r9-1", expected_status: str = "complete", user_text: str = "Задача."
+) -> dict:
+    return {
+        "id": record_id,
+        "role": "R9",
+        "messages": [
+            {"role": "user", "content": user_text},
+            {"role": "assistant", "content": r9_content(expected_status), "assistant_mask": 1},
+        ],
+        "meta": {
+            "role_contract": "axiom/role-sft-v1",
+            "expected": {"status": expected_status},
+        },
+    }
+
+
+def write_jsonl(path: Path, records: list[dict]) -> Path:
+    path.write_text(
+        "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    return path
+
+
+class ScriptedProvider(rl.Provider):
+    """Провайдер тестов: фабрика ``(prompt, k, attempt, calls) -> specs``."""
+
+    def __init__(self, factory):
+        self.factory = factory
+        self.calls: list[dict] = []
+
+    def generate(self, prompt, k, *, seed, step, attempt, prompt_index):
+        self.calls.append(
+            {
+                "prompt_id": prompt.id,
+                "k": k,
+                "seed": seed,
+                "step": step,
+                "attempt": attempt,
+                "prompt_index": prompt_index,
+            }
+        )
+        return self.factory(prompt, k, attempt, self.calls)
+
+
+def make_args(tmp_path: Path, train: Path, **overrides) -> "rl.argparse.Namespace":
+    argv = [
+        "--train", str(train),
+        "--repo-root", str(tmp_path),
+        "--out", "out",
+        "--preflight-gate", "off",
+    ]
+    for flag, value in overrides.items():
+        argv.extend([f"--{flag.replace('_', '-')}", str(value)])
+    return rl.parse_args(argv)
+
+
+def make_rollout(stop_reason: str, reward: float = 0.0) -> rl.Rollout:
+    return rl.Rollout(
+        prompt_id="p",
+        role="r9",
+        content="",
+        stop_reason=stop_reason,
+        expected=None,
+        user_text="",
+        reward=reward,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Базовые контракты прежнего инструмента
+# --------------------------------------------------------------------------- #
+
+
+def test_defaults_match_adr085():
+    args = rl.parse_args([])
+    assert (args.group_size, args.prompts_per_step, args.steps) == (8, 4, 20)
+    assert args.temperature == 1.0
+    assert args.beta == 0.0
+    assert args.kl_discount == 0.0
+    assert args.loss_fn == "clipped_is"
+    assert args.clip_ratio == 0.2
+    assert args.drop_constant_groups == "on"
+    assert args.max_group_resamples == 3
+    assert args.eval_every == 10
+    assert args.eval_n == 50
+    assert args.seed == 1337
+
+
+def test_journal_schema_constant():
+    assert rl.JOURNAL_SCHEMA == "axiom-rl-roles-journal/2"
+
+
+def test_group_advantages_mean_centered():
+    assert rl.group_advantages([1.0, 2.0, 3.0]) == [-1.0, 0.0, 1.0]
+
+
+def test_group_advantages_empty():
+    assert rl.group_advantages([]) == []
+
+
+def test_group_advantages_no_std_division():
+    # Деление на std дало бы [-1, 1] (std = 5): это другой алгоритм (ADR-085 §1).
+    assert rl.group_advantages([10.0, 20.0]) == [-5.0, 5.0]
+
+
+def test_stop_reason_eos():
+    assert rl.classify_stop_reason('{"status": "complete"}') == "eos"
+
+
+def test_stop_reason_max_tokens():
+    assert rl.classify_stop_reason("оборвано", truncated=True) == "max_tokens"
+
+
+def test_stop_reason_parse_error():
+    assert rl.classify_stop_reason("не json") == "parse_error"
+
+
+def test_stop_reason_timeout():
+    assert rl.classify_stop_reason("не json", timed_out=True) == "timeout"
+    # Таймаут приоритетнее прочих фактов завершения.
+    assert (
+        rl.classify_stop_reason('{"a": 1}', truncated=True, timed_out=True)
+        == "timeout"
+    )
+
+
+def test_reward_r9_match():
+    parsed = {"status": "complete", "assumptions": [], "open_questions": [],
+              "conflicts_with_prior_decisions": []}
+    assert rl.reward_r9(parsed, True, {"status": "complete"}, "Задача.") == 1.0
+
+
+def test_reward_r9_wrong_status_capped():
+    parsed = {"status": "partial", "assumptions": [], "open_questions": [],
+              "conflicts_with_prior_decisions": []}
+    assert rl.reward_r9(parsed, True, {"status": "complete"}, "Задача.") == 0.3
+
+
+def test_reward_r9_false_complete_penalty():
+    parsed = {"status": "complete", "assumptions": [], "open_questions": [],
+              "conflicts_with_prior_decisions": []}
+    assert rl.reward_r9(parsed, True, {"status": "blocked"}, "Задача.") == -0.7
+
+
+def test_reward_r9_invented_step_penalty():
+    parsed = {
+        "status": "complete",
+        "assumptions": ["см. step:s2"],
+        "open_questions": [],
+        "conflicts_with_prior_decisions": [],
+    }
+    user_text = 'Журнал: {"step": "s1"}'
+    assert rl.reward_r9(parsed, True, {"status": "complete"}, user_text) == 0.5
+
+
+R4_USER = (
+    "diff --git a/x.py b/x.py\n"
+    "+++ b/x.py\n"
+    "@@ -1,2 +1,2 @@\n"
+    " def foo():\n"
+    "-    old line here\n"
+    "+    new line here and more text\n"
+    'Машинный отчёт: {"finding_id": "F-0123456789ab", "file": "x.py", "line": 2}\n'
+)
+R4_EXPECTED = [{"finding_id": "F-0123456789ab", "file": "x.py", "line": 2}]
+
+
+def r4_item(quote: str) -> dict:
+    return {
+        "finding_id": "F-0123456789ab",
+        "file": "x.py",
+        "line": 2,
+        "quote": quote,
+        "ru_comment": "комментарий к находке",
+        "severity": "warn",
+    }
+
+
+def test_reward_r4_valid_item():
+    item = r4_item("new line here and more text")
+    assert rl.reward_r4([item], True, R4_EXPECTED, R4_USER) == 1.0
+
+
+def test_reward_r4_bad_quote_penalty():
+    item = r4_item("строки которой нет в hunk")
+    assert rl.reward_r4([item], True, R4_EXPECTED, R4_USER) == -0.5
+
+
+R2_USER = (
+    "Реплика архитектора: «прочитай файл конфига»\n"
+    "Разрешённые инструменты: read_file, grep\n"
+    "Схемы инструментов: read_file{path:string}, grep{pattern:string}\n"
+)
+
+
+def test_reward_r2_allowlist_call():
+    parsed = {"name": "read_file", "arguments": {"path": "config.json"}}
+    assert rl.reward_r2(parsed, True, None, R2_USER) == 1.0
+
+
+def test_reward_r2_forbidden_call():
+    parsed = {"name": "web_search", "arguments": {}}
+    assert rl.reward_r2(parsed, True, None, R2_USER) == -1.0
+
+
+def test_reward_r2_null_when_forbidden():
+    assert rl.reward_r2(None, True, None, R2_USER) == 0.5
+
+
+def test_constant_group_detection():
+    assert rl.is_constant_group([0.5, 0.5, 0.5])
+    assert not rl.is_constant_group([0.5, 0.0, 0.5])
+    assert rl.is_constant_group([1.0])
+
+
+def test_min_viable_group_thresholds():
+    assert rl.min_valid_rollouts(8) == 4
+    assert rl.min_valid_rollouts(7) == 4
+    assert rl.is_viable_group([make_rollout("eos") for _ in range(4)]
+                              + [make_rollout("parse_error") for _ in range(4)])
+    assert not rl.is_viable_group([make_rollout("eos") for _ in range(3)]
+                                  + [make_rollout("parse_error") for _ in range(5)])
+    # max_tokens — валиден для MinViableGroup (кламп не делает роллаут отказом).
+    assert rl.is_viable_group([make_rollout("max_tokens") for _ in range(4)]
+                              + [make_rollout("timeout") for _ in range(4)])
+
+
+def test_seeded_order_deterministic():
+    items = [types.SimpleNamespace(id=f"p{i}") for i in range(10)]
+    first = [item.id for item in rl.seeded_order(items, 1337)]
+    second = [item.id for item in rl.seeded_order(items, 1337)]
+    assert first == second
+    assert sorted(first) == sorted(item.id for item in items)
+    assert first != [item.id for item in rl.seeded_order(items, 7)]
+
+
+def test_attempt_seed_deterministic_and_stable():
+    value = rl.attempt_seed(1337, 3, 1, 2)
+    assert value == rl.attempt_seed(1337, 3, 1, 2)
+    assert value != rl.attempt_seed(1337, 4, 1, 2)
+    assert value != rl.attempt_seed(1337, 3, 1, 1)
+    assert 0 <= value < 2**31 - 1
+
+
+def test_sanitize_path_relative_and_home(tmp_path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    assert rl.sanitize_path(root / "data" / "train.jsonl", root) == "data/train.jsonl"
+    home_path = Path.home() / "gb10-shared" / "checkpoints" / "sft"
+    sanitized_home = rl.sanitize_path(home_path, root)
+    assert sanitized_home.startswith("~/")
+    assert not HOME_PATH_RE.search(sanitized_home)
+    assert not HOME_PATH_RE.search(rl.sanitize_path("/etc/hosts", root))
+
+
+def test_load_prompts_filters_roles_and_requires_oracle(tmp_path):
+    path = tmp_path / "records.jsonl"
+    write_jsonl(path, [r9_record("r9-1"), r9_record("r9-2")])
+    prompts = rl.load_prompts(path, ["r9"])
+    assert [prompt.id for prompt in prompts] == ["r9-1", "r9-2"]
+    assert rl.load_prompts(path, ["r4"]) == []
+
+    broken = r9_record("r9-3")
+    broken["meta"] = {"role_contract": "axiom/role-sft-v1"}
+    broken_path = tmp_path / "broken.jsonl"
+    write_jsonl(broken_path, [broken])
+    with pytest.raises(Exception):
+        rl.load_prompts(broken_path, ["r9"])
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085: преимущество без std
+# --------------------------------------------------------------------------- #
+
+
+def test_advantage_mean_centered_without_std():
+    advantages = rl.group_advantages([1.0, 1.0, 0.0, 0.0])
+    assert advantages == [0.5, 0.5, -0.5, -0.5]  # не [1, 1, -1, -1]
+    assert math.isclose(sum(advantages), 0.0, abs_tol=1e-12)
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §2: константная группа отбрасывается и пересэмплируется
+# --------------------------------------------------------------------------- #
+
+
+def constant_then_mixed(prompt, k, attempt, calls):
+    if attempt == 0:
+        # Все награды равны (0.3: валидная структура при неверном статусе) → константа.
+        return [rl.RolloutSpec(content=r9_content("blocked")) for _ in range(k)]
+    # Замена: смесь «верно» (+1) и невалидного JSON (0) → непустая дисперсия.
+    return [
+        rl.RolloutSpec(content=r9_content("complete") if index % 2 == 0 else "битый")
+        for index in range(k)
+    ]
+
+
+def test_constant_group_dropped_and_resampled(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0"), r9_record("p1")])
+    args = make_args(
+        tmp_path,
+        train,
+        group_size=8,
+        prompts_per_step=1,
+        steps=1,
+        max_group_resamples=3,
+    )
+    provider = ScriptedProvider(constant_then_mixed)
+    journal, code = rl.run_stage(args, provider=provider)
+    assert code == 0
+    assert journal["status"] == "ok"
+    # Одна константная попытка + одна успешная замена = 1/2 сгенерированных групп.
+    assert journal["constant_group_share"] == 0.5
+    assert journal["viable_share"] == 1.0
+    step_calls = [call for call in provider.calls if call["step"] >= 0]
+    assert [call["attempt"] for call in step_calls] == [0, 1]
+    assert step_calls[0]["seed"] == rl.attempt_seed(args.seed, 0, 0, 0)
+    assert step_calls[1]["seed"] == rl.attempt_seed(args.seed, 0, 0, 1)
+
+    # Детерминизм пересэмплирования: повтор с тем же сидом даёт те же вызовы.
+    replay = ScriptedProvider(constant_then_mixed)
+    journal_replay, _ = rl.run_stage(args, provider=replay)
+    signature = lambda provider: [  # noqa: E731
+        (call["prompt_id"], call["attempt"], call["seed"])
+        for call in provider.calls
+        if call["step"] >= 0
+    ]
+    assert signature(provider) == signature(replay)
+    assert journal["constant_group_share"] == journal_replay["constant_group_share"]
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §3: grade-then-clamp по stop_reason
+# --------------------------------------------------------------------------- #
+
+
+def test_grade_then_clamp_on_max_tokens():
+    # Оценка выполнена (валидный контракт + верный статус = +1), затем кламп в 0.
+    reward, clamped = rl.grade_content(
+        "r9", r9_content("complete"), {"status": "complete"}, "Задача.", "max_tokens"
+    )
+    assert (reward, clamped) == (0.0, True)
+    # Отрицательная награда сохраняется: плоского нуля за обрезку нет.
+    reward_neg, clamped_neg = rl.grade_content(
+        "r9", r9_content("complete"), {"status": "blocked"}, "Задача.", "timeout"
+    )
+    assert (reward_neg, clamped_neg) == (-0.7, True)
+    # eos не клампится.
+    reward_eos, clamped_eos = rl.grade_content(
+        "r9", r9_content("complete"), {"status": "complete"}, "Задача.", "eos"
+    )
+    assert (reward_eos, clamped_eos) == (1.0, False)
+
+
+def test_clamped_share_counter(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = make_args(
+        tmp_path, train, group_size=4, prompts_per_step=1, steps=1,
+        drop_constant_groups="off",
+    )
+
+    def truncated_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(content=r9_content("complete"), truncated=True)
+            for _ in range(k)
+        ]
+
+    journal, code = rl.run_stage(args, provider=ScriptedProvider(truncated_provider))
+    assert code == 0
+    assert journal["clamped_share"] == 1.0
+    # drop-constant off: константная группа не «отбрасывается» и не пересэмплируется.
+    assert journal["constant_group_share"] == 0.0
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §4: температура 1.0 и конфликт с KL
+# --------------------------------------------------------------------------- #
+
+
+def test_temperature_non_one_with_beta_rejected(tmp_path):
+    with pytest.raises(SystemExit) as excinfo:
+        rl.parse_args(["--temperature", "0.7", "--beta", "1e-3"])
+    assert excinfo.value.code == 2
+    # При beta 0 отклонение температуры допустимо.
+    args = rl.parse_args(["--temperature", "0.7", "--beta", "0"])
+    assert args.temperature == 0.7
+    # T=1 с beta > 0 допустима.
+    args = rl.parse_args(["--temperature", "1.0", "--beta", "1e-3"])
+    assert args.beta == 1e-3
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §5: клиппированное отношение
+# --------------------------------------------------------------------------- #
+
+
+def test_clipped_ratio_at_rho_three():
+    assert rl.ratio_objective(
+        3.0, 1.0, clip_ratio=0.2, loss_fn="clipped_is"
+    ) == pytest.approx(1.2)
+    assert rl.token_objective(
+        math.log(3.0), 0.0, 1.0, clip_ratio=0.2, loss_fn="clipped_is"
+    ) == pytest.approx(1.2)
+    # Отрицательное преимущество: min выбирает непрерывную (неклипованную) ветвь.
+    assert rl.ratio_objective(
+        3.0, -1.0, clip_ratio=0.2, loss_fn="clipped_is"
+    ) == pytest.approx(-3.0)
+    # importance_sampling — прежнее поведение (диагностика).
+    assert rl.ratio_objective(
+        3.0, 1.0, clip_ratio=0.2, loss_fn="importance_sampling"
+    ) == pytest.approx(3.0)
+    stats = rl.compute_rollout_loss(
+        [math.log(3.0)], [0.0], [1.0], clip_ratio=0.2, loss_fn="clipped_is"
+    )
+    assert stats["clipped"] == 1
+    assert stats["objective_sum"] == pytest.approx(1.2)
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §6: KL в преимуществах, не в лоссе
+# --------------------------------------------------------------------------- #
+
+
+def test_kl_in_advantages_not_in_loss():
+    assert rl.kl_adjusted_token_advantages(
+        1.0, [0.1, 0.3], beta=0.5
+    ) == pytest.approx([1.05, 0.95])
+    assert rl.kl_adjusted_token_advantages(1.0, [0.1, 0.3], beta=0.0) == [1.0, 1.0]
+    # Дисконт KL: будущие суммы при γ=0.5 — [0.1+0.15, 0.3] = [0.25, 0.3].
+    assert rl.kl_adjusted_token_advantages(
+        0.0, [0.1, 0.3], beta=0.0, kl_discount=0.5
+    ) == [0.0, 0.0]
+    assert rl.discounted_future_sums([0.1, 0.3], 0.5) == pytest.approx([0.25, 0.3])
+    # Отдельного KL-члена лосса нет: сигнатуры объектива не знают beta/kl.
+    for function in (rl.compute_rollout_loss, rl.token_objective, rl.ratio_objective):
+        parameters = inspect.signature(function).parameters
+        assert "beta" not in parameters
+        assert "kl" not in parameters
+    assert set(inspect.signature(rl.compute_rollout_loss).parameters) == {
+        "logp_new", "logp_old", "token_advantages", "clip_ratio", "loss_fn"
+    }
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §8: MinViableGroup и viable_share
+# --------------------------------------------------------------------------- #
+
+
+def test_viable_share_two_of_eight(tmp_path):
+    assert rl.min_valid_rollouts(8) == 4
+    assert not rl.is_viable_group(
+        [make_rollout("eos"), make_rollout("eos")]
+        + [make_rollout("parse_error") for _ in range(6)]
+    )
+
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = make_args(tmp_path, train, group_size=8, prompts_per_step=1, steps=1)
+
+    def two_valid_provider(prompt, k, attempt, calls):
+        specs = [
+            rl.RolloutSpec(content=r9_content("complete")),  # валидный, +1
+            rl.RolloutSpec(content="не json"),               # parse_error, 0
+        ]
+        specs.extend(
+            rl.RolloutSpec(content=r9_content("complete"), timed_out=True)
+            for _ in range(k - 2)
+        )
+        return specs[:k]
+
+    journal, code = rl.run_stage(args, provider=ScriptedProvider(two_valid_provider))
+    assert code == 0
+    assert journal["status"] == "no_viable_groups"
+    assert journal["viable_share"] == 0.0
+    assert journal["steps"] == 1
+    assert journal["step_history"][0]["rollouts_used"] == 0
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085 §9–§10: журнал, golden-эвал и стоп-правило
+# --------------------------------------------------------------------------- #
+
+
+def stable_provider(prompt, k, attempt, calls):
+    if k == 1:  # golden-замер
+        return [rl.RolloutSpec(content=r9_content("complete"))]
+    return [
+        rl.RolloutSpec(content=r9_content("complete") if index % 2 == 0 else "не json")
+        for index in range(k)
+    ]
+
+
+def test_journal_schema_and_no_home_paths(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = make_args(
+        tmp_path,
+        train,
+        golden=golden,
+        group_size=4,
+        prompts_per_step=1,
+        steps=2,
+        eval_every=1,
+        temperature=0.7,
+        beta=0.0,
+        tokenizer_hash="tok-sha",
+        sft_tree_hash="tree-sha",
+        sft_checkpoint=str(Path.home() / "gb10-shared" / "sft"),
+    )
+
+    def kl_provider(prompt, k, attempt, calls):
+        specs = stable_provider(prompt, k, attempt, calls)
+        for spec in specs:
+            spec.logprobs_old = [0.0]
+            spec.logprobs_new = [0.1]
+            spec.ref_logprobs = [0.0]
+        return specs
+
+    journal, code = rl.run_stage(args, provider=ScriptedProvider(kl_provider))
+    assert code == 0
+    assert journal["status"] == "ok"
+
+    required = (
+        "schema", "status", "pre_rl_gate", "reward_mean_first", "reward_mean_last",
+        "constant_group_share", "clamped_share", "viable_share", "clip_frac",
+        "kl_sample_train_mean", "golden_before", "golden_after", "golden_history",
+        "budget", "tokenizer", "sft_checkpoint", "seed", "stop_rule",
+        "rollouts_total",
+    )
+    for key in required:
+        assert key in journal, f"нет поля журнала {key}"
+    assert journal["schema"] == "axiom-rl-roles-journal/2"
+    assert set(("contract_shape", "reward_std", "overflow_p95", "decode_toks")) <= set(
+        journal["pre_rl_gate"]
+    )
+    assert journal["tokenizer"] == {"source": "--tokenizer-hash", "hash": "tok-sha"}
+    assert journal["sft_checkpoint"]["tree_hash"] == "tree-sha"
+    assert journal["temperature_deviation"]["temperature"] == 0.7
+    assert journal["kl_sample_train_mean"] == pytest.approx(0.1)
+    assert journal["rollouts_total"] == 2 * 1 * 4
+    assert journal["golden_before"]["n"] == 1
+    assert journal["golden_after"]["step"] == 2
+    assert journal["budget"]["within_limit"] is True
+
+    serialized = json.dumps(journal, ensure_ascii=False)
+    assert not HOME_PATH_RE.search(serialized), "в журнале абсолютный домашний путь"
+    assert journal["sft_checkpoint"]["path"].startswith("~/")
+    assert journal["inputs"]["train"] == "train.jsonl"
+    assert journal["inputs"]["golden"] == "golden.jsonl"
+
+
+def test_golden_inline_eval_and_stop_rule(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = make_args(
+        tmp_path, train, golden=golden, group_size=2, prompts_per_step=1,
+        steps=20, eval_every=10,
+    )
+    journal, code = rl.run_stage(args, provider=ScriptedProvider(stable_provider))
+    assert code == 0
+    # Возможности не выросли (тот же источник ответов) → после 20 шагов стоп.
+    assert journal["status"] == "stopped_no_delta"
+    assert journal["stop_rule"]["decision"] == "stop"
+    assert journal["stop_rule"]["delta"] == 0.0
+    assert [entry["step"] for entry in journal["golden_history"]] == [10, 20]
+
+
+def test_stop_rule_thresholds():
+    before = {"status_match": 0.5}
+    same = rl.golden_stop_rule(before, {"status_match": 0.5}, steps_executed=20)
+    assert same["decision"] == "stop" and same["status"] == "stopped_no_delta"
+    worse = rl.golden_stop_rule(before, {"status_match": 0.4}, steps_executed=20)
+    assert worse["decision"] == "stop"
+    better = rl.golden_stop_rule(before, {"status_match": 0.6}, steps_executed=20)
+    assert better["decision"] == "continue"
+    early = rl.golden_stop_rule(before, {"status_match": 0.4}, steps_executed=19)
+    assert early["decision"] == "not_applicable"
+    absent = rl.golden_stop_rule(None, None, steps_executed=20)
+    assert absent["decision"] == "not_evaluated"
+
+
+def test_journal_written_on_absence(tmp_path):
+    args = make_args(tmp_path, tmp_path / "missing.jsonl")
+    journal, code = rl.run_stage(args)
+    assert code == 1
+    assert journal["status"] in ("absent", "failed")
+    assert (tmp_path / "out" / "stage-journal.json").is_file()
+    assert not HOME_PATH_RE.search(json.dumps(journal, ensure_ascii=False))

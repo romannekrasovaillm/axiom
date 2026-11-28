@@ -36,3 +36,7 @@ evidence/mfu-55/**/*.sqlite
 
 # sandbox-каталоги тестов SFT-чекпойнтинга (не убираются при падении)
 tools/tests/.sft-checkpointing-*/
+
+# данные ролевого SFT v2 (вне git, восстанавливаются сборкой; C-032)
+data/r9-train-compact.jsonl
+data/datasets/roles-v2/

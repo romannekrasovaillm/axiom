@@ -1,0 +1,53 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "rl-roles-2026-11-28",
+  "gpu_type": "GB10 / DGX Spark (собственный стенд, ADR-072)",
+  "gpu_hours_estimate": 2.2,
+  "estimate_range_gpu_hours": [
+    1.77,
+    2.77
+  ],
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "budget_method": "AD-8/C-041, эмпирическая роллаут-доминантная смета: формула training-FLOPs 6·N·D здесь НЕ применима (стоимость задаётся префиллом+декодом, а не обучением на токенах корпуса). База — измеренный шаг 10,4 мс/ток (95,9 ток/с, n=150; docs/reviews/DECODE-SPEED-2026-11-28.ru.md §1 со ссылкой на runs/axiom-eval-r9-v2b/eval-r9-150.json). Роллаут = (P + max_new_tokens) × 10,4 мс, P промпта R9 505–848 ток. (evidence/facts/sft-r9-result-2026-11-28.json#/raw_pairs.observation); max_new_tokens 160 (дефолт tools/run_rl_roles.py:1502) либо 256 (docs/specs/RLVR-RUN.ru.md §4). Роллауты: 20 шагов × 4 промпта × группа 8 = 640 обучение + 150 golden (50 before + 2 × 50 при --eval-every 10) = 790. Нижняя граница (P=505, M=160): 790 × 6,92 с = 5 464 с + загрузка/компиляция 600 с + 20 × 15 с обновления = 6 364 с = 1,77 ч. Средняя (P=676,5 — середина интервала, допущение): 6 873 + 900 = 7 773 с = 2,16 ч (округлено до 2,2). Верхняя (P=848, M=256): 9 070 + 900 = 9 970 с = 2,77 ч. Замера TTFT/ток-с в этой сессии НЕ было (нет GPU): использованы опубликованные измерения, не новая калибровка.",
+  "stop_rule": "лимит 1,5 GPU-ч (MISSION-2026-11-28): превышение — стоп после ближайшего чекпойнта, разбор, не «ещё немного шагов» (AD-8/C-041). Дельта status_match ≤ 0 после 20 шагов — статус stopped_no_delta, дальнейшие шаги не крутятся. Гейт входа ADR-084 §2 fail-closed: contract_shape < 0,9 / reward_std < 0,2 / overflow_p95 > 1,0 / decode_toks < 90 — отказ до первого шага.",
+  "created_at": "2026-11-28T22:20:25+03:00",
+  "approved_by": "архитектор — лимит и рецепт заданы в MISSION-2026-11-28 (п. 2–3); смета подготовлена исполнителем до запуска",
+  "status": "blocked_by_optimizer_step",
+  "spent_gpu_hours": 0.0,
+  "budget_verdict": "Лимит поднят архитектором до 3,0 GPU-ч (покрывает верхнюю границу 2,77 ч с резервом); запуск разрешён только после появления шага оптимизатора и на чекпойнте v2c sft_step_4000. Сокращать рецепт нельзя: 20 шагов и --eval-every 10 — часть стоп-правила ADR-085.",
+  "blockers": [
+    "GPU недоступен из рабочего контура: /dev/nvidia* отсутствует, nvidia-smi не связывается с драйвером, /home/roman/gb10-shared не смонтирован, tailscaled не запущен → лок ~/gb10-shared/run.lock взять нельзя, состояние sft-r9-v2d не проверяемо (MISSION п.1).",
+    "tools/run_rl_roles.py не содержит шага оптимизатора: run_step() считает лосс и метрики, веса не обновляются (ADR-085 §«Результат реализации»; код tools/run_rl_roles.py:843-886). При кассете дельта golden ≡ 0 по построению — это не результат RL, а replay.",
+    "Чекпойнт sft_step_1600 = v2b проваливает гейт ADR-084 §2: json_valid 0/10, status_match 0/10 (evidence/facts/r9-v2b-eval-2026-11-28.json). Гейт-проходящий измеренный чекпойнт — v2c sft_step_4000: 27/30 (evidence/facts/r9-v2c-eval-2026-11-28.json). v2d по golden не измерен."
+  ],
+  "links": {
+    "mission": "MISSION-2026-11-28 (передан текстом; файла .arch/swarm/MISSION-2026-11-28.md в чекауте нет)",
+    "adr": [
+      "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md",
+      "docs/adr/ADR-085-algoritmika-rlvr-roley-po-referensnoy-realizacii.md"
+    ],
+    "spec": "docs/specs/RLVR-RUN.ru.md",
+    "tool": "tools/run_rl_roles.py; tools/gen_rollouts.py (ROLLOUT-GEN)",
+    "measurement_basis": [
+      "docs/reviews/DECODE-SPEED-2026-11-28.ru.md",
+      "evidence/facts/r9-v2b-eval-2026-11-28.json",
+      "evidence/facts/sft-r9-result-2026-11-28.json",
+      "evidence/facts/r9-v2c-eval-2026-11-28.json"
+    ]
+  },
+  "limit_gpu_hours": 3.0,
+  "amendments": [
+    {
+      "at": "2026-11-28T22:28:00+03:00",
+      "by": "architect",
+      "reason": "A10 выявил: смета 1,77–2,77 GPU-ч против лимита 1,5; чекпойнт sft_step_1600 проваливает гейт (0/10), v2c sft_step_4000 проходит (27/30); в tools/run_rl_roles.py нет шага оптимизатора",
+      "decisions": [
+        "лимит 3,0 GPU-ч",
+        "чекпойнт v2c sft_step_4000",
+        "RLVR не запускать до реализации шага оптимизатора",
+        "GPU-прогон исполняет архитектор на GB10, не агент в bwrap"
+      ]
+    }
+  ]
+}

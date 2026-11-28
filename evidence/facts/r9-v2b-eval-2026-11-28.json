@@ -1,0 +1,53 @@
+{
+ "schema": "axiom-role-measurement/1",
+ "date": "2026-11-28",
+ "subject": "R9, SFT v2b (axiom-sft-r9-v2) в раскладке chat-v1: сквозной контроль фасада на 10 golden",
+ "subject_of_measurement": {
+  "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints/sft_step_1600 (params/)",
+  "checkpoint_tree_hash": "8331840f*** (stage-journal.json#/checkpoint/tree_hash)",
+  "base": "~/gb10-shared/checkpoints/axiom-40m/step-00001221 (tree_hash feda38cc***)",
+  "config": "net/config-arch195m.json (sha256 e520b4f9***)",
+  "tokenizer": "~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model (sha256 03277bf1***)",
+  "serving_code": "ветка f48d2bc4 (env/role_prompt.build_prompt_ids с BOS, --prompt-format tokens по умолчанию; decode-guard none)",
+  "data": {
+   "train": "roles-v1-s1337/r9/train.jsonl sha256 878fb2fd***, 11 686",
+   "golden": "roles-v1-s1337/r9/golden.jsonl sha256 abc3675d***, 314, первые 10"
+  },
+  "decoding": "greedy, seed 1337, max_tokens 512 (контроль) / 1024 (eval_roles), max_len 8192"
+ },
+ "run_v2b": {
+  "steps": 1600,
+  "tokens_seen": 1636800,
+  "epochs_over_pool": 0.145,
+  "documents": 1600,
+  "loss_first": 7.005268,
+  "loss_last": 0.386971,
+  "wall_clock_s": 3069.637,
+  "gpu_hours": 0.85,
+  "optimizer": {
+   "lr": 5e-05,
+   "schedule": "cosine",
+   "warmup_ratio": 0.03
+  },
+  "seq_len": 1024,
+  "mask_ratio": 0.114005,
+  "source": "~/axiom-feat/evidence/runs/axiom-sft-r9-v2/stage-journal.json"
+ },
+ "control_10": {
+  "json_valid": 0,
+  "schema_valid": 0,
+  "status_match": 0,
+  "journal_copy": 0,
+  "shape": "все 10 ответов начинаются с {\"status\":{ и уходят в повтор ключа; значения enum не выбираются",
+  "call_seconds": "5,0–16,6 с/запрос (первый — загрузка+компиляция)",
+  "artifact": "~/gb10-shared/runs/axiom-eval-r9-v2b/control-10.txt"
+ },
+ "conclusion": [
+  "Раскладка chat-v1 работает: копирования журнала больше нет (0/10 против 10/10 на v1 под раскладкой фасада) — корневая причина №1 устранена, подтверждено сквозь фасад, а не только прямым прогоном.",
+  "v2b недоучен: 1,64M токенов = 0,145 прохода (1 600 из 11 053 документов) против 5,77M у v1; loss 0,387 и скелет вместо контракта. v1 с 5,77M токенов при неверной раскладке выдавал полный контракт по форме — следовательно порог между 1,6M и 5,8M токенов, а не «модель глупая».",
+  "Порогов не достигнуто: json_valid 0/10, status_match 0/10. Заявление «модель выдаёт контракт» не делается.",
+  "Следующие рычаги (в порядке цены): (1) дотренировка до ≥5–6M токенов в раскладке chat-v1 (6 000 шагов seq 1024 ≈ 2,7 ч GPU) или компактные данные v2 (ADR-082 §3); (2) decode-guard (ветка de2b1a9f, 24 теста зелёные) — снимает вырожденный повтор и даёт схема-валидный объект; (3) RLVR после offer-41 на механической награде; порог status_match=1,0 достижим: эталоны согласованы с правилом 0/11 686 и 0/314 (evidence/facts/r9-status-rule-consistency-2026-11-28.json)."
+ ],
+ "eval_150": "запущен тем же фасадом (n=150, max_tokens 1024) после контроля; артефакт ~/gb10-shared/runs/axiom-eval-r9-v2b/eval-r9-150.json; ожидаемый вердикт FAIL по всем порогам — число публикуется независимо от ожидания",
+ "ad7": "SFT v2b завершён до запуска сервера (12:06:08 -03); один модельный процесс за раз"
+}

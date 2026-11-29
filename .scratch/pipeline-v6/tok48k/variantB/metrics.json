@@ -3,7 +3,7 @@
  "created_at": "2026-11-22T16:33:52Z",
  "tokenizers_version": "0.21.4",
  "artifact": {
-  "file": "/home/roman/axiom/.scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+  "file": "~/axiom/.scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
   "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
   "bytes": 4110375,
   "config": {

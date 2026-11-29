@@ -6,7 +6,7 @@
  "bucket_rule": "sha256(slug) % 100; eval_static = {0,1}",
  "splits": {
   "static": {
-   "path": "/home/roman/gb10-shared/datasets/eval-v4/static",
+   "path": "~/gb10-shared/datasets/eval-v4/static",
    "n": 600,
    "domains": {
     "D1": 150,
@@ -28,7 +28,7 @@
    }
   },
   "temporal": {
-   "path": "/home/roman/gb10-shared/datasets/eval-v4/temporal",
+   "path": "~/gb10-shared/datasets/eval-v4/temporal",
    "n": 480,
    "domains": {
     "D1": 120,

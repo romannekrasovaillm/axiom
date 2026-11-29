@@ -3,7 +3,7 @@
  "created_at": "2026-11-22T19:45:33+0300",
  "decision": "ADR-069 п.1 (пурж по слагам и 12-граммам)",
  "source_pool": {
-  "path": "/home/roman/library/concepts",
+  "path": "~/library/concepts",
   "files_scanned": 504083,
   "note": "source-файлы не изменялись — пурж только в производных шардах"
  },
@@ -34,7 +34,7 @@
   "purged_share": 0.0208
  },
  "cpt_train_v1": {
-  "path": "/home/roman/library/cpt_corpus/mix/cpt_train_v1.jsonl",
+  "path": "~/library/cpt_corpus/mix/cpt_train_v1.jsonl",
   "records": 151253,
   "purged_slug": 3124,
   "purged_ngram": 931,

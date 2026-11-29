@@ -120,11 +120,19 @@ STOP_RULE_STEPS = 20
 #: Порог гейта входа: форма контракта и дисперсия награды (ADR-084 §2).
 GATE_CONTRACT_SHAPE = 0.9
 GATE_REWARD_STD = 0.2
+
+#: Справочный порог прежней версии гейта (90 ток/с): версия 2 (ADR-084
+#: поправка №2) его не проверяет — ``decode_toks`` остаётся в отчёте
+#: справкой, а вердикт несёт бюджет времени кассеты.
 GATE_DECODE_TOKS = 90.0
 
 #: Пятая метрика гейта входа (ADR-084 §2; критичная находка F1 приёмки
 #: 28.11): доля роллаутов пробы с валидным JSON контракта роли — порог 0,2.
 GATE_JSON_VALID = 0.2
+
+#: Бюджет времени кассеты, ч (ADR-084 поправка №2, решение владельца 29.11):
+#: ``steps × prompts_per_step × group_size × p95(время роллаута) ≤ 2 GPU-ч``.
+GATE_CASSETTE_HOURS = 2.0
 
 #: Путь сметы стадии (AD-8/C-041).
 BUDGET_PLAN = "evidence/budget/axiom-rl-roles-v1.json"
@@ -563,6 +571,7 @@ class RolloutSpec:
     truncated: bool = False
     timed_out: bool = False
     tokens_per_sec: Optional[float] = None
+    latency_ms: Optional[float] = None
     context_tokens: Optional[int] = None
     logprobs_old: Sequence[float] = field(default_factory=tuple)
     logprobs_new: Sequence[float] = field(default_factory=tuple)
@@ -658,6 +667,17 @@ def _int_tuple(value: Any, *, source: str) -> tuple[int, ...]:
     return tuple(result)
 
 
+def _optional_float(value: Any) -> Optional[float]:
+    """Число из записи или ``None`` (без догадок и без падения)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def load_prompts(
     path: Path, roles: Iterable[str], *, require_expected: bool = True
 ) -> list[Prompt]:
@@ -748,7 +768,8 @@ class CassetteProvider(Provider):
                 content=str(record.get("content", "")),
                 truncated=bool(record.get("truncated", stop_reason == "max_tokens")),
                 timed_out=bool(record.get("timed_out", stop_reason == "timeout")),
-                tokens_per_sec=record.get("tokens_per_sec"),
+                tokens_per_sec=_optional_float(record.get("tokens_per_sec")),
+                latency_ms=_optional_float(record.get("latency_ms")),
                 context_tokens=record.get("context_tokens"),
                 logprobs_old=tuple(record.get("logprobs_old", ())),
                 logprobs_new=tuple(record.get("logprobs_new", ())),
@@ -925,6 +946,7 @@ class HTTPProvider(Provider):
                     truncated=finish_reason == "length",
                     timed_out=error_class == "timeout",
                     tokens_per_sec=tokens_per_sec,
+                    latency_ms=latency_ms if latency_ms > 0.0 else None,
                     context_tokens=result.get("prompt_tokens"),
                     prompt_ids=_int_tuple(
                         result.get("prompt_ids"),
@@ -2082,16 +2104,26 @@ def compute_pre_rl_gate(
     provider: Provider,
     args: argparse.Namespace,
 ) -> dict[str, Any]:
-    """Замер гейта входа на пробе групп из K роллаутов (fail-closed).
+    """Замер гейта входа версии 2 на пробе групп из K роллаутов (fail-closed).
 
     ``contract_shape`` — доля роллаутов с формой контракта роли;
     ``reward_std`` — доля проб-групп с непустой дисперсией награды;
     ``overflow_p95`` — p95 отношения контекста к ``--max-len`` (None — не измерено);
-    ``decode_toks`` — медиана ток/с (None — не измерено);
+    ``decode_toks`` — медиана ток/с (справочно: в вердикт версии 2 не входит);
     ``json_valid`` — доля роллаутов с валидным JSON контракта роли (тот же
-    разбор, что в механической награде; ADR-084 §2, порог 0,2).
+    разбор, что в механической награде; ADR-084 §2, порог 0,2);
+    ``rollout_p95_s`` — p95 ``latency_ms`` роллаутов пробы, сек;
+    ``cassette_forecast_hours`` — прогноз времени кассеты
+    ``steps × prompts_per_step × group_size × rollout_p95_s / 3600``
+    (ADR-084 поправка №2, бюджет ``GATE_CASSETTE_HOURS`` = 2 GPU-ч).
+
+    Размер пробы — ``--gate-probe-groups`` (0 — как ``--prompts-per-step``);
+    фактическое число промптов пробы пишется в ``probe_groups``.
     """
-    probe = list(prompts)[: max(1, min(args.prompts_per_step, len(prompts)))]
+    probe_size = int(getattr(args, "gate_probe_groups", 0) or 0)
+    if probe_size < 1:
+        probe_size = int(args.prompts_per_step)
+    probe = list(prompts)[: max(1, min(probe_size, len(prompts)))]
     contract_hits = 0
     contract_total = 0
     json_valid_hits = 0
@@ -2099,6 +2131,7 @@ def compute_pre_rl_gate(
     groups_total = 0
     contexts: list[float] = []
     speeds: list[float] = []
+    latencies_s: list[float] = []
     for index, prompt in enumerate(probe):
         rng_seed = attempt_seed(args.seed, -1, index, 0)
         rollouts = generate_group(
@@ -2123,6 +2156,9 @@ def compute_pre_rl_gate(
                 contexts.append(float(rollout.spec.context_tokens) / float(args.max_len))
             if rollout.spec.tokens_per_sec is not None:
                 speeds.append(float(rollout.spec.tokens_per_sec))
+            latency_ms = rollout.spec.latency_ms
+            if latency_ms is not None and float(latency_ms) > 0.0:
+                latencies_s.append(float(latency_ms) / 1000.0)
     contract_shape = round(contract_hits / contract_total, 6) if contract_total else 0.0
     json_valid = round(json_valid_hits / contract_total, 6) if contract_total else 0.0
     reward_std = round(non_constant / groups_total, 6) if groups_total else 0.0
@@ -2137,36 +2173,56 @@ def compute_pre_rl_gate(
             decode_toks = round(
                 (ordered_speeds[middle - 1] + ordered_speeds[middle]) / 2.0, 3
             )
+    rollout_p95_s = _percentile(latencies_s, 0.95)
+    cassette_forecast_hours: Optional[float] = None
+    if rollout_p95_s is not None:
+        cassette_forecast_hours = round(
+            float(args.steps)
+            * float(args.prompts_per_step)
+            * float(args.group_size)
+            * float(rollout_p95_s)
+            / 3600.0,
+            6,
+        )
     passed = bool(
         contract_shape >= GATE_CONTRACT_SHAPE
         and reward_std >= GATE_REWARD_STD
         and overflow_p95 is not None
         and overflow_p95 <= 1.0
-        and decode_toks is not None
-        and decode_toks >= GATE_DECODE_TOKS
         and json_valid >= GATE_JSON_VALID
+        and cassette_forecast_hours is not None
+        and cassette_forecast_hours <= GATE_CASSETTE_HOURS
     )
     return {
+        "probe_groups": len(probe),
         "contract_shape": contract_shape,
         "reward_std": reward_std,
         "overflow_p95": round(overflow_p95, 6) if overflow_p95 is not None else None,
         "decode_toks": decode_toks,
         "json_valid": json_valid,
+        "rollout_p95_s": (
+            round(rollout_p95_s, 6) if rollout_p95_s is not None else None
+        ),
+        "cassette_forecast_hours": cassette_forecast_hours,
         "passed": passed,
         "thresholds": {
             "contract_shape": GATE_CONTRACT_SHAPE,
             "reward_std": GATE_REWARD_STD,
             "overflow_p95_max": 1.0,
-            "decode_toks_min": GATE_DECODE_TOKS,
             "json_valid_min": GATE_JSON_VALID,
+            "cassette_hours_max": GATE_CASSETTE_HOURS,
         },
         "definitions": (
             "contract_shape — доля проб-роллаутов с формой контракта; "
             "reward_std — доля проб-групп с непустой дисперсией награды "
             "(ADR-084 §2: ≥0.2 при группе 8); overflow_p95 — p95 "
-            "контекст/max_len; decode_toks — медиана ток/с; json_valid — "
-            "доля проб-роллаутов с валидным JSON контракта роли "
-            "(ADR-084 §2: ≥0.2; тот же разбор, что в награде роли)"
+            "контекст/max_len; json_valid — доля проб-роллаутов с валидным "
+            "JSON контракта роли (ADR-084 §2: ≥0.2; тот же разбор, что в "
+            "награде роли); rollout_p95_s — p95 latency_ms роллаутов пробы, "
+            "сек; cassette_forecast_hours = steps × prompts_per_step × "
+            "group_size × rollout_p95_s / 3600 (ADR-084 поправка №2: ≤2 GPU-ч); "
+            "decode_toks — медиана ток/с, справочно (условие скорости "
+            "версией 2 снято)"
         ),
     }
 
@@ -2433,11 +2489,14 @@ def run_stage(
     status = "failed"
     error: Optional[str] = None
     gate: dict[str, Any] = {
+        "probe_groups": 0,
         "contract_shape": 0.0,
         "reward_std": 0.0,
         "overflow_p95": None,
         "decode_toks": None,
         "json_valid": 0.0,
+        "rollout_p95_s": None,
+        "cassette_forecast_hours": None,
         "passed": False,
         "note": "гейт не измерен",
     }
@@ -2531,12 +2590,15 @@ def run_stage(
         if args.preflight_gate == "on" and not gate["passed"]:
             failure_status = "gate_failed"
             raise StageError(
-                "гейт входа не пройден (ADR-084 §2, fail-closed): "
+                "гейт входа не пройден (ADR-084 §2, поправка №2, fail-closed): "
+                f"probe_groups={gate['probe_groups']}, "
                 f"contract_shape={gate['contract_shape']}, "
                 f"reward_std={gate['reward_std']}, "
                 f"overflow_p95={gate['overflow_p95']}, "
-                f"decode_toks={gate['decode_toks']}, "
-                f"json_valid={gate['json_valid']}"
+                f"json_valid={gate['json_valid']}, "
+                f"rollout_p95_s={gate['rollout_p95_s']}, "
+                f"cassette_forecast_hours={gate['cassette_forecast_hours']}, "
+                f"decode_toks={gate['decode_toks']} (справочно)"
             )
 
         if optimizer_obj is None and str(getattr(args, "optimizer", "off")) == "on":
@@ -2739,6 +2801,11 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--group-size должен быть ≥ 1")
     if args.prompts_per_step < 1:
         parser.error("--prompts-per-step должен быть ≥ 1")
+    if int(getattr(args, "gate_probe_groups", 0)) < 0:
+        parser.error(
+            "--gate-probe-groups не может быть отрицательным "
+            "(0 — как --prompts-per-step; N ≥ 1 — явный размер пробы)"
+        )
     if args.steps < 1:
         parser.error("--steps должен быть ≥ 1")
     if args.max_group_resamples < 0:
@@ -2825,6 +2892,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="раскладка chat-v1: лимит контекста для overflow_p95")
     parser.add_argument("--preflight-gate", choices=("on", "off"), default="on",
                         help="гейт входа ADR-084 §2 (fail-closed по умолчанию)")
+    parser.add_argument("--gate-probe-groups", type=int, default=0,
+                        help="промптов пробы гейта: 0 — как --prompts-per-step "
+                             "(прежний размер); версия 2 (ADR-084 поправка №2) — 16")
     parser.add_argument("--seed", type=int, default=1337, help="пиннутый сид (AD-11)")
     parser.add_argument("--sft-checkpoint", default="~/gb10-shared/checkpoints/sft-roles",
                         help="SFT-чекпойнт — reference KL и вход стадии")

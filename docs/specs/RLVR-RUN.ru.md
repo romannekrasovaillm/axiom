@@ -28,20 +28,20 @@ export JAX_COMPILATION_CACHE_DIR=$HOME/gb10-shared/jax-compile-cache
   --tokenizer-dir ~/gb10-shared/datasets/axiom-slice-v1/tokenizer \
   --host 127.0.0.1 --port 8099 --max-len 4096 --seed 1337 \
   --prompt-format tokens --decode-guard r9 --no-repeat-ngram 4 --role-max-tokens 256 \
-  --return-ids
+  --guard-temperature request --return-ids
 ```
 
-`--prompt-format tokens` — канон `chat-v1` (ADR-083); `--decode-guard r9` — структура гарантирована декодером, семантика свободна (ADR-084 §3a). `--return-ids` — верхнеуровневые `prompt_ids`/`response_ids` в non-stream теле (и `return_ids: true` в `/health`): без них шаг оптимизатора невозможен.
+`--prompt-format tokens` — канон `chat-v1` (ADR-083); `--decode-guard r9` — структура гарантирована декодером, семантика свободна (ADR-084 §3a). `--guard-temperature request` — под грамматикой температура и top_p из запроса (T=1, top_p 0,95): сэмплированные роллауты с непустой дисперсией группы; по умолчанию `zero` — прежнее поведение. `--return-ids` — верхнеуровневые `prompt_ids`/`response_ids` в non-stream теле (и `return_ids: true` в `/health`): без них шаг оптимизатора невозможен.
 
 ## 3. Гейт входа (ADR-084 §2) — до любой генерации кассеты
 
 ```bash
 python tools/gen_rollouts.py --gate-only \
   --base-url http://127.0.0.1:8099/v1 --model axiom-arch-slice \
-  --prompts data/r9-train.jsonl --role r9 --prompts 8 --group-size 8 --seed 1337
+  --prompts data/r9-train.jsonl --role r9 --num-prompts 16 --group-size 8 --seed 1337
 ```
 
-Пороги (не подкручиваются): `contract_shape ≥ 0,9`, `reward_std ≥ 0,2` (доля групп с непустой дисперсией), `overflow_p95 ≤ 1,0`, `decode_toks ≥ 90`, `json_valid ≥ 0,2` — доля роллаутов пробы с валидным JSON контракта роли (тот же разбор, что в награде роли; ADR-084 §2, критичная находка F1). Пятая метрика входит в вердикт гейта стадии (`run_rl_roles.compute_pre_rl_gate`): скелет `{"status":{"status":{` проходит `contract_shape` по префиксу, но обязан валить гейт по `json_valid=0`. **FAIL любого — стоп**: правится грамматика/данные, а не порог.
+Гейт версии 2 (ADR-084 поправка №2 от 29.11). Проба — 16 групп: у генератора число промптов задаёт `--num-prompts 16` (число групп пробы — `probe_groups` в отчёте), у стадии — `--gate-probe-groups 16` (по умолчанию `prompts_per_step`). Пороги (не подкручиваются): `contract_shape ≥ 0,9`, `reward_std ≥ 0,2` (доля групп с непустой дисперсией), `overflow_p95 ≤ 1,0`, `json_valid ≥ 0,2` — доля роллаутов пробы с валидным JSON контракта роли (тот же разбор, что в награде роли; ADR-084 §2, критичная находка F1), прогноз кассеты `steps × prompts_per_step × group_size × p95(время роллаута) / 3600 ≤ 2 GPU-ч` (у генератора — `--plan-steps`/`--prompts-per-step`, по умолчанию 20 × 4). `decode_toks` остаётся в отчёте справочно: условие скорости версией 2 снято — его заменил бюджет времени кассеты. Условие `json_valid` входит и в вердикт гейта стадии (`run_rl_roles.compute_pre_rl_gate`): скелет `{"status":{"status":{` проходит `contract_shape` по префиксу, но обязан валить гейт по `json_valid=0`. **FAIL любого — стоп**: правится грамматика/данные, а не порог.
 
 ## 4. Кассета роллаутов
 
@@ -99,4 +99,4 @@ python tools/eval_roles.py --base-url http://127.0.0.1:8099/v1 --model axiom-arc
 - `tools/run_rl_roles.py` реализует **алгоритмический слой** и потребляет кассету; генератор роллаутов — отдельный инструмент (`ROLLOUT-GEN`), шаг оптимизатора подключается носителем `net/` (ADR-085 §«Результат реализации»).
 - GPU занят обучением v2d параллельной сессии (AD-7): RLVR-прогон не запускается до его завершения или явной координации.
 - Скорость декода на 40M-базе 90–130 ток/с: бюджет роллаутов считать от неё, а не от «целевых» 300.
-- Роллаут под грамматикой 38 ток/с (медиана) ниже порога гейта 90 -> до ускорения guard роллауты идут без маски, при T=1 (evidence/runs/eval-v2d/acceptance-r9-150-compact.json).
+- Гейт версии 2 (ADR-084 поправка №2): скорость заменена бюджетом времени кассеты — условие `steps × prompts_per_step × group_size × p95(время роллаута) / 3600 ≤ 2 GPU-ч`; прежний порог 90 ток/с снят, `decode_toks` остаётся справочной метрикой отчёта.

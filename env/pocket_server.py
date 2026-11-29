@@ -44,8 +44,9 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   (``docs/specs/role-sft-v1.schema.json``, ``$defs`` r9_contract/r4_findings/
   r2_call) маскирует токены, выходящие за грамматику; на принимающем
   состоянии (корень закрыт) разрешён только ``eos`` — генерация
-  останавливается сама, пост-обрезка не нужна; ``temperature=0`` (AD-11),
-  ``seed`` запроса сохраняется как есть; при ``tools[]`` (R2) грамматика
+  останавливается сама, пост-обрезка не нужна; ``temperature=0`` (AD-11)
+  по умолчанию, см. ``--guard-temperature``; ``seed`` запроса сохраняется
+  как есть; при ``tools[]`` (R2) грамматика
   переключается на конверт ``<tool_call>{...}</tool_call>``;
   **грамматика компактная**: незначащий whitespace (пробел/\t/\r/\n) вне
   строковых значений не допускается, поэтому ответ не несёт ``": "`` и
@@ -70,6 +71,13 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   ``prompt_ids``/``response_ids``: ровно те id, что поданы в модель и выданы
   моделью (пустые id — поля не добавляются); ``/health`` получает
   ``"return_ids": true``.  Без флага тело ответа и health прежние побайтово.
+* ``--guard-temperature {zero,request}`` (по умолчанию ``zero``) —
+  температура при включённой грамматике: ``zero`` — принудительный 0
+  (AD-11, прежнее поведение побайтово); ``request`` — температура и top_p
+  из запроса (сэмплированные роллауты RLVR, ADR-084 §3a); маска грамматики,
+  no-repeat и стоп по принимающему состоянию не меняются.  ``/health`` в
+  режиме ``request`` отдаёт ``"guard_temperature": "request"``; в режиме
+  по умолчанию поле не добавляется.
 """
 
 from __future__ import annotations
@@ -118,6 +126,10 @@ PROMPT_FORMATS = ("text", "tokens")
 #: Контракт выхода роли (ADR-082 §2): режимы --decode-guard, потолок выхода,
 #: схема роли и наблюдаемые причины остановки guard-декода.
 DECODE_GUARDS = ("none", "r9", "r4", "r2")
+
+#: Режимы температуры под грамматикой (ADR-084 §3a): zero — принудительный 0
+#: (AD-11), request — температура/top_p запроса (сэмплированные роллауты).
+GUARD_TEMPERATURES = ("zero", "request")
 DEFAULT_ROLE_MAX_TOKENS = 512
 DEFAULT_SCHEMA_PATH = "docs/specs/role-sft-v1.schema.json"
 FINISH_EOS = "eos"
@@ -1456,6 +1468,7 @@ class PocketModel:
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
         return_ids: bool = False,
+        guard_temperature: str = "zero",
     ) -> None:
         self.seed = int(seed)
         self.max_len = int(max_len)
@@ -1464,6 +1477,13 @@ class PocketModel:
         self.ckpt = ckpt
         self.tokenizer_dir = tokenizer_dir
         self.decode_guard = str(decode_guard)
+        #: ``--guard-temperature``: температура под грамматикой (ADR-084 §3a).
+        if guard_temperature not in GUARD_TEMPERATURES:
+            raise ValueError(
+                f"guard_temperature={guard_temperature!r}: ожидается "
+                f"{'|'.join(GUARD_TEMPERATURES)}"
+            )
+        self.guard_temperature = str(guard_temperature)
         #: ``--return-ids``: отдавать токенные id в non-stream теле и health.
         self.return_ids = bool(return_ids)
         if prompt_format not in PROMPT_FORMATS:
@@ -1610,9 +1630,12 @@ class PocketModel:
         """Сгенерировать ход: guard-грамматика, no-repeat и причина стопа.
 
         При ``decode_guard != none`` температура принудительно 0 (AD-11),
-        выход ограничен ``role_max_tokens``, а композиция «грамматика роли +
-        no-repeat» уходит в ``generate_fast`` хуком ``ban_fn``; на принимающем
-        состоянии грамматики маска разрешает только ``eos``.
+        если ``--guard-temperature zero`` (по умолчанию); в режиме
+        ``request`` под грамматикой используются температура и top_p из
+        запроса (ADR-084 §3a).  Выход ограничен ``role_max_tokens``, а
+        композиция «грамматика роли + no-repeat» уходит в ``generate_fast``
+        хуком ``ban_fn``; на принимающем состоянии грамматики маска
+        разрешает только ``eos``.
         """
         guard = self.decode_guard
         prompt = build_prompt(messages, tools)
@@ -1694,7 +1717,12 @@ class PocketModel:
             def ban_fn(prefix_ids: list[int]) -> set[int]:
                 return _banned_next_tokens(prefix_ids, ngram, vocab_size)
 
-        effective_temperature = 0.0 if guard != "none" else float(temperature)
+        if guard != "none" and self.guard_temperature != "request":
+            # AD-11: детерминированный guard-декод (прежнее поведение).
+            effective_temperature = 0.0
+        else:
+            # ``request``/без грамматики: температура запроса как есть.
+            effective_temperature = float(temperature)
         out_ids: list[int] = []
         deadlocked = False
         try:
@@ -2095,6 +2123,8 @@ class _Handler(BaseHTTPRequestHandler):
             }
             if getattr(self.app.model, "return_ids", False):
                 health["return_ids"] = True
+            if getattr(self.app.model, "guard_temperature", "zero") == "request":
+                health["guard_temperature"] = "request"
             self._send_json(200, health)
             return
         if path == "/v1/models":
@@ -2179,6 +2209,7 @@ def create_server(
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
     return_ids: bool = False,
+    guard_temperature: str = "zero",
 ) -> PocketHTTPServer:
     """Собрать сервер без запуска (тесты поднимают его в потоке)."""
     model = PocketModel(
@@ -2194,6 +2225,7 @@ def create_server(
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
         return_ids=return_ids,
+        guard_temperature=guard_temperature,
     )
     app = PocketApp(model, default_seed=seed)
     return PocketHTTPServer((host, port), app)
@@ -2254,6 +2286,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="отдавать prompt_ids/response_ids в non-stream теле ответа и "
              "return_ids в /health (по умолчанию выключено — прежнее тело)",
+    )
+    parser.add_argument(
+        "--guard-temperature",
+        choices=GUARD_TEMPERATURES,
+        default="zero",
+        help="температура под грамматикой: zero — принудительный 0 (AD-11, "
+             "прежнее поведение); request — температура/top_p запроса "
+             "(сэмплированные роллауты RLVR, ADR-084 §3a)",
     )
     return parser
 
@@ -2316,6 +2356,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,
         return_ids=bool(args.return_ids),
+        guard_temperature=args.guard_temperature,
     )
     host, port = server.server_address[0], server.server_address[1]
     log_line = (

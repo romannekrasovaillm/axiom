@@ -1,0 +1,650 @@
+{
+  "ad12": {
+    "command": "sha256sum ~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl # ожидается 83fade3e…0cd8d7; python3 tools/build_r4_golden.py --check-train-ids ~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl --golden data/datasets/roles-v1-s1337/r4/golden-v2.jsonl",
+    "golden_v1_sha256_pin": "9c36bdd066c1fe2e5d89097f43e70abe3899f70f775b125f91b3e49255dda9cc",
+    "ids_file": "data/datasets/roles-v1-s1337/r4/r4-golden-v2-ids.txt",
+    "note": "R4 train в песочнице не смонтирован; пересечение по id не измерено и будет проверено архитектором на стенде. Синтетика в golden не добавлялась.",
+    "status": "pending_stand",
+    "train_available_in_sandbox": false,
+    "train_path": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl",
+    "train_sha256_pin": "83fade3ecaae330ec9dbdc2643eed066c9435123bce824ead771e933ee0cd8d7"
+  },
+  "builder": {
+    "name": "tools/build_r4_golden.py",
+    "version": "axiom-role-r4-golden/1"
+  },
+  "candidates": {
+    "facts_json": 629,
+    "facts_jsonl": 3064,
+    "model_md": 31,
+    "reviews_md": 224,
+    "runs_json": 1121
+  },
+  "created_at": "2026-11-29T13:41:39.586168+00:00",
+  "dataset": "roles-v1-s1337/r4/golden-v2",
+  "dedup": {
+    "duplicates_dropped": 132,
+    "key": "(source_id, quote)"
+  },
+  "exclusions": {
+    "absolute_home_path": 203,
+    "facts_json_ambiguous_key": 1222,
+    "facts_json_duplicate_key": 2,
+    "facts_json_file_cap": 12,
+    "facts_json_long_string": 92,
+    "facts_json_prose_key": 37,
+    "facts_json_quote_too_short": 79,
+    "facts_jsonl_file_cap": 20,
+    "model_md_short_line": 491,
+    "reviews_md_code_fence": 1016,
+    "reviews_md_file_cap": 2,
+    "reviews_md_short_line": 279,
+    "runs_json_ambiguous_key": 2203,
+    "runs_json_duplicate_key": 130,
+    "runs_json_file_cap": 54,
+    "runs_json_long_string": 32,
+    "runs_json_prose_key": 37,
+    "runs_json_quote_too_short": 213
+  },
+  "limitations": [
+    "Golden v2 — механические резюме фактов, а не git-диффы: запись проверяет дисциплину id/quote/line/comment, но не качество свободного текста ревьюера.",
+    "finding_id — детерминированная эмиссия из rule|file|line|quote; продукт пока не эмитит finding_id сам.",
+    "Приёмка роли R4 на модели (eval_roles) не исполнялась: GPU запрещён волной (AD-7), это отдельный прогон на стенде.",
+    "AD-12: пересечение с R4 train по id не измерено (train не смонтирован); id-проверка слаба по построению, 12-граммовое пересечение quote с train и риск model_md должен проверить стенд."
+  ],
+  "min_acceptance_n": 150,
+  "n": 200,
+  "outputs": {
+    "golden": {
+      "bytes": 720165,
+      "path": "data/datasets/roles-v1-s1337/r4/golden-v2.jsonl",
+      "records": 200,
+      "sha256": "c73c75e3387d69a7ca63cf6d0553688aede19ba17a6f1bbb6769581f83869513"
+    },
+    "ids": {
+      "path": "data/datasets/roles-v1-s1337/r4/r4-golden-v2-ids.txt",
+      "records": 200,
+      "sha256": "89f37f4f355c8e327f4e75d07db9cd35449c4425452a815f86e9fa455a7e1693"
+    }
+  },
+  "policy": {
+    "llm_used": false,
+    "manual_writing": false,
+    "mechanical_rules": [
+      "fact_value",
+      "json_leaf",
+      "run_leaf",
+      "doc_table",
+      "doc_bullet"
+    ],
+    "note": "Запись строится из реального артефакта: source_id — реальный идентификатор сущности/поля, quote — дословная подстрока строки, line — её номер, ru_comment — шаблонное резюме из полей артефакта.",
+    "synthetic_in_golden": false
+  },
+  "role": "R4",
+  "role_contract": "axiom/role-sft-v1",
+  "schema": "axiom-role-r4-golden-card/1",
+  "seed": 1337,
+  "self_check": {
+    "metrics": {
+      "comment_len_ok": 1.0,
+      "coverage": 1.0,
+      "errors": 0,
+      "id_match": 1.0,
+      "json_valid": 1.0,
+      "line_exists": 1.0,
+      "measured_n": 200,
+      "n": 200,
+      "passed": true,
+      "quote_substring": 1.0,
+      "schema_valid": 1.0
+    },
+    "records_checked": 200,
+    "records_passed": 200,
+    "required": [
+      "coverage",
+      "id_match",
+      "quote_substring",
+      "comment_len_ok",
+      "line_exists"
+    ],
+    "validator": "tools/eval_roles.py::evaluate_r4"
+  },
+  "source_types": {
+    "facts_json": 60,
+    "facts_jsonl": 20,
+    "model_md": 20,
+    "reviews_md": 40,
+    "runs_json": 60
+  },
+  "sources": [
+    {
+      "path": "docs/reviews/ACCEPT-R9-HARNESS-2026-11-28.ru.md",
+      "records": 1,
+      "sha256": "137e84d5c86f7c529ee211338ad69ef0339506c15595d2842b4cd7b3fb36af41",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/DATA-ADVERSARIAL-2026-11-28.ru.md",
+      "records": 2,
+      "sha256": "022d8c87f96eae280fba28266a22bb51e4fad02241a2ddd713ea82a5ae7458ee",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/DATASET-RECHECK-OPENCLAW-2026-11-26.md",
+      "records": 3,
+      "sha256": "a34fdc511caa701a8737a38aaa0aa9ea4bf47576f6ac02e21b39578c0c5a9415",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/DATASET-ROLES-COLLECTION-2026-11-26.md",
+      "records": 1,
+      "sha256": "37a7f93c0bc6acc14d19b61cfb98dc52ec1814ddb070ba2ca77cf667e629d4db",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/DECODE-COMPACT-2026-11-28.ru.md",
+      "records": 2,
+      "sha256": "49190d36a6fec1602f1fb382698882dc4da32b9fb92137f92a51ecc768f04005",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/FRONTIER-REVIEW-2026-11-24.md",
+      "records": 1,
+      "sha256": "252b508e0563ab6c621b7174cd14fd5f51282a95d752854d390ed9ab2b7fb149",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/GPU-QUEUE-2026-11-28.ru.md",
+      "records": 2,
+      "sha256": "a2f61687c3c4b6b3e5ad228889b9610435f8a7af344a9bc9b923a96ec4affc1a",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md",
+      "records": 2,
+      "sha256": "e2fab07e2cba50e7bd9006733f333fafaafe373a663c1cbbb0171219e1e14ae8",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/REVIEW-SWARM-2026-11-22.md",
+      "records": 1,
+      "sha256": "7057212c37ec24eeb5c75a65971c85085383e9db641295b1169192b719abb59b",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/RLVR-SMOKE-2026-11-28.ru.md",
+      "records": 1,
+      "sha256": "4a8bb8e7d85dd0cf32aff36ee11da7985f70ae66bcfd2d7812cc2f10c2e47a31",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/ROLE-DATASET-RECHECK-VERDICT-2026-11-26.ru.md",
+      "records": 4,
+      "sha256": "2922c22c1743c1553c76bbcc01b4bd168cb10a2ffbea84ae5d8e60b57e64ad81",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/ROLE-MODEL-V1-RESULT-2026-11-28.ru.md",
+      "records": 3,
+      "sha256": "a37358f10dedbf904044733ff1e779a1dc32f1050582f7b175e9bc695197d0bd",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/RUBRIC-ASSESSMENT-2026-10-09.ru.md",
+      "records": 1,
+      "sha256": "e1df57ddcdc4909edb96e9bb3cb3dd21fee8294f9b801727c062e8ce967dae87",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/SFT-AXIOM-DATASET-ADVERSARIAL-2026-11-26.md",
+      "records": 2,
+      "sha256": "4aa32f86c7012417bef3828876fbb6ba78b4446f896a7e0b0147046dcc1f0d33",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/SFT-DATASETS-RECHECK-2026-11-27.ru.md",
+      "records": 4,
+      "sha256": "911d70afba9e5bc4219ff520b30464a6c46f476eadcb52eed4c4c8c4cbffd14b",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/SPINE-AUDIT-2026-11-28.ru.md",
+      "records": 4,
+      "sha256": "2f357381675a7eef1ee4e6cc7fed6c8500466031ea02ca970161741c4683ac75",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/SPINE-BANK-AUDIT-2026-10-09.ru.md",
+      "records": 4,
+      "sha256": "2ea07f5f7da6df72f207676e17a7491a38561e126bc3bd9bec27b38ed42f6794",
+      "type": "reviews_md"
+    },
+    {
+      "path": "docs/reviews/USEFULNESS-ASSESSMENT-2026-11-22.md",
+      "records": 2,
+      "sha256": "d723669287495c891e3bafec8c61d48beb531c0ba688312c06e84c12cead1134",
+      "type": "reviews_md"
+    },
+    {
+      "path": "evidence/facts/S-001.jsonl",
+      "records": 2,
+      "sha256": "b86362f4cae49334703db5c5d44f6a15328da65e41d9b2e757cf4a9c90665ac0",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-002.jsonl",
+      "records": 1,
+      "sha256": "582dd1a64dfd0a36ea9aa8131a7bba6aa03c8be14f0a723410d52bb9dc65b065",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-003.jsonl",
+      "records": 2,
+      "sha256": "0b5ab9e5c4510a8f71c983039073383da66c596cdd7f40ceb59c034434876d9c",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-007.jsonl",
+      "records": 2,
+      "sha256": "4972ab6c2e79de0b420096aea8392d8d616487bcbcb902d22859c7d1326db261",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-008.jsonl",
+      "records": 1,
+      "sha256": "4421c6a60168ca55362c8c2561abacebbbcbbc83d589ea6ac4056460097d9e41",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-010.jsonl",
+      "records": 2,
+      "sha256": "8779bbfd9f4fad96547d4a7eb951d5b81b0b2877fde8bea27f21d497145e9065",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-011.jsonl",
+      "records": 2,
+      "sha256": "03f01a8a6bb2a35280ed6cf78bc442bacc9c69b9b00a39e40f1fe7440c2876e9",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-016.jsonl",
+      "records": 2,
+      "sha256": "c9bedd851cd9ee003979b059637b45718b985b063600fd90cc97f72e30f7cc0c",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-018.jsonl",
+      "records": 1,
+      "sha256": "57af318cdc0717c2359e9930e0ac41d3c38119abe907af2e4d823112a0ee1151",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-031.jsonl",
+      "records": 2,
+      "sha256": "5ed9c1a1e5d3db28ed8e87aa948799e5c390e55412b9be5d8dccc0f8fb9aacb0",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-035.jsonl",
+      "records": 1,
+      "sha256": "2849bf6c1f4a06f12bd0648412b42b3b42f409f6a0fb52927e100c12599c72af",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/S-037.jsonl",
+      "records": 2,
+      "sha256": "33bd5cb6bd79970c0c6c869a2951c63732f362a489c51fe70ebad79ed5284919",
+      "type": "facts_jsonl"
+    },
+    {
+      "path": "evidence/facts/adversarial-decode-2026-11-28.json",
+      "records": 2,
+      "sha256": "7873729506cfbbc2347261c80a0cb3a2e9aed1f3688732ab0972ecbaa03c0d5d",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/axiom-40m-final-checkpoint-2026-11-26.json",
+      "records": 5,
+      "sha256": "131f0156b42ab3719c2ccae8f3d5f9b93dcf63f6030e60d7823384f6e9c1ded0",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/axiom-sft-gate-2026-11-26.json",
+      "records": 3,
+      "sha256": "de11fb0822412f1d79199898ee46f93a27f4359d3f67ad52cd72b73430372cb3",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/axiom-sft-run-2026-11-26.json",
+      "records": 4,
+      "sha256": "a5379a765466bd9606125fb4085057213d5715401b8e226dab1c90c0f8ec9014",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/decode-compact-2026-11-28.json",
+      "records": 5,
+      "sha256": "de0144a5760e8352c180a93cc5d3ae316db445629f7590b1165fd1bcb4899d2f",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/gpu-runs-2026-11-28.json",
+      "records": 2,
+      "sha256": "132fe681ac1f773c85350328fcf4bee4ca5bd53389b3fde135d65247b92a0701",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/r9-v1-facade-chat-v1-2026-11-28.json",
+      "records": 2,
+      "sha256": "8ec909e3b77b3b0b298917785e3fac5f28e13cf96f7389683b444370c1c07142",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/r9-v2b-eval-2026-11-28.json",
+      "records": 5,
+      "sha256": "7cf0417e3994f5648fa6c28136b43952841d5f1c8e05d344b5681d34e1f310bc",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/r9-v2c-eval-2026-11-28.json",
+      "records": 1,
+      "sha256": "3c40fa5c8397fd4c585f0b83cc13019c63ac274d2472ff867ab60b6905d6bb6f",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/r9-v2d-eval-2026-11-28.json",
+      "records": 5,
+      "sha256": "7d5692eba917928980f7ad64c172b18b0edd0aa531549e5cad4fd4953698be23",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/r9-v2d-eval-compact-2026-11-29.json",
+      "records": 4,
+      "sha256": "35d7ee54e036b37fd0a2491ff479d42d62a62f5323364acb6f5597523454da14",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/rl-roles-budget-2026-11-28.json",
+      "records": 1,
+      "sha256": "2c18a1251842c54946694ed95960e20fb8f430755950c0922c2c73710b8638da",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/rlvr-gate-2026-11-29.json",
+      "records": 1,
+      "sha256": "aa6c4ed718c2b65543074d9e3908bbb975e0f1ea9bbea57e74a1cbbb216bc7a0",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/rlvr-onpolicy-2026-11-29.json",
+      "records": 4,
+      "sha256": "1291c4f231c4bd407b4a7127e37b992d87df50501420fd0843501f5288533c7f",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/role-model-v1-2026-11-28.json",
+      "records": 5,
+      "sha256": "0912bd6fac9b242c65c34cc71fdec001d56433f96bc6ea9548000f42e64cd7fb",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/sft-datasets-recheck-2026-11-27.json",
+      "records": 1,
+      "sha256": "7260029c4b5f8287e9208c2566a6b4e3457211eaba420c6e2ba26f17699c7fca",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/sft-r9-result-2026-11-28.json",
+      "records": 5,
+      "sha256": "20f9cb748a0a245522c8eece5f92ed6e14ce90596ed03fef9156b67a6facb2e4",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/facts/sft-r9-v2e-result-2026-11-29.json",
+      "records": 5,
+      "sha256": "f33a2e87e0b53d5a9fd5137fcea8db5acd2d5bce500109b0d9a80b66432036f7",
+      "type": "facts_json"
+    },
+    {
+      "path": "evidence/runs/axiom-sft-r9-v2e/stage-journal.json",
+      "records": 4,
+      "sha256": "418399eae8162e9200b967b449bf15003b5c1a63b1916b17db535d148ec5da8c",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/decode-bench-2026-11-28/http-stub-report.json",
+      "records": 3,
+      "sha256": "6f65a0afb64d7bad94fe07265009decb10391baa271effc99a9ab1330d6037eb",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/decode-bench-2026-11-28/real-sft-step1408-report.json",
+      "records": 2,
+      "sha256": "f644618ee3d624fe4afc48b982e72ed96cfab53d81809b8f83c18a7ab47ecb59",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/decode-bench-2026-11-28/truncated-control-report.json",
+      "records": 1,
+      "sha256": "763ba5131aed48735123a154f7824f174fd06d874747105ac7f20fedca68d286",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/MANIFEST.json",
+      "records": 1,
+      "sha256": "e111e1ee1d1c7cbaaa333487c122b16495531b40c03a1eb1e78d26489eb4850d",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/acceptance-50.json",
+      "records": 1,
+      "sha256": "fdea74ef69065e31e50fe1cfc670f515d7f9ba9df57c3c307bc014ef46d913c3",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/harness-2026-11-28/mechanics-5-ideal-a.json",
+      "records": 2,
+      "sha256": "7833176e526413e11e83ff98fe791bac5565c14f3c342e5bfd9075dc448e17a0",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/harness-2026-11-28/mechanics-5-ideal-b.json",
+      "records": 1,
+      "sha256": "7833176e526413e11e83ff98fe791bac5565c14f3c342e5bfd9075dc448e17a0",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/harness-2026-11-28/mechanics-5-mutant.json",
+      "records": 1,
+      "sha256": "8abfb1d9359008dd07943e515206b87999beb0f57dd75088fe94e0653ca5388c",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/harness-2026-11-28/stop-n5-diagnostic.json",
+      "records": 2,
+      "sha256": "b1163a5e483fbe123a8e84a18ad8a23e1a717156b7b164946aca6940ee69e5ad",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-r9-v2/harness-2026-11-28/stop-server-down.json",
+      "records": 4,
+      "sha256": "3cfcb747edd468e6df4566f41e259153c2bfe0b938a2a0aa09566a303c385fa9",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl-roles-r9-v2d-full/sft-v2d-noguard-150.json",
+      "records": 1,
+      "sha256": "a730640142b011faf0ef91a31bf3c503a46faa0c3b8de9a67b1b80dae5b13d73",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000005-guard-r9-50.json",
+      "records": 2,
+      "sha256": "9a6da08220fe72459bc5df1023c002623eb3778e554eedec72f84db087962640",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000010-guard-r9-50.json",
+      "records": 3,
+      "sha256": "4b19b2cd11e7d117e102c9b158a461037f4bcdbd4cf2a261b978ae232c1cdce4",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json",
+      "records": 1,
+      "sha256": "d2655223e8e4dad946be7705030791a3f6d2d37fb2b279e0560576426c649f24",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-noguard-150.json",
+      "records": 3,
+      "sha256": "38729b60aa96e4f1ef59e23681241c3aa518d057de1a3497a71a98d29d36c5c8",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/sft-init-noguard-150.json",
+      "records": 2,
+      "sha256": "a730640142b011faf0ef91a31bf3c503a46faa0c3b8de9a67b1b80dae5b13d73",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json",
+      "records": 1,
+      "sha256": "5ae5b74d1899f3367a14ec08ba1ce9de197b2be5a4c753bd9eee1500f33e1cb9",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-v2d-compact/diag50-noguard.json",
+      "records": 2,
+      "sha256": "48662583dc8c9acdcb6f17f5e8d3ad86e5647a46a83032a0838778cd41ed38ed",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json",
+      "records": 2,
+      "sha256": "b3ad941a44717ade84aeae7376857527fdc96dfdc9f359cb5cf57c35abb61fe5",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/eval-v2e-compact/diag50-noguard.json",
+      "records": 2,
+      "sha256": "7c9106d4db8d0011aa6943d8a3f2f4b782807850c468b756b7686679497096a3",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json",
+      "records": 4,
+      "sha256": "43e75ad6a9552d8049ecc1d7d82582d1c03c4607a3c17f02c174ad0e10f0f9f5",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/rlvr-optimizer-step-2026-11-28/toy-step-evidence.json",
+      "records": 4,
+      "sha256": "8e3f153f2480cb80ea98e5b192108b21bc872b72ab13b70ec95f4cc065853ad1",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/smoke-small/stage-journal.json",
+      "records": 4,
+      "sha256": "5edc5ee560bcd49c1b177084b3299779dfe82b8219437ff457b4d7a0f47288e8",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/rlvr-smoke-2026-11-28/smoke-stop/stage-journal.json",
+      "records": 4,
+      "sha256": "e8ab151b1fca2118ebb9c791cb431bd90f22b53a3955ef22af9a9c74dedcbfa8",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/roles-v2-s1337/overlap-report.json",
+      "records": 1,
+      "sha256": "85459bcc3e84b5ed2aa41356893a54eeffae77fec682ed0d3a1af59becf8d88e",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/roles-v2-s1337/reweight-proposal.json",
+      "records": 1,
+      "sha256": "fca938a9f4923f4ccea8fba6f7a2f0b4cd87a16e9777f19f3241e6708170bcb2",
+      "type": "runs_json"
+    },
+    {
+      "path": "evidence/runs/roles-v2-s1337/verify-clean.json",
+      "records": 1,
+      "sha256": "0b17a14c5a197fab28b2c93751cd7245ac7886fb79c1a7d72a931b7004c3af0b",
+      "type": "runs_json"
+    },
+    {
+      "path": "model/AD-1-os-pobedy-odna.md",
+      "records": 3,
+      "sha256": "a34674e9b81b7591994d1824405a4838006f0aa47b74fbf26843cb300c986f6a",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-10-strazhi-predmetny.md",
+      "records": 3,
+      "sha256": "348da3f345f51b4213deed07daa1a40fd92b1ed8c2715ba16ed1680a6a1a2ba9",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-11-verdikt-ne-zavisit-ot-okruzheniya.md",
+      "records": 1,
+      "sha256": "351f625e68154688b6d5eb7d1a144f63b03d065ce330297e66dcd0a83e964d83",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-12-eval-nabor-chist-do-verdikta.md",
+      "records": 1,
+      "sha256": "fc1f015f35e36e2f216d3168adb9fe27121a9dc13b6e8c07ac4137300a2a7a8e",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-14-kontrakt-roley-i-mosta-odin-fayl.md",
+      "records": 1,
+      "sha256": "e6a9855ba4fba25f75bba83be77cf4919d492b7874259e04dd6f9c04d70a8ff8",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-15-chelovek-ne-vybiraet-model-vybor-delaet-politika-roli.md",
+      "records": 1,
+      "sha256": "a679560c822be000e77eb0c648c8ea0131180e1bf773a0372901540cb3a31a34",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-2-mehanicheskiy-verdikt.md",
+      "records": 1,
+      "sha256": "ad12bc3c01598fc42a16ff4d75f09318fe90fdedbdf471dc38947c0f5aa2f16d",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-4-pinning-snapshotov.md",
+      "records": 1,
+      "sha256": "fb75e4f40583590c6ff254b64e0ba8bfc235805ae36dc8831e27abfd46011839",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-7-resursnyy-invariant-gb10.md",
+      "records": 2,
+      "sha256": "2047dcae808411b18f9d7e6a5bb5cd96a5a7dac02ed43abce19e8642d9071220",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-8-limit-stoimosti.md",
+      "records": 3,
+      "sha256": "e070a868473515ae62badebe0abc412c91f0704d83dd17e0ef16c4b751663690",
+      "type": "model_md"
+    },
+    {
+      "path": "model/AD-9-dlinnokontekstnye-mehanizmy.md",
+      "records": 2,
+      "sha256": "3ac6bad0de1ef72d0e0bd3547a7614e8a9ff6c9e6e9829f48fd17708146a9e7d",
+      "type": "model_md"
+    },
+    {
+      "path": "model/ADR-027-rl-dve-metodologii-vetki-laguna-i-frognano.md",
+      "records": 1,
+      "sha256": "d6567040ccedb2abbba857ab4f0bdbd1fac8fdacc9476da19208ceb6a326d7db",
+      "type": "model_md"
+    }
+  ],
+  "target_n": 200
+}

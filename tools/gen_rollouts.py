@@ -30,6 +30,10 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
      timed_out, context_tokens, latency_ms, completion_tokens,
      tokens_per_sec, seed, finish_reason, error[, prompt_ids, response_ids]}
 
+Для хода с блоком мысли (ADR-086) добавляются ``thought``, ``think_closed``,
+``think_tokens`` (и ``think_within_budget`` при ``--think-budget``); ``content``
+и ``response_ids`` не меняются — мысль хранится отдельно от id.
+
 ``prompt_ids``/``response_ids`` — верхние поля записи, когда фасад запущен с
 ``--return-ids`` и ответ несёт оба массива (списки int; иначе поля
 отсутствуют, запись прежняя).  ``--require-ids`` — fail-closed: ответ без
@@ -118,6 +122,7 @@ for _entry in (str(CASE_DIR), str(CASE_DIR / "tools")):
         sys.path.insert(0, _entry)
 
 import eval_roles  # noqa: E402  (контракт записей, раскладка сообщений, разбор JSON)
+import role_think  # noqa: E402  (единый срез блока мысли, ADR-086)
 import run_rl_roles  # noqa: E402  (порог гейта, награда и классификация — один источник)
 
 #: Схема журнала генератора.
@@ -365,6 +370,7 @@ def build_record(
     sample_index: int,
     result: dict[str, Any],
     request_seed: int,
+    think_budget: int = 0,
 ) -> dict[str, Any]:
     """Собрать запись кассеты по факту завершения (ADR-085 §3, формат читателя)."""
     finish_reason = result.get("finish_reason")
@@ -407,6 +413,17 @@ def build_record(
         "finish_reason": finish_reason,
         "error": result.get("error"),
     }
+    # ADR-086: мысль пишется отдельным полем, не меняя content/response_ids —
+    # id остаются ровно те, что выдал фасад, и годятся для шага оптимизатора.
+    slice_ = role_think.strip_think(content)
+    if slice_.thought is not None:
+        record["thought"] = slice_.thought
+        record["think_closed"] = bool(slice_.closed)
+        record["think_tokens"] = int(slice_.think_tokens)
+        if int(think_budget) > 0:
+            record["think_within_budget"] = role_think.within_think_budget(
+                slice_, int(think_budget)
+            )
     # Верхние поля id — только когда фасад их отдал (--return-ids): без id
     # запись прежняя, поля отсутствуют.
     prompt_ids = result.get("prompt_ids")
@@ -718,6 +735,7 @@ def run_generation(
                     sample_index=sample_index,
                     result=result,
                     request_seed=request_seed,
+                    think_budget=int(getattr(args, "think_budget", 0)),
                 )
                 handle.write(
                     json.dumps(cassette_record, ensure_ascii=False, sort_keys=True)
@@ -843,6 +861,7 @@ def run_gate_only(
                 sample_index=sample_index,
                 result=result,
                 request_seed=request_seed,
+                think_budget=int(getattr(args, "think_budget", 0)),
             )
             require_ids(result, bool(args.require_ids))
             contract_total += 1
@@ -852,17 +871,22 @@ def run_gate_only(
             ):
                 records_with_ids += 1
             if run_rl_roles.has_contract_shape(
-                args.role, cassette_record["content"]
+                args.role,
+                cassette_record["content"],
+                think_budget=int(getattr(args, "think_budget", 0)),
             ):
                 contract_hits += 1
             if run_rl_roles.is_role_json_valid(
-                args.role, cassette_record["content"]
+                args.role,
+                cassette_record["content"],
+                think_budget=int(getattr(args, "think_budget", 0)),
             ):
                 json_valid_hits += 1
             stop_reason = run_rl_roles.classify_stop_reason(
                 cassette_record["content"],
                 truncated=bool(cassette_record["truncated"]),
                 timed_out=bool(cassette_record["timed_out"]),
+                think_budget=int(getattr(args, "think_budget", 0)),
             )
             reward, _clamped = run_rl_roles.grade_content(
                 args.role,
@@ -870,6 +894,7 @@ def run_gate_only(
                 expected,
                 user_text,
                 stop_reason,
+                think_budget=int(getattr(args, "think_budget", 0)),
             )
             rewards.append(reward)
             if cassette_record["context_tokens"] is not None:
@@ -1079,6 +1104,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top-p", type=float, default=0.95)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument(
+        "--think-budget",
+        type=int,
+        default=0,
+        help=(
+            "бюджет блока мысли «<think>…</think>» (ADR-086 п. 4): 0 — "
+            "кассета прежняя (мысль только записывается отдельным полем, "
+            "если маркеры есть); 32, 64, …, 256 — срез для гейта и поле "
+            "think_within_budget"
+        ),
+    )
+    parser.add_argument(
         "--max-len",
         type=int,
         default=DEFAULT_MAX_LEN,
@@ -1170,6 +1206,12 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--max-new-tokens должен быть >= 1")
     if args.max_len < 1:
         parser.error("--max-len должен быть >= 1")
+    try:
+        args.think_budget = role_think.validate_think_budget(
+            getattr(args, "think_budget", 0)
+        )
+    except ValueError as exc:
+        parser.error(f"--think-budget: {exc}")
     if args.timeout <= 0.0:
         parser.error("--timeout должен быть > 0")
     if not 0.0 <= float(args.top_p) <= 1.0:

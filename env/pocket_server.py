@@ -84,6 +84,14 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   no-repeat и стоп по принимающему состоянию не меняются.  ``/health`` в
   режиме ``request`` отдаёт ``"guard_temperature": "request"``; в режиме
   по умолчанию поле не добавляется.
+* ``--think-budget N`` (ADR-086 п. 4; 0 — выключено) — блок мысли перед
+  контрактом: ``N`` из {32, 64, …, 256}.  До ``</think>`` маски грамматики
+  не действуют (свободный текст), после маркера — прежняя маска роли;
+  бездумный ход (сразу контракт) валиден.  При исчерпании бюджета без
+  закрывающего маркера фасад принудительно дописывает ``</think>`` и
+  продолжает декод под грамматикой контракта.  Маркеры — обычный текст,
+  словарь не меняется.  ``/health`` в этом режиме отдаёт ``think_budget``;
+  при 0 ответ и health прежние побайтово.
 """
 
 from __future__ import annotations
@@ -124,6 +132,18 @@ try:
     from env.role_prompt import build_prompt_ids
 except ImportError:  # pragma: no cover — запуск скриптом: sys.path[0] = env/
     from role_prompt import build_prompt_ids
+
+#: Блок мысли (ADR-086): срез и маркеры — одна реализация для фасада, эвала
+#: и RL (``tools/role_think.py``).  Модуль stdlib-only; путь ``tools/``
+#: добавляется так же, как для ``build_sft_mix`` при загрузке чекпойнта.
+_TOOLS_DIR = str(REPO_ROOT / "tools")
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+import role_think  # noqa: E402  (путь добавлен выше)
+
+strip_think = role_think.strip_think
+THINK_OPEN = role_think.THINK_OPEN
+THINK_CLOSE = role_think.THINK_CLOSE
 
 #: Форматы промпта: ``text`` — прежний ``build_prompt`` побайтово; ``tokens`` —
 #: ids в раскладке SFT (BOS, EOS-разделители ходов, ADR-083).
@@ -1276,6 +1296,253 @@ class _GuardDeadlock(RuntimeError):
         self.out_ids = tuple(int(token) for token in out_ids)
 
 
+class _ThinkBudgetReached(RuntimeError):
+    """Бюджет мысли исчерпан без ``</think>``: мысли нужно принудительное закрытие.
+
+    Это не дедлок грамматики и не ошибка запроса: фасад дописывает маркер
+    ``</think>`` (обычный текст, ADR-086 п. 1) и продолжает декод под
+    грамматикой контракта.  Исключение несёт уже сгенерированные id, чтобы
+    префикс не потерялся.
+    """
+
+    def __init__(self, out_ids: Sequence[int]) -> None:
+        super().__init__("бюджет мысли исчерпан: принудительное закрытие")
+        self.out_ids = tuple(int(token) for token in out_ids)
+
+
+class ThinkRoleGuard:
+    """Маска роли с блоком мысли: свободный текст до ``</think>`` (ADR-086).
+
+    Контракт интерфейса совпадает с :class:`RoleJsonGrammar`, поэтому
+    композиция с :class:`_RoleGuardDecoder` (no-repeat, кэш банов) не
+    меняется:
+
+    * ``start`` — допустим либо открывающий маркер ``<think>``, либо первый
+      байт контракта роли (бездумный ход по-прежнему валиден);
+    * ``think`` — маски грамматики **не действуют**: разрешены все
+      содержательные токены словаря, кроме ``eos``; ``</think>`` —
+      обычный текст и распознаётся по байтам, в том числе на границе
+      токенов;
+    * после закрывающего маркера необязательный whitespace (сборщик SFT
+      пишет ``</think>\\n{контракт}``) пропускается, затем действует
+      прежняя маска роли;
+    * при достижении бюджета без закрывающего маркера
+      :attr:`think_budget_reached` поднимает принудительное закрытие в
+      декодере — фасад допишет маркер и продолжит под грамматикой.
+
+    Словарь не меняется: маркеры — обычные BPE-байты.
+    """
+
+    _WS = b" \t\r\n"
+
+    def __init__(
+        self,
+        grammar: RoleJsonGrammar,
+        table: "_TokenIndex",
+        budget: int,
+    ) -> None:
+        budget = int(budget)
+        if budget <= 0:
+            raise ValueError("ThinkRoleGuard требует бюджет мысли > 0")
+        self._grammar = grammar
+        self._table = table
+        self._budget = budget
+        self.role = grammar.role
+        self._open_bytes = THINK_OPEN.encode("utf-8")
+        self._close_bytes = THINK_CLOSE.encode("utf-8")
+        self._start_cache: dict[int, frozenset] = {}
+        self._continue_cache: dict[int, frozenset] = {}
+        self._free_ids = frozenset(
+            int(token_id)
+            for token_id, data in table.bytes_by_id.items()
+            if data and int(token_id) != int(table.eos_id)
+        )
+        self._ws_ids = frozenset(
+            int(token_id)
+            for token_id, data in table.bytes_by_id.items()
+            if data and all(byte in self._WS for byte in data)
+        )
+        self.reset()
+
+    # -- состояние ---------------------------------------------------------
+
+    def reset(self) -> None:
+        self._grammar.reset()
+        self._phase = "start"
+        self._open_buf = bytearray()
+        self._close_len = 0
+        self._think_tokens = 0
+
+    @property
+    def phase(self) -> str:
+        """``start|think|contract_ws|contract`` — для тестов и наблюдаемости."""
+        return self._phase
+
+    @property
+    def think_tokens(self) -> int:
+        """Сколько токенов ушло в блок мысли (маркеры открытия не считаются)."""
+        return int(self._think_tokens)
+
+    @property
+    def think_budget_reached(self) -> bool:
+        """Бюджет исчерпан, а ``</think>`` так и не встретился."""
+        return bool(
+            self._phase == "think"
+            and self._budget > 0
+            and self._think_tokens >= self._budget
+        )
+
+    @property
+    def accepting(self) -> bool:
+        return bool(self._phase == "contract" and self._grammar.accepting)
+
+    @property
+    def in_free_string(self) -> bool:
+        """Свободный текст мысли и строковые значения контракта — оба true."""
+        if self._phase == "think":
+            return True
+        if self._phase == "contract":
+            return bool(self._grammar.in_free_string)
+        return False
+
+    @property
+    def state_key(self) -> tuple:
+        if self._phase == "start":
+            return ("start", len(self._open_buf))
+        if self._phase == "think":
+            return ("think",)
+        if self._phase == "contract_ws":
+            return ("contract_ws", self._grammar.state_key)
+        return ("contract", self._grammar.state_key)
+
+    # -- поток байтов ------------------------------------------------------
+
+    def feed(self, data: bytes) -> bool:
+        if not data:
+            return True
+        if self._phase == "start":
+            return self._feed_start(data)
+        if self._phase == "think":
+            # Считаем токены блока мысли: маркер открытия сюда не попадает
+            # (фаза start), маркер закрытия — попадает, но он входит в бюджет:
+            # так фактическая длина мысли никогда не превышает бюджет.
+            self._think_tokens += 1
+            return self._feed_think(data)
+        if self._phase == "contract_ws":
+            return self._feed_contract_ws(data)
+        return self._grammar.feed(data)
+
+    def _feed_start(self, data: bytes) -> bool:
+        while data:
+            if not self._open_buf:
+                if data[0] == ord("<"):
+                    self._open_buf = bytearray(b"<")
+                    data = data[1:]
+                    continue
+                if not self._grammar.feed(data):
+                    return False
+                self._phase = "contract"
+                return True
+            expected = self._open_bytes[len(self._open_buf)]
+            if data[0] == expected:
+                self._open_buf.append(data[0])
+                data = data[1:]
+                if len(self._open_buf) == len(self._open_bytes):
+                    self._phase = "think"
+                    self._open_buf = bytearray()
+                    if data:
+                        # Токен содержит и маркер, и начало мысли: считаем
+                        # его токеном мысли и продолжаем в фазе think.
+                        self._think_tokens += 1
+                        return self._feed_think(data)
+                continue
+            # Маркер не сложился: это не контракт роли и не мысль.  Отдаём
+            # накопленное грамматике — она отвергнет вход (fail-closed).
+            payload = bytes(self._open_buf) + data
+            self._open_buf = bytearray()
+            if not self._grammar.feed(payload):
+                return False
+            self._phase = "contract"
+            return True
+        return True
+
+    def _feed_think(self, data: bytes) -> bool:
+        while data:
+            if data[0] == self._close_bytes[self._close_len]:
+                self._close_len += 1
+                data = data[1:]
+                if self._close_len == len(self._close_bytes):
+                    self._phase = "contract_ws"
+                    self._close_len = 0
+                    return self._feed_contract_ws(data) if data else True
+                continue
+            # Префикс закрывающего маркера оборвался — это обычный текст
+            # мысли; байт может сам начать новый маркер.
+            self._close_len = 0
+            if data[0] == self._close_bytes[0]:
+                self._close_len = 1
+            data = data[1:]
+        return True
+
+    def _feed_contract_ws(self, data: bytes) -> bool:
+        index = 0
+        while index < len(data) and data[index] in self._WS:
+            index += 1
+        if index >= len(data):
+            return True
+        self._phase = "contract"
+        return self._grammar.feed(data[index:])
+
+    # -- маска словаря -----------------------------------------------------
+
+    def allowed_ids(self, table: "_TokenIndex") -> frozenset:
+        if self._phase == "think":
+            return self._free_ids
+        if self._phase == "contract_ws":
+            return frozenset(
+                set(self._ws_ids) | set(self._grammar.allowed_ids(table))
+            )
+        if self._phase == "start":
+            if self._open_buf:
+                return self._continue_ids(len(self._open_buf))
+            cached = self._start_cache.get(0)
+            if cached is None:
+                cached = frozenset(
+                    set(self._marker_start_ids()) | set(self._grammar.allowed_ids(table))
+                )
+                self._start_cache[0] = cached
+            return cached
+        return self._grammar.allowed_ids(table)
+
+    def _marker_start_ids(self) -> frozenset:
+        """Токены, начинающие ``<think>`` (префикс или полный маркер с хвостом)."""
+        ids: set[int] = set()
+        for token_id, data in self._table.bytes_by_id.items():
+            if not data:
+                continue
+            if self._open_bytes.startswith(data) or data.startswith(
+                self._open_bytes
+            ):
+                ids.add(int(token_id))
+        return frozenset(ids)
+
+    def _continue_ids(self, progress: int) -> frozenset:
+        """Токены, продолжающие частично прочитанный ``<think>``."""
+        cached = self._continue_cache.get(progress)
+        if cached is not None:
+            return cached
+        remaining = self._open_bytes[progress:]
+        ids: set[int] = set()
+        for token_id, data in self._table.bytes_by_id.items():
+            if not data:
+                continue
+            if remaining.startswith(data) or data.startswith(remaining):
+                ids.add(int(token_id))
+        result = frozenset(ids)
+        self._continue_cache[progress] = result
+        return result
+
+
 class _RoleGuardDecoder:
     """Композиция «грамматика роли + no-repeat-ngram» для ``ban_fn``.
 
@@ -1339,6 +1606,11 @@ class _RoleGuardDecoder:
                     f"токен {token_id} нарушил грамматику роли {self.grammar.role}",
                 )
         self._fed = len(out_ids)
+        if getattr(self.grammar, "think_budget_reached", False):
+            # ADR-086: бюджет мысли исчерпан без </think> — принудительное
+            # закрытие.  Это не дедлок: фасад допишет маркер и продолжит
+            # декод под грамматикой контракта.
+            raise _ThinkBudgetReached(out_ids)
         state_key = self.grammar.state_key
         allowed = self.grammar.allowed_ids(self.table)
         banned = self._ban_cache.get(state_key)
@@ -1497,6 +1769,7 @@ class PocketModel:
         schema_path: Optional[str | Path] = None,
         return_ids: bool = False,
         guard_temperature: str = "zero",
+        think_budget: int = 0,
     ) -> None:
         self.seed = int(seed)
         self.max_len = int(max_len)
@@ -1512,6 +1785,12 @@ class PocketModel:
                 f"{'|'.join(GUARD_TEMPERATURES)}"
             )
         self.guard_temperature = str(guard_temperature)
+        #: ``--think-budget``: блок мысли «<think>…</think>» (ADR-086).
+        #: 0 — блок запрещён, прежнее поведение побайтово; 32..256 кратное 32.
+        try:
+            self.think_budget = role_think.validate_think_budget(think_budget)
+        except ValueError as exc:
+            raise ValueError(f"think_budget={think_budget!r}: {exc}") from exc
         #: ``--return-ids``: отдавать токенные id в non-stream теле и health.
         self.return_ids = bool(return_ids)
         if prompt_format not in PROMPT_FORMATS:
@@ -1728,8 +2007,10 @@ class PocketModel:
             )
 
         grammar: Optional[RoleJsonGrammar] = None
+        guard_grammar: Any = None
         ban_fn: Any = None
         extra: dict[str, Any] = {}
+        think_enabled = guard != "none" and int(self.think_budget) > 0
         if guard != "none":
             assert self._token_index is not None and self._eos_id is not None
             try:
@@ -1742,8 +2023,13 @@ class PocketModel:
                     "schema_unsupported",
                     f"схема роли не поддержана грамматикой: {exc}",
                 ) from exc
+            guard_grammar = (
+                ThinkRoleGuard(grammar, self._token_index, self.think_budget)
+                if think_enabled
+                else grammar
+            )
             decoder = _RoleGuardDecoder(
-                grammar, self._token_index, self.no_repeat_ngram
+                guard_grammar, self._token_index, self.no_repeat_ngram
             )
             ban_fn = decoder.ban_fn(len(prompt_ids))
             # EOS маски и EOS остановки декодера — один и тот же id словаря.
@@ -1763,6 +2049,7 @@ class PocketModel:
             effective_temperature = float(temperature)
         out_ids: list[int] = []
         deadlocked = False
+        think_forced = False
         try:
             with self._generate_lock:
                 out_ids = [
@@ -1780,6 +2067,55 @@ class PocketModel:
                         **extra,
                     )
                 ]
+        except _ThinkBudgetReached as exc:
+            # ADR-086: бюджет мысли исчерпан без </think> — принудительное
+            # закрытие обычным текстовым маркером и переход к грамматике
+            # контракта (второй проход с расширенным префиксом).
+            think_forced = True
+            out_ids = [int(token) for token in exc.out_ids]
+            force_ids = [
+                int(token) for token in tokenizer.encode(THINK_CLOSE + "\n")
+            ]
+            if len(out_ids) + len(force_ids) > new_tokens:
+                # Маркер обязан быть полным; при нехватке места режем мысль,
+                # а не оставляем незакрытый блок.
+                out_ids = out_ids[: max(0, new_tokens - len(force_ids))]
+            out_ids.extend(force_ids)
+            remaining = new_tokens - len(out_ids)
+            if remaining > 0:
+                contract_grammar = RoleJsonGrammar(
+                    guard, self._schema_document(), has_tools=bool(tools)
+                )
+                contract_decoder = _RoleGuardDecoder(
+                    contract_grammar,
+                    self._token_index,
+                    self.no_repeat_ngram,
+                )
+                contract_ban = contract_decoder.ban_fn(
+                    len(prompt_ids) + len(out_ids)
+                )
+                try:
+                    with self._generate_lock:
+                        out_ids.extend(
+                            int(token)
+                            for token in self._generate_fast(
+                                self._params,
+                                self._cfg,
+                                list(prompt_ids) + out_ids,
+                                remaining,
+                                effective_temperature,
+                                int(seed),
+                                top_p=float(top_p),
+                                max_len=self.max_len,
+                                ban_fn=contract_ban,
+                                **extra,
+                            )
+                        )
+                except _GuardDeadlock as exc2:
+                    out_ids.extend(int(token) for token in exc2.out_ids)
+                    deadlocked = True
+                grammar = contract_grammar
+                guard_grammar = contract_grammar
         except _GuardDeadlock as exc:
             # Истинный дедлок — не 500: отдаём частичный ответ, клиент видит
             # причину в finish_reason=guard_deadlock (HTTP 200).
@@ -1791,16 +2127,30 @@ class PocketModel:
             finish_reason = FINISH_GUARD_DEADLOCK
         elif truncated:
             finish_reason = FINISH_MAX_TOKENS
-        elif guard != "none" and grammar is not None and grammar.accepting:
+        elif guard != "none" and guard_grammar is not None and guard_grammar.accepting:
             finish_reason = FINISH_GRAMMAR_ACCEPT
         else:
             finish_reason = FINISH_EOS
         if guard != "none":
-            sys.stderr.write(
-                "pocket_server: role=%s guard=%s finish_reason=%s "
-                "completion_tokens=%d\n"
-                % (guard, guard, finish_reason, len(out_ids))
-            )
+            if think_enabled:
+                sys.stderr.write(
+                    "pocket_server: role=%s guard=%s finish_reason=%s "
+                    "completion_tokens=%d think_budget=%d think_forced=%d\n"
+                    % (
+                        guard,
+                        guard,
+                        finish_reason,
+                        len(out_ids),
+                        int(self.think_budget),
+                        1 if think_forced else 0,
+                    )
+                )
+            else:
+                sys.stderr.write(
+                    "pocket_server: role=%s guard=%s finish_reason=%s "
+                    "completion_tokens=%d\n"
+                    % (guard, guard, finish_reason, len(out_ids))
+                )
         return _Generation(
             text,
             len(prompt_ids),
@@ -2175,6 +2525,10 @@ class _Handler(BaseHTTPRequestHandler):
                 int(model.no_repeat_ngram) if loaded else None
             )
             health["role_max_tokens"] = int(model.role_max_tokens) if loaded else None
+            if int(getattr(model, "think_budget", 0)) > 0:
+                # ADR-086: поле появляется только в режиме мысли — при
+                # think_budget=0 health прежний побайтово.
+                health["think_budget"] = int(model.think_budget)
             self._send_json(200, health)
             return
         if path == "/v1/models":
@@ -2260,6 +2614,7 @@ def create_server(
     schema_path: Optional[str | Path] = None,
     return_ids: bool = False,
     guard_temperature: str = "zero",
+    think_budget: int = 0,
 ) -> PocketHTTPServer:
     """Собрать сервер без запуска (тесты поднимают его в потоке)."""
     model = PocketModel(
@@ -2276,6 +2631,7 @@ def create_server(
         schema_path=schema_path,
         return_ids=return_ids,
         guard_temperature=guard_temperature,
+        think_budget=think_budget,
     )
     app = PocketApp(model, default_seed=seed)
     return PocketHTTPServer((host, port), app)
@@ -2345,6 +2701,16 @@ def build_parser() -> argparse.ArgumentParser:
              "прежнее поведение); request — температура/top_p запроса "
              "(сэмплированные роллауты RLVR, ADR-084 §3a)",
     )
+    parser.add_argument(
+        "--think-budget",
+        type=int,
+        default=0,
+        help="бюджет блока мысли «<think>…</think>» перед контрактом "
+             "(ADR-086 п. 4; действует при --decode-guard != none): "
+             "0 — блок запрещён, прежнее поведение; "
+             "32, 64, …, 256 (кратное 32) — свободный текст до </think>, "
+             "при исчерпании — принудительное закрытие и грамматика роли",
+    )
     return parser
 
 
@@ -2360,6 +2726,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 2
     if args.role_max_tokens <= 0:
         sys.stderr.write("pocket_server: --role-max-tokens должен быть > 0\n")
+        return 2
+    try:
+        role_think.validate_think_budget(args.think_budget)
+    except ValueError as exc:
+        sys.stderr.write(f"pocket_server: --think-budget: {exc}\n")
         return 2
     if args.prompt_format == "tokens" and args.stub:
         # Заглушка не токенизирует канон: --stub обслуживает прежний text-путь.
@@ -2407,6 +2778,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         schema_path=args.schema,
         return_ids=bool(args.return_ids),
         guard_temperature=args.guard_temperature,
+        think_budget=args.think_budget,
     )
     host, port = server.server_address[0], server.server_address[1]
     log_line = (
@@ -2420,6 +2792,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             f" guard={args.decode_guard}"
             f" no_repeat_ngram={args.no_repeat_ngram}"
         )
+    if args.think_budget > 0:
+        log_line += f" think_budget={args.think_budget}"
     sys.stderr.write(log_line + "\n")
     try:
         server.serve_forever()

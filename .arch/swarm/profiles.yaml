@@ -102,3 +102,12 @@ profiles:
   allow_paths: [net/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
   max_concurrent_runs: 1
   budgets: {timeout_secs: 7200, idle_timeout_secs: 1200}
+# Волна 2 (29.11): рендер compact-v1 в фасаде (offer-65, finding-39) — отдельный слот с env/**,
+# пока cc-impl-1 занят линией W2-3 (декодер/<think>) в том же файле pocket_server.py.
+- id: cc-impl-3
+  adapter: openclaw
+  role: implementation
+  acceptance: repository_gate
+  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  max_concurrent_runs: 1
+  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}

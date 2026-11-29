@@ -176,6 +176,11 @@ def test_health_and_models(stub_server: str) -> None:
         "model": "axiom-arch-slice",
         "loaded": True,
         "seed": 1337,
+        # Идентификатор весов: у --stub весов нет, поэтому tree_hash null;
+        # параметры сэмплера — значения CLI.  --ckpt не задан → поля ckpt нет.
+        "tree_hash": None,
+        "no_repeat_ngram": 0,
+        "role_max_tokens": 512,
     }
 
     status, body, _ = _request(stub_server + "/v1/models")
@@ -576,12 +581,15 @@ def test_without_return_ids_body_and_health_have_no_new_fields(
 ) -> None:
     status, health, _ = _request(stub_server + "/health")
     assert status == 200
-    # Полное равенство прежнему health: поле return_ids не появляется.
+    # Поле return_ids не появляется; поля идентификатора весов — новые.
     assert health == {
         "status": "ok",
         "model": "axiom-arch-slice",
         "loaded": True,
         "seed": 1337,
+        "tree_hash": None,
+        "no_repeat_ngram": 0,
+        "role_max_tokens": 512,
     }
     status, body, _ = _chat(
         stub_server, {"messages": [{"role": "user", "content": "привет"}]}
@@ -737,3 +745,53 @@ def test_health_reports_guard_temperature_only_in_request_mode() -> None:
             server.server_close()
             thread.join(timeout=5)
             assert not thread.is_alive(), "поток сервера не остановился"
+
+
+# ---------------------------------------------------------------------------
+# /health: идентификатор весов и параметры сэмплера (честный on-policy)
+# ---------------------------------------------------------------------------
+
+
+def test_health_weight_id_null_before_load_and_filled_after(tmp_path: Path) -> None:
+    """До загрузки новые поля — ``null``; после — значения (путь без дома)."""
+    ckpt = tmp_path / "ckpt"
+    server = pocket_server.create_server(
+        host="127.0.0.1", port=0, seed=7, max_len=128, stub=False,
+        ckpt=ckpt, no_repeat_ngram=0, role_max_tokens=256,
+    )
+    thread, base_url = _serve_in_thread(server)
+    try:
+        status, health, _ = _request(base_url + "/health")
+        assert status == 200
+        assert health["loaded"] is False
+        assert health["ckpt"] is None
+        assert health["tree_hash"] is None
+        assert health["no_repeat_ngram"] is None
+        assert health["role_max_tokens"] is None
+
+        # Загрузка весов без JAX: подменяем только наблюдаемое состояние.
+        model = server.app.model
+        model._loaded = True
+        model._tree_hash = "0123456789abcdef"
+        status, health, _ = _request(base_url + "/health")
+        assert status == 200
+        assert health["tree_hash"] == "0123456789abcdef"
+        assert len(health["tree_hash"]) == 16
+        assert health["ckpt"] == str(ckpt.resolve())
+        assert health["no_repeat_ngram"] == 0
+        assert health["role_max_tokens"] == 256
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive(), "поток сервера не остановился"
+
+
+def test_health_ckpt_field_absent_without_flag(stub_server: str) -> None:
+    """Без ``--ckpt`` поле ``ckpt`` отсутствует (не подставляется пустышкой)."""
+    status, health, _ = _request(stub_server + "/health")
+    assert status == 200
+    assert "ckpt" not in health
+    assert health["tree_hash"] is None
+    assert health["no_repeat_ngram"] == 0
+    assert health["role_max_tokens"] == 512

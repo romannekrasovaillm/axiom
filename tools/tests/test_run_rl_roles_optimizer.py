@@ -205,6 +205,75 @@ class ToyBackend:
             },
         )
 
+    def masked_loss_and_grad(
+        self,
+        params,
+        prompt_ids,
+        response_ids,
+        token_advantages,
+        allowed_mask,
+        total_tokens,
+    ):
+        """``masked_pg`` в песочнице: лосс и градиент по маске allowed.
+
+        Лосс ``−(1/N) Σ A·(q_a − logZ)``, где ``q`` — лог-софтмакс по всему
+        словарю, а ``logZ = logsumexp_{v∈allowed} q_v``; градиент по логитам
+        выведен аналитически: ``−(A/N)·(1[v=a] − π_masked_v)``.  Маска может
+        быть списком строк (n_resp × vocab); строки вне ответа не входят.
+        """
+        size = self.vocab_size
+        grad_w = [[0.0] * size for _ in range(size)]
+        grad_b = [0.0] * size
+        loss_sum = 0.0
+        entropy_sum = 0.0
+        mask_term_sum = 0.0
+        masked_logp_sum = 0.0
+        pg_sum = 0.0
+        previous = int(prompt_ids[-1])
+        for index, (token, advantage) in enumerate(
+            zip(response_ids, token_advantages)
+        ):
+            token = int(token)
+            row = allowed_mask[index]
+            logits = self._logits(params, previous)
+            total_logz = self._logsumexp(logits)
+            q = [value - total_logz for value in logits]
+            allowed_q = [q[v] for v in range(size) if row[v]]
+            if not allowed_q:
+                raise rl.StageError("toy masked_pg: пустая allowed-маска")
+            logz = self._logsumexp(allowed_q)
+            masked_logp = q[token] - logz
+            masked_probs = [
+                math.exp(q[v] - logz) if row[v] else 0.0 for v in range(size)
+            ]
+            entropy_sum += -sum(
+                probability * (q[v] - logz)
+                for v, probability in enumerate(masked_probs)
+                if probability > 0.0
+            )
+            loss_sum += float(advantage) * masked_logp
+            mask_term_sum += logz
+            masked_logp_sum += masked_logp
+            pg_sum += float(advantage) * q[token]
+            coefficient = -float(advantage) / float(total_tokens)
+            for value in range(size):
+                one_hot = 1.0 if value == token else 0.0
+                gradient = coefficient * (one_hot - masked_probs[value])
+                grad_w[previous][value] += gradient
+                grad_b[value] += gradient
+            previous = token
+        return (
+            -loss_sum / float(total_tokens),
+            {"W": grad_w, "b": grad_b},
+            {
+                "entropy_sum": entropy_sum,
+                "mask_term_sum": mask_term_sum,
+                "masked_logp_sum": masked_logp_sum,
+                "pg_sum": pg_sum,
+                "tokens": float(len(response_ids)),
+            },
+        )
+
     def add_grads(self, total, grads):
         if total is None:
             return {
@@ -867,3 +936,206 @@ def test_jax_pad_bucket_is_identity_on_real_positions():
     optimizer = rl.PolicyOptimizer(cfg, seed=1337, pad_bucket=64)
     assert optimizer.pad_bucket == 64
     assert optimizer.backend.pad_bucket == 64
+
+
+# --------------------------------------------------------------------------- #
+# masked_pg: точный PG политики «модель × грамматика»
+# --------------------------------------------------------------------------- #
+
+
+def _full_mask(rollout) -> list[list[bool]]:
+    """Пустая маска (все токены allowed): logZ = 0, PG обычный."""
+    return [
+        [True] * 32 for _ in rollout.spec.response_ids
+    ]
+
+
+def _no_mask_penalty(rollout) -> list[list[bool]]:
+    """Синтетическая маска: запрещены id 0 и 1 на каждой позиции."""
+    rows = []
+    for _token in rollout.spec.response_ids:
+        row = [True] * 32
+        row[0] = False
+        row[1] = False
+        rows.append(row)
+    return rows
+
+
+def test_toy_masked_pg_full_mask_equals_plain_pg():
+    groups = [make_group([1.0, 0.0, 1.0, 0.0])]
+    masked = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32),
+        seed=7,
+        lr=0.25,
+        clip_ratio=0.2,
+        objective="masked_pg",
+        mask_fn=_full_mask,
+    )
+    plain = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32),
+        seed=7,
+        lr=0.25,
+        clip_ratio=0.2,
+        loss_fn="clipped_is",
+    )
+    masked_metrics = masked.step_groups(groups, step=0)
+    plain_metrics = plain.step_groups(groups, step=0)
+    assert masked_metrics["status"] == plain_metrics["status"] == "ok"
+    assert masked_metrics["objective"] == "masked_pg"
+    # Пустая маска (logZ = 0): masked_pg совпадает с обычным PG.  У
+    # clipped_is на on-policy шаге лосс равен 0 по построению (Σa=0), поэтому
+    # сверяем с диагностикой PG (−Σa·logp/N): лосс, градиент и веса совпадают.
+    assert masked_metrics["loss"] == pytest.approx(
+        plain_metrics["pg_loss"], abs=1e-8
+    )
+    assert plain_metrics["loss"] == pytest.approx(0.0, abs=1e-8)
+    assert masked_metrics["grad_norm"] == pytest.approx(
+        plain_metrics["grad_norm"], abs=1e-9
+    )
+    assert masked_metrics["logp_ratio_identity"] is True
+    assert masked_metrics["ratio_mean"] == 1.0
+    assert masked_metrics["mask_term_mean"] == pytest.approx(0.0, abs=1e-9)
+    # Обновление одно и то же: веса совпадают численно (SHA-256 не терпит
+    # разницы в последнем бите от logsumexp по полному словарю).
+    for row_masked, row_plain in zip(masked.params["W"], plain.params["W"]):
+        assert row_masked == pytest.approx(row_plain, abs=1e-12)
+    assert masked.params["b"] == pytest.approx(plain.params["b"], abs=1e-12)
+
+
+def _independent_masked_loss(params, prompt_ids, response_ids, advantages, mask):
+    """Независимый расчёт лосса masked_pg (формула спеки, не код носителя)."""
+    size = len(params["b"])
+    loss_sum = 0.0
+    total = 0.0
+    previous = int(prompt_ids[-1])
+    for index, (token, advantage) in enumerate(zip(response_ids, advantages)):
+        logits = [
+            params["W"][previous][v] + params["b"][v] for v in range(size)
+        ]
+        top = max(logits)
+        log_z_all = top + math.log(sum(math.exp(z - top) for z in logits))
+        q = [z - log_z_all for z in logits]
+        allowed_q = [q[v] for v in range(size) if mask[index][v]]
+        top_allowed = max(allowed_q)
+        log_z_allowed = top_allowed + math.log(
+            sum(math.exp(value - top_allowed) for value in allowed_q)
+        )
+        loss_sum += float(advantage) * (q[int(token)] - log_z_allowed)
+        total += 1.0
+        previous = int(token)
+    return -loss_sum / total
+
+
+def test_toy_masked_pg_gradient_matches_independent_formula():
+    backend = ToyBackend(vocab_size=32)
+    params = backend.init_params(7)
+    prompt_ids = (1, 2, 3)
+    response_ids = (4, 5, 6)
+    advantages = (0.5, -0.3, 0.2)
+    mask = []
+    for index in range(len(response_ids)):
+        row = [True] * 32
+        for banned in (0, 1, 2, 3):
+            row[(banned + index) % 32] = False
+        mask.append(row)
+    total = len(response_ids)
+    loss, grads, aux = backend.masked_loss_and_grad(
+        params, prompt_ids, response_ids, advantages, mask, total
+    )
+    assert loss == pytest.approx(
+        _independent_masked_loss(params, prompt_ids, response_ids, advantages, mask),
+        abs=1e-12,
+    )
+    assert aux["tokens"] == float(total)
+    assert math.isfinite(aux["mask_term_sum"])
+
+    # Аналитический градиент формулы: −(A/N)·(1[v=a] − π_masked) по логитам;
+    # проверяем конечными разностями (независимо от вывода).
+    eps = 1e-6
+    for previous, value in ((1, 4), (4, 5), (5, 6), (1, 31)):
+        bumped = {
+            "W": [row[:] for row in params["W"]],
+            "b": list(params["b"]),
+        }
+        bumped["W"][previous][value] += eps
+        plus = _independent_masked_loss(
+            bumped, prompt_ids, response_ids, advantages, mask
+        )
+        bumped["W"][previous][value] -= 2 * eps
+        minus = _independent_masked_loss(
+            bumped, prompt_ids, response_ids, advantages, mask
+        )
+        numeric = (plus - minus) / (2 * eps)
+        assert grads["W"][previous][value] == pytest.approx(numeric, abs=1e-5)
+
+
+def test_toy_masked_pg_single_allowed_token_has_zero_contribution():
+    backend = ToyBackend(vocab_size=32)
+    params = backend.init_params(7)
+    prompt_ids = (1, 2, 3)
+    response_ids = (4, 5, 6)
+    mask = []
+    for token in response_ids:
+        row = [False] * 32
+        row[token] = True
+        mask.append(row)
+    logp_raw, _entropy = backend.logprobs(params, prompt_ids, response_ids)
+    loss, grads, aux = backend.masked_loss_and_grad(
+        params, prompt_ids, response_ids, (1.0, 0.5, -0.5), mask, 3
+    )
+    # Единственный allowed-токен: logZ = logp_raw выбранного токена → вклад 0.
+    assert aux["mask_term_sum"] == pytest.approx(sum(logp_raw), abs=1e-12)
+    assert aux["masked_logp_sum"] == pytest.approx(0.0, abs=1e-12)
+    assert loss == pytest.approx(0.0, abs=1e-12)
+    assert backend.grad_norm(grads) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_jax_tiny_masked_pg_step_is_finite_and_updates():
+    """Host-only: masked_pg на tiny net/ (CPU) — число, градиент, обновление."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    cfg = rl.tiny_model_config()
+    optimizer = rl.PolicyOptimizer(
+        cfg,
+        seed=1337,
+        lr=1e-3,
+        clip_ratio=0.2,
+        objective="masked_pg",
+        mask_fn=_no_mask_penalty,
+    )
+    before = optimizer.tree_hash()
+    metrics = optimizer.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=0)
+    after = optimizer.tree_hash()
+    assert metrics["status"] == "ok"
+    for key in ("loss", "grad_norm", "entropy_masked", "mask_term_mean",
+                "logp_old_masked", "pg_loss"):
+        assert metrics[key] is not None and math.isfinite(metrics[key]), key
+    assert metrics["grad_norm"] > 0.0
+    assert metrics["mask_term_mean"] < 0.0  # logZ лог-софтмакса по allowed
+    assert metrics["logp_ratio_identity"] is True
+    assert metrics["ratio_mean"] == 1.0
+    assert after != before
+
+
+def test_jax_tiny_masked_pg_single_token_mask_logz_equals_logp_raw():
+    """Host-only: маска из одного токена — logZ = logp_raw, вклад 0."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    cfg = rl.tiny_model_config()
+    backend = rl.JaxPolicyBackend(cfg)
+    params = backend.init_params(1337)
+    prompt_ids = (1, 2, 3)
+    response_ids = (9, 11, 13)
+    mask = []
+    for token in response_ids:
+        row = [False] * int(cfg.vocab_size)
+        row[token] = True
+        mask.append(row)
+    logp_raw, _entropy = backend.logprobs(params, prompt_ids, response_ids)
+    loss, grads, aux = backend.masked_loss_and_grad(
+        params, prompt_ids, response_ids, [1.0, 1.0, 1.0], mask, 3
+    )
+    assert abs(loss) < 1e-5
+    assert aux["mask_term_sum"] == pytest.approx(sum(logp_raw), abs=1e-5)
+    assert aux["masked_logp_sum"] == pytest.approx(0.0, abs=1e-5)
+    assert backend.grad_norm(grads) < 1e-5

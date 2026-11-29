@@ -71,6 +71,12 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   ``prompt_ids``/``response_ids``: ровно те id, что поданы в модель и выданы
   моделью (пустые id — поля не добавляются); ``/health`` получает
   ``"return_ids": true``.  Без флага тело ответа и health прежние побайтово.
+* ``/health`` отдаёт идентификатор весов для сверки on-policy перезагрузки:
+  ``tree_hash`` — 16-символьный префикс ``net.checkpoint.tree_hash(params)``
+  (считается один раз при загрузке, до загрузки — ``null``), а также
+  ``no_repeat_ngram`` и ``role_max_tokens`` (``null`` до загрузки) и ``ckpt``
+  — каталог ``--ckpt`` без домашнего префикса (поле отсутствует, если
+  ``--ckpt`` не задан).  Генерация от этих полей не меняется.
 * ``--guard-temperature {zero,request}`` (по умолчанию ``zero``) —
   температура при включённой грамматике: ``zero`` — принудительный 0
   (AD-11, прежнее поведение побайтово); ``request`` — температура и top_p
@@ -1416,6 +1422,28 @@ def _load_tokenizer(tokenizer_dir: Path, config_path: Path, cfg: Any) -> _Tokeni
     return _TokenizerAdapter(tokenizer, actual)
 
 
+#: Домашний префикс любого пользователя — как в журналах стадий (C-054).
+_HOME_PATH_RE = re.compile(r"/home/[A-Za-z0-9_.-]+/")
+
+
+def _sanitize_health_path(path: Path) -> str:
+    """Путь чекпойнта для ``/health`` без абсолютного домашнего префикса.
+
+    Артефакт наблюдаемости не должен нести локальную фактуру контура
+    (C-054): путь под ``$HOME`` показывается как ``~/…``; путь под чужим
+    домашним префиксом теряет его; остальные пути — как есть.
+    """
+    candidate = Path(path).expanduser()
+    try:
+        resolved = candidate.resolve()
+    except OSError:  # pragma: no cover — битый путь
+        resolved = candidate
+    try:
+        return "~/" + resolved.relative_to(Path.home().resolve()).as_posix()
+    except ValueError:
+        return _HOME_PATH_RE.sub("~/", resolved.as_posix())
+
+
 def _resolve_params_dir(ckpt: Path) -> Path:
     """``--ckpt`` — каталог шага (с ``params/``) или каталог Orbax-дерева."""
     if (ckpt / "params").is_dir():
@@ -1515,10 +1543,18 @@ class PocketModel:
         self._eos_id: Optional[int] = None
         self._token_index: Optional[_TokenIndex] = None
         self._schema_doc: Optional[dict[str, Any]] = None
+        #: 16-символьный префикс ``net.checkpoint.tree_hash(params)``:
+        #: считается один раз при загрузке и кэшируется для ``/health``.
+        self._tree_hash: Optional[str] = None
 
     @property
     def loaded(self) -> bool:
         return self._loaded
+
+    @property
+    def tree_hash(self) -> Optional[str]:
+        """Идентификатор весов для ``/health`` (``None`` до загрузки)."""
+        return self._tree_hash
 
     def _load(self) -> None:
         if self._loaded:
@@ -1570,6 +1606,8 @@ class PocketModel:
         self._eos_id = eos_id
         self._token_index = token_index
         self._generate_fast = infer_mod.generate_fast
+        # Идентификатор весов — один раз при загрузке (кэш для /health).
+        self._tree_hash = str(checkpoint_mod.tree_hash(params))[:16]
         self._loaded = True
 
     def ensure_loaded(self) -> None:
@@ -2115,16 +2153,28 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 — имя метода HTTP
         path = self.path.split("?", 1)[0]
         if path == "/health":
+            model = self.app.model
+            loaded = bool(model.loaded)
             health: dict[str, Any] = {
                 "status": "ok",
                 "model": MODEL_NAME,
-                "loaded": bool(self.app.model.loaded),
+                "loaded": loaded,
                 "seed": int(self.app.default_seed),
             }
-            if getattr(self.app.model, "return_ids", False):
+            if getattr(model, "return_ids", False):
                 health["return_ids"] = True
-            if getattr(self.app.model, "guard_temperature", "zero") == "request":
+            if getattr(model, "guard_temperature", "zero") == "request":
                 health["guard_temperature"] = "request"
+            # Идентификатор весов и параметры сэмплера: до загрузки — null,
+            # после — фактические значения (проверка on-policy перезагрузки).
+            ckpt = getattr(model, "ckpt", None)
+            if ckpt is not None:
+                health["ckpt"] = _sanitize_health_path(ckpt) if loaded else None
+            health["tree_hash"] = model.tree_hash if loaded else None
+            health["no_repeat_ngram"] = (
+                int(model.no_repeat_ngram) if loaded else None
+            )
+            health["role_max_tokens"] = int(model.role_max_tokens) if loaded else None
             self._send_json(200, health)
             return
         if path == "/v1/models":

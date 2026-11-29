@@ -13,8 +13,11 @@ import inspect
 import json
 import math
 import re
+import shlex
 import sys
+import threading
 import types
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -926,3 +929,401 @@ def test_pad_bucket_default_off_and_explicit_value():
     assert rl.parse_args(["--pad-bucket", "64"]).pad_bucket == 64
     with pytest.raises(SystemExit):
         rl.parse_args(["--pad-bucket", "-1"])
+
+
+# --------------------------------------------------------------------------- #
+# Честный on-policy режим: перезагрузка фасада, сверка tree_hash, masked_pg
+# --------------------------------------------------------------------------- #
+
+
+class _ReloadFacade:
+    """Состояние фейкового фасада: /health и выдача id в ответе чата."""
+
+    state_file: Path | None = None
+    fixed_tree_hash: str | None = None
+    no_repeat_ngram: int = 0
+    guard_temperature: str = "request"
+    initial_tree_hash: str = "0" * 16
+    payloads: list[dict] = []
+
+    @classmethod
+    def reset(cls, state_file: Path | None) -> None:
+        cls.state_file = state_file
+        cls.fixed_tree_hash = None
+        cls.no_repeat_ngram = 0
+        cls.guard_temperature = "request"
+        cls.payloads = []
+
+    @classmethod
+    def tree_hash(cls) -> str:
+        if cls.fixed_tree_hash is not None:
+            return cls.fixed_tree_hash
+        if cls.state_file is not None and cls.state_file.is_file():
+            value = cls.state_file.read_text(encoding="utf-8").strip()
+            if value:
+                return value
+        return cls.initial_tree_hash
+
+
+class _FacadeHandler(BaseHTTPRequestHandler):
+    """GET /health + POST /v1/chat/completions кодами фасада."""
+
+    def log_message(self, *args):  # тишина в выводе теста
+        return
+
+    def _send(self, status: int, body: dict) -> None:
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:  # noqa: N802 — имя метода HTTP
+        if self.path.split("?", 1)[0] != "/health":
+            self._send(404, {"error": "not found"})
+            return
+        self._send(
+            200,
+            {
+                "status": "ok",
+                "model": "fake",
+                "loaded": True,
+                "tree_hash": _ReloadFacade.tree_hash(),
+                "no_repeat_ngram": _ReloadFacade.no_repeat_ngram,
+                "guard_temperature": _ReloadFacade.guard_temperature,
+                "role_max_tokens": 256,
+            },
+        )
+
+    def do_POST(self) -> None:  # noqa: N802 — имя метода HTTP
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        _ReloadFacade.payloads.append(payload)
+        # Соседние запросы группы чередуют награды: группа не константна.
+        content = (
+            r9_content("complete")
+            if len(_ReloadFacade.payloads) % 2
+            else r9_content("blocked")
+        )
+        self._send(
+            200,
+            {
+                "choices": [
+                    {
+                        "message": {"content": content},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+                "prompt_ids": [1, 2, 3],
+                "response_ids": [4, 5, 6],
+            },
+        )
+
+
+@pytest.fixture()
+def reload_facade(tmp_path: Path):
+    """Фейковый фасад в потоке; state_file меняется командой резагрузки."""
+    state_file = tmp_path / "facade_tree_hash.txt"
+    _ReloadFacade.reset(state_file)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _FacadeHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}/v1"
+    try:
+        yield base_url, state_file
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        _ReloadFacade.reset(None)
+
+
+def _write_reload_script(tmp_path: Path, *, exit_code: int = 0) -> Path:
+    """Скрипт перезагрузки: читает ``{ckpt}/meta.json`` и меняет tree_hash."""
+    script = tmp_path / "fake_reload.py"
+    script.write_text(
+        "import json, sys\n"
+        "ckpt, state = sys.argv[1], sys.argv[2]\n"
+        "meta = json.load(open(ckpt + '/meta.json', encoding='utf-8'))\n"
+        "hash_value = str(meta['tree_hash'])[:16]\n"
+        "if len(sys.argv) > 3:\n"
+        "    hash_value = sys.argv[3]\n"
+        "open(state, 'w', encoding='utf-8').write(hash_value)\n"
+        f"sys.exit({int(exit_code)})\n",
+        encoding="utf-8",
+    )
+    return script
+
+
+def _reload_command(script: Path, state_file: Path, *extra: str) -> str:
+    parts = [
+        shlex.quote(sys.executable),
+        shlex.quote(str(script)),
+        "{ckpt}",
+        shlex.quote(str(state_file)),
+        *extra,
+    ]
+    return " ".join(parts)
+
+
+def _http_stage_args(
+    tmp_path: Path,
+    train: Path,
+    base_url: str,
+    *,
+    golden: Path | None = None,
+    steps: int = 2,
+    extra: tuple[str, ...] = (),
+) -> "rl.argparse.Namespace":
+    argv = [
+        "--train", str(train),
+        "--repo-root", str(tmp_path),
+        "--out", "out",
+        "--preflight-gate", "off",
+        "--provider", "http",
+        "--base-url", base_url,
+        "--group-size", "2",
+        "--prompts-per-step", "1",
+        "--steps", str(steps),
+        "--optimizer", "on",
+        "--policy-init", "random",
+        "--checkpoint-dir", str(tmp_path / "checkpoints"),
+        "--eval-every", "1",
+    ]
+    if golden is not None:
+        argv.extend(["--golden", str(golden)])
+    argv.extend(extra)
+    return rl.parse_args(argv)
+
+
+def _toy_optimizer() -> "rl.PolicyOptimizer":
+    from test_run_rl_roles_optimizer import ToyBackend
+
+    return rl.PolicyOptimizer(backend=ToyBackend(vocab_size=32), seed=7, lr=0.5)
+
+
+def test_on_policy_reload_after_each_step(tmp_path: Path, reload_facade) -> None:
+    """(а) команда вызвана каждый шаг с {ckpt}; журнал — on_policy/reload."""
+    base_url, state_file = reload_facade
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    script = _write_reload_script(tmp_path)
+    args = _http_stage_args(
+        tmp_path,
+        train,
+        base_url,
+        golden=golden,
+        extra=(
+            "--reload-cmd", _reload_command(script, state_file),
+            "--reload-timeout", "10",
+            "--eval-temperature", "0",
+        ),
+    )
+    optimizer = _toy_optimizer()
+    journal, code = rl.run_stage(args, optimizer=optimizer)
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["on_policy"] is True
+    assert journal["reload_cmd_enabled"] is True
+    assert journal["sampler"] == {
+        "provider": "http",
+        "base_url": base_url,
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "max_new_tokens": 160,
+    }
+    assert journal["golden_eval"] == {
+        "provider": "http",
+        "temperature": 0.0,
+        "n": 1,
+    }
+    steps = journal["step_history"]
+    assert [entry["step"] for entry in steps] == [0, 1]
+    hashes = []
+    for index, entry in enumerate(steps, start=1):
+        reload_block = entry["reload"]
+        assert reload_block["ckpt"] == f"checkpoints/step-{index:06d}"
+        assert reload_block["seconds"] >= 0.0
+        assert reload_block["warmup_seconds"] >= 0.0
+        assert entry["policy_tree_hash"]
+        hashes.append(entry["policy_tree_hash"])
+        assert (
+            tmp_path / "checkpoints" / f"step-{index:06d}" / "meta.json"
+        ).is_file()
+    assert hashes[0] != hashes[1]
+    assert hashes[-1] == journal["optimizer"]["tree_hash_after"]
+    # Команда перезагрузки подставляла {ckpt} и обновляла tree_hash фасада:
+    # к концу прогона state_file несёт префикс последнего чекпойнта.
+    assert state_file.read_text(encoding="utf-8").strip() == hashes[-1][:16]
+    # Golden-оценка шла температурой замера, роллауты — температурой сэмплера.
+    assert any(
+        payload.get("temperature") == 0.0 and payload.get("max_tokens", 0) > 1
+        for payload in _ReloadFacade.payloads
+    )
+    assert any(
+        payload.get("temperature") == 1.0 for payload in _ReloadFacade.payloads
+    )
+    assert any(
+        payload.get("max_tokens") == 1 for payload in _ReloadFacade.payloads
+    ), "тёплый запрос перезагрузки не отправлен"
+    serialized = json.dumps(journal, ensure_ascii=False)
+    assert not HOME_PATH_RE.search(serialized)
+
+
+def test_reload_nonzero_exit_is_reload_failed(tmp_path: Path, reload_facade) -> None:
+    """(б) ненулевой код команды перезагрузки → reload_failed."""
+    base_url, state_file = reload_facade
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    script = _write_reload_script(tmp_path, exit_code=3)
+    args = _http_stage_args(
+        tmp_path,
+        train,
+        base_url,
+        steps=1,
+        extra=(
+            "--reload-cmd", _reload_command(script, state_file),
+            "--reload-timeout", "10",
+        ),
+    )
+    journal, code = rl.run_stage(args, optimizer=_toy_optimizer())
+    assert code == 1
+    assert journal["status"] == "reload_failed"
+    assert "reload_failed" in journal["error"]
+    assert "код 3" in journal["error"]
+
+
+def test_reload_foreign_tree_hash_is_mismatch(tmp_path: Path, reload_facade) -> None:
+    """(в) фасад отдаёт чужой tree_hash → reload_mismatch (fail-closed)."""
+    base_url, state_file = reload_facade
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    script = _write_reload_script(tmp_path)
+    foreign = "f" * 16
+    args = _http_stage_args(
+        tmp_path,
+        train,
+        base_url,
+        steps=1,
+        extra=(
+            "--reload-cmd", _reload_command(script, state_file, foreign),
+            "--reload-timeout", "10",
+        ),
+    )
+    journal, code = rl.run_stage(args, optimizer=_toy_optimizer())
+    assert code == 1
+    assert journal["status"] == "reload_mismatch"
+    assert "reload_mismatch" in journal["error"]
+
+
+def test_http_without_reload_marks_off_policy(tmp_path: Path, reload_facade) -> None:
+    """(г) http без --reload-cmd: стадия идёт, но помечена off-policy."""
+    base_url, _state_file = reload_facade
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = _http_stage_args(tmp_path, train, base_url, steps=1)
+    journal, code = rl.run_stage(args, optimizer=_toy_optimizer())
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["on_policy"] is False
+    assert "off_policy_rollouts" in journal["warnings"]
+    assert journal["reload_cmd_enabled"] is False
+
+
+def test_masked_pg_http_requests_force_top_p_one(
+    tmp_path: Path, reload_facade
+) -> None:
+    """(д) masked_pg: запросы HTTPProvider несут top_p=1.0 и T=1.0."""
+    base_url, _state_file = reload_facade
+    args = rl.parse_args(
+        [
+            "--train", "unused.jsonl",
+            "--repo-root", str(tmp_path),
+            "--provider", "http",
+            "--base-url", base_url,
+            "--objective", "masked_pg",
+        ]
+    )
+    provider = rl.build_provider(args, tmp_path)
+    assert isinstance(provider, rl.HTTPProvider)
+    assert provider.masked_pg is True
+    prompt = rl.Prompt(
+        id="p0",
+        role="r9",
+        messages=({"role": "user", "content": "x"},),
+        user_text="x",
+        expected={"status": "complete"},
+    )
+    specs = provider.generate(prompt, 1, seed=1, step=0, attempt=0, prompt_index=0)
+    assert specs[0].response_ids == (4, 5, 6)
+    payload = _ReloadFacade.payloads[-1]
+    assert payload["top_p"] == 1.0
+    assert payload["temperature"] == 1.0
+
+
+def test_masked_pg_sampler_mismatch_on_no_repeat(
+    tmp_path: Path, reload_facade
+) -> None:
+    """(д) фасад с no_repeat_ngram ≠ 0 → sampler_mismatch с флагами подъёма."""
+    base_url, _state_file = reload_facade
+    _ReloadFacade.no_repeat_ngram = 2
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = rl.parse_args(
+        [
+            "--train", str(train),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--preflight-gate", "off",
+            "--provider", "http",
+            "--base-url", base_url,
+            "--objective", "masked_pg",
+            "--role", "r9",
+            "--steps", "1",
+        ]
+    )
+    journal, code = rl.run_stage(args)
+    assert code == 1
+    assert journal["status"] == "sampler_mismatch"
+    assert "no_repeat_ngram=2" in journal["error"]
+    assert "--decode-guard r9" in journal["error"]
+    assert "--guard-temperature request" in journal["error"]
+    assert "--no-repeat-ngram 0" in journal["error"]
+    assert "--return-ids" in journal["error"]
+
+
+def test_masked_pg_sampler_mismatch_on_guard_temperature(
+    tmp_path: Path, reload_facade
+) -> None:
+    """(д) фасад в режиме zero → sampler_mismatch (политика T=1 не та)."""
+    base_url, _state_file = reload_facade
+    _ReloadFacade.guard_temperature = "zero"
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = rl.parse_args(
+        [
+            "--train", str(train),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--preflight-gate", "off",
+            "--provider", "http",
+            "--base-url", base_url,
+            "--objective", "masked_pg",
+            "--steps", "1",
+        ]
+    )
+    journal, code = rl.run_stage(args)
+    assert code == 1
+    assert journal["status"] == "sampler_mismatch"
+    assert "guard_temperature" in journal["error"]
+
+
+def test_masked_pg_requires_tokenizer_for_optimizer(tmp_path: Path) -> None:
+    """masked_pg с шагом оптимизатора без --tokenizer — StageError."""
+    cfg = rl.tiny_model_config()
+    args = rl.parse_args(
+        [
+            "--train", "unused.jsonl",
+            "--repo-root", str(tmp_path),
+            "--objective", "masked_pg",
+        ]
+    )
+    with pytest.raises(rl.StageError, match="tokenizer"):
+        rl.build_optimizer(args, tmp_path, cfg=cfg)

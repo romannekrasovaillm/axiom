@@ -27,7 +27,21 @@
   (не ``parse_error``/``timeout``) ≥ ``ceil(K/2)``; шаг без жизнеспособных
   групп останавливает прогон со статусом ``no_viable_groups`` (ADR-085 §8);
 * **журнал** — схема ``axiom-rl-roles-journal/2`` с путями только
-  относительными или ``~/…`` (C-054).
+  относительными или ``~/…`` (C-054);
+* **честный on-policy** (``--provider http --reload-cmd "<шаблон>"``) —
+  после каждого шага оптимизатора чекпойнт политики сохраняется, шаблон
+  перезагружает фасад с подстановкой ``{ckpt}``, стадия ждёт ``/health``
+  ``status: ok``, шлёт тёплый запрос и сверяет 16-символьный префикс
+  ``tree_hash`` фасада с ``tree_hash_after`` оптимизатора
+  (``reload_mismatch`` — fail-closed).  Журнал помечает ``on_policy: true``;
+  ``--provider http`` без ``--reload-cmd`` при шаге оптимизатора —
+  ``on_policy: false`` и предупреждение ``off_policy_rollouts``;
+* **объектив** ``--objective {clipped_is,masked_pg}`` — ``masked_pg`` даёт
+  точный policy gradient политики «модель × грамматика»
+  ``π(a|s) = exp(z_a)/Σ_{b∈allowed(s)} exp(z_b)``: маска ``allowed`` —
+  реплика грамматики фасада по префиксу из ``env/pocket_server.py``,
+  лосс ``−(1/N) Σ A·(logp_raw − logZ_allowed)``, один шаг на батч
+  (``logp_ratio_identity``); golden-оценка идёт ``--eval-temperature``.
 
 Генерация роллаутов отделена от алгоритмики: инструмент принимает кассету
 ответов ``--rollouts`` (jsonl), HTTP-провайдер ``--base-url`` (фасад
@@ -70,8 +84,10 @@ import hashlib
 import json
 import math
 import re
+import shlex
 import shutil
 import socket
+import subprocess
 import sys
 import time
 import urllib.error
@@ -106,6 +122,11 @@ CLAMPED_STOP_REASONS: tuple[str, ...] = ("max_tokens", "timeout")
 INVALID_STOP_REASONS: tuple[str, ...] = ("parse_error", "timeout")
 
 LOSS_FNS: tuple[str, ...] = ("clipped_is", "importance_sampling")
+
+#: Объективы шага: ``clipped_is`` — прежнее поведение (отношение ρ), ``masked_pg``
+#: — точный policy gradient политики «модель × грамматика»
+#: ``π(a|s) = exp(z_a) / Σ_{b∈allowed(s)} exp(z_b)`` (честный on-policy режим).
+OBJECTIVES: tuple[str, ...] = ("clipped_is", "masked_pg")
 
 #: Открывающие последовательности формы контракта по роли (ADR-084 §2).
 CONTRACT_OPENINGS: dict[str, tuple[str, ...]] = {
@@ -145,6 +166,15 @@ DEFAULT_MODEL_CONFIG = "net/config-arch195m.json"
 
 #: Дефолты HTTP-провайдера (фасад env.pocket_server).
 DEFAULT_HTTP_TIMEOUT_S = 120.0
+
+#: Таймаут перезагрузки фасада (команда и ожидание /health), с.
+DEFAULT_RELOAD_TIMEOUT_S = 900.0
+
+#: Период полла /health при перезагрузке фасада, с.
+HEALTH_POLL_INTERVAL_S = 0.25
+
+#: Схема контракта ролей по умолчанию (та же, что у фасада).
+DEFAULT_ROLE_SCHEMA = "docs/specs/role-sft-v1.schema.json"
 
 #: Фильтр абсолютных домашних путей (C-054).
 _HOME_PATH_RE = re.compile(r"/home/[A-Za-z0-9_.-]+/")
@@ -196,6 +226,14 @@ def resolve_input(path: Any, repo_root: Path) -> Path:
     """Входной путь: ``~`` раскрывается, относительный — от корня кейса."""
     candidate = Path(str(path)).expanduser()
     return candidate if candidate.is_absolute() else (repo_root / candidate)
+
+
+def health_url(base_url: str) -> str:
+    """``/health`` фасада из OpenAI-совместимого ``base_url`` (…/v1)."""
+    root = str(base_url).rstrip("/")
+    if root.endswith("/v1"):
+        root = root[: -len("/v1")]
+    return root + "/health"
 
 
 # ---------------------------------------------------------------------------
@@ -810,6 +848,12 @@ class HTTPProvider(Provider):
     ``gen_ids``), они попадают в :class:`RolloutSpec` и шаг оптимизатора
     может обновлять веса.  Без токенных id шаг честно отказывает
     (``optimizer_no_token_ids``), а не выдаёт ноль за обучение.
+
+    Режим ``masked_pg`` (честный on-policy): сэмплер роллаутов —
+    ``temperature=1.0``, ``top_p=1.0`` (маска грамматики внутри фасада);
+    ``/health``/прогрев используются перезагрузкой фасада после шага, а
+    golden-клоны (``with_eval_temperature``) берут ``--eval-temperature``
+    при том же ``top_p=1.0``.
     """
 
     def __init__(
@@ -821,6 +865,8 @@ class HTTPProvider(Provider):
         max_new_tokens: int = 160,
         temperature: float = 1.0,
         top_p: float = 0.95,
+        masked_pg: bool = False,
+        eval_sampling: bool = False,
         opener: Optional[urllib.request.OpenerDirector] = None,
     ) -> None:
         self.base_url = str(base_url).rstrip("/")
@@ -829,19 +875,150 @@ class HTTPProvider(Provider):
         self.max_new_tokens = int(max_new_tokens)
         self.temperature = float(temperature)
         self.top_p = float(top_p)
+        #: ``masked_pg``: сэмплер политики «модель × грамматика» — top_p 1.0
+        #: принудительно (T=1 ставит стадия при сборке провайдера).
+        self.masked_pg = bool(masked_pg)
+        #: Golden-оценка: температура замера (``--eval-temperature``), а не
+        #: роллаута; top_p=1.0 при ``masked_pg`` сохраняется.
+        self.eval_sampling = bool(eval_sampling)
         self.opener = opener or urllib.request.build_opener()
+
+    def _sampling_params(self) -> tuple[float, float]:
+        """Фактические ``(temperature, top_p)`` запроса сэмплирования."""
+        if self.masked_pg and not self.eval_sampling:
+            return 1.0, 1.0
+        return float(self.temperature), (1.0 if self.masked_pg else float(self.top_p))
+
+    def with_eval_temperature(self, temperature: float) -> "HTTPProvider":
+        """Клон для golden-оценки: температура замера, top_p сэмплера."""
+        return HTTPProvider(
+            self.base_url,
+            model=self.model,
+            timeout=self.timeout,
+            max_new_tokens=self.max_new_tokens,
+            temperature=float(temperature),
+            top_p=self.top_p,
+            masked_pg=self.masked_pg,
+            eval_sampling=True,
+            opener=self.opener,
+        )
 
     def _request_seed(self, seed: int, sample_index: int) -> int:
         """Сид сэмпла: детерминированный, без времени и ``random``."""
         return (int(seed) + 7919 * int(sample_index)) % (2**31 - 1)
 
-    def _post(self, messages: Sequence[dict[str, str]], seed: int) -> dict[str, Any]:
+    def fetch_health(self, timeout: Optional[float] = None) -> dict[str, Any]:
+        """GET ``/health`` без исключений: ``{"error": …}`` при недоступности."""
+        url = health_url(self.base_url)
+        request = urllib.request.Request(url, method="GET")
+        wait = self.timeout if timeout is None else float(timeout)
+        try:
+            with self.opener.open(request, timeout=wait) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:300]
+            except OSError:
+                detail = ""
+            return {"error": f"HTTP {exc.code}: {detail}".strip()}
+        except (socket.timeout, TimeoutError) as exc:
+            return {"error": f"timeout: {exc}"}
+        except urllib.error.URLError as exc:
+            return {"error": f"{type(exc).__name__}: {exc.reason}"}
+        except OSError as exc:
+            return {"error": f"{type(exc).__name__}: {exc}"}
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            return {"error": f"ответ /health не JSON: {exc}"}
+        if not isinstance(body, dict):
+            return {"error": "/health вернул не объект"}
+        return body
+
+    def wait_health(
+        self, timeout: float, *, require_tree_hash: bool = False
+    ) -> dict[str, Any]:
+        """Полл ``/health`` до ``status: ok`` (и ``tree_hash``, если нужно).
+
+        Таймаут — тот же, что у команды перезагрузки; неготовность фасада
+        после перезагрузки — ``StageError('reload_failed')`` (fail-closed).
+        """
+        deadline = time.monotonic() + float(timeout)
+        last: dict[str, Any] = {}
+        while True:
+            remaining = max(1.0, deadline - time.monotonic())
+            last = self.fetch_health(timeout=min(self.timeout, remaining))
+            ready = last.get("status") == "ok"
+            if require_tree_hash:
+                ready = ready and last.get("tree_hash") is not None
+            if ready:
+                return last
+            if time.monotonic() >= deadline:
+                reason = last.get("error") or json.dumps(
+                    {
+                        key: last.get(key)
+                        for key in ("status", "loaded", "tree_hash")
+                    },
+                    ensure_ascii=False,
+                )
+                raise StageError(
+                    f"reload_failed: /health не готов за {float(timeout)} с: "
+                    + sanitize_message(str(reason))
+                )
+            time.sleep(min(HEALTH_POLL_INTERVAL_S, max(0.0, deadline - time.monotonic())))
+
+    def warmup(self, timeout: Optional[float] = None) -> float:
+        """Тёплый запрос после перезагрузки: ``max_tokens=1``, T=0.
+
+        Возвращает секунды прогрева; отказ прогрева — ``reload_failed``
+        (роллауты следующего шага не должны идти на неготовый фасад).
+        """
         url = self.base_url + "/chat/completions"
         payload = {
             "model": self.model,
+            "messages": [{"role": "user", "content": "warmup"}],
+            "temperature": 0.0,
+            "top_p": 1.0,
+            "max_tokens": 1,
+            "seed": 1337,
+            "stream": False,
+        }
+        request = urllib.request.Request(
+            url,
+            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        started = time.perf_counter()
+        wait = self.timeout if timeout is None else float(timeout)
+        try:
+            with self.opener.open(request, timeout=wait) as response:
+                response.read()
+        except urllib.error.HTTPError as exc:
+            try:
+                detail = exc.read().decode("utf-8", errors="replace")[:300]
+            except OSError:
+                detail = ""
+            raise StageError(
+                f"reload_failed: тёплый запрос HTTP {exc.code}: "
+                + sanitize_message(detail)
+            ) from exc
+        except (socket.timeout, TimeoutError) as exc:
+            raise StageError(f"reload_failed: тёплый запрос timeout: {exc}") from exc
+        except (urllib.error.URLError, OSError) as exc:
+            raise StageError(
+                f"reload_failed: тёплый запрос не прошёл: {type(exc).__name__}: {exc}"
+            ) from exc
+        return time.perf_counter() - started
+
+    def _post(self, messages: Sequence[dict[str, str]], seed: int) -> dict[str, Any]:
+        url = self.base_url + "/chat/completions"
+        temperature, top_p = self._sampling_params()
+        payload = {
+            "model": self.model,
             "messages": [dict(item) for item in messages],
-            "temperature": self.temperature,
-            "top_p": self.top_p,
+            "temperature": temperature,
+            "top_p": top_p,
             "max_tokens": self.max_new_tokens,
             "seed": int(seed),
             "stream": False,
@@ -965,14 +1142,193 @@ class HTTPProvider(Provider):
         return specs
 
 
+class GrammarMaskBuilder:
+    """Маски ``allowed(s)`` роли — реплика грамматики фасада по префиксу.
+
+    Реализации не копируются: :class:`~env.pocket_server.RoleJsonGrammar`,
+    ``_TokenIndex`` и ``_RoleGuardDecoder`` импортируются из
+    ``env/pocket_server.py`` (импорт ленивый — ``jax`` на уровне модуля не
+    тянется).  Для позиции ``t`` маска — дополнение ``banned``, которое
+    вернул бы фасад: ``ban_fn(prompt_ids + response_ids[:t])`` при
+    ``--decode-guard <role> --no-repeat-ngram 0``; на принимающем состоянии
+    разрешён только ``eos`` — как в сэмплере фасада.
+    """
+
+    def __init__(
+        self,
+        tokenizer_path: Path,
+        schema_path: Path,
+        *,
+        vocab_size: int,
+    ) -> None:
+        import env.pocket_server as pocket  # noqa: PLC0415 — ленивый импорт
+        from build_sft_mix import TokenizerV2  # noqa: PLC0415 — словарь v2
+
+        tokenizer = TokenizerV2(Path(tokenizer_path))
+        adapter = pocket._TokenizerAdapter(
+            tokenizer, str(getattr(tokenizer, "sha256", ""))
+        )
+        if int(adapter.vocab_size) != int(vocab_size):
+            raise StageError(
+                "masked_pg: словарь токенизатора не совпал с cfg.vocab_size "
+                f"({int(adapter.vocab_size)} != {int(vocab_size)})"
+            )
+        eos_id = int(adapter.eos_id)
+        self.vocab_size = int(vocab_size)
+        self.table = pocket._TokenIndex(
+            adapter.token_bytes(),
+            self.vocab_size,
+            eos_id,
+            exclude_ids=frozenset(adapter._added_tokens) | {eos_id},
+        )
+        self._grammar_cls = pocket.RoleJsonGrammar
+        self._decoder_cls = pocket._RoleGuardDecoder
+        try:
+            document = json.loads(Path(schema_path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise StageError(
+                "masked_pg: схема роли не читается: "
+                f"{sanitize_path(schema_path)}: {exc}"
+            ) from exc
+        if not isinstance(document, dict):
+            raise StageError(
+                f"masked_pg: схема роли — не JSON-объект: {sanitize_path(schema_path)}"
+            )
+        self.schema = document
+
+    def allowed_mask(
+        self,
+        role: str,
+        prompt_ids: Sequence[int],
+        response_ids: Sequence[int],
+    ) -> list[Any]:
+        """Маска ``(n_resp, vocab)``: True — токен разрешён грамматикой роли.
+
+        Роль и ``has_tools`` — как у фасада: запросы стадии не несут
+        ``tools[]``, поэтому ``has_tools=False`` (плоская ветвь r2_call).
+        """
+        import numpy as np  # noqa: PLC0415 — нужен только для masked_pg
+
+        role = str(role).lower()
+        if role not in SUPPORTED_ROLES:
+            raise StageError(f"masked_pg: роль {role!r} не поддерживается")
+        try:
+            grammar = self._grammar_cls(role, self.schema, has_tools=False)
+            decoder = self._decoder_cls(grammar, self.table, 0)
+        except StageError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — отказ грамматики
+            raise StageError(
+                f"masked_pg: грамматика роли {role} не собрана: {exc}"
+            ) from exc
+        ban = decoder.ban_fn(len(prompt_ids))
+        prefix = [int(token) for token in prompt_ids]
+        rows: list[Any] = []
+        for token in response_ids:
+            try:
+                banned = ban(prefix)
+            except StageError:
+                raise
+            except Exception as exc:  # noqa: BLE001 — префикс вне грамматики
+                raise StageError(
+                    f"masked_pg: маска роли {role} на позиции {len(rows)} "
+                    f"не построена: {exc}"
+                ) from exc
+            row = np.ones(self.vocab_size, dtype=np.bool_)
+            if banned:
+                row[
+                    np.fromiter(
+                        (int(value) for value in banned),
+                        dtype=np.int64,
+                        count=len(banned),
+                    )
+                ] = False
+            rows.append(row)
+            prefix.append(int(token))
+        return rows
+
+
+def build_mask_fn(args: argparse.Namespace, repo_root: Path, cfg: Any):
+    """Собрать ``mask_fn(rollout) -> allowed-маска`` для ``masked_pg``.
+
+    ``--tokenizer`` обязателен: индекс токенов (id → байты) строится из
+    ``tokenizer.model`` — без словаря маска не воспроизводима.  Схема —
+    ``--schema`` или репо-относительная схема ролей по умолчанию.
+    """
+    tokenizer_raw = getattr(args, "tokenizer", None)
+    if not tokenizer_raw:
+        raise StageError(
+            "masked_pg требует --tokenizer (путь к tokenizer.model): "
+            "маска allowed строится из словаря токенизатора"
+        )
+    tokenizer_path = resolve_input(tokenizer_raw, repo_root)
+    if not tokenizer_path.is_file():
+        raise StageError(
+            f"masked_pg: tokenizer.model не найден: {sanitize_path(tokenizer_path, repo_root)}"
+        )
+    schema_raw = getattr(args, "schema", None) or DEFAULT_ROLE_SCHEMA
+    schema_path = resolve_input(schema_raw, repo_root)
+    if not schema_path.is_file():
+        raise StageError(
+            f"masked_pg: схема роли не найдена: {sanitize_path(schema_path, repo_root)}"
+        )
+    builder = GrammarMaskBuilder(
+        tokenizer_path, schema_path, vocab_size=int(cfg.vocab_size)
+    )
+
+    def mask_fn(rollout: Rollout) -> list[Any]:
+        return builder.allowed_mask(
+            rollout.role,
+            rollout.spec.prompt_ids,
+            rollout.spec.response_ids,
+        )
+
+    return mask_fn
+
+
+def check_masked_sampler(args: argparse.Namespace, provider: HTTPProvider) -> None:
+    """Гейт сэмплера ``masked_pg``: фасад обязан сэмплировать закон политики.
+
+    Политика — маскированный softmax при T=1, top_p=1 и без no-repeat.
+    Фасад, отдающий ``no_repeat_ngram ≠ 0`` или
+    ``guard_temperature ≠ request``, порождает роллауты из другой политики —
+    шаг обучал бы не то распределение (fail-closed ``sampler_mismatch``).
+    """
+    health = provider.fetch_health(timeout=float(args.http_timeout))
+    if health.get("error") or health.get("status") != "ok":
+        raise StageError(
+            "sampler_mismatch: /health фасада недоступен: "
+            + sanitize_message(str(health.get("error") or health))
+        )
+    problems: list[str] = []
+    no_repeat = health.get("no_repeat_ngram")
+    if int(no_repeat or 0) != 0:
+        problems.append(f"no_repeat_ngram={no_repeat} (нужно 0)")
+    guard_temperature = health.get("guard_temperature")
+    if guard_temperature != "request":
+        problems.append(f"guard_temperature={guard_temperature!r} (нужно 'request')")
+    if problems:
+        role = str(getattr(args, "role", "mix"))
+        role_flag = "<role>" if role == "mix" else role
+        raise StageError(
+            "sampler_mismatch: фасад сэмплирует не по политике masked_pg ("
+            + "; ".join(problems)
+            + "); поднимите фасад с --decode-guard "
+            + role_flag
+            + " --guard-temperature request --no-repeat-ngram 0 --return-ids"
+        )
+
+
 def build_provider(args: argparse.Namespace, repo_root: Path) -> Provider:
     """Источник роллаутов по флагам: кассета, HTTP-фасад или пустой.
 
     ``auto`` сохраняет прежнее поведение: ``--rollouts`` — кассета, иначе
     ``--base-url`` — живой фасад, иначе ``ZeroProvider`` (честный
-    ``no_viable_groups``).
+    ``no_viable_groups``).  При ``--objective masked_pg`` сэмплер фасада
+    принудительно T=1, top_p=1 — закон маскированного softmax.
     """
     kind = str(getattr(args, "provider", "auto"))
+    masked_pg = str(getattr(args, "objective", "clipped_is")) == "masked_pg"
     if kind == "auto":
         if args.rollouts:
             kind = "cassette"
@@ -992,8 +1348,9 @@ def build_provider(args: argparse.Namespace, repo_root: Path) -> Provider:
             model=str(getattr(args, "model", "axiom")),
             timeout=float(getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S)),
             max_new_tokens=int(getattr(args, "max_new_tokens", 160)),
-            temperature=float(getattr(args, "temperature", 1.0)),
-            top_p=float(getattr(args, "top_p", 0.95)),
+            temperature=1.0 if masked_pg else float(getattr(args, "temperature", 1.0)),
+            top_p=1.0 if masked_pg else float(getattr(args, "top_p", 0.95)),
+            masked_pg=masked_pg,
         )
     return ZeroProvider()
 
@@ -1240,6 +1597,7 @@ class JaxPolicyBackend:
         self._optimizer = optimizer_mod
         self._loss_grad_fn = None
         self._loss_grad_key: Optional[tuple[float, str]] = None
+        self._masked_loss_grad_fn = None
         self._step_fn = None
         self._logprobs_fn = jax.jit(self._logprobs_impl)
 
@@ -1416,6 +1774,128 @@ class JaxPolicyBackend:
             },
         )
 
+    # -- masked_pg: точный PG политики «модель × грамматика» -------------
+
+    def _make_masked_loss_grad(self):
+        """Лосс ``−(1/N) Σ A·(logp_raw(a) − logZ_allowed)`` по маске позиции.
+
+        ``logZ_allowed`` — ``logsumexp`` лог-софтмакса по позициям
+        ``allowed(s)`` (маска фасада); на позиции с единственным разрешённым
+        токеном вклад нулевой (``logZ = logp_raw`` выбранного токена).
+        Диагностика — суммы энтропии маскированного распределения,
+        ``logZ`` и masked ``logp`` по позициям ответа; ``mask`` (1.0 на
+        реальных токенах ответа) гасит паддинг и голову промпта.
+        """
+        jax = self.jax
+        jnp = self.jnp
+
+        def loss_impl(params, ids, token_adv, allowed, mask, inv_total):
+            logits = self._model.forward(
+                params,
+                self.cfg,
+                ids,
+                chunk_size=max(int(ids.shape[1]), 1),
+                grad_ckpt_policy=str(
+                    getattr(self.cfg, "grad_ckpt_policy", "none")
+                ),
+            )
+            logp_all = self.jax.nn.log_softmax(logits[:, :-1], axis=-1)[0]
+            masked_logp_all = jnp.where(
+                allowed, logp_all, jnp.asarray(-jnp.inf, dtype=logp_all.dtype)
+            )
+            log_z = jax.nn.logsumexp(masked_logp_all, axis=-1)
+            targets = ids[0, 1:]
+            picked = jnp.take_along_axis(
+                logp_all, targets[:, None], axis=-1
+            )[:, 0]
+            masked_logp = picked - log_z
+            probabilities = jnp.exp(masked_logp_all - log_z[:, None])
+            entropy = log_z - jnp.sum(probabilities * logp_all, axis=-1)
+            objective = token_adv * masked_logp * mask
+            loss = -jnp.sum(objective) * inv_total
+            return loss, (
+                jnp.sum(entropy * mask),
+                jnp.sum(log_z * mask),
+                jnp.sum(masked_logp * mask),
+                jnp.sum(picked * token_adv * mask),
+            )
+
+        return jax.jit(jax.value_and_grad(loss_impl, argnums=0, has_aux=True))
+
+    def masked_loss_and_grad(
+        self,
+        params,
+        prompt_ids: Sequence[int],
+        response_ids: Sequence[int],
+        token_advantages: Sequence[float],
+        allowed_mask: Sequence[Sequence[bool]],
+        total_tokens: int,
+    ) -> tuple[float, Any, dict[str, float]]:
+        """Лосс и градиент ``masked_pg`` одного роллаута (вклад в батч).
+
+        ``allowed_mask[t]`` — маска словаря на позиции ответа ``t``
+        (реплика грамматики фасада по префиксу).  Позиции головы промпта и
+        паддинга — all-True и гасятся ``mask=0``: в лосс и диагностику они
+        не входят.  Пустая маска на позиции ответа — отказ шага.
+        """
+        import numpy as np  # noqa: PLC0415 — только для masked_pg
+
+        ids, n_prompt, n_resp, total = self._ids(prompt_ids, response_ids)
+        if n_resp <= 0:
+            raise StageError("оптимизатор: пустой ответ (нет токенов для лосса)")
+        if len(token_advantages) != n_resp or len(allowed_mask) != n_resp:
+            raise StageError(
+                "оптимизатор: длина token_advantages/allowed_mask не совпадает "
+                f"с ответом ({len(token_advantages)}/{len(allowed_mask)} vs {n_resp})"
+            )
+        if total_tokens < 1:
+            raise StageError("оптимизатор: total_tokens < 1")
+        pad = total - (n_prompt + n_resp)
+        allowed_rows = np.ones((total - 1, self.vocab_size), dtype=np.bool_)
+        for index, row in enumerate(allowed_mask):
+            values = np.asarray(row, dtype=np.bool_).reshape(-1)
+            if values.shape[0] != self.vocab_size:
+                raise StageError(
+                    "оптимизатор: строка allowed-маски не совпадает со словарём "
+                    f"({values.shape[0]} != {self.vocab_size})"
+                )
+            if not bool(values.any()):
+                raise StageError(
+                    f"оптимизатор: пустая allowed-маска на позиции {index} "
+                    "(роллаут не под грамматикой роли)"
+                )
+            allowed_rows[n_prompt - 1 + index] = values
+        head = [0.0] * (n_prompt - 1)
+        adv_arr = self.jnp.asarray(
+            head + [float(value) for value in token_advantages] + [0.0] * pad,
+            dtype=self.jnp.float32,
+        )
+        mask_arr = self.jnp.asarray(
+            head + [1.0] * n_resp + [0.0] * pad,
+            dtype=self.jnp.float32,
+        )
+        allowed_arr = self.jnp.asarray(allowed_rows)
+        inv_total = self.jnp.asarray(1.0 / float(total_tokens), dtype=self.jnp.float32)
+        if self._masked_loss_grad_fn is None:
+            self._masked_loss_grad_fn = self._make_masked_loss_grad()
+        (loss, aux), grads = self._masked_loss_grad_fn(
+            params, ids, adv_arr, allowed_arr, mask_arr, inv_total
+        )
+        entropy_sum, mask_term_sum, masked_logp_sum, pg_sum = aux
+        if not math.isfinite(float(loss)):
+            raise StageError("оптимизатор: нечисловой лосс masked_pg")
+        return (
+            float(loss),
+            grads,
+            {
+                "entropy_sum": float(entropy_sum),
+                "mask_term_sum": float(mask_term_sum),
+                "masked_logp_sum": float(masked_logp_sum),
+                "pg_sum": float(pg_sum),
+                "tokens": float(n_resp),
+            },
+        )
+
     # -- арифметика дерева и обновление ---------------------------------
 
     def add_grads(self, total, grads):
@@ -1507,6 +1987,13 @@ class PolicyOptimizer:
     ``logp_old`` берётся из кассеты, если длина совпадает с ответом; иначе
     считается текущей политикой до обновления и замораживается
     (``stop_gradient``) — это on-policy-режим синтетического батча.
+
+    ``objective="masked_pg"`` — точный policy gradient политики
+    «модель × грамматика»: маска ``allowed(s)`` приходит из ``mask_fn``
+    (реплика грамматики фасада, ``--tokenizer``), лосс шага —
+    ``−(1/N) Σ A·(logp_raw − logZ_allowed)``.  Один шаг на батч: отношение
+    старых и новых параметров равно 1 по построению
+    (``logp_ratio_identity``).
     """
 
     def __init__(
@@ -1525,11 +2012,17 @@ class PolicyOptimizer:
         checkpoint: Optional[Path] = None,
         policy_init: Optional[str] = None,
         pad_bucket: int = 0,
+        objective: str = "clipped_is",
+        mask_fn: Any = None,
     ) -> None:
         if backend is None:
             if cfg is None:
                 raise StageError("PolicyOptimizer: нужен cfg носителя или backend")
             backend = JaxPolicyBackend(cfg, pad_bucket=int(pad_bucket))
+        if objective not in OBJECTIVES:
+            raise StageError(
+                f"оптимизатор: объектив {objective!r} не из {list(OBJECTIVES)}"
+            )
         self.backend = backend
         self.cfg = cfg if cfg is not None else getattr(backend, "cfg", None)
         self.vocab_size = int(getattr(backend, "vocab_size", 0))
@@ -1542,6 +2035,10 @@ class PolicyOptimizer:
         self.grad_clip = float(grad_clip)
         self.beta = float(beta)
         self.kl_discount = float(kl_discount)
+        #: ``--objective``: clipped_is (прежнее) или masked_pg (точный PG).
+        self.objective = str(objective)
+        #: ``mask_fn(rollout) -> allowed-маска`` для masked_pg.
+        self.mask_fn = mask_fn
         self.policy_init = str(
             policy_init or ("checkpoint" if checkpoint else "random")
         )
@@ -1583,6 +2080,39 @@ class PolicyOptimizer:
 
     def tree_hash(self) -> str:
         return self.backend.tree_hash(self.params)
+
+    def _allowed_mask(self, rollout: Rollout) -> Any:
+        """Маска ``allowed(s)`` роллаута через ``mask_fn`` (fail-closed)."""
+        if self.mask_fn is None:
+            raise StageError(
+                "masked_pg: грамматическая маска не сконфигурирована — "
+                "нужен --tokenizer (словарь для реплики грамматики фасада)"
+            )
+        try:
+            mask = self.mask_fn(rollout)
+        except StageError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — отказ построения маски
+            raise StageError(f"masked_pg: маска не построена: {exc}") from exc
+        response_ids = tuple(rollout.spec.response_ids)
+        if len(mask) != len(response_ids):
+            raise StageError(
+                "masked_pg: число строк маски не совпадает с ответом "
+                f"({len(mask)} != {len(response_ids)})"
+            )
+        for position, (row, token) in enumerate(zip(mask, response_ids)):
+            if len(row) != self.vocab_size:
+                raise StageError(
+                    "masked_pg: строка маски не совпадает со словарём "
+                    f"({len(row)} != {self.vocab_size})"
+                )
+            if not bool(row[int(token)]):
+                raise StageError(
+                    "masked_pg: токен ответа вне allowed-маски "
+                    f"(роллаут {rollout.prompt_id}, позиция {position}): "
+                    "роллаут порождён не грамматикой роли"
+                )
+        return mask
 
     # -- шаг -------------------------------------------------------------
 
@@ -1642,24 +2172,41 @@ class PolicyOptimizer:
         clipped_tokens = 0.0
         ratio_sum = 0.0
         pg_sum = 0.0
+        mask_term_sum = 0.0
+        masked_logp_sum = 0.0
         for rollout, token_advantages in items:
             prompt_ids = tuple(rollout.spec.prompt_ids)
             response_ids = tuple(rollout.spec.response_ids)
-            logp_old = list(rollout.spec.logprobs_old)
-            if len(logp_old) != len(response_ids):
-                logp_old, _ = self.backend.logprobs(
-                    self.params, prompt_ids, response_ids
+            if self.objective == "masked_pg":
+                allowed_mask = self._allowed_mask(rollout)
+                loss, grads, aux = self.backend.masked_loss_and_grad(
+                    self.params,
+                    prompt_ids,
+                    response_ids,
+                    token_advantages,
+                    allowed_mask,
+                    total_tokens,
                 )
-            loss, grads, aux = self.backend.loss_and_grad(
-                self.params,
-                prompt_ids,
-                response_ids,
-                logp_old,
-                token_advantages,
-                total_tokens,
-                self.clip_ratio,
-                self.loss_fn,
-            )
+                mask_term_sum += float(aux.get("mask_term_sum", 0.0))
+                masked_logp_sum += float(aux.get("masked_logp_sum", 0.0))
+            else:
+                logp_old = list(rollout.spec.logprobs_old)
+                if len(logp_old) != len(response_ids):
+                    logp_old, _ = self.backend.logprobs(
+                        self.params, prompt_ids, response_ids
+                    )
+                loss, grads, aux = self.backend.loss_and_grad(
+                    self.params,
+                    prompt_ids,
+                    response_ids,
+                    logp_old,
+                    token_advantages,
+                    total_tokens,
+                    self.clip_ratio,
+                    self.loss_fn,
+                )
+                clipped_tokens += float(aux["clipped_tokens"])
+                ratio_sum += float(aux["ratio_sum"])
             if not math.isfinite(float(loss)):
                 raise StageError(
                     f"оптимизатор: нечисловой лосс шага {step} "
@@ -1668,8 +2215,6 @@ class PolicyOptimizer:
             grads_total = self.backend.add_grads(grads_total, grads)
             loss_total += float(loss)
             entropy_sum += float(aux["entropy_sum"])
-            clipped_tokens += float(aux["clipped_tokens"])
-            ratio_sum += float(aux["ratio_sum"])
             pg_sum += float(aux.get("pg_sum", 0.0))
         grad_norm = float(self.backend.grad_norm(grads_total))
         if not math.isfinite(grad_norm):
@@ -1684,15 +2229,26 @@ class PolicyOptimizer:
         )
         self.steps_updated += 1
         self.tokens_updated += total_tokens
+        masked = self.objective == "masked_pg"
         metrics = {
             "status": "ok",
             "step": int(step),
+            "objective": self.objective,
             "loss": round(loss_total, 8),
-            "clip_frac": round(clipped_tokens / total_tokens, 6),
+            # masked_pg: отношение old/new равно 1 по построению (один шаг на батч).
+            "clip_frac": 0.0 if masked else round(clipped_tokens / total_tokens, 6),
             "entropy": round(entropy_sum / total_tokens, 8),
+            "entropy_masked": round(entropy_sum / total_tokens, 8),
+            "mask_term_mean": (
+                round(mask_term_sum / total_tokens, 8) if masked else None
+            ),
+            "logp_old_masked": (
+                round(masked_logp_sum / total_tokens, 8) if masked else None
+            ),
+            "logp_ratio_identity": True if masked else None,
             "grad_norm": round(grad_norm, 8),
             "grad_norm_applied": round(applied_norm, 8),
-            "ratio_mean": round(ratio_sum / total_tokens, 8),
+            "ratio_mean": 1.0 if masked else round(ratio_sum / total_tokens, 8),
             "pg_loss": round(-pg_sum / total_tokens, 8),
             "tokens": int(total_tokens),
             "clipped_tokens": int(round(clipped_tokens)),
@@ -1758,6 +2314,7 @@ class PolicyOptimizer:
             "step": int(step),
             "seed": self.seed,
             "lr": self.lr,
+            "objective": self.objective,
             "clip_ratio": self.clip_ratio,
             "loss_fn": self.loss_fn,
             "grad_clip": self.grad_clip,
@@ -1837,9 +2394,18 @@ def build_model_config(args: argparse.Namespace, repo_root: Path):
 def build_optimizer(
     args: argparse.Namespace, repo_root: Path, cfg: Any = None
 ) -> PolicyOptimizer:
-    """Собрать шаг оптимизатора по флагам стадии (fail-closed)."""
+    """Собрать шаг оптимизатора по флагам стадии (fail-closed).
+
+    ``--objective masked_pg`` требует ``--tokenizer``: маска allowed(s)
+    строится из словаря токенизатора репликой грамматики фасада; без неё
+    шаг отказывает (``StageError``), а не подменяет градиент.
+    """
     if cfg is None:
         cfg = build_model_config(args, repo_root)
+    objective = str(getattr(args, "objective", "clipped_is"))
+    mask_fn = None
+    if objective == "masked_pg":
+        mask_fn = build_mask_fn(args, repo_root, cfg)
     checkpoint: Optional[Path] = None
     if str(getattr(args, "policy_init", "checkpoint")) == "checkpoint":
         checkpoint = resolve_input(args.sft_checkpoint, repo_root)
@@ -1861,6 +2427,8 @@ def build_optimizer(
         checkpoint=checkpoint,
         policy_init=str(getattr(args, "policy_init", "checkpoint")),
         pad_bucket=int(getattr(args, "pad_bucket", 0)),
+        objective=objective,
+        mask_fn=mask_fn,
     )
 
 
@@ -1956,6 +2524,9 @@ def run_step(
     }
     if optimizer_metrics is not None:
         record["entropy"] = optimizer_metrics.get("entropy")
+        record["entropy_masked"] = optimizer_metrics.get("entropy_masked")
+        record["mask_term_mean"] = optimizer_metrics.get("mask_term_mean")
+        record["logp_old_masked"] = optimizer_metrics.get("logp_old_masked")
         record["grad_norm"] = optimizer_metrics.get("grad_norm")
         record["ratio_mean"] = optimizer_metrics.get("ratio_mean")
         record["pg_loss"] = optimizer_metrics.get("pg_loss")
@@ -2294,6 +2865,11 @@ def build_journal(
     optimizer_summary: Optional[dict[str, Any]] = None,
     policy_checkpoint: Optional[dict[str, Any]] = None,
     policy_eval: Optional[dict[str, Any]] = None,
+    on_policy: bool = False,
+    reload_cmd_enabled: bool = False,
+    warnings: Optional[Sequence[str]] = None,
+    sampler: Optional[dict[str, Any]] = None,
+    golden_eval: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Собрать журнал ``axiom-rl-roles-journal/2`` с гигиеной путей (C-054)."""
     generated_groups = sum(record.get("generated_groups", 0) for record in step_records)
@@ -2335,6 +2911,12 @@ def build_journal(
             else None
         ),
         "loss_fn": args.loss_fn,
+        "objective": str(getattr(args, "objective", "clipped_is")),
+        "on_policy": bool(on_policy),
+        "reload_cmd_enabled": bool(reload_cmd_enabled),
+        "warnings": list(warnings or []),
+        "sampler": sampler or {"provider": "unknown"},
+        "golden_eval": golden_eval,
         "clip_ratio": float(args.clip_ratio),
         "beta": float(args.beta),
         "kl_discount": float(args.kl_discount),
@@ -2413,6 +2995,31 @@ def build_journal(
                 "orbax-чекпойнт политики: params + optimizer state + meta.json "
                 "с tree_hash"
             ),
+            "on_policy": (
+                "true — роллауты шага порождены текущей политикой: чекпойнт "
+                "шага перезагружен в фасад и tree_hash сверен по /health"
+            ),
+            "objective": (
+                "clipped_is — прежнее поведение; masked_pg — точный PG "
+                "политики «модель × грамматика» с масками allowed(s)"
+            ),
+            "masked_pg": (
+                "лосс −(1/N) Σ A·(logp_raw − logZ_allowed); logZ_allowed — "
+                "logsumexp по позициям allowed(s); logp_old_masked снят до "
+                "обновления (logp_ratio_identity: true)"
+            ),
+            "reload": (
+                "перезагрузка фасада после шага: ckpt (путь по C-054), "
+                "seconds — команда, warmup_seconds — тёплый запрос"
+            ),
+            "golden_eval": (
+                "golden-замер на текущей политике: provider, temperature "
+                "(--eval-temperature), n"
+            ),
+            "off_policy_rollouts": (
+                "предупреждение: --provider http с шагом оптимизатора без "
+                "--reload-cmd; роллауты порождает статический сервер"
+            ),
         },
         "step_history": [
             {
@@ -2433,6 +3040,11 @@ def build_journal(
                 "grad_norm": record.get("grad_norm"),
                 "ratio_mean": record.get("ratio_mean"),
                 "pg_loss": record.get("pg_loss"),
+                "mask_term_mean": record.get("mask_term_mean"),
+                "entropy_masked": record.get("entropy_masked"),
+                "logp_old_masked": record.get("logp_old_masked"),
+                "policy_tree_hash": record.get("policy_tree_hash"),
+                "reload": record.get("reload"),
                 "optimizer_status": record.get("optimizer_status"),
                 "optimizer_updated_rollouts": record.get(
                     "optimizer_updated_rollouts"
@@ -2448,6 +3060,10 @@ def build_journal(
         },
         "started_at": datetime.now(timezone.utc).isoformat(),
     }
+    if journal["objective"] == "masked_pg":
+        # Один шаг оптимизатора на батч: logp_old снят до обновления теми же
+        # параметрами, поэтому отношение old/new тождественно 1.
+        journal["logp_ratio_identity"] = True
     if error is not None:
         journal["error"] = sanitize_message(error)
     return journal
@@ -2463,6 +3079,129 @@ def write_journal(out_dir: Path, journal: dict[str, Any]) -> Path:
     )
     temporary.replace(path)
     return path
+
+
+# ---------------------------------------------------------------------------
+# On-policy: перезагрузка фасада после каждого шага (дело 29.11)
+# ---------------------------------------------------------------------------
+
+
+def provider_kind(provider: Provider) -> str:
+    """Машинное имя источника роллаутов для журнала."""
+    if isinstance(provider, HTTPProvider):
+        return "http"
+    if isinstance(provider, CassetteProvider):
+        return "cassette"
+    if isinstance(provider, ZeroProvider):
+        return "zero"
+    return type(provider).__name__
+
+
+def run_reload_cmd(template: str, ckpt_dir: Path, timeout: float) -> float:
+    """Выполнить ``--reload-cmd`` с подстановкой ``{ckpt}``; вернуть секунды.
+
+    Оболочка — ``shlex.split`` + ``subprocess.run`` без ``shell=True``:
+    шаблон не проходит через интерпретатор оболочки.  Ненулевой код —
+    ``StageError('reload_failed')``: роллауты следующего шага не должны
+    порождаться старыми весами.
+    """
+    command = str(template).replace("{ckpt}", str(ckpt_dir))
+    try:
+        argv = shlex.split(command)
+    except ValueError as exc:
+        raise StageError(
+            f"reload_failed: шаблон --reload-cmd не разбирается: {exc}"
+        ) from exc
+    if not argv:
+        raise StageError("reload_failed: пустая команда --reload-cmd")
+    started = time.perf_counter()
+    try:
+        completed = subprocess.run(
+            argv,
+            capture_output=True,
+            text=True,
+            timeout=float(timeout),
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise StageError(
+            f"reload_failed: команда перезагрузки превысила таймаут {float(timeout)} с"
+        ) from exc
+    except OSError as exc:
+        raise StageError(
+            "reload_failed: команда перезагрузки не запустилась: "
+            + sanitize_message(f"{type(exc).__name__}: {exc}")
+        ) from exc
+    seconds = time.perf_counter() - started
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()
+        message = f"reload_failed: команда перезагрузки вернула код {completed.returncode}"
+        if detail:
+            message += ": " + sanitize_message(detail[:300])
+        raise StageError(message)
+    return seconds
+
+
+def reload_policy(
+    args: argparse.Namespace,
+    provider: HTTPProvider,
+    ckpt_dir: Path,
+    optimizer: PolicyOptimizer,
+    repo_root: Path,
+) -> dict[str, Any]:
+    """Перезагрузить фасад на чекпойнт шага и сверить веса по ``/health``.
+
+    Порядок инварианта «роллауты шага k порождены политикой θ_k»:
+    команда с ``{ckpt}`` → полл ``/health`` до ``status: ok`` → тёплый
+    запрос → повторный ``/health`` с ``tree_hash``; 16-символьный префикс
+    обязан совпасть с ``tree_hash_after`` оптимизатора (иначе
+    ``reload_mismatch``, fail-closed).
+    """
+    seconds = run_reload_cmd(args.reload_cmd, ckpt_dir, args.reload_timeout)
+    provider.wait_health(float(args.reload_timeout))
+    warmup_seconds = provider.warmup(timeout=float(args.http_timeout))
+    health = provider.wait_health(
+        float(args.reload_timeout), require_tree_hash=True
+    )
+    actual = str(health.get("tree_hash") or "")
+    expected = str(optimizer.tree_hash_after)
+    if actual[:16] != expected[:16]:
+        raise StageError(
+            "reload_mismatch: /health tree_hash "
+            f"{actual[:16]!r} != tree_hash_after {expected[:16]!r}: "
+            "роллауты следующего шага не от текущей политики"
+        )
+    return {
+        "ckpt": sanitize_path(ckpt_dir, repo_root),
+        "seconds": round(float(seconds), 3),
+        "warmup_seconds": round(float(warmup_seconds), 3),
+    }
+
+
+def sampler_block(
+    provider: Provider, args: argparse.Namespace
+) -> dict[str, Any]:
+    """Фактический сэмплер роллаутов в шапку журнала."""
+    if isinstance(provider, HTTPProvider):
+        temperature, top_p = (
+            (1.0, 1.0)
+            if str(getattr(args, "objective", "clipped_is")) == "masked_pg"
+            else (float(provider.temperature), float(provider.top_p))
+        )
+        return {
+            "provider": "http",
+            "base_url": provider.base_url,
+            "temperature": temperature,
+            "top_p": top_p,
+            "max_new_tokens": int(provider.max_new_tokens),
+        }
+    return {
+        "provider": provider_kind(provider),
+        "base_url": None,
+        "temperature": float(getattr(args, "temperature", 1.0)),
+        "top_p": float(getattr(args, "top_p", 0.95)),
+        "max_new_tokens": int(getattr(args, "max_new_tokens", 160)),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -2505,6 +3244,8 @@ def run_stage(
     steps_executed = 0
     failure_status: Optional[str] = None
     optimizer_obj = optimizer
+    provider_is_http = False
+    reload_configured = bool(getattr(args, "reload_cmd", None))
 
     def _optimizer_summary(enabled: bool) -> dict[str, Any]:
         if not enabled or optimizer_obj is None:
@@ -2535,6 +3276,7 @@ def run_stage(
             "lr": optimizer_obj.lr,
             "clip_ratio": optimizer_obj.clip_ratio,
             "loss_fn": optimizer_obj.loss_fn,
+            "objective": optimizer_obj.objective,
             "grad_clip": optimizer_obj.grad_clip,
             "beta": optimizer_obj.beta,
             "kl_discount": optimizer_obj.kl_discount,
@@ -2546,6 +3288,15 @@ def run_stage(
             "loss_history": [item.get("loss") for item in history],
             "clip_frac_history": [item.get("clip_frac") for item in history],
             "entropy_history": [item.get("entropy") for item in history],
+            "entropy_masked_history": [
+                item.get("entropy_masked") for item in history
+            ],
+            "mask_term_mean_history": [
+                item.get("mask_term_mean") for item in history
+            ],
+            "logp_old_masked_history": [
+                item.get("logp_old_masked") for item in history
+            ],
             "grad_norm_history": [item.get("grad_norm") for item in history],
             "ratio_mean_history": [item.get("ratio_mean") for item in history],
             "pg_loss_history": [item.get("pg_loss") for item in history],
@@ -2553,9 +3304,16 @@ def run_stage(
         }
 
     def _golden_eval(step_label: int) -> dict[str, Any]:
+        # Golden на HTTP-фасаде — своей температурой замера (--eval-temperature;
+        # для честного прогона 0.0), top_p=1.0 при masked_pg.
+        eval_provider = provider
+        if isinstance(provider, HTTPProvider):
+            eval_provider = provider.with_eval_temperature(
+                float(getattr(args, "eval_temperature", args.temperature))
+            )
         result = evaluate_golden(
             golden or [],
-            provider,
+            eval_provider,
             seed=args.seed,
             limit=args.eval_n,
             step_label=step_label,
@@ -2585,6 +3343,22 @@ def run_stage(
                 raise StageError("в golden-наборе нет записей выбранных ролей")
         if provider is None:
             provider = build_provider(args, repo_root)
+        provider_is_http = isinstance(provider, HTTPProvider)
+        if reload_configured and not provider_is_http:
+            failure_status = "reload_unsupported"
+            raise StageError(
+                "--reload-cmd требует --provider http (живой фасад "
+                "env.pocket_server): перезагружать нечего"
+            )
+        if (
+            str(getattr(args, "objective", "clipped_is")) == "masked_pg"
+            and provider_is_http
+        ):
+            try:
+                check_masked_sampler(args, provider)
+            except StageError as exc:
+                failure_status = str(exc).split(":", 1)[0]
+                raise
 
         gate = compute_pre_rl_gate(ordered, provider, args)
         if args.preflight_gate == "on" and not gate["passed"]:
@@ -2628,8 +3402,6 @@ def run_stage(
             )
             step_records.append(record)
             steps_executed = step + 1
-            if golden is not None and steps_executed % args.eval_every == 0:
-                golden_history.append(_golden_eval(steps_executed))
             if record["status"] in (
                 "no_viable_groups",
                 "optimizer_no_token_ids",
@@ -2640,17 +3412,42 @@ def run_stage(
                     code = 1
                 break
             checkpoint_every = int(getattr(args, "checkpoint_every", 0) or 0)
-            if (
+            reload_after_step = (
+                reload_configured
+                and provider_is_http
+                and optimizer_obj is not None
+                and record.get("optimizer_status") == "ok"
+            )
+            periodic_checkpoint = (
                 optimizer_obj is not None
                 and checkpoint_every > 0
                 and steps_executed % checkpoint_every == 0
-            ):
-                checkpoint_dir = _checkpoint_dir(args, repo_root, out_dir)
-                payload = optimizer_obj.save(
-                    checkpoint_dir / f"step-{steps_executed:06d}",
-                    step=steps_executed,
+            )
+            if reload_after_step or periodic_checkpoint:
+                checkpoint_dir = (
+                    _checkpoint_dir(args, repo_root, out_dir)
+                    / f"step-{steps_executed:06d}"
                 )
+                payload = optimizer_obj.save(checkpoint_dir, step=steps_executed)
                 policy_checkpoint = _sanitize_checkpoint(payload, repo_root)
+                if reload_after_step:
+                    try:
+                        reload_info = reload_policy(
+                            args,
+                            provider,
+                            checkpoint_dir,
+                            optimizer_obj,
+                            repo_root,
+                        )
+                    except StageError as exc:
+                        failure_status = str(exc).split(":", 1)[0]
+                        raise
+                    record["policy_tree_hash"] = optimizer_obj.tree_hash_after
+                    record["reload"] = reload_info
+            # Golden-замер идёт ПОСЛЕ перезагрузки: дельта «до/после» меряется
+            # на текущей политике фасада (в on-policy режиме — уже θ_k).
+            if golden is not None and steps_executed % args.eval_every == 0:
+                golden_history.append(_golden_eval(steps_executed))
         if golden is not None and (
             not golden_history or golden_history[-1]["step"] != steps_executed
         ):
@@ -2733,6 +3530,27 @@ def run_stage(
                 )
         else:
             policy_eval = {"enabled": False}
+        # Честность режима: on-policy только когда роллауты перезагружаются
+        # с чекпойнта шага (http + --reload-cmd + шаг оптимизатора).
+        on_policy = bool(
+            provider_is_http and reload_configured and optimizer_obj is not None
+        )
+        reload_cmd_enabled = bool(provider_is_http and reload_configured)
+        warnings_list: list[str] = []
+        if provider_is_http and optimizer_obj is not None and not reload_configured:
+            warnings_list.append("off_policy_rollouts")
+        sampler = (
+            sampler_block(provider, args)
+            if provider is not None
+            else {"provider": "unknown"}
+        )
+        golden_eval_info = {
+            "provider": provider_kind(provider) if provider is not None else None,
+            "temperature": float(
+                getattr(args, "eval_temperature", args.temperature)
+            ),
+            "n": (golden_after or golden_before or {}).get("n", 0),
+        }
         journal = build_journal(
             args,
             repo_root=repo_root,
@@ -2749,6 +3567,11 @@ def run_stage(
             optimizer_summary=optimizer_summary,
             policy_checkpoint=policy_checkpoint,
             policy_eval=policy_eval,
+            on_policy=on_policy,
+            reload_cmd_enabled=reload_cmd_enabled,
+            warnings=warnings_list,
+            sampler=sampler,
+            golden_eval=golden_eval_info,
         )
         write_journal(out_dir, journal)
     return journal, code
@@ -2820,6 +3643,14 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--pad-bucket не может быть отрицательным")
     if getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S) <= 0.0:
         parser.error("--http-timeout должен быть > 0")
+    if getattr(args, "reload_timeout", DEFAULT_RELOAD_TIMEOUT_S) <= 0.0:
+        parser.error("--reload-timeout должен быть > 0")
+    if getattr(args, "eval_temperature", None) is None:
+        # Golden-оценка по умолчанию идёт той же температурой, что роллауты;
+        # честный прогон задаёт --eval-temperature 0 явно.
+        args.eval_temperature = float(args.temperature)
+    elif not math.isfinite(float(args.eval_temperature)):
+        parser.error("--eval-temperature должен быть конечным числом")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -2878,6 +3709,26 @@ def build_parser() -> argparse.ArgumentParser:
                              "прежнее поведение; живой прогон — 64)")
     parser.add_argument("--loss-fn", choices=LOSS_FNS, default="clipped_is",
                         help="объектив: clipped_is (по умолчанию) или importance_sampling")
+    parser.add_argument("--objective", choices=OBJECTIVES, default="clipped_is",
+                        help="объектив шага: clipped_is — прежнее поведение; "
+                             "masked_pg — точный PG политики «модель × грамматика» "
+                             "(честный on-policy; требует --tokenizer)")
+    parser.add_argument("--tokenizer", default=None,
+                        help="путь к tokenizer.model: словарь для масок allowed "
+                             "при --objective masked_pg")
+    parser.add_argument("--schema", default=None,
+                        help=f"схема контракта ролей для масок masked_pg "
+                             f"(по умолчанию {DEFAULT_ROLE_SCHEMA})")
+    parser.add_argument("--eval-temperature", type=float, default=None,
+                        help="температура golden-оценки (по умолчанию = "
+                             "--temperature; для честного прогона 0.0)")
+    parser.add_argument("--reload-cmd", default=None,
+                        help="шаблон команды перезагрузки фасада после каждого "
+                             "шага оптимизатора; {ckpt} подставляется каталогом "
+                             "чекпойнта (только --provider http)")
+    parser.add_argument("--reload-timeout", type=float,
+                        default=DEFAULT_RELOAD_TIMEOUT_S,
+                        help="таймаут команды перезагрузки и ожидания /health, с")
     parser.add_argument("--clip-ratio", type=float, default=0.2,
                         help="ε клипа отношения ρ (ADR-085 §5)")
     parser.add_argument("--drop-constant-groups", choices=("on", "off"), default="on",

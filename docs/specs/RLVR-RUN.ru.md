@@ -33,6 +33,8 @@ export JAX_COMPILATION_CACHE_DIR=$HOME/gb10-shared/jax-compile-cache
 
 `--prompt-format tokens` — канон `chat-v1` (ADR-083); `--decode-guard r9` — структура гарантирована декодером, семантика свободна (ADR-084 §3a). `--guard-temperature request` — под грамматикой температура и top_p из запроса (T=1, top_p 0,95): сэмплированные роллауты с непустой дисперсией группы; по умолчанию `zero` — прежнее поведение. `--return-ids` — верхнеуровневые `prompt_ids`/`response_ids` в non-stream теле (и `return_ids: true` в `/health`): без них шаг оптимизатора невозможен.
 
+> Для **честного on-policy режима** (раздел 9) фасад поднимается иначе: `--no-repeat-ngram 0` (no-repeat меняет распределение сэмплера и не входит в политику «модель × грамматика»), `--guard-temperature request`, `--return-ids`; команда и порядок перезагрузки — в разделе 9.
+
 ## 3. Гейт входа (ADR-084 §2) — до любой генерации кассеты
 
 ```bash
@@ -100,3 +102,68 @@ python tools/eval_roles.py --base-url http://127.0.0.1:8099/v1 --model axiom-arc
 - GPU занят обучением v2d параллельной сессии (AD-7): RLVR-прогон не запускается до его завершения или явной координации.
 - Скорость декода на 40M-базе 90–130 ток/с: бюджет роллаутов считать от неё, а не от «целевых» 300.
 - Гейт версии 2 (ADR-084 поправка №2): скорость заменена бюджетом времени кассеты — условие `steps × prompts_per_step × group_size × p95(время роллаута) / 3600 ≤ 2 GPU-ч`; прежний порог 90 ток/с снят, `decode_toks` остаётся справочной метрикой отчёта.
+
+## 9. Честный on-policy режим (29.11)
+
+Требование владельца 29.11: «нужен честный RLVR». Кассетная стадия (разделы 4–5) учится на **off-policy** данных: сэмплы порождает SFT-политика, `logp_old` считается текущими параметрами (отношение ρ = 1, клип фиктивен), стоп-правило по golden пусто. Это не RL, а перевзвешивание чужой траектории. Честный режим делает роллауты шага порождением **текущей** политики.
+
+**Инвариант:** роллауты шага k порождены политикой θ_k. После каждого шага оптимизатора сохраняется чекпойнт, фасад перезагружается с него, и 16-символьный префикс `tree_hash` из `GET /health` сверяется с `tree_hash_after` оптимизатора. Несовпадение — `reload_mismatch`, стадия падает fail-closed: обучать по роллаутам, порождённым не той политикой, запрещено.
+
+### 9.1 Фасад
+
+```bash
+~/venv-axiom-0112/bin/python -m env.pocket_server \
+  --config-path net/config-arch195m.json \
+  --ckpt <каталог текущего чекпойнта> \
+  --tokenizer-dir ~/gb10-shared/datasets/axiom-slice-v1/tokenizer \
+  --host 127.0.0.1 --port 8099 --max-len 4096 --seed 1337 \
+  --prompt-format tokens --decode-guard r9 --guard-temperature request \
+  --no-repeat-ngram 0 --role-max-tokens 256 --return-ids
+```
+
+`--no-repeat-ngram 0` обязателен: no-repeat искажает распределение сэмплера, а политика честного шага — ровно «модель × грамматика». `--return-ids` обязателен: без `prompt_ids`/`response_ids` шаг оптимизатора невозможен. `/health` отдаёт `tree_hash` (16-символьный префикс `net.checkpoint.tree_hash(params)`), `ckpt`, `no_repeat_ngram`, `role_max_tokens`; до загрузки модели — `null`.
+
+### 9.2 Стадия
+
+```bash
+python tools/run_rl_roles.py \
+  --train data/r9-train.jsonl --golden data/r9-golden.jsonl \
+  --provider http --base-url http://127.0.0.1:8099/v1 \
+  --objective masked_pg --tokenizer ~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model \
+  --reload-cmd "<команда перезапуска фасада> {ckpt}" \
+  --reload-timeout 900 \
+  --role r9 --group-size 8 --prompts-per-step 4 --steps 20 \
+  --temperature 1.0 --beta 0 --clip-ratio 0.2 --pad-bucket 64 \
+  --eval-temperature 0 --eval-every 5 --eval-n 50 --seed 1337 \
+  --optimizer on --policy-init checkpoint --sft-checkpoint <путь> \
+  --checkpoint-dir ~/gb10-shared/checkpoints/rl-roles-r9 \
+  --out evidence/rl-roles-r9
+```
+
+Порядок шага: роллауты на текущем фасаде → преимущества группы (ADR-085 §1) → градиент `masked_pg` → один шаг оптимизатора → чекпойнт каталога шага → команда `--reload-cmd` с подстановкой `{ckpt}` (shlex/subprocess, таймаут `--reload-timeout`, по умолчанию 900 с; ненулевой код — `reload_failed`) → полл `/health` до `status: ok` → тёплый запрос (`max_tokens=1`) → сверка `tree_hash` (`reload_mismatch`). В журнал шага пишутся `policy_tree_hash`, `reload {ckpt, seconds, warmup_seconds}`; в шапку — `on_policy: true`, `sampler {provider: http, base_url, temperature, top_p, max_new_tokens}`, `reload_cmd_enabled: true`.
+
+Без `--reload-cmd` при `--provider http` и `--optimizer on` стадия не отказывает, но помечает результат: `on_policy: false` и предупреждение `off_policy_rollouts` — роллауты порождает статический сервер, а веса шага живут только в чекпойнте.
+
+### 9.3 Объектив masked_pg
+
+Роллауты идут под грамматикой: сэмпл порождается маскированным softmax при T=1, top_p=1, без no-repeat. Политика шага — `π_θ(a|s) = exp(z_a) / Σ_{b∈allowed(s)} exp(z_b)`, где `allowed(s)` — дополнение маски фасада (`RoleJsonGrammar` + `_TokenIndex` + `_RoleGuardDecoder.ban_fn` из `env/pocket_server.py`, реплика по префиксу `prompt_ids + response_ids[:t]`). Честный градиент — `∇[logp_raw(a) − logZ_allowed(s)]`, а не только `∇logp_raw`:
+
+`L = −(1/N) Σ_i Σ_t A_i · (logp_raw(a_{i,t}) − logZ_allowed(s_{i,t}))`,
+
+N — общее число токенов ответа в батче, `A_i` — преимущество роллаута по группе (без деления на std). Один шаг оптимизатора на батч: `logp_old` снимается до обновления, отношение old/new равно 1 по построению — в журнале `logp_ratio_identity: true`. Диагностика шага: `mask_term_mean` (средний logZ по позициям ответа), `entropy_masked`, `logp_old_masked`, `pg_loss`, `grad_norm`.
+
+Гейт сэмплера: при `masked_pg` запросы идут `top_p=1.0`, `temperature=1.0`, а `/health` фасада обязан отдавать `no_repeat_ngram: 0` и `guard_temperature: "request"`; иначе `sampler_mismatch` с текстом, какими флагами поднять фасад. `--tokenizer` (путь к `tokenizer.model`) для `masked_pg` обязателен: индекс токенов (id → байты) строится из того же словаря, что у фасада.
+
+`clipped_is` (по умолчанию) сохраняет прежнее поведение побайтово; `masked_pg` — новый опциональный объектив.
+
+### 9.4 Golden-оценка и стоп-правило
+
+Golden при `--provider http` идёт отдельной температурой `--eval-temperature` (по умолчанию равна `--temperature`; для честного прогона — `0.0`) и `top_p=1.0` при `masked_pg`; в журнале — `golden_eval {provider: http, temperature, n}`. Стоп-правило ADR-085 §10 не меняется: после 20 шагов дельта `status_match` на golden ≤ 0 останавливает прогон (`stopped_no_delta`). Теперь дельта настоящая — замеры «до/после» идут на текущей политике, а не на статическом SFT-сервере.
+
+### 9.5 Что считается честным ограничением
+
+- **Один шаг оптимизатора на батч** — отношение старых и новых параметров равно 1 по построению; многоэпоховый вариант (`--inner-epochs`) намеренно не вводится.
+- **T=1, top_p=1, no-repeat 0** — сэмплер ровно маскированный softmax; любая подмешанная эвристика (top_p<1, no-repeat) выводит роллауты из политики, по которой считается градиент.
+- **Политика — «модель × грамматика»** — допустимое множество действий задаёт декодер фасада; KL в преимуществах (`--beta`) остаётся допустимой регуляризацией, отдельного KL-члена лосса нет (ADR-085 §6).
+
+Кассетный режим (разделы 4–5) остаётся для офлайн-отладки механики и описывается как **off-policy** прогон по сэмплам SFT-политики, а не как RL.

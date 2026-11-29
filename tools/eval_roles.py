@@ -19,10 +19,13 @@
   R2 — ``schema_valid`` (``$defs/r2_call``: ``null | {name, arguments}``),
   ``tool_choice_accuracy`` против эталона, детерминированная keyword-база
   «реплика → инструмент» (без модели, AD-2/C-039), доля null-отказов,
-  число сочинённых полей; победа над базой — >2 SE (Wilson 95%).  Если модель
-  не задана (``--base-url``/``--stub-responses`` отсутствуют), для R2
-  измеряется сама keyword-база: отчёт помечается ``subject=keyword_baseline``
-  и победа модели над базой не заявляется (``not_measured``);
+  число сочинённых полей; метрика B1 — ``positives_n`` / ``null_n``,
+  ``accuracy_pos`` (полный вызов на позитивах), ``baseline_pos``,
+  ``argument_match`` (аргументы на записях с пригодным evidence),
+  ``null_precision`` и победа >2 SE по позитивам.  Если модель не задана
+  (``--base-url``/``--stub-responses`` отсутствуют), для R2 измеряется сама
+  keyword-база: отчёт помечается ``subject=keyword_baseline`` и победа
+  модели над базой не заявляется (``not_measured``);
 
 * считает латентность (TTFT из ``x_axiom_ttft_ms`` или время первого ответа,
   ``tokens_per_sec``, ``call_seconds``; медиана и p95) и применяет пороги
@@ -1232,6 +1235,11 @@ def _ratio(numerator: int, denominator: int) -> float:
     return round(numerator / denominator, 6) if denominator else 0.0
 
 
+def _format_optional_metric(value: Optional[float]) -> str:
+    """Печать метрики: ``n/a`` для неопределённой (нет знаменателя)."""
+    return "n/a" if value is None else f"{value:.6f}"
+
+
 def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
     """R9: валидность/схема/согласие статуса/ложные complete/выдуманные шаги."""
     total = len(samples)
@@ -1365,10 +1373,27 @@ def evaluate_r4(samples: list[dict[str, Any]]) -> dict[str, Any]:
 def evaluate_r2(
     samples: list[dict[str, Any]], subject: str = "model"
 ) -> dict[str, Any]:
-    """R2: схема, выбор инструмента против keyword-базы, null-доля, поля.
+    """R2: схема, accuracy по позитивам, argument-match и null-precision.
 
     ``subject="keyword_baseline"`` — офлайн-режим без модели: измеряется сама
     база, победа модели над базой не заявляется (``win=None``).
+
+    Метрика B1 (ROLES-IN-ARCHSPINE §7, offer-34):
+
+    * ``positives_n`` / ``null_n`` — разложение выборки по эталону;
+    * ``accuracy_pos`` — доля позитивов, где ответ совпал с эталоном полным
+      вызовом (``name`` и ``arguments``).  Записи с
+      ``meta.arguments_evidence == "not_recorded"`` (и записи без признака)
+      не доказывают аргументы: в ``accuracy_pos`` они считаются промахом
+      (fail-closed), в ``argument_match`` — отдельным счётчиком;
+    * ``baseline_pos`` — та же величина у keyword-базы (база заполняет только
+      имя, аргументы у неё пусты);
+    * ``argument_match`` — доля позитивов с пригодным evidence, где вызов
+      совпал с эталоном полным набором (``name`` и ``arguments``);
+    * ``null_precision`` — доля предсказанных ``null``, где эталон тоже
+      ``null``;
+    * порог ``n_min`` применяется к числу позитивов (а не ко всей выборке);
+      при ``argument_match == 0`` PASS невозможен.
     """
     total = len(samples)
     json_valid = 0
@@ -1380,6 +1405,28 @@ def evaluate_r2(
     errors = 0
     baseline_hits = 0
     baseline_null = 0
+
+    positives_n = 0
+    null_n = 0
+    name_pos_n = 0
+    baseline_name_pos_n = 0
+    accuracy_pos_n = 0
+    baseline_pos_n = 0
+    argument_match_n = 0
+    argument_match_eligible_n = 0
+    argument_match_unusable_n = 0
+    argument_match_not_recorded_n = 0
+    null_pred_n = 0
+    null_correct_n = 0
+    evidence_counts: dict[str, int] = {
+        "recorded": 0,
+        "recorded_empty": 0,
+        "empty_hash": 0,
+        "not_recorded": 0,
+        "missing": 0,
+        "other": 0,
+    }
+
     for sample in samples:
         if sample.get("error"):
             errors += 1
@@ -1397,23 +1444,84 @@ def evaluate_r2(
         if parsed_ok and parsed is None:
             # Отказ — только валидный JSON null; битый ответ отказом не считается.
             null_pred += 1
+            null_pred_n += 1
         if expected is None:
             null_expected += 1
-        if expected is None:
+            null_n += 1
+            if parsed_ok and parsed is None:
+                null_correct_n += 1
             tool_hits += int(parsed_ok and parsed is None)
         else:
-            tool_hits += int(
-                isinstance(parsed, dict) and parsed.get("name") == expected_name
+            positives_n += 1
+            meta = sample.get("meta")
+            evidence = (
+                meta.get("arguments_evidence")
+                if isinstance(meta, dict)
+                else None
             )
+            if not isinstance(evidence, str) or not evidence:
+                evidence_key = "missing"
+            elif evidence in evidence_counts:
+                evidence_key = evidence
+            else:
+                evidence_key = "other"
+            evidence_counts[evidence_key] += 1
+            usable_evidence = evidence_key in (
+                "recorded",
+                "recorded_empty",
+                "empty_hash",
+            )
+            if usable_evidence:
+                argument_match_eligible_n += 1
+                if (
+                    parsed_ok
+                    and isinstance(parsed, dict)
+                    and parsed.get("name") == expected_name
+                    and parsed.get("arguments") == expected.get("arguments")
+                ):
+                    argument_match_n += 1
+            else:
+                argument_match_unusable_n += 1
+                if evidence_key == "not_recorded":
+                    argument_match_not_recorded_n += 1
+
+            name_hit = bool(
+                parsed_ok
+                and isinstance(parsed, dict)
+                and parsed.get("name") == expected_name
+            )
+            tool_hits += int(name_hit)
+            if name_hit:
+                name_pos_n += 1
+            # accuracy_pos — полный вызов; непригодное evidence не доказывает
+            # аргументы и потому не может дать попадание (fail-closed).
+            if (
+                usable_evidence
+                and name_hit
+                and isinstance(parsed, dict)
+                and parsed.get("arguments") == expected.get("arguments")
+            ):
+                accuracy_pos_n += 1
+
         invented += count_invented_fields(parsed, schemas)
         baseline = keyword_baseline_call(user_text)
         if baseline is None:
             baseline_null += 1
-            baseline_hits += int(expected is None)
+            if expected is None:
+                baseline_hits += 1
         else:
-            baseline_hits += int(
-                expected is not None and baseline.get("name") == expected_name
-            )
+            if expected is None:
+                pass
+            else:
+                baseline_name_hit = baseline.get("name") == expected_name
+                if baseline_name_hit:
+                    baseline_hits += 1
+                    baseline_name_pos_n += 1
+                if (
+                    baseline_name_hit
+                    and baseline.get("arguments") == expected.get("arguments")
+                ):
+                    baseline_pos_n += 1
 
     accuracy = _ratio(tool_hits, total)
     baseline_accuracy = _ratio(baseline_hits, total)
@@ -1447,15 +1555,95 @@ def evaluate_r2(
             if win
             else f"delta={delta} <= {THRESHOLDS_R2['win_se']}*SE({se_delta})"
         )
+
+    accuracy_pos = _ratio(accuracy_pos_n, positives_n)
+    baseline_pos = _ratio(baseline_pos_n, positives_n)
+    pos_low, _, pos_high = wilson_interval(accuracy_pos_n, positives_n)
+    base_pos_low, _, base_pos_high = wilson_interval(
+        baseline_pos_n, positives_n
+    )
+    accuracy_pos_se = (
+        round(
+            math.sqrt(accuracy_pos * (1.0 - accuracy_pos) / positives_n), 6
+        )
+        if positives_n
+        else 0.0
+    )
+    baseline_pos_se = (
+        round(
+            math.sqrt(baseline_pos * (1.0 - baseline_pos) / positives_n), 6
+        )
+        if positives_n
+        else 0.0
+    )
+    delta_pos = round(accuracy_pos - baseline_pos, 6)
+    delta_pos_se = round(
+        math.sqrt(accuracy_pos_se**2 + baseline_pos_se**2), 6
+    )
+    if subject == "keyword_baseline":
+        win_pos: Optional[bool] = None
+    elif positives_n == 0:
+        win_pos = None
+    else:
+        win_pos = bool(
+            delta_pos > 0
+            and delta_pos > THRESHOLDS_R2["win_se"] * delta_pos_se
+        )
+    if win_pos is None:
+        win_pos_note = (
+            "subject=keyword_baseline: победа над базой не заявляется"
+            if subject == "keyword_baseline"
+            else "positives_n=0: сравнивать нечего"
+        )
+    else:
+        win_pos_note = (
+            f"delta_pos={delta_pos} > "
+            f"{THRESHOLDS_R2['win_se']}*SE({delta_pos_se})"
+            if win_pos
+            else f"delta_pos={delta_pos} <= "
+            f"{THRESHOLDS_R2['win_se']}*SE({delta_pos_se})"
+        )
+
+    argument_match: Optional[float] = (
+        _ratio(argument_match_n, argument_match_eligible_n)
+        if argument_match_eligible_n
+        else None
+    )
+    null_precision: Optional[float] = (
+        _ratio(null_correct_n, null_pred_n) if null_pred_n else None
+    )
+
     schema_rate = _ratio(schema_valid, total)
-    accuracy_ok = accuracy >= THRESHOLDS_R2["tool_choice_accuracy"]
+    accuracy_ok = accuracy_pos >= THRESHOLDS_R2["tool_choice_accuracy"]
+    positives_ok = positives_n >= THRESHOLDS_R2["n_min"]
+    # evidence: без достаточного числа записей с пригодными аргументами PASS
+    # не выносится — иначе not_recorded-записи «разбавляли» бы приёмку.
+    argument_ok = bool(
+        argument_match is not None
+        and argument_match > 0.0
+        and argument_match_eligible_n >= THRESHOLDS_R2["n_min"]
+    )
     passed = bool(
         schema_rate >= THRESHOLDS_R2["schema_valid"]
         and accuracy_ok
-        and total >= THRESHOLDS_R2["n_min"]
+        and positives_ok
+        and argument_ok
         and invented <= THRESHOLDS_R2["invented_fields"]
-        and (win is None or win)
+        and (win_pos is None or win_pos)
     )
+    pass_criteria = {
+        "schema_valid": bool(schema_rate >= THRESHOLDS_R2["schema_valid"]),
+        "positives_n": bool(positives_ok),
+        "accuracy_pos": bool(accuracy_ok),
+        "argument_match": bool(argument_match is not None and argument_match > 0.0),
+        "argument_match_eligible_n": bool(
+            argument_match_eligible_n >= THRESHOLDS_R2["n_min"]
+        ),
+        "invented_fields": bool(
+            invented <= THRESHOLDS_R2["invented_fields"]
+        ),
+        "win_pos": win_pos,
+    }
     return {
         "subject": subject,
         "json_valid": _ratio(json_valid, total),
@@ -1469,6 +1657,35 @@ def evaluate_r2(
         "null_share": _ratio(null_pred, total),
         "expected_null_share": _ratio(null_expected, total),
         "invented_fields": invented,
+        "positives_n": positives_n,
+        "null_n": null_n,
+        "name_accuracy_pos": _ratio(name_pos_n, positives_n),
+        "name_accuracy_pos_n": name_pos_n,
+        "baseline_name_pos": _ratio(baseline_name_pos_n, positives_n),
+        "baseline_name_pos_n": baseline_name_pos_n,
+        "accuracy_pos": accuracy_pos,
+        "accuracy_pos_n": accuracy_pos_n,
+        "accuracy_pos_se": accuracy_pos_se,
+        "wilson_95_pos": [pos_low, pos_high],
+        "baseline_pos": baseline_pos,
+        "baseline_pos_n": baseline_pos_n,
+        "baseline_pos_se": baseline_pos_se,
+        "baseline_pos_wilson_95": [base_pos_low, base_pos_high],
+        "delta_pos": delta_pos,
+        "delta_pos_se": delta_pos_se,
+        "threshold_se_pos": THRESHOLDS_R2["win_se"],
+        "win_pos": win_pos,
+        "win_pos_note": win_pos_note,
+        "argument_match": argument_match,
+        "argument_match_n": argument_match_n,
+        "argument_match_eligible_n": argument_match_eligible_n,
+        "argument_match_unusable_n": argument_match_unusable_n,
+        "argument_match_not_recorded_n": argument_match_not_recorded_n,
+        "argument_evidence_counts": evidence_counts,
+        "null_precision": null_precision,
+        "null_pred_n": null_pred_n,
+        "null_correct_n": null_correct_n,
+        "pass_criteria": pass_criteria,
         "baseline": {
             "accuracy": baseline_accuracy,
             "se": base_se,
@@ -1772,6 +1989,7 @@ def collect_samples(
                     "error": response.get("error"),
                     "expected": record["meta"]["expected"],
                     "user_text": user_text,
+                    "meta": record.get("meta", {}),
                 }
             )
         samples[role] = role_samples
@@ -2171,6 +2389,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                             "error": None,
                             "expected": record["meta"]["expected"],
                             "user_text": record_user_text(record),
+                            "meta": record.get("meta", {}),
                         }
                         for record in selected["r2"]
                     ]
@@ -2414,6 +2633,41 @@ def main(argv: Optional[list[str]] = None) -> int:
                 f"invented_fields={r2['invented_fields']} "
                 f"baseline_accuracy={r2['baseline']['accuracy']:.6f} "
                 f"win_over_baseline={win_text}\n"
+            )
+            win_pos = r2["win_pos"]
+            win_pos_text = (
+                "not_measured"
+                if win_pos is None
+                else ("yes" if win_pos else "no")
+            )
+            sys.stdout.write(
+                "eval_roles: r2-positives "
+                f"positives_n={r2['positives_n']} "
+                f"null_n={r2['null_n']} "
+                f"name_accuracy_pos="
+                f"{_format_optional_metric(r2['name_accuracy_pos'])} "
+                f"baseline_name_pos="
+                f"{_format_optional_metric(r2['baseline_name_pos'])} "
+                f"accuracy_pos={_format_optional_metric(r2['accuracy_pos'])} "
+                f"baseline_pos={_format_optional_metric(r2['baseline_pos'])} "
+                f"delta_pos={r2['delta_pos']:.6f} "
+                f"se_pos={r2['delta_pos_se']:.6f} "
+                f"wilson_pos=[{r2['wilson_95_pos'][0]:.6f},"
+                f"{r2['wilson_95_pos'][1]:.6f}] "
+                f"baseline_pos_wilson=[{r2['baseline_pos_wilson_95'][0]:.6f},"
+                f"{r2['baseline_pos_wilson_95'][1]:.6f}] "
+                f"win_pos={win_pos_text} "
+                f"argument_match="
+                f"{_format_optional_metric(r2['argument_match'])} "
+                f"argument_match_n={r2['argument_match_n']} "
+                f"argument_match_eligible_n="
+                f"{r2['argument_match_eligible_n']} "
+                f"argument_match_unusable_n="
+                f"{r2['argument_match_unusable_n']} "
+                f"argument_match_not_recorded_n="
+                f"{r2['argument_match_not_recorded_n']} "
+                f"null_precision="
+                f"{_format_optional_metric(r2['null_precision'])}\n"
             )
         if live:
             if acceptance_status == STATUS_PASS:

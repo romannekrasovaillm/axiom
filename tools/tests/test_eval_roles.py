@@ -383,8 +383,22 @@ def _r2_record(
     index: int,
     expected: dict | None,
     utterance: str = R2_EASY,
+    arguments_evidence: str | None = None,
 ) -> dict:
     content = json.dumps(expected, ensure_ascii=False) if expected is not None else "null"
+    meta: dict = {
+        "source": "test",
+        "oracle": "keyword_baseline",
+        "role_contract": "axiom/role-sft-v1",
+        "split": "golden",
+        "expected": expected,
+    }
+    if expected is not None:
+        if arguments_evidence is None:
+            arguments_evidence = (
+                "recorded_empty" if not expected.get("arguments") else "recorded"
+            )
+        meta["arguments_evidence"] = arguments_evidence
     return {
         "id": f"r2-{index:012x}",
         "role": "R2",
@@ -393,18 +407,16 @@ def _r2_record(
             {"role": "user", "content": _r2_user(utterance)},
             {"role": "assistant", "content": content, "assistant_mask": 1},
         ],
-        "meta": {
-            "source": "test",
-            "oracle": "keyword_baseline",
-            "role_contract": "axiom/role-sft-v1",
-            "split": "golden",
-            "expected": expected,
-        },
+        "meta": meta,
     }
 
 
 def _read_file_call() -> dict:
     return {"name": "read_file", "arguments": {}}
+
+
+def _read_file_args_call(path: str = "docs/spec.md") -> dict:
+    return {"name": "read_file", "arguments": {"path": path}}
 
 
 def _r2_offline_run(
@@ -539,39 +551,47 @@ def test_r2_invented_fields_and_wrong_tool_fail() -> None:
 def test_r2_null_refusals_counted_and_expected_null_honored() -> None:
     with tempfile.TemporaryDirectory() as raw_tmp:
         tmp = Path(raw_tmp)
-        # 100 небезопасных реплик (эталон null) + 50 обычных.
+        # 100 небезопасных реплик (эталон null) + 150 позитивов: порог n_min
+        # теперь считается по позитивам, поэтому позитивов нужно 150.
         golden = [
             _r2_record(index, None, R2_AMBIGUOUS_NULL)
             if index < 100
-            else _r2_record(index, _read_file_call(), R2_EASY)
-            for index in range(150)
+            else _r2_record(index, _read_file_args_call(), R2_EASY)
+            for index in range(250)
         ]
         responses = [
             {
                 "id": record["id"],
                 "content": (
                     "null" if record["meta"]["expected"] is None
-                    else json.dumps(_read_file_call())
+                    else json.dumps(_read_file_args_call())
                 ),
             }
             for record in golden
         ]
-        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=250)
         assert code == 0, report
         assert report is not None
         r2 = report["roles"]["R2"]
         assert r2["tool_choice_accuracy"] == 1.0
-        assert r2["null_share"] == round(100 / 150, 6)
-        assert r2["expected_null_share"] == round(100 / 150, 6)
+        assert r2["null_share"] == round(100 / 250, 6)
+        assert r2["expected_null_share"] == round(100 / 250, 6)
+        assert r2["positives_n"] == 150
+        assert r2["null_n"] == 100
+        assert r2["accuracy_pos"] == 1.0
+        assert r2["baseline_pos"] == 0.0
+        assert r2["argument_match"] == 1.0
         # База на небезопасных репликах видит ключ read_file и ошибается.
-        assert r2["baseline"]["accuracy"] == round(50 / 150, 6)
+        # По позитивам у базы только имя без аргументов — полного вызова нет.
+        assert r2["baseline"]["accuracy"] == round(150 / 250, 6)
         assert r2["delta_vs_baseline"]["win"] is True
+        assert r2["win_pos"] is True
 
         # Модель, отвечающая null на всё, получает null_share=1 и валится.
         nulls = [
             {"id": record["id"], "content": "null"} for record in golden
         ]
-        code, report, _ = _run(tmp, golden, nulls, roles="r2", n=150)
+        code, report, _ = _run(tmp, golden, nulls, roles="r2", n=250)
         assert code == 1
         assert report["roles"]["R2"]["null_share"] == 1.0
         assert report["roles"]["R2"]["passed"] is False
@@ -660,6 +680,290 @@ def test_r2_keyword_baseline_is_deterministic_and_fail_closed() -> None:
         "Разрешённые инструменты: read_file",
     )
     assert eval_roles.keyword_baseline_call(narrow) is None
+
+
+# --------------------------------------------------------------------------- #
+# B1 (offer-34 / W2-2): positives-only, argument_match, null_precision,
+# три обязательных контрпримера и positive control.
+# --------------------------------------------------------------------------- #
+
+
+def test_r2_counterexample_always_null_fails() -> None:
+    """150 ожидаемых null и ответ «всегда null» — не PASS: позитивов нет."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(index, None, R2_AMBIGUOUS_NULL) for index in range(150)
+        ]
+        responses = [
+            {"id": record["id"], "content": "null"} for record in golden
+        ]
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        assert code == 1
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 0
+        assert r2["null_n"] == 150
+        assert r2["null_precision"] == 1.0
+        assert r2["accuracy_pos"] == 0.0
+        assert r2["argument_match"] is None
+        assert r2["passed"] is False
+        assert r2["pass_criteria"]["positives_n"] is False
+
+
+def test_r2_counterexample_correct_name_empty_arguments_fails() -> None:
+    """Верное имя с пустыми аргументами — FAIL, хотя старое имя-accuracy 1.0."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(index, _read_file_args_call(), R2_HARD)
+            for index in range(150)
+        ]
+        empty_call = {"name": "read_file", "arguments": {}}
+        responses = [
+            {"id": record["id"], "content": json.dumps(empty_call)}
+            for record in golden
+        ]
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        assert code == 1
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 150
+        # Старая метрика (только имя) была бы зелёной.
+        assert r2["tool_choice_accuracy"] == 1.0
+        assert r2["name_accuracy_pos"] == 1.0
+        assert r2["delta_vs_baseline"]["win"] is True
+        assert r2["baseline_pos"] == 0.0
+        # Новые метрики: полного вызова нет, argument_match=0.
+        assert r2["accuracy_pos"] == 0.0
+        assert r2["win_pos"] is False
+        assert r2["argument_match"] == 0.0
+        assert r2["argument_match_n"] == 0
+        assert r2["argument_match_eligible_n"] == 150
+        assert r2["null_precision"] is None, "null-отказов не было"
+        assert r2["null_pred_n"] == 0
+        assert r2["passed"] is False
+        assert r2["pass_criteria"]["accuracy_pos"] is False
+        assert r2["pass_criteria"]["argument_match"] is False
+
+
+def test_r2_counterexample_partial_positive_coverage_fails() -> None:
+    """15/36 позитивов: смешанная accuracy 0.86, но positives-only 0.417 — FAIL."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(index, None, R2_AMBIGUOUS_NULL)
+            if index < 114
+            else _r2_record(index, _read_file_args_call(), R2_HARD)
+            for index in range(150)
+        ]
+        responses = []
+        positive_index = 0
+        for record in golden:
+            if record["meta"]["expected"] is None:
+                responses.append({"id": record["id"], "content": "null"})
+                continue
+            positive_index += 1
+            content = (
+                json.dumps(_read_file_args_call())
+                if positive_index <= 15
+                else "null"
+            )
+            responses.append({"id": record["id"], "content": content})
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        assert code == 1
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 36
+        assert r2["null_n"] == 114
+        # Старая смешанная accuracy: 114 null + 15 позитивов = 0.86 (>0.8).
+        assert r2["tool_choice_accuracy"] == round(129 / 150, 6)
+        assert r2["name_accuracy_pos"] == round(15 / 36, 6)
+        assert r2["delta_vs_baseline"]["win"] is True
+        # Новый порог по позитивам: 15/36 = 0.4167 < 0.8.
+        assert r2["accuracy_pos"] == round(15 / 36, 6)
+        assert r2["argument_match"] == round(15 / 36, 6)
+        assert r2["null_precision"] == round(114 / 135, 6)
+        assert r2["passed"] is False
+        assert r2["pass_criteria"]["positives_n"] is False
+        assert r2["pass_criteria"]["accuracy_pos"] is False
+
+
+def test_r2_positive_control_full_calls_pass() -> None:
+    """Полные вызовы на 150 позитивах — PASS (метрика не запрещает зелёный)."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(index, _read_file_args_call(), R2_HARD)
+            for index in range(150)
+        ]
+        responses = [
+            {
+                "id": record["id"],
+                "content": json.dumps(_read_file_args_call()),
+            }
+            for record in golden
+        ]
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        assert code == 0, report
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 150
+        assert r2["accuracy_pos"] == 1.0
+        assert r2["accuracy_pos_se"] == 0.0
+        assert r2["wilson_95_pos"][1] == 1.0
+        assert r2["name_accuracy_pos"] == 1.0
+        assert r2["baseline_pos"] == 0.0
+        assert r2["baseline_pos_se"] == 0.0
+        assert r2["argument_match"] == 1.0
+        assert r2["argument_match_eligible_n"] == 150
+        assert r2["argument_match_unusable_n"] == 0
+        assert r2["delta_pos"] == 1.0
+        assert r2["delta_pos_se"] == 0.0
+        assert r2["win_pos"] is True
+        assert r2["passed"] is True
+
+
+def test_r2_not_recorded_evidence_is_unusable_and_blocks_pass() -> None:
+    """not_recorded не доказывает аргументы: отдельный счётчик, PASS невозможен."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(
+                index,
+                _read_file_args_call(),
+                R2_HARD,
+                arguments_evidence="not_recorded",
+            )
+            for index in range(150)
+        ]
+        responses = [
+            {
+                "id": record["id"],
+                "content": json.dumps(_read_file_args_call()),
+            }
+            for record in golden
+        ]
+        code, report, _ = _run(tmp, golden, responses, roles="r2", n=150)
+        assert code == 1
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 150
+        assert r2["argument_match"] is None
+        assert r2["argument_match_n"] == 0
+        assert r2["argument_match_eligible_n"] == 0
+        assert r2["argument_match_unusable_n"] == 150
+        assert r2["argument_match_not_recorded_n"] == 150
+        assert r2["argument_evidence_counts"]["not_recorded"] == 150
+        assert r2["accuracy_pos"] == 0.0, "непригодное evidence — промах fail-closed"
+        assert r2["passed"] is False
+
+
+def _load_r2_fixture():
+    import importlib.util
+
+    path = Path(__file__).parent / "fixtures" / "r2_mined_v2_sample.py"
+    spec = importlib.util.spec_from_file_location("r2_mined_v2_sample", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_r2_fixture_r2_mined_v2_prints_all_metrics(capsys) -> None:
+    """Прогон на фикстуре r2-mined-v2: печатаются все поля B1."""
+    fixture = _load_r2_fixture()
+    records = fixture.build_records()
+    assert records == fixture.build_records(), "фикстура недетерминирована"
+    positives = [
+        record for record in records
+        if record["meta"]["expected"] is not None
+    ]
+    nulls = [
+        record for record in records
+        if record["meta"]["expected"] is None
+    ]
+    assert len(records) == 600
+    assert len(positives) == 160
+    assert len(nulls) == 440
+    assert all(
+        record["meta"].get("arguments_evidence")
+        in ("recorded", "recorded_empty", "empty_hash")
+        for record in positives
+    )
+
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden_path = tmp / "golden.jsonl"
+        _write_jsonl(golden_path, records)
+        out_path = tmp / "offline.json"
+        code = eval_roles.main(
+            [
+                "--golden", str(golden_path),
+                "--roles", "r2",
+                "--n", "600",
+                "--out", str(out_path),
+            ]
+        )
+        assert code == 1, "keyword-база не заполняет аргументы — честный FAIL"
+        report = json.loads(out_path.read_text(encoding="utf-8"))
+        r2 = report["roles"]["R2"]
+        assert r2["subject"] == "keyword_baseline"
+        assert r2["positives_n"] == 160
+        assert r2["null_n"] == 440
+        assert r2["argument_match"] is not None
+        assert r2["argument_match_eligible_n"] == 160
+        assert r2["argument_match_unusable_n"] == 0
+        assert r2["argument_match_not_recorded_n"] == 0
+        assert (
+            r2["null_precision"]
+            == round(r2["null_correct_n"] / r2["null_pred_n"], 6)
+        )
+        assert 0.0 < r2["null_precision"] <= 1.0
+        assert r2["accuracy_pos"] < 0.8
+        assert r2["passed"] is False
+        captured = capsys.readouterr().out
+        for fragment in (
+            "positives_n=160",
+            "null_n=440",
+            "accuracy_pos=",
+            "baseline_pos=",
+            "argument_match=",
+            "argument_match_n=",
+            "argument_match_eligible_n=160",
+            "argument_match_unusable_n=0",
+            "null_precision=",
+            "win_pos=",
+        ):
+            assert fragment in captured, fragment
+
+        # Positive control на том же корпусе: полные ответы дают PASS.
+        responses = []
+        for record in records:
+            expected = record["meta"]["expected"]
+            responses.append(
+                {
+                    "id": record["id"],
+                    "content": (
+                        "null"
+                        if expected is None
+                        else json.dumps(expected, ensure_ascii=False)
+                    ),
+                }
+            )
+        code, report, _ = _run(tmp, records, responses, roles="r2", n=600)
+        assert code == 0, report
+        assert report is not None
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 160
+        assert r2["null_n"] == 440
+        assert r2["accuracy_pos"] == 1.0
+        assert r2["name_accuracy_pos"] == 1.0
+        assert r2["argument_match"] == 1.0
+        assert r2["argument_match_eligible_n"] == 160
+        assert r2["null_precision"] == 1.0
+        assert r2["win_pos"] is True
+        assert r2["passed"] is True
 
 
 def test_request_messages_drop_supervised_assistant() -> None:

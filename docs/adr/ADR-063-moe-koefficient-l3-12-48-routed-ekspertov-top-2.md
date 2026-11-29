@@ -140,9 +140,8 @@ assumptions:
     review_by: 2027-03-01
   - id: AS-2
     statement: "Пик памяти при B=4 и total 1,74B не превышает 100 ГиБ на политике per_layer_block"
-    kind: measurable
-    source: ".scratch/moe-vocab/G-memory.md"
-    threshold: { op: "<=", value: 100 }
+    kind: qualitative
+    evidence: ".scratch/moe-vocab/G-memory.md §§ 2-4 — модель пиковой памяти шага, верная на пиннутой политике (замеренного JSON-источника нет; 29.11.2026 допущение переведено из measurable, поскольку источник — исследовательская заметка, а не метрика)"
     review_by: 2027-01-15
   - id: AS-3
     statement: "Селектор остаётся итеративным argmax при n_routed=48 (окно n<=64); n>64 потребует переписывания селектора"

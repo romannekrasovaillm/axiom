@@ -53,5 +53,10 @@
       "call_seconds": 120.0
     }
   },
-  "verdict": "FAIL"
+  "verdict": "FAIL",
+  "pins": {
+    "checkpoint": "~/gb10-shared/checkpoints/sft-sft-axiom40m/sft_step_20 (SFT-смоук 20 шагов; база axiom-40m/step-00001221)",
+    "tree_hash": "d4fef175",
+    "note": "пин добавлен 29.11.2026 ретроспективно по журналу прогона (правила C-072/C-073); источник значения: evidence/facts/axiom-evals-2026-11-27.json#/evals/ppl_clean_holdout/after_sft_20_steps/checkpoint; числа артефакта не менялись"
+  }
 }

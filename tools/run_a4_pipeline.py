@@ -10,6 +10,14 @@
 и честно помечает недоступные как `absent`/`skipped` с причиной. Никакой
 подмены: частичный прогон не объявляется полным (`pipeline_complete=false`).
 
+`--stage-set-version v2` (ADR-078 п. 1) добавляет в набор стадию `sft_roles`
+между доменным `sft` и `rl_base_scheme`; след стадии читается из
+`evidence/a4-run-wire/sft_roles/stage-journal.json`, статус переносится как
+есть (нет следа — `absent` с причиной). Дефолт — исторический v1: прежнее
+поведение §5.2/§6 сохраняется без изменений (регресс). Имя `rl_roles` из
+постановки линии в ADR-078 не используется: RL-стадия ролей исполняется под
+`rl_base_scheme`.
+
 Доступные стадии (реализованы в коде кейса):
 
 * `pretrain_checkpoint` — инициализация весов с нуля (seed-пиннинг,
@@ -113,21 +121,43 @@ from net.data import synthetic_stream  # noqa: E402
 GENERATOR = CASE_DIR / "tools" / "a4_manifest.py"
 DEFAULT_MANIFEST = CASE_DIR / "evidence" / "a4-skeleton-run-manifest.json"
 
-# Эталонный набор стадий (docs/specs/A4-RUN.delta.md §2, ADR-014).
-STAGE_SET_V1 = (
-    "pretrain_checkpoint",
-    "spark_inference",
-    "rl_environment",
-    "sft",
-    "rl_base_scheme",
-)
+# Эталонные наборы стадий (docs/specs/A4-RUN.delta.md §2, ADR-014; ADR-078).
+# v1 — исторический набор (регресс без изменений); v2 — действующий набор
+# ADR-078 п. 1: v1 + `sft_roles` между доменным `sft` и `rl_base_scheme`.
+# `rl_base_scheme` — имя ADR-078 для RL-стадии ролей (в постановке линии она
+# названа `rl_roles`); в манифесте действует имя ADR.
+STAGE_SETS: dict[str, tuple[str, ...]] = {
+    "v1": (
+        "pretrain_checkpoint",
+        "spark_inference",
+        "rl_environment",
+        "sft",
+        "rl_base_scheme",
+    ),
+    "v2": (
+        "pretrain_checkpoint",
+        "spark_inference",
+        "rl_environment",
+        "sft",
+        "sft_roles",
+        "rl_base_scheme",
+    ),
+}
+# Дефолт оркестратора — исторический v1 (регресс §5.2/§6 без изменений);
+# ролевой прогон выбирает v2 флагом `--stage-set-version v2`.
+DEFAULT_STAGE_SET_VERSION = "v1"
 
 # Стадии, исполняемые вне оркестратора: статус берётся из следа стадии
-# (`stage-journal.json`), который пишут tools/run_sft_smoke.py и
-# tools/run_rl_smoke.py. Путь следа — относительный от корня репозитория
-# (ADR-014 п. 8); имя каталога следа не обязано совпадать со именем стадии.
+# (`stage-journal.json`), который пишут tools/run_sft_smoke.py,
+# tools/run_a4_pipeline.py-стадии ролей и tools/run_rl_smoke.py. Путь следа —
+# относительный от корня репозитория (ADR-014 п. 8); имя каталога следа не
+# обязано совпадать с именем стадии.
 TRACE_ROOT = "evidence/a4-run-wire"
-STAGE_TRACE_SUBDIR = {"sft": "sft", "rl_base_scheme": "rl"}
+STAGE_TRACE_SUBDIR = {
+    "sft": "sft",
+    "sft_roles": "sft_roles",
+    "rl_base_scheme": "rl",
+}
 
 # Словарь статусов манифеста (A4-RUN.delta §2): статус следа вне него стать
 # статусом стадии не может — генератор §5.1 отвергнет недопустимый статус и
@@ -141,6 +171,10 @@ STAGE_TRACE_STATUSES = ("executed", "skipped", "absent", "failed")
 # следа нет или он бит — они сохраняются без изменений.
 STAGE_ABSENT_REASON = {
     "sft": "причина: кода SFT нет (ADR-005 п. 1 не реализован)",
+    "sft_roles": (
+        "причина: следа стадии sft_roles нет (ролевой SFT, ADR-078; "
+        "stage-journal.json не найден)"
+    ),
     "rl_base_scheme": "причина: кода RL по схеме базы нет (ADR-005 п. 2 не реализован)",
 }
 
@@ -687,8 +721,9 @@ def assemble_stages(
     inference_journal: Path,
     dataset_sha256: str,
     repo_root: Path,
+    stage_set_version: str = DEFAULT_STAGE_SET_VERSION,
 ) -> list[dict[str, Any]]:
-    """Эталонный набор v1 со статусами и evidence (честно, без подмены).
+    """Эталонный набор (v1 или v2) со статусами и evidence (честно, без подмены).
 
     Пути в evidence — относительные от корня репозитория (ADR-014 п. 8):
     именно эти строки через `--stage` попадают в манифест без изменений.
@@ -696,13 +731,22 @@ def assemble_stages(
     Стадии `pretrain_checkpoint`/`spark_inference`/`rl_environment` считает сам
     оркестратор, причём `spark_inference` — по журналу инференса
     (`detect_spark_stage`: стенд gb10/DGX Spark → `executed`, иначе прежний
-    `skipped` с причиной); `sft` и `rl_base_scheme` эмитятся из следов стадий
-    (`stage_from_trace`), а при отсутствии/битом следе — `absent` с причиной.
-    Статус `failed` из валидного следа эмитится как есть (§2).
+    `skipped` с причиной); `sft`, `sft_roles` и `rl_base_scheme` эмитятся из
+    следов стадий (`stage_from_trace`), а при отсутствии/битом следе —
+    `absent` с причиной. Статус `failed` из валидного следа эмитится как есть
+    (§2). Порядок стадий — строго по эталонному набору (v2: `sft_roles` между
+    `sft` и `rl_base_scheme`, ADR-078 п. 1).
     """
+    stage_set = STAGE_SETS.get(stage_set_version)
+    if stage_set is None:
+        raise ValueError(
+            f"неизвестный stage_set_version '{stage_set_version}' "
+            f"(поддерживаются: {', '.join(sorted(STAGE_SETS))})"
+        )
+
     passed = sum(1 for v in env_verdicts if v["passed"])
-    stages: list[dict[str, Any]] = [
-        {
+    computed: dict[str, dict[str, Any]] = {
+        "pretrain_checkpoint": {
             "name": "pretrain_checkpoint",
             "status": "executed",
             "evidence": [
@@ -711,8 +755,8 @@ def assemble_stages(
                 f"steps={executed_steps}",
             ],
         },
-        detect_spark_stage(inference_journal, repo_root),
-        {
+        "spark_inference": detect_spark_stage(inference_journal, repo_root),
+        "rl_environment": {
             "name": "rl_environment",
             "status": "executed",
             "evidence": [
@@ -721,8 +765,13 @@ def assemble_stages(
                 f"pass={passed}",
             ],
         },
-    ]
-    for name in STAGE_TRACE_SUBDIR:
+    }
+
+    stages: list[dict[str, Any]] = []
+    for name in stage_set:
+        if name in computed:
+            stages.append(computed[name])
+            continue
         traced = stage_from_trace(repo_root, name)
         stages.append(
             traced
@@ -744,6 +793,7 @@ def call_generator(
     manifest_out: Path,
     repo_root: Path,
     run_id: str,
+    stage_set_version: str = DEFAULT_STAGE_SET_VERSION,
 ) -> dict[str, Any]:
     """Вызов генератора манифеста подпроцессом по контракту §5.1.
 
@@ -764,6 +814,7 @@ def call_generator(
         "--dataset-hash", dataset_hash,
         "--run-ref", repo_rel(run_ref, repo_root),
         "--run-id", run_id,
+        "--stage-set-version", stage_set_version,
         "--output", repo_rel_or_abs(manifest_out, repo_root),
     ]
     environment_version = parse_environment_version()
@@ -813,6 +864,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         "цифры, '.', '_', '-', без '/'. По умолчанию — slug из последней "
         "компоненты --out (при невозможности a4-run-<хеш>); по нему страж "
         "стоимости ищет смету evidence/budget/<run-id>.json",
+    )
+    parser.add_argument(
+        "--stage-set-version",
+        default=DEFAULT_STAGE_SET_VERSION,
+        choices=sorted(STAGE_SETS),
+        help="эталонный набор стадий: v1 — исторический (5 стадий, дефолт "
+        "регресса) или v2 — ADR-078 (v1 + sft_roles, 6 стадий); передаётся "
+        "генератору и определяет состав stages манифеста",
     )
     parser.add_argument(
         "--preflight-gate",
@@ -989,6 +1048,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     stages = assemble_stages(
         weights_hash, checkpoint_dir, executed_steps, env_summary,
         env_verdicts, inference_journal, dataset_sha256, repo_root,
+        stage_set_version=args.stage_set_version,
     )
 
     run_journal = out_dir / "run-journal.json"
@@ -1004,6 +1064,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         # run_ref — имя прогона (slug, C-041); путь самого журнала — рядом.
         "run_ref": run_id,
         "run_journal": repo_rel(run_journal, repo_root),
+        "stage_set_version": args.stage_set_version,
         "stages": stages,
         "pipeline_complete": False,
         "note": "Модель для wire-прогона — small_config (vocab 512), как в "
@@ -1016,7 +1077,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     # --- вызов генератора манифеста (подпроцесс, контракт §5.1) -------------
     gen_result = call_generator(
         weights_hash, dataset_sha256, run_journal, stages, manifest_out,
-        repo_root, run_id,
+        repo_root, run_id, stage_set_version=args.stage_set_version,
     )
     journal["manifest_generation"] = gen_result
     journal["manifest_out"] = repo_rel_or_abs(manifest_out, repo_root)
@@ -1028,6 +1089,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     summary = {
         "run_ref": run_id,
         "run_journal": repo_rel(run_journal, repo_root),
+        "stage_set_version": args.stage_set_version,
         "model_weights_sha256": weights_hash,
         "dataset_sha256": dataset_sha256,
         "stages": [

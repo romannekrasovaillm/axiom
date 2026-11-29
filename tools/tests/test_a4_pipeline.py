@@ -493,13 +493,31 @@ def test_k12_run_ref_resolves_from_repo_root(wire_run_foreign_cwd: dict) -> None
 
 # Следы стадий лежат в repo_root по этому префиксу (см. TRACE_ROOT оркестратора).
 TRACE_ROOT = "evidence/a4-run-wire"
-STAGE_TRACE_SUBDIR = {"sft": "sft", "rl_base_scheme": "rl"}
+STAGE_TRACE_SUBDIR = {
+    "sft": "sft",
+    "sft_roles": "sft_roles",
+    "rl_base_scheme": "rl",
+}
 
 # Прежние причины absent — при отсутствии/битом следе они сохраняются дословно.
 ABSENT_REASON = {
     "sft": "причина: кода SFT нет (ADR-005 п. 1 не реализован)",
+    "sft_roles": (
+        "причина: следа стадии sft_roles нет (ролевой SFT, ADR-078; "
+        "stage-journal.json не найден)"
+    ),
     "rl_base_scheme": "причина: кода RL по схеме базы нет (ADR-005 п. 2 не реализован)",
 }
+
+#: Эталонный набор v2 (ADR-078 п. 1) — v1 + sft_roles перед rl_base_scheme.
+STAGE_SET_V2 = (
+    "pretrain_checkpoint",
+    "spark_inference",
+    "rl_environment",
+    "sft",
+    "sft_roles",
+    "rl_base_scheme",
+)
 
 TREE_HASH = "ab" * 32
 
@@ -541,10 +559,13 @@ def _valid_trace(name: str, steps: int) -> dict:
     }
 
 
-def _assemble(pipeline, repo_root: Path) -> list[dict]:
+def _assemble(
+    pipeline, repo_root: Path, stage_set_version: str = "v1"
+) -> list[dict]:
     """assemble_stages() с явным repo_root (cwd не подменяется). Входные пути
     стадий оркестратора — фиктивные файлы внутри фикстурного репозитория:
-    проверяются только стадии sft/rl_base_scheme, читаемые из следов."""
+    проверяются только стадии, читаемые из следов; `stage_set_version`
+    выбирает эталонный набор (v1 — регресс, v2 — ADR-078)."""
     return pipeline.assemble_stages(
         model_weights_sha256="0" * 64,
         checkpoint_dir=repo_root / "run" / "checkpoints" / "pretrain",
@@ -554,6 +575,7 @@ def _assemble(pipeline, repo_root: Path) -> list[dict]:
         inference_journal=repo_root / "run" / "inference" / "journal.json",
         dataset_sha256="1" * 64,
         repo_root=repo_root,
+        stage_set_version=stage_set_version,
     )
 
 
@@ -883,3 +905,76 @@ def test_r2_generator_call_records_slug_run_ref(pipeline, tmp_path: Path) -> Non
         assert manifest["pipeline_complete"] is False
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+
+# --- stage_set v2 (ADR-078): стадия sft_roles в оркестраторе -----------------
+#
+# ADR-078 п. 1: v2 = v1 + `sft_roles` между доменным `sft` и `rl_base_scheme`.
+# Оркестратор читает след `sft_roles` как и следы sft/rl_base_scheme: статус
+# из `stage-journal.json`, `executed` без следа не выдумывается. Дефолт v1
+# сохраняется (регресс §5.2/§6); v2 выбирается `--stage-set-version v2`.
+
+
+def test_t5_assemble_v2_emits_sft_roles_from_trace(tmp_path: Path, pipeline) -> None:
+    """T5 / ADR-078: в v2 след `sft_roles` (executed, steps, tree_hash)
+    эмитится как стадия executed между sft и rl_base_scheme; состав —
+    ровно шесть имён набора v2 в порядке ADR."""
+    repo_root = tmp_path.resolve()
+    _write_trace(repo_root, "sft", _valid_trace("sft", steps=200))
+    _write_trace(
+        repo_root, "sft_roles", _valid_trace("sft_roles", steps=4000)
+    )
+    _write_trace(repo_root, "rl_base_scheme", _valid_trace("rl_base_scheme", steps=10))
+
+    stages = _assemble(pipeline, repo_root, stage_set_version="v2")
+
+    assert [stage["name"] for stage in stages] == list(STAGE_SET_V2)
+    sft_roles = _stage(stages, "sft_roles")
+    assert sft_roles["status"] == "executed", sft_roles
+    assert sft_roles["evidence"] == [
+        f"stage_journal={TRACE_ROOT}/sft_roles/stage-journal.json",
+        "steps=4000",
+        f"tree_hash={TREE_HASH}",
+        f"checkpoint={TRACE_ROOT}/sft_roles/checkpoint",
+    ], sft_roles["evidence"]
+    # Порядок: sft_roles строго между sft и rl_base_scheme (ADR-078 п. 1).
+    names = [stage["name"] for stage in stages]
+    assert names.index("sft") < names.index("sft_roles") < names.index("rl_base_scheme")
+
+
+def test_t6_assemble_v2_missing_sft_roles_is_absent_with_reason(
+    tmp_path: Path, pipeline
+) -> None:
+    """T6 / §2: следа sft_roles нет -> absent с причиной, НЕ executed:
+    фабрикация статуса запрещена, гейт C-038 не должен ложно зеленеть."""
+    repo_root = tmp_path.resolve()
+    _write_trace(repo_root, "sft", _valid_trace("sft", steps=200))
+    _write_trace(repo_root, "rl_base_scheme", _valid_trace("rl_base_scheme", steps=10))
+
+    stages = _assemble(pipeline, repo_root, stage_set_version="v2")
+
+    sft_roles = _stage(stages, "sft_roles")
+    assert sft_roles["status"] == "absent", sft_roles
+    assert sft_roles["evidence"] == [ABSENT_REASON["sft_roles"]], sft_roles["evidence"]
+    assert pipeline.read_stage_trace(repo_root, "sft_roles") is None
+
+
+def test_t7_assemble_v1_does_not_gain_sft_roles(tmp_path: Path, pipeline) -> None:
+    """T7 / регресс v1: дефолтный набор остаётся прежним — пять стадий, без
+    sft_roles; добавление следа sft_roles на диск v1-манифест не меняет."""
+    repo_root = tmp_path.resolve()
+    _write_trace(repo_root, "sft_roles", _valid_trace("sft_roles", steps=4000))
+
+    stages = _assemble(pipeline, repo_root)  # дефолт — v1
+
+    assert [stage["name"] for stage in stages] == list(STAGE_SET_V1)
+    assert "sft_roles" not in [stage["name"] for stage in stages]
+
+
+def test_t8_assemble_unknown_stage_set_version_rejected(
+    tmp_path: Path, pipeline
+) -> None:
+    """Чужая версия набора — явная ошибка, а не молчаливая подмена на v1."""
+    with pytest.raises(ValueError) as excinfo:
+        _assemble(pipeline, tmp_path.resolve(), stage_set_version="v3")
+    assert "v3" in str(excinfo.value)

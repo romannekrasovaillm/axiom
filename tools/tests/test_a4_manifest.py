@@ -618,3 +618,174 @@ def test_t_f4_valid_run_id_becomes_manifest_run_ref(
     assert "/" not in manifest["run_ref"]
     assert manifest["run_journal"] == _repo_rel(repo_scratch / "run-journal.jsonl")
     assert not manifest["run_journal"].startswith("/")
+
+
+# --- stage_set v2 (ADR-078): отдельная стадия sft_roles --------------------
+#
+# ADR-078 п. 1: действующий набор v2 — v1 + `sft_roles` между доменным `sft`
+# и `rl_base_scheme`. Имя `rl_roles` из постановки линии в ADR не
+# используется: RL-стадия ролей исполняется под `rl_base_scheme`. Сценарии
+# ниже — самотест стража C-038: полный v2 -> PASS, частичный v2 -> FAIL с
+# поимённым списком, чужая версия набора -> FAIL, v1 -> регресс без
+# изменений.
+
+#: Эталонный набор v2 (ADR-078 п. 1) — ровно шесть имён в порядке ADR.
+STAGE_SET_V2 = (
+    "pretrain_checkpoint",
+    "spark_inference",
+    "rl_environment",
+    "sft",
+    "sft_roles",
+    "rl_base_scheme",
+)
+
+
+def _v2_stage_set_manifest(**overrides: object) -> dict:
+    """Манифест v2 полного покрытия: все шесть стадий набора executed."""
+    manifest = _v2_manifest(
+        stage_set_version="v2",
+        stages=[_stage(name) for name in STAGE_SET_V2],
+    )
+    manifest.update(overrides)
+    return manifest
+
+
+def test_c038_stage_set_v2_names_match_adr078() -> None:
+    """Состав v2 — по ADR-078 п. 1: пять стадий v1 + sft_roles, порядок —
+    после доменного sft и до rl_base_scheme (имя rl_roles не выдумывается)."""
+    assert STAGE_SET_V2[:4] == STAGE_SET_V1[:4]
+    assert STAGE_SET_V2[4] == "sft_roles"
+    assert STAGE_SET_V2[5] == "rl_base_scheme"
+    assert len(STAGE_SET_V2) == len(STAGE_SET_V1) + 1
+
+
+def test_c038_selftest_mode_passes() -> None:
+    """Самопроверка стража C-038 (`--selftest`) — 6/6 сценариев, без файлов."""
+    result = _run("--selftest")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "selftest C-038: 6/6" in result.stdout
+
+
+def test_c038_stage_set_v2_full_coverage_verify_passes(tmp_path: Path) -> None:
+    """v2: все шесть стадий executed с непустым evidence -> --verify PASS;
+    pipeline_complete=true (полнота вычислена по составу v2)."""
+    manifest = _v2_stage_set_manifest()
+    assert manifest["pipeline_complete"] is True
+    path = tmp_path / "manifest-v2.json"
+    _write(path, manifest)
+    result = _run("--verify", "--manifest", str(path))
+    assert result.returncode == 0, result.stderr
+
+
+def test_c038_stage_set_v2_partial_coverage_names_sft_roles(tmp_path: Path) -> None:
+    """Частичный v2: sft_roles не исполнена -> FAIL с поимённым списком, где
+    есть `sft_roles (absent)`; executed-стадии в список не попадают."""
+    stages = [
+        _stage(name, status="absent", evidence=[])
+        if name == "sft_roles"
+        else _stage(name)
+        for name in STAGE_SET_V2
+    ]
+    manifest = _v2_stage_set_manifest(stages=stages, pipeline_complete=False)
+    assert manifest["pipeline_complete"] is False
+    path = tmp_path / "manifest-v2-partial.json"
+    _write(path, manifest)
+    result = _run("--verify", "--manifest", str(path))
+    assert result.returncode == 1
+    assert "покрытие частично:" in result.stderr
+    assert "sft_roles (absent)" in result.stderr
+    assert "pretrain_checkpoint" not in result.stderr
+
+
+def test_c038_stage_set_v2_missing_stage_entry_is_named(tmp_path: Path) -> None:
+    """Частичный v2 без самой записи sft_roles: структура обязана назвать
+    отсутствующую стадию, а не молча принять пять имён v1 за набор v2."""
+    manifest = _v2_stage_set_manifest(
+        stages=[_stage(name) for name in STAGE_SET_V1],
+        pipeline_complete=False,
+    )
+    path = tmp_path / "manifest-v2-missing-entry.json"
+    _write(path, manifest)
+    result = _run("--verify", "--manifest", str(path))
+    assert result.returncode == 1
+    assert "стадия 'sft_roles' отсутствует" in result.stderr
+
+
+def test_c038_foreign_stage_set_version_rejected(tmp_path: Path) -> None:
+    """Чужая версия набора (v3) -> FAIL с перечнем поддерживаемых версий."""
+    manifest = _v2_stage_set_manifest(stage_set_version="v3")
+    path = tmp_path / "manifest-v3.json"
+    _write(path, manifest)
+    result = _run("--verify", "--manifest", str(path))
+    assert result.returncode == 1
+    assert "stage_set_version" in result.stderr
+    assert "v3" in result.stderr
+    assert "неизвестен" in result.stderr
+
+
+def test_c038_stage_set_v2_generate_full_and_verify(
+    tmp_path: Path, repo_scratch: Path
+) -> None:
+    """Генерация v2: явный --stage-set-version v2 даёт ровно шесть стадий в
+    порядке ADR-078 и вычисленный pipeline_complete=true; --verify PASS."""
+    output, args = _generation_args(tmp_path, repo_scratch)
+    args += ["--stage-set-version", "v2"]
+    for name in STAGE_SET_V2:
+        args += ["--stage", f"{name}=executed:{name}: след"]
+    result = _run(*args)
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads(output.read_text(encoding="utf-8"))
+    assert manifest["stage_set_version"] == "v2"
+    assert [stage["name"] for stage in manifest["stages"]] == list(STAGE_SET_V2)
+    assert manifest["pipeline_complete"] is True
+
+    verify = _run("--verify", "--manifest", str(output))
+    assert verify.returncode == 0, verify.stderr
+
+
+def test_c038_stage_set_v2_generate_partial_names_absent(
+    tmp_path: Path, repo_scratch: Path
+) -> None:
+    """Генерация v2 без sft_roles: стадия получает absent, pipeline_complete
+    =false, --verify называет `sft_roles` в списке непокрытых."""
+    output, args = _generation_args(tmp_path, repo_scratch)
+    args += [
+        "--stage-set-version", "v2",
+        "--stage", "pretrain_checkpoint=executed:checkpoint/tree_hash=ab12cd;steps=1",
+        "--stage", "rl_environment=executed:env-run-manifest.json;tasks=10",
+        "--stage", "spark_inference=skipped:стенд gb10 — операторская стадия",
+    ]
+    result = _run(*args)
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads(output.read_text(encoding="utf-8"))
+    stages = {stage["name"]: stage for stage in manifest["stages"]}
+    assert stages["sft_roles"]["status"] == "absent"
+    assert manifest["pipeline_complete"] is False
+
+    verify = _run("--verify", "--manifest", str(output))
+    assert verify.returncode == 1
+    assert "sft_roles (absent)" in verify.stderr
+
+
+def test_c038_v1_rejects_sft_roles_stage(tmp_path: Path, repo_scratch: Path) -> None:
+    """Регресс v1: имя sft_roles не принадлежит набору v1 -> отказ без записи
+    (молча дорисовывать стадии запрещено, ADR-014 п. 2)."""
+    output, args = _generation_args(tmp_path, repo_scratch)
+    args += ["--stage", "sft_roles=executed:whatever"]
+    result = _run(*args)
+    assert result.returncode == 1
+    assert "sft_roles" in result.stderr
+    assert not output.exists()
+
+
+def test_c038_v1_default_generation_unchanged(
+    tmp_path: Path, repo_scratch: Path
+) -> None:
+    """Регресс v1: без --stage-set-version генератор пишет исторический набор
+    v1 (пять имён), как до дельты."""
+    output, args = _generation_args(tmp_path, repo_scratch)
+    result = _run(*args)
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads(output.read_text(encoding="utf-8"))
+    assert manifest["stage_set_version"] == "v1"
+    assert [stage["name"] for stage in manifest["stages"]] == list(STAGE_SET_V1)

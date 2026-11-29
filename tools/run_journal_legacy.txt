@@ -1,0 +1,32 @@
+# Заморозка журналов прогонов (W2-1, решение 29.11.2026).
+#
+# Причина: продюсер <dir>/journal.json появился 2026-11-29 в
+# tools/eval_roles.py и tools/run_rl_roles.py (tools/run_journal.py).
+# Каталоги ниже завершены ДО появления продюсера, поэтому journal.json в них
+# отсутствует законно.  Дописывать журнал задним числом ЗАПРЕЩЕНО (AD-4/AD-11):
+# дата, heartbeat и XLA-окружение были бы выдуманы.  Старые прогоны остаются
+# без журнала; список фиксирует это честно.
+#
+# Действие заморозки: оба стража (check_run_heartbeat.py, check_run_env_pin.py)
+# принимают --legacy tools/run_journal_legacy.txt и для каталога из списка
+# требуют терминальный артефакт результата.  Каталог из списка без артефакта —
+# находка run-legacy-unverified.  Каталог вне списка без journal.json —
+# по-прежнему находка run-no-journal.  Без --legacy список не действует.
+#
+# Формат: <каталог> -> <артефакт>  # дата — что доказывает терминальность
+# Путь артефакта разрешается от каталога прогона, затем от корня кейса.
+# ---
+axiom-sft-r9-v2e -> stage-journal.json                 # 2026-11-29 (04:30–06:34 UTC) — sft-stage-journal/v1, status=executed
+decode-bench-2026-11-28 -> real-sft-step1408-report.json  # 2026-11-28 — axiom-decode-bench/1, n и tokens_per_answer измерены
+eval-r9-v2 -> acceptance-50.json                       # 2026-11-28 (15:44Z) — axiom-role-acceptance/1, verdict=FAIL
+eval-r9-v2c -> acceptance-150.json                     # 2026-11-28 (19:27Z) — axiom-role-acceptance/1, verdict=FAIL
+eval-rl-roles-r9-v2d-full -> sft-v2d-noguard-150.json  # 2026-11-29 (07:25Z) — axiom-role-acceptance/1, status=NOT_MEASURED
+eval-rl3-onpolicy-r9-v2d-full -> rl-step-000020-guard-r9-150.json  # 2026-11-29 (10:58Z) — axiom-role-acceptance/1, verdict=FAIL
+eval-v2d -> acceptance-r9-150-compact.json             # 2026-11-28 (20:35Z) — axiom-role-acceptance/1, verdict=FAIL
+eval-v2d-compact -> acceptance-r9-150-compact.json     # 2026-11-29 (04:27Z) — axiom-role-acceptance/1, verdict=FAIL
+eval-v2e-compact -> acceptance-r9-150-compact.json     # 2026-11-29 (06:42Z) — axiom-role-acceptance/1, verdict=FAIL
+independent-recount-2026-11-28 -> evidence/facts/independent-recount-2026-11-28.json  # 2026-11-28 — axiom-independent-recount/1; транскрипт evidence/runs/independent-recount-2026-11-28/recount.log
+rl3-onpolicy-r9-v2d-full -> stage-journal.json         # 2026-11-29 (10:40Z) — axiom-rl-roles-journal/2, status=stopped_no_delta
+rlvr-optimizer-step-2026-11-28 -> toy-step-evidence.json  # 2026-11-28 — axiom-rlvr-optimizer-step-evidence/1, toy_step измерен
+rlvr-smoke-2026-11-28 -> smoke-small/stage-journal.json   # 2026-11-28 (19:15Z) — axiom-rl-roles-journal/2, status=ok; smoke-stop — stopped_no_delta
+roles-v2-s1337 -> verify-clean.json                    # 2026-11-28 (19:49Z) — axiom-role-data-v2-verify/1, status=ok

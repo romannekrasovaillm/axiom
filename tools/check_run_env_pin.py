@@ -20,11 +20,17 @@
 * ``xla_compile_cache`` — путь или bool.
 
 Классы находок: ``run-env-unpinned`` (нет поля), ``run-env-unparsable``
-(значение не того типа), ``run-no-journal`` (каталог без журнала).
+(значение не того типа), ``run-no-journal`` (каталог без журнала),
+``run-legacy-unverified`` (каталог из ``--legacy`` без журнала и без
+терминального артефакта результата — список не прячет мёртвый прогон).
+
+``--legacy FILE`` — заморозка каталогов, завершённых до появления продюсера
+``journal.json`` (формат — ``tools/run_journal_legacy.py``).  Без флага
+список не действует: старые каталоги без журнала остаются находками.
 
 Запуск::
 
-    python3 tools/check_run_env_pin.py --runs-dir DIR [--json] [--quiet] [--selftest]
+    python3 tools/check_run_env_pin.py --runs-dir DIR [--json] [--quiet] [--selftest] [--legacy FILE]
 """
 
 from __future__ import annotations
@@ -32,16 +38,22 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Optional
 
 TOOLS_DIR = Path(__file__).resolve().parent
 CASE_DIR = TOOLS_DIR.parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import run_journal_legacy  # noqa: E402 — общий разбор заморозки (W2-1)
 
 CLASS_UNPINNED = "run-env-unpinned"
 CLASS_UNPARSABLE = "run-env-unparsable"
 CLASS_NO_JOURNAL = "run-no-journal"
+CLASS_LEGACY_UNVERIFIED = "run-legacy-unverified"
 
 
 def _finding(cls: str, where: str, detail: str) -> dict[str, Any]:
@@ -70,7 +82,11 @@ def check_journal(path: Path) -> list[dict[str, Any]]:
     return out
 
 
-def run(runs_dir: Path) -> dict[str, Any]:
+def run(
+    runs_dir: Path,
+    legacy: Optional[dict[str, Optional[str]]] = None,
+    repo_root: Optional[Path] = None,
+) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     if not runs_dir.is_dir():
         return {"status": "pass", "runs": 0, "findings": findings, "note": "каталога прогонов нет"}
@@ -78,10 +94,44 @@ def run(runs_dir: Path) -> dict[str, Any]:
     for run_dir in runs:
         journal = run_dir / "journal.json"
         if not journal.is_file():
+            if legacy is not None and run_dir.name in legacy:
+                artifact = run_journal_legacy.find_terminal_artifact(
+                    run_dir, legacy.get(run_dir.name), repo_root
+                )
+                if artifact is not None:
+                    continue
+                findings.append(
+                    _finding(
+                        CLASS_LEGACY_UNVERIFIED,
+                        str(run_dir),
+                        "каталог в --legacy, но терминального артефакта результата нет: "
+                        "список не может спрятать мёртвый прогон",
+                    )
+                )
+                continue
             findings.append(_finding(CLASS_NO_JOURNAL, str(run_dir), "нет journal.json"))
             continue
         findings.extend(check_journal(journal))
-    return {"status": "pass" if not findings else "fail", "runs": len(runs), "findings": findings}
+    report: dict[str, Any] = {
+        "status": "pass" if not findings else "fail",
+        "runs": len(runs),
+        "findings": findings,
+    }
+    if legacy is not None:
+        missing = sorted(set(legacy) - {run_dir.name for run_dir in runs})
+        for name in missing:
+            findings.append(
+                _finding(
+                    CLASS_LEGACY_UNVERIFIED,
+                    str(runs_dir / name),
+                    "каталог объявлен в --legacy, но отсутствует в runs-dir: "
+                    "заморозка не подтверждена",
+                )
+            )
+        report["status"] = "pass" if not findings else "fail"
+        report["legacy_entries"] = len(legacy)
+        report["legacy"] = True
+    return report
 
 
 # --- selftest ---------------------------------------------------------------
@@ -136,6 +186,52 @@ def selftest() -> int:
             killed += 1
         else:
             print("selftest: каталог без журнала не пойман")
+
+        # W2-1: заморозка (--legacy) — legal / нет артефакта / каталог вне списка
+        legacy_cases = [
+            (
+                "m8: legacy-каталог с терминальным артефактом — PASS",
+                {"artifact": ("stage-journal.json", {"status": "executed"})},
+                {"probe": None},
+                None,
+            ),
+            (
+                "m9: legacy-каталог без терминального артефакта — находка",
+                {},
+                {"probe": None},
+                CLASS_LEGACY_UNVERIFIED,
+            ),
+            (
+                "m10: каталог вне legacy без журнала — находка",
+                {},
+                {},
+                CLASS_NO_JOURNAL,
+            ),
+        ]
+        for label, setup, legacy, expected in legacy_cases:
+            total += 1
+            shutil.rmtree(holder / "case", ignore_errors=True)
+            root = holder / "case"
+            run_dir = root / "runs" / "probe"
+            run_dir.mkdir(parents=True)
+            artifact = setup.get("artifact")
+            if artifact is not None:
+                name, payload = artifact
+                (run_dir / name).write_text(json.dumps(payload), encoding="utf-8")
+            report = run(root / "runs", legacy=legacy, repo_root=root)
+            classes = {f["class"] for f in report["findings"]}
+            ok = (
+                (report["status"] == "fail" and expected in classes)
+                if expected
+                else (report["status"] == "pass")
+            )
+            if ok:
+                killed += 1
+            else:
+                print(
+                    f"selftest: сценарий не разобран — {label} "
+                    f"(ждали {expected or 'PASS'}, нашли {sorted(classes)})"
+                )
         print(f"{killed}/{total} сценариев покрыто")
         return 0 if killed == total else 1
     finally:
@@ -145,6 +241,12 @@ def selftest() -> int:
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="C-071: журнал объявляет XLA-окружение")
     parser.add_argument("--runs-dir", default=None)
+    parser.add_argument(
+        "--legacy",
+        default=None,
+        help="файл заморозки: каталоги, завершённые до продюсера journal.json "
+        "(формат — tools/run_journal_legacy.py); без флага список не действует",
+    )
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--selftest", action="store_true")
@@ -153,8 +255,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.selftest:
         return selftest()
 
+    legacy = None
+    if args.legacy:
+        legacy_path = Path(args.legacy)
+        if not legacy_path.is_file():
+            parser.error(f"--legacy: файла {legacy_path} нет (fail-closed)")
+        try:
+            legacy = run_journal_legacy.load_legacy(legacy_path, CASE_DIR)
+        except (OSError, ValueError) as exc:
+            parser.error(f"--legacy: {exc}")
+
     runs_dir = Path(args.runs_dir) if args.runs_dir else CASE_DIR / "evidence" / "runs"
-    report = run(runs_dir)
+    report = run(runs_dir, legacy=legacy, repo_root=CASE_DIR)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif not args.quiet or report["status"] == "fail":

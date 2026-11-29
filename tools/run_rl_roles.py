@@ -117,6 +117,7 @@ for _entry in (str(CASE_DIR), str(CASE_DIR / "tools")):
         sys.path.insert(0, _entry)
 
 import eval_roles  # noqa: E402  (механические валидаторы ролей)
+import run_journal  # noqa: E402  (журнал прогона journal.json, W2-1)
 
 #: Схема журнала стадии (ADR-085 §9).
 JOURNAL_SCHEMA = "axiom-rl-roles-journal/2"
@@ -3476,6 +3477,46 @@ def sampler_block(
 # ---------------------------------------------------------------------------
 
 
+def run_journal_status(stage_status: str) -> str:
+    """Статус stage-journal → терминальный статус journal.json (W2-1).
+
+    ``ok`` → completed; ``stopped_*`` сохраняются (терминальны по префиксу);
+    честные «не измерено» (гейт/нет жизнеспособных групп) → not_measured;
+    остальные отказы → failed.  Словарь согласован с check_run_heartbeat.py.
+    """
+    value = str(stage_status or "").strip().lower()
+    if value == "ok":
+        return run_journal.STATUS_COMPLETED
+    if value.startswith(run_journal.STOPPED_PREFIX) and len(value) > len(
+        run_journal.STOPPED_PREFIX
+    ):
+        return value
+    if value in (
+        "gate_failed",
+        "no_viable_groups",
+        "optimizer_no_token_ids",
+        "optimizer_no_eligible_rollouts",
+        "absent",
+    ):
+        return run_journal.STATUS_NOT_MEASURED
+    return run_journal.STATUS_FAILED
+
+
+def run_journal_reason(
+    status: str, error: Optional[str], stop_rule: dict[str, Any]
+) -> str:
+    """Причина терминального статуса: стадия, ошибка, решение стоп-правила."""
+    parts = [f"stage_status={status}"]
+    if error:
+        parts.append(sanitize_message(str(error)))
+    decision = str(stop_rule.get("decision") or "")
+    if decision == "stop" or str(status).startswith(run_journal.STOPPED_PREFIX):
+        parts.append(
+            "stop_rule=%s" % (stop_rule.get("status") or decision or "stop")
+        )
+    return "; ".join(parts)
+
+
 def run_stage(
     args: argparse.Namespace,
     *,
@@ -3486,6 +3527,22 @@ def run_stage(
     started = time.time()
     repo_root = Path(args.repo_root).resolve() if args.repo_root else CASE_DIR
     out_dir = resolve_input(args.out, repo_root)
+    run_dir = (
+        resolve_input(args.run_dir, repo_root)
+        if getattr(args, "run_dir", None)
+        else out_dir
+    )
+    run_journal_obj = run_journal.RunJournal(
+        run_dir,
+        tool="run_rl_roles",
+        extra={
+            "role": args.role,
+            "requested_steps": int(args.steps),
+            "seed": int(args.seed),
+            "stage_journal": sanitize_path(out_dir / "stage-journal.json", repo_root),
+        },
+    )
+    run_journal_obj.start("start")
     step_records: list[dict[str, Any]] = []
     golden_history: list[dict[str, Any]] = []
     golden_before: Optional[dict[str, Any]] = None
@@ -3610,6 +3667,7 @@ def run_stage(
         if not prompts:
             raise StageError("в train-наборе нет записей выбранных ролей")
         ordered = seeded_order(prompts, args.seed)
+        run_journal_obj.phase("load")
         golden: Optional[list[Prompt]] = None
         if args.golden:
             golden_path = resolve_input(args.golden, repo_root)
@@ -3640,6 +3698,7 @@ def run_stage(
                 raise
 
         gate = compute_pre_rl_gate(ordered, provider, args)
+        run_journal_obj.phase("gate")
         if args.preflight_gate == "on" and not gate["passed"]:
             failure_status = "gate_failed"
             raise StageError(
@@ -3676,6 +3735,7 @@ def run_stage(
 
         status = "ok"
         for step in range(args.steps):
+            run_journal_obj.phase("step", step + 1)
             record = run_step(
                 step, ordered, provider, args, optimizer=optimizer_obj
             )
@@ -3726,6 +3786,7 @@ def run_stage(
             # Golden-замер идёт ПОСЛЕ перезагрузки: дельта «до/после» меряется
             # на текущей политике фасада (в on-policy режиме — уже θ_k).
             if golden is not None and steps_executed % args.eval_every == 0:
+                run_journal_obj.phase("golden", steps_executed)
                 evaluation = _golden_eval(steps_executed)
                 golden_history.append(evaluation)
                 # Стоп по падению golden (итерация №2): при
@@ -3747,6 +3808,7 @@ def run_stage(
         if golden is not None and (
             not golden_history or golden_history[-1]["step"] != steps_executed
         ):
+            run_journal_obj.phase("golden", steps_executed)
             golden_history.append(_golden_eval(steps_executed))
         golden_after = golden_history[-1] if golden_history else None
         stop_rule = golden_stop_rule(
@@ -3894,6 +3956,10 @@ def run_stage(
             anchor=anchor_info,
         )
         write_journal(out_dir, journal)
+        run_journal_obj.finish(
+            run_journal_status(status),
+            run_journal_reason(status, error, stop_rule),
+        )
     return journal, code
 
 
@@ -4003,6 +4069,11 @@ def build_parser() -> argparse.ArgumentParser:
                         help="таймаут одного HTTP-запроса, с")
     parser.add_argument("--out", default="evidence/rl-roles",
                         help="каталог журнала стадии (stage-journal.json)")
+    parser.add_argument(
+        "--run-dir",
+        default=None,
+        help="каталог журнала прогона journal.json + heartbeat (по умолчанию — --out)",
+    )
     parser.add_argument("--role", choices=("mix", "r9", "r4", "r2"), default="mix",
                         help="роль стадии; mix — совместная стадия (ADR-084 §1)")
     parser.add_argument("--group-size", type=int, default=8,

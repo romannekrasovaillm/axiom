@@ -1,0 +1,165 @@
+{
+  "schema": "axiom-role-acceptance/1",
+  "prompt_version": "chat-v1",
+  "render": "compact-v1",
+  "render_max_chars": 1200,
+  "generated_at": "2026-11-29T11:03:28Z",
+  "model": "axiom-arch-slice",
+  "seed": 1337,
+  "n": 50,
+  "n_requested": 50,
+  "n_min": 150,
+  "requested_roles": [
+    "R9"
+  ],
+  "scope": "role_acceptance",
+  "status": "NOT_MEASURED",
+  "acceptance_status": "NOT_MEASURED",
+  "verdict": "NOT_MEASURED",
+  "verdict_scope": "role_acceptance",
+  "acceptance_eligible": false,
+  "diagnostic": true,
+  "not_measured_reasons": [
+    "n_below_acceptance_volume",
+    "golden_below_acceptance_volume",
+    "diagnostic_requested"
+  ],
+  "stop_rules": [
+    {
+      "code": "n_below_acceptance_volume",
+      "detail": "--n=50 < --min-n=150"
+    },
+    {
+      "code": "golden_below_acceptance_volume",
+      "detail": "R9: в golden 50 записей < 150"
+    }
+  ],
+  "measuring": {
+    "subject": "model",
+    "model_measured": true,
+    "answers_source": "server"
+  },
+  "pins": {
+    "backend": "gpu",
+    "precision": "highest",
+    "determinism": "xla_gpu_deterministic_ops",
+    "seed": 1337,
+    "request_seed": 1337,
+    "temperature": 0.0,
+    "model": "axiom-arch-slice",
+    "base_url": "http://127.0.0.1:8097/v1",
+    "server_prompt_format": "tokens",
+    "expected_prompt_format": "tokens",
+    "decode_guard": "r9",
+    "expected_decode_guard": "r9",
+    "server_role_max_tokens": 256,
+    "server_no_repeat_ngram": 4,
+    "request_max_tokens": 1024,
+    "render": "compact-v1",
+    "timeout_seconds": 90.0,
+    "max_runtime_seconds": 1800.0,
+    "warmup": true,
+    "warmup_timeout_seconds": 900.0,
+    "checkpoint": {
+      "path": "/home/roman/gb10-shared/checkpoints/rl-roles/rl3-onpolicy-r9-v2d-full/step-000010",
+      "tree_hash": "114685d8"
+    },
+    "tokenizer": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+    "config": "net/config-arch195m.json",
+    "process_env": {
+      "NET_JAX_BACKEND": "gpu",
+      "JAX_PLATFORMS": "cuda",
+      "JAX_DEFAULT_MATMUL_PRECISION": "highest",
+      "AXIOM_COMPUTE_DTYPE": "fp32",
+      "XLA_FLAGS": "--xla_gpu_deterministic_ops"
+    },
+    "code_sha256": {
+      "tools/eval_roles.py": "8befe40effb890ca524e092f30de80fae14bc9dcd5a0d5e59dbf0817dd31e97d",
+      "env/pocket_server.py": "f63fdce6091fa2526d4b84eec60644c70dd93b63b6403653f627bec09cbf1a93"
+    },
+    "golden": {
+      "path": "/home/roman/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl",
+      "sha256": "abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2",
+      "expected_sha256": "abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2",
+      "match": true,
+      "records_by_role": {
+        "R9": 50
+      }
+    },
+    "missing": [],
+    "complete": true
+  },
+  "health": {
+    "ok": true,
+    "url": "http://127.0.0.1:8097/health",
+    "error": null,
+    "data": {
+      "status": "ok",
+      "model": "axiom-arch-slice",
+      "loaded": false,
+      "seed": 1337,
+      "ckpt": null,
+      "tree_hash": null,
+      "no_repeat_ngram": null,
+      "role_max_tokens": null
+    },
+    "warmup": {
+      "ok": true,
+      "error": null,
+      "elapsed_seconds": 9.702,
+      "loaded": true,
+      "choices": 1
+    }
+  },
+  "roles": {
+    "R9": {
+      "json_valid": 0.84,
+      "schema_valid": 0.84,
+      "status_match": 0.84,
+      "false_complete": 0,
+      "invented_step_refs": 54,
+      "n": 50,
+      "measured_n": 50,
+      "errors": 0,
+      "passed": false,
+      "status": "NOT_MEASURED"
+    }
+  },
+  "latency": {
+    "measured": true,
+    "samples": 50,
+    "ttft_ms": {
+      "median": 2504.544,
+      "p95": 3877.97
+    },
+    "tokens_per_sec": {
+      "median": 43.539,
+      "p95": 71.142
+    },
+    "call_seconds": {
+      "median": 2.505,
+      "p95": 3.878
+    },
+    "source": "server",
+    "failed_calls": 0,
+    "passed": false
+  },
+  "thresholds": {
+    "r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 90.0
+    },
+    "acceptance": {
+      "min_n": 150,
+      "volume_fixed": 150
+    }
+  }
+}

@@ -1,0 +1,126 @@
+{
+ "schema": "axiom-role-measurement/1",
+ "date": "2026-11-29",
+ "subject": "Честный on-policy RLVR R9 (init v2d, masked_pg, β=0, LR 1e-4, 20 шагов): train-награда выросла, golden разрушен — стоп-правило сработало, RL-чекпойнт не принят",
+ "run": {
+  "name": "rl3-onpolicy-r9-v2d-full",
+  "code": "90bfb263 (on-policy: hr-…-61321-3)",
+  "journal": "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json",
+  "init": {
+   "checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2d-archive/sft_step_4000",
+   "tree_hash": "834fe52e"
+  },
+  "sampler": "фасад текущей политики: грамматика r9, T=1, top_p=1, без no-repeat; перезагрузка после каждого шага (9 с + ~10 с прогрев), сверка tree_hash по /health",
+  "objective": "masked_pg (logp_raw − logZ маски), один шаг на батч, lr 1e-4, β=0, pad_bucket 64",
+  "steps": 20,
+  "rollouts_per_step": 32,
+  "tokens_updated": 115986,
+  "tree_hash_after": "fa9d3f98",
+  "status": "stopped_no_delta",
+  "gate_v2": {
+   "probe_groups": 16,
+   "contract_shape": 1.0,
+   "reward_std": 0.625,
+   "json_valid": 0.851562,
+   "rollout_p95_s": 4.03,
+   "passed": true
+  },
+  "train_reward_mean": {
+   "steps_0_4": -0.63,
+   "steps_5_9": -0.66,
+   "steps_10_14": -0.29,
+   "steps_15_19": -0.28,
+   "first": -0.75,
+   "last": -0.203
+  },
+  "grad_norm_range": [
+   0.13,
+   0.37
+  ],
+  "golden_in_training": {
+   "provider": "http",
+   "temperature": 0.0,
+   "n": 50,
+   "before": {
+    "json_valid": 0.92,
+    "status_match": 0.92
+   },
+   "after": {
+    "json_valid": 0.18,
+    "status_match": 0.18
+   }
+  },
+  "stop_rule": {
+   "decision": "stop",
+   "status": "stopped_no_delta",
+   "delta": -0.74
+  }
+ },
+ "acceptance_step20": {
+  "masked_guard_r9_n150": {
+   "json_valid": 0.486667,
+   "status_match": 0.486667,
+   "false_complete": 0,
+   "invented_step_refs": 157,
+   "verdict": "FAIL",
+   "artifact": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json"
+  },
+  "unmasked_n150": {
+   "json_valid": 0.153333,
+   "status_match": 0.153333,
+   "invented_step_refs": 56,
+   "artifact": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-noguard-150.json"
+  },
+  "baseline_sft_v2d": {
+   "masked_n150": {
+    "json_valid": 0.973333,
+    "status_match": 0.946667,
+    "false_complete": 4,
+    "invented_step_refs": 174
+   },
+   "unmasked_n150": {
+    "json_valid": 0.213333,
+    "status_match": 0.213333,
+    "invented_step_refs": 38
+   }
+  }
+ },
+ "knee_golden_n50_guard_r9": {
+  "step_000005": {
+   "json_valid": 0.94,
+   "status_match": 0.94,
+   "invented_step_refs": 61
+  },
+  "step_000010": {
+   "json_valid": 0.84,
+   "status_match": 0.84,
+   "invented_step_refs": 54
+  },
+  "step_000020_n150": {
+   "json_valid": 0.486667,
+   "invented_step_refs": 157
+  }
+ },
+ "verdict": "RL-чекпойнт НЕ ПРИНЯТ (ADR-084 §5: json_valid хуже, status_match не выше); остаётся SFT-чекпойнт. Отрицательный результат зафиксирован.",
+ "reading": [
+  "Награда на обучающих сэмплах (T=1 под маской) выросла с −0,75 до −0,20 — штраф за выдуманные ссылки снизился наTrain-промптах.",
+  "Жадный (T=0) ответ на goldenmonotонно разрушался: 0,94 (шаг 5) → 0,84 (шаг 10) → 0,49 (шаг 20) против 0,973 у SFT; выдуманные ссылки не уменьшились.",
+  "Причина-кандидат: β=0 (нет KL-якоря к SFT-политике, ADR-085 по референсу Tinker для крупных моделей) и lr 1e-4 на 42,8M active — политика уходит от SFT-распределения после ~5 шагов; выучивается режим «награда на сэмплах», а не правило.",
+  "Стоп-правило ADR-085 §10 сработало на настоящей golden-оценке текущей политики (дельта −0,74 после 20 шагов)."
+ ],
+ "next": [
+  "Повтор с KL-якорем (β>0, например 0,1) и lr 1e-5, golden-оценка n=50 каждый шаг, стоп при первом падении > 2 SE — одна итерация ≤ 1,5 GPU-ч.",
+  "Если и с якорем golden не выше SFT — вывод «RLVR не рычаг на 40M-базе» и переход к смене носителя (ADR-082 Expiry 2026-12-20)."
+ ],
+ "gpu_hours": {
+  "onpolicy_full": 1.4,
+  "acceptance": 0.3,
+  "knee": 0.15,
+  "rlvr_total_spent": 3.3,
+  "rlvr_limit": 10.0
+ },
+ "process_notes": [
+  "Сервер :8098 восстановлен после приёмки.",
+  "Кассетный прогон (143 роллаута) остановлен как off-policy; его артефакты сохранены на стенде."
+ ]
+}

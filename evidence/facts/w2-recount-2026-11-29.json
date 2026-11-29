@@ -1,0 +1,1162 @@
+{
+ "schema": "axiom-independent-recount/1",
+ "date": "2026-11-29",
+ "subject": "Независимый пересчёт чисел docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md по сырым артефактам evidence/runs/**, evidence/facts/**, evidence/budget/**",
+ "role": "independent verification (не автор чисел, не переписывание отчёта)",
+ "mission": "offer-49 / W2-6: проверить, что числа следуют из сырых артефактов; недоказуемые числа — поимённо; код не править",
+ "environment": {
+  "repo": "~/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-km-ver-1-18ec86972e64a519-1096460-0",
+  "repo_root_mode": "ro (ADR-176); запись только docs/reviews, evidence/facts, evidence/runs",
+  "git": "недоступен: gitdir ~/axiom/.git/worktrees/... отсутствует; git rev-parse/log/show невозможны",
+  "gb10_shared": "НЕ смонтирован: ~/gb10-shared, ~/axiom-rl отсутствуют; данные/чекпойнты/golden вне репозитория не проверяемы",
+  "python": "3.12.3 (/usr/bin/python3); pytest 9.2.0 установлен в /tmp/w2venv (репозиторий не менялся)",
+  "gpu": "не запускался (AD-7; GPU-прогоны исполняет архитектор/человек на GB10)",
+  "write_scope": [
+   "docs/reviews/**",
+   "evidence/facts/**",
+   "evidence/runs/**"
+  ],
+  "mission_file": ".arch/swarm/MISSION-2026-11-29-wave2.md в чекауте отсутствует; в .arch/swarm есть только MISSION-2026-11-28.md. Работа выполнена по тексту offer-49/задачи; расхождений с ним не выявлено.",
+  "commit": "коммит невозможен: gitdir ~/axiom/.git/worktrees/... отсутствует; git status/add/commit возвращают exit 128. Файлы записаны в разрешённые пути docs/reviews, evidence/facts, evidence/runs и готовы к коммиту архитектором/харнессом."
+ },
+ "method": {
+  "recount_from_rows": "построчно: evidence/rl-roles-gate-20261129/diag-*.jsonl (4×32 роллаута); journal step_history (20 шагов); verify-clean.json (арифметика фильтров)",
+  "recount_from_aggregate": "агрегаты acceptance/gate: поля n/measured_n/errors/ratios; построчных ответов нет — eval_roles.py их не сохраняет",
+  "metric_definitions_read": [
+   "tools/eval_roles.py:1127-1161 — evaluate_r9: total=len(samples); json_valid/status_match делятся на total; errors считаются, но из знаменателя не исключаются; measured_n=total−errors",
+   "tools/eval_roles.py:1120-1121 — _ratio(numerator, denominator)=round(n/d,6)",
+   "tools/eval_roles.py:1396-1428 — latency_summary: tokens_per_sec=completion_tokens/call_seconds; медиана/p95",
+   "tools/eval_roles.py:898-911 — valid_r9_contract: ровно 4 ключа, включая conflicts_with_prior_decisions; списки строк",
+   "tools/run_rl_roles.py:373-391 — reward_r9: invalid contract → 0,0; false_complete −1; invented −0,5/шт.",
+   "tools/run_rl_roles.py:685-703 — is_role_json_valid = parseable + valid_r9_contract (schema)",
+   "tools/gen_rollouts.py:889-917 — gate: contract_shape/reward_std/overflow/json_valid/cassette_forecast_hours; decode_toks справочно",
+   "tools/run_rl_roles.py:3421-3444 — reload_policy fail-closed по 16-символьному tree_hash"
+  ],
+  "strict_rule_note": "Если «сырым файлом» считать только построчные ответы, метрики acceptance v2d/v2e недоказуемы: построчных строк нет. Вердикт «частично» в таблице означает, что архивный агрегат прогона существует, пины совпадают и арифметика долей сходится; для пересчёта по строкам данных недостаточно.",
+  "gpu_ledger_method": "сложены документированные факты/журналы; оценки 0,3/0,23 помечены как частичные; бюджетный spent_gpu_hours=3,3 сверен с ADR-084 поправкой №2 (лимит 10)",
+  "test_commands": [
+   "pytest tools/tests -q → 2 collection errors (git), 1 skipped, exit 2",
+   "pytest tools/tests -q --ignore=tools/tests/test_a4_manifest.py --ignore=tools/tests/test_a4_pipeline.py → 1527 passed, 90 failed, 29 skipped, 44 errors in 315.50s (jax/read-only)",
+   "pytest tools/tests/test_teacher_spine_ui.py tools/tests/test_run_rl_roles.py tools/tests/test_gen_rollouts.py -q → 97 passed in 39.39s",
+   "python3 tools/check_reward_isolation.py → PASS, 0 нарушений, 5 файлов контура, SCAN-FALLBACK-FILESYSTEM, exit 0"
+  ]
+ },
+ "verdict_scale": {
+  "доказано": "число пересчитано из первичных строк или воспроизведено независимой арифметикой по проверяемому полю, совпало",
+  "частично": "число есть в машинном артефакте и/или воспроизводится арифметикой, но первичных построчных данных нет, либо оно выводится из непроверяемого поля, либо есть оговорка о загрязнении/другом n",
+  "недоказуемо": "первичного артефакта нет вовсе (нет сырого файла/журнала), либо заявленное число противоречит единственному архивному артефакту"
+ },
+ "summary": {
+  "checks_total": 59,
+  "доказано": 20,
+  "частично": 24,
+  "недоказуемо": 15,
+  "headline": "SFT v2e по числам доказан (4000 шагов, loss 6,931982→0,033692, 2,075329 GPU-ч, tree b63db00e); v2d compact-приёмка доказана на уровне агрегата (0,973/0,947/4/174/44,6; n=150, errors=0), но не по строкам. Главные проблемы отчёта: (1) шапка «RLVR не запущен / 0 шагов» опровергнута §7 и журналом (20 шагов, 1,41 GPU-ч); (2) приёмка 32/118/0,033 недоказуема и противоречит артефакту 150/0/0,487; (3) golden 0,92→0,18 загрязнён 41 ошибкой запроса из 50, чистое значение шага 20 — 0,487; (4) 2,9 GPU-ч — подытог до §7, бюджет RLVR 3,3 из 10; (5) §8 (учитель) не имеет артефактов."
+ },
+ "gpu_ledger": {
+  "documented_items_gpu_hours": [
+   {
+    "item": "v2d compact acceptance",
+    "value": 0.283,
+    "source": "evidence/facts/r9-v2d-eval-compact-2026-11-29.json#/budget — 17 мин",
+    "status": "частично (оценка по стене)"
+   },
+   {
+    "item": "SFT v2e",
+    "value": 2.075329,
+    "source": "stage-journal#/gpu_hours_actual",
+    "status": "доказано"
+   },
+   {
+    "item": "v2e acceptance",
+    "value": 0.3,
+    "source": "report:6 (оценка)",
+    "status": "недоказуемо (нет длительности)"
+   },
+   {
+    "item": "gate v1 + diagnostics",
+    "value": 0.23,
+    "source": "evidence/facts/rlvr-gate-2026-11-29.json#/gpu_spent_hours; budget amendment",
+    "status": "частично (diag 0,127 по строкам + гейт без кассет)"
+   },
+   {
+    "item": "on-policy run 1",
+    "value": 1.407454,
+    "source": "stage-journal#/budget/wall_clock_s=5066.834",
+    "status": "доказано"
+   },
+   {
+    "item": "step20 acceptance + knee",
+    "value": 0.45,
+    "source": "evidence/facts/rlvr-onpolicy-2026-11-29.json#/gpu_hours (0,3+0,15)",
+    "status": "частично (нет журнала длительности)"
+   },
+   {
+    "item": "invalid run 2",
+    "value": null,
+    "source": "нет артефакта; budget gap 3,3−2,08=1,22",
+    "status": "недоказуемо"
+   }
+  ],
+  "four_item_sum": 2.905329,
+  "campaign_minimum": 4.762,
+  "campaign_with_budget_3_3": 5.975,
+  "rlvr_budget_spent": 3.3,
+  "rlvr_limit_old": 3.0,
+  "rlvr_limit_new": 10.0,
+  "verdict": "2,9 — не итог кампании. Документированный минимум ≈4,76 GPU-ч; с бюджетным 3,3 — ≈5,98 GPU-ч. RLVR: 3,3 из 10; старый лимит 3,0 превышен на 0,3."
+ },
+ "checks": [
+  {
+   "id": "H-01",
+   "section": "header",
+   "report_line": "4",
+   "claim": "v2c: json_valid 0,98 / status_match 0,973, n=150",
+   "source": "evidence/runs/eval-r9-v2c/acceptance-150.json#/roles/R9",
+   "source_status": "агрегат прогона; в файле нет pins/render/decode_guard/status",
+   "recount": "0,98 × 150 = 147; 0,973333 × 150 = 146; n=150. Поля совпадают, построчных ответов в файле нет.",
+   "verdict": "частично",
+   "note": "Значения точные, но провенанс слабый: нет пинов раскладки/грамматики; независимо перезапустить нельзя."
+  },
+  {
+   "id": "H-02",
+   "section": "header",
+   "report_line": "6",
+   "claim": "0,3 + 2,08 + 0,3 + 0,23 ≈ 2,9 GPU-ч",
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6; evidence/facts/sft-r9-v2e-result-2026-11-29.json#/run/gpu_hours_actual; evidence/facts/rlvr-gate-2026-11-29.json#/gpu_spent_hours",
+   "source_status": "смесь: факт журнала 2,075329 и оценки 0,3/0,3/0,23",
+   "recount": "0,3 + 2,075329 + 0,3 + 0,23 = 2,905329 ≈ 2,9. Арифметика четырёх перечисленных слагаемых верна.",
+   "verdict": "доказано",
+   "note": "Это арифметика только четырёх слагаемых, а не полный расход кампании (см. H-03)."
+  },
+  {
+   "id": "H-03",
+   "section": "header",
+   "report_line": "6",
+   "claim": "2,9 GPU-ч — израсходовано (шапка отчёта; выдаётся за итог кампании)",
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6; evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/budget/wall_clock_s; evidence/facts/rlvr-onpolicy-2026-11-29.json#/gpu_hours",
+   "source_status": "противоречие: 2,9 не включает §7 и факт 3,3",
+   "recount": "2,905 + 1,407 (on-policy) + ≈0,45 (приёмка/колено) ≈ 4,76 GPU-ч; если брать budget#/spent_gpu_hours=3,3 вместо 0,23, то 0,3+2,075+0,3+3,3 = 5,975 GPU-ч. 2,9 — догейтовый подытог, а не итог кампании.",
+   "verdict": "недоказуемо",
+   "note": "Занижение минимум на 1,86 GPU-ч; с бюджетным 3,3 — на 3,07 GPU-ч. См. F-04."
+  },
+  {
+   "id": "H-04",
+   "section": "header",
+   "report_line": "6",
+   "claim": "RLVR-лимит 3,0 GPU-ч почти не тронут",
+   "source": "evidence/budget/axiom-rl-roles-r9-v1.json#/spent_gpu_hours=3.3; #/limit_gpu_hours=10.0; docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md:11",
+   "source_status": "противоречие: бюджетный файл фиксирует 3,3",
+   "recount": "3,3 > 3,0 (старый лимит). Один on-policy прогон — 1,407 GPU-ч; 0,23 — только гейт v1. Расширение до 10 (поправка №2) как раз и понадобилось.",
+   "verdict": "недоказуемо",
+   "note": "Утверждение верно только для момента до §7 (0,23 из 3,0); после §7 оно ложно. См. F-04."
+  },
+  {
+   "id": "H-05",
+   "section": "header",
+   "report_line": "6",
+   "claim": "Лимит расширен до 10 GPU-ч (ADR-084, поправка №2)",
+   "source": "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md:11; evidence/budget/axiom-rl-roles-r9-v1.json#/limit_gpu_hours",
+   "source_status": "решение и бюджетный файл",
+   "recount": "10,0 в ADR и в бюджете; поправка №2 от 29.11 подтверждена.",
+   "verdict": "доказано",
+   "note": "Расширение не отменяет того, что старый лимит 3,0 был превышен (3,3)."
+  },
+  {
+   "id": "H-06",
+   "section": "header",
+   "report_line": "4, 31",
+   "claim": "RLVR не запущен; 0 шагов оптимизатора; GPU-часы стадии не потрачены",
+   "source": "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/steps, #/status, #/optimizer/steps_updated, #/policy_checkpoint/path",
+   "source_status": "опровергнуто журналом",
+   "recount": "steps=20; status=stopped_no_delta; optimizer.steps_updated=20; policy_checkpoint=.../step-000020; budget.wall_clock_s=5066,834. Это не «0 шагов».",
+   "verdict": "недоказуемо",
+   "note": "Заголовок устарел после §7. См. F-01."
+  },
+  {
+   "id": "H-07",
+   "section": "header",
+   "report_line": "4",
+   "claim": "v2c sft_step_4000; v2d — sft_step_4000 (инкумбент компактного контракта)",
+   "source": "evidence/facts/r9-v2c-eval-2026-11-28.json#/subject_of_measurement/checkpoint; evidence/facts/r9-v2d-eval-compact-2026-11-29.json#/checkpoint/steps",
+   "source_status": "машинные факты; журналов v2c/v2d в чекауте нет",
+   "recount": "v2c: sft_step_4000; v2d: steps=4000, tree 834fe52e. Числа шага совпадают с именами чекпойнтов в acceptance-пинах.",
+   "verdict": "частично",
+   "note": "Прямого журнала v2c/v2d в чекауте нет; шаг подтверждён фактом и пинами приёмки."
+  },
+  {
+   "id": "GPU-01",
+   "section": "header",
+   "report_line": "6",
+   "claim": "0,3 GPU-ч — приёмка v2d в своей раскладке",
+   "source": "evidence/facts/r9-v2d-eval-compact-2026-11-29.json#/budget (17 мин стенного времени)",
+   "source_status": "машинный факт; журнала длительности нет",
+   "recount": "17 мин = 0,283 GPU-ч; отчёт округляет до 0,3. Смета 0,5 — в пределах.",
+   "verdict": "частично",
+   "note": "Оценка по стене, не по журналу; 0,3 — округление 0,283."
+  },
+  {
+   "id": "GPU-02",
+   "section": "header",
+   "report_line": "6",
+   "claim": "0,3 GPU-ч — приёмка v2e",
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6 (только отчёт)",
+   "source_status": "артефакта длительности нет",
+   "recount": "В evidence нет журнала/поля с длительностью приёмки v2e; 0,3 — оценка отчёта.",
+   "verdict": "недоказуемо",
+   "note": "Нужен лог/журнал приёмки v2e; сейчас число не из чего пересчитать."
+  },
+  {
+   "id": "GPU-03",
+   "section": "header",
+   "report_line": "6",
+   "claim": "0,23 GPU-ч — гейт и диагностика RLVR",
+   "source": "evidence/facts/rlvr-gate-2026-11-29.json#/gpu_spent_hours; evidence/budget/axiom-rl-roles-r9-v1.json#/amendments; diag-кассеты (128 роллаутов)",
+   "source_status": "машинный факт + построчная нижняя оценка",
+   "recount": "0,23 в факте и поправке бюджета. Построчно diag: 128 роллаутов × latency = 457,7 с = 0,127 GPU-ч; кассет гейта (64 роллаута) нет, поэтому полные 0,23 не пересчитать.",
+   "verdict": "частично",
+   "note": "0,23 правдоподобно (0,127 diag + ~0,11 гейт), но гейтовые кассеты не сохранены."
+  },
+  {
+   "id": "EST-1",
+   "section": "header",
+   "report_line": "5",
+   "claim": "Смета axiom-eval-v2d-compact-r150 — 0,5 GPU-ч",
+   "source": "evidence/budget/axiom-eval-v2d-compact-r150.json#/gpu_hours_estimate",
+   "source_status": "поле сметы",
+   "recount": "gpu_hours_estimate=0,5; факт приёмки ≈0,283 (17 мин) — в пределах. Смета создана до прогона (created_at 29.11 04:09Z).",
+   "verdict": "доказано",
+   "note": "Смета поля; фактическая длительность — оценка по стене, см. GPU-01."
+  },
+  {
+   "id": "EST-2",
+   "section": "header",
+   "report_line": "5",
+   "claim": "Смета axiom-sft-r9-v2e — 2,6 GPU-ч",
+   "source": "evidence/budget/axiom-sft-r9-v2e.json#/gpu_hours_estimate",
+   "source_status": "поле сметы",
+   "recount": "gpu_hours_estimate=2,6; факт journal gpu_hours_actual=2,075329 — в пределах. Смета создана до старта (04:09:24Z < 04:30:08Z).",
+   "verdict": "доказано",
+   "note": "Смета существует и предшествует прогону; журнал на неё не ссылается (F-05)."
+  },
+  {
+   "id": "EST-3",
+   "section": "header",
+   "report_line": "5",
+   "claim": "Смета axiom-rl-roles-r9-v1 — 3,0 GPU-ч; расширение до 10",
+   "source": "evidence/budget/axiom-rl-roles-r9-v1.json#/gpu_hours_estimate=3.0, #/limit_gpu_hours=10.0, #/spent_gpu_hours=3.3, #/estimate_breakdown_gpu_hours",
+   "source_status": "поля сметы/бюджета",
+   "recount": "estimate=3,0; breakdown 0,2+0,4+1,3+0,5+0,4+0,2=3,0; limit=10,0; spent=3,3. Старый потолок 3,0 превышен на 0,3; действует 10.",
+   "verdict": "доказано",
+   "note": "Поля бюджета; фактическое распределение 3,3 не расписано (D-2)."
+  },
+  {
+   "id": "V2D-1",
+   "section": "§1",
+   "report_line": "12",
+   "claim": "v2d compact-v1: json_valid 0,973 / status_match 0,947 / false_complete 4 / invented 174 / 44,6 ток/с",
+   "source": "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json#/roles/R9; #/latency/tokens_per_sec/median",
+   "source_status": "агрегат прогона (n=150, measured_n=150, errors=0); построчных ответов нет",
+   "recount": "json_valid 146/150 = 0,973333; status_match 142/150 = 0,946667; false_complete=4; invented_step_refs=174; tokens_per_sec.median=44,595. Числители 146/142 в файле не лежат — восстановлены из долей; 4/174 — только поля.",
+   "verdict": "частично",
+   "note": "Агрегат совпадает, но независимый пересчёт по строкам невозможен: eval_roles.py не сохраняет ответы. См. F-13."
+  },
+  {
+   "id": "V2D-2",
+   "section": "§1",
+   "report_line": "12",
+   "claim": "n=150 и знаменатель метрик",
+   "source": "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json#/n, #/roles/R9/measured_n, #/roles/R9/errors; tools/eval_roles.py:1127-1161",
+   "source_status": "агрегат + код",
+   "recount": "n=150; measured_n=150; errors=0. evaluate_r9: total=len(samples)=150; json_valid/status_match делятся на total; errors из знаменателя не исключаются.",
+   "verdict": "доказано",
+   "note": "Определение метрики прочитано по коду, а не по прозе."
+  },
+  {
+   "id": "V2D-3",
+   "section": "§1",
+   "report_line": "12",
+   "claim": "число 0,48 от 28.11 измеряло чужую раскладку входа",
+   "source": "evidence/runs/eval-v2d/acceptance-r9-150-compact.json#/pins/render='none', #/roles/R9; evidence/facts/r9-v2d-eval-compact-2026-11-29.json#/correction_of",
+   "source_status": "два прогона: 28.11 render none и 29.11 render compact-v1, один чекпойнт/ n=150",
+   "recount": "28.11: json_valid 0,48 / status 0,44 при render none. 29.11: 0,973 / 0,947 при render compact-v1, тот же чекпойнт 834fe52e, то же golden abc3675d, n=150. Единственная изменённая ось — render.",
+   "verdict": "доказано",
+   "note": "Контролируемое A/B по раскладке; остаточная серверная дисперсия не измерена, но эффект 0,48→0,973 велик."
+  },
+  {
+   "id": "DATA-1",
+   "section": "§1/§2",
+   "report_line": "13, 22",
+   "claim": "train-compact-v2.jsonl: 9 379 записей, sha e7c82a1a; удалено 510 записей с выдуманными step:-ссылками и 1 797 дублей",
+   "source": "evidence/runs/roles-v2-s1337/verify-clean.json#/checks (outputs.train.sha256, outputs.train.records, filters.arithmetic); evidence/runs/axiom-sft-r9-v2e/stage-journal.json#/dataset_card/sha256",
+   "source_status": "verify-артефакт с пересчётом хеша; сам файл в чекауте не смонтирован",
+   "recount": "sha256 e7c82a1a7ba4c50af72f959209859fe994680b54f74618b975a16969ed7417b5; records 9379; bytes 24199539; 11686 − 510 − 1797 = 9379. journal dataset_card подтверждает тот же sha.",
+   "verdict": "доказано",
+   "note": "Хеш пересчитан verify-инструментом, не переписан из карточки; файл данных сейчас не смонтирован."
+  },
+  {
+   "id": "SFT-1",
+   "section": "§1",
+   "report_line": "14",
+   "claim": "SFT v2e: LR 2e-4, 4000 шагов, seq 1024",
+   "source": "evidence/runs/axiom-sft-r9-v2e/stage-journal.json#/steps, #/optimizer/lr, #/pool/seq_len, #/loss_curve",
+   "source_status": "сырой журнал стадии",
+   "recount": "steps=4000; steps_this_run=4000; optimizer.lr=0,0002; pool.seq_len=1024; длина loss_curve=4000.",
+   "verdict": "доказано",
+   "note": "Числа рецепта точные; при этом журнал помечает scale='smoke' и scope.not_full_stage — см. F-05."
+  },
+  {
+   "id": "SFT-2",
+   "section": "§1",
+   "report_line": "14",
+   "claim": "loss 6,93 → 0,034",
+   "source": "evidence/runs/axiom-sft-r9-v2e/stage-journal.json#/loss_first, #/loss_last",
+   "source_status": "сырой журнал стадии",
+   "recount": "loss_first=6,931982; loss_last=0,033692; loss_fell=true.",
+   "verdict": "доказано",
+   "note": "Это train-лосс по маскированным токенам ассистента, не eval-качество."
+  },
+  {
+   "id": "SFT-3",
+   "section": "§1",
+   "report_line": "14",
+   "claim": "2,08 GPU-ч; tree b63db00e",
+   "source": "evidence/runs/axiom-sft-r9-v2e/stage-journal.json#/gpu_hours_actual, #/wall_clock_s, #/checkpoint/tree_hash",
+   "source_status": "сырой журнал стадии",
+   "recount": "gpu_hours_actual=2,075329; wall_clock_s=7471,184; 7471,184/3600=2,0753; tree_hash=b63db00e247561b1d3d9dbb81709407c74b319783633ad3b83fda221be10808a. 2,075329 → 2,08.",
+   "verdict": "доказано",
+   "note": "Бюджетная привязка журнала сломана: budget.estimate_present=false, run_ref=sft-smoke-2026-11-29, estimate_path отсутствует; факт ссылается на axiom-sft-r9-v2e.json. См. F-05."
+  },
+  {
+   "id": "V2E-1",
+   "section": "§1",
+   "report_line": "15",
+   "claim": "v2e: json_valid 0,947 / status_match 0,933 / false_complete 1 / invented 168 / 42 ток/с",
+   "source": "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json#/roles/R9; #/latency/tokens_per_sec/median",
+   "source_status": "агрегат прогона (n=150, measured_n=150, errors=0); построчных ответов нет",
+   "recount": "json_valid 142/150=0,946667; status 140/150=0,933333; false_complete=1; invented=168; tokens_per_sec.median=42,144.",
+   "verdict": "частично",
+   "note": "Агрегат совпадает; построчный пересчёт невозможен."
+  },
+  {
+   "id": "V2E-2",
+   "section": "§1",
+   "report_line": "15",
+   "claim": "разницы с v2d нет (±2 п.п. — в пределах шума)",
+   "source": "evidence/facts/sft-r9-v2e-result-2026-11-29.json#/comparison/delta_pp",
+   "source_status": "машинный факт",
+   "recount": "Δ json_valid = −2,7 п.п.; Δ status_match = −1,3 п.п.; Δ false_complete = −3; Δ invented = −6. 2 SE для p≈0,95 при n=150 ≈ 3,6 п.п. — вывод «в пределах шума» верен, но «±2» занижает Δ json_valid.",
+   "verdict": "частично",
+   "note": "Заменить «±2 п.п.» на «−2,7 / −1,3 п.п. (2 SE ≈ 3,6)». См. F-12."
+  },
+  {
+   "id": "T-1",
+   "section": "§1",
+   "report_line": "16",
+   "claim": "91 тест зелёные",
+   "source": "нет отчёта о тестах; текущий чекаут: tools/tests/test_teacher_spine_ui.py, test_run_rl_roles.py, test_gen_rollouts.py",
+   "source_status": "артефакта о 91 тесте нет; git недоступен",
+   "recount": "В текущем чекауте 15+59+23=97 тестов этих трёх файлов проходят (pytest: 97 passed). pytest tools/tests -q падает на коллекции: 2 ошибки git. Конкретные 91 не воспроизводятся.",
+   "verdict": "частично",
+   "note": "Содержательно тесты зелёные (97), но число 91 и его коммит не подтверждены. См. F-06."
+  },
+  {
+   "id": "T-2",
+   "section": "§1",
+   "report_line": "16",
+   "claim": "коммит 18be43ab ветки прогона",
+   "source": "git rev-parse --show-toplevel → fatal: not a git repository; .git указывает на отсутствующий gitdir",
+   "source_status": "git недоступен",
+   "recount": "git log/show невозможны; в коде есть --return-ids, --require-ids, GATE_JSON_VALID=0.2, --pad-bucket, --guard-temperature request. Это доказывает наличие кода, но не коммит.",
+   "verdict": "недоказуемо",
+   "note": "Нужен git-бандл/лог или коммит в доступном чекауте. См. F-06."
+  },
+  {
+   "id": "G-1",
+   "section": "§1",
+   "report_line": "17",
+   "claim": "reward_std 0,0 (<0,2) у обоих кандидатов",
+   "source": "evidence/rl-roles-gate-20261129/gate-v2c.json#/reward_std, gate-v2e.json#/reward_std, thresholds.reward_std=0.2",
+   "source_status": "агрегаты гейта; построчных кассет гейта нет",
+   "recount": "0,0 и 0,0; порог 0,2. Построчно: diag-кассеты 32+32 роллаута, все награды 0, константных групп 4/4 — механизм подтверждён.",
+   "verdict": "частично",
+   "note": "Поле гейта точное; строк гейта нет, но диагностика объясняет нулевую дисперсию (invalid contract → reward 0)."
+  },
+  {
+   "id": "G-2",
+   "section": "§1",
+   "report_line": "17",
+   "claim": "decode_toks 55,9 / 66,4 (<90)",
+   "source": "evidence/rl-roles-gate-20261129/gate-v2c.json#/decode_toks, gate-v2e.json#/decode_toks, thresholds.decode_toks_min=90",
+   "source_status": "агрегаты гейта; строк нет",
+   "recount": "55,917 и 66,425; порог 90. Диагностические медианы по строкам: 60,99 / 69,72 / 68,77 / 65,04 — с полем гейта не совпадают на 1–2 %, это другой прогон/агрегация.",
+   "verdict": "частично",
+   "note": "decode_toks гейта нельзя пересчитать по строкам; diag-summary и строки расходятся на 1–2 %. См. F-09."
+  },
+  {
+   "id": "G-3",
+   "section": "§1/§3",
+   "report_line": "18, 28",
+   "claim": "T=1,0/0,7/0,5: 0 из 96 роллаутов v2c проходят схему; 0 из 32 у v2e; награда 0 во всех группах",
+   "source": "evidence/rl-roles-gate-20261129/diag-v2c-T1.0.jsonl, diag-v2c-T0.7.jsonl, diag-v2c-T0.5.jsonl, diag-v2e-T1.0.jsonl; tools/eval_roles.py#valid_r9_contract; tools/run_rl_roles.py#reward_r9",
+   "source_status": "построчные кассеты (4×32 записи)",
+   "recount": "Пересчёт по строкам: n=32 в каждой; schema_valid=0,0 везде; json.loads OK = 9, 4, 6, 10 (это parseable JSON, не контракт); ключа conflicts_with_prior_decisions нет ни в одном из 32; reward_r9 при invalid contract = 0,0; все группы константны 4/4.",
+   "verdict": "доказано",
+   "note": "Строгий пересчёт по кассетам. Важно: json_valid в diag-summary = schema-valid, а не parseable; см. F-13."
+  },
+  {
+   "id": "S2-1",
+   "section": "§2",
+   "report_line": "22",
+   "claim": "v2e выдумывает столько же: 168 против 174",
+   "source": "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json#/roles/R9/invented_step_refs; evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json#/roles/R9/invented_step_refs",
+   "source_status": "агрегаты",
+   "recount": "168 и 174; Δ=−6 на 150 ответов (≈4 %). Направление верное, но построчного пересчёта нет.",
+   "verdict": "частично",
+   "note": "«Столько же» — допустимое чтение, но это агрегаты, не строки."
+  },
+  {
+   "id": "S2-2",
+   "section": "§2",
+   "report_line": "23",
+   "claim": "seq 1024 против 512 не изменил валидность без маски: 0,20 против 0,18",
+   "source": "evidence/runs/eval-v2e-compact/diag50-noguard.json#/roles/R9/json_valid, #/schema_valid; evidence/runs/eval-v2d-compact/diag50-noguard.json#/roles/R9/json_valid, #/schema_valid",
+   "source_status": "агрегаты n=50",
+   "recount": "json_valid 0,20 (10/50) и 0,18 (9/50); schema_valid=0,0 у обоих. Это parseable JSON, а не контракт: «структура держится только грамматикой» подтверждается именно schema_valid=0,0.",
+   "verdict": "частично",
+   "note": "Числа верные, но термин json_valid здесь означает parseable, не schema. См. F-13."
+  },
+  {
+   "id": "S3-1",
+   "section": "§3",
+   "report_line": "28",
+   "claim": "при T=0 без маски v2c даёт 0,90",
+   "source": "evidence/facts/r9-v2c-eval-2026-11-28.json#/results (n=30, json_valid=27, schema_valid=27)",
+   "source_status": "машинный факт; отдельного acceptance-артефакта n=30 с пинами нет",
+   "recount": "27/30 = 0,9; n=30. Факт содержит subject_of_measurement, но не файл прогона.",
+   "verdict": "частично",
+   "note": "Число из машинного факта, не из acceptance-артефакта."
+  },
+  {
+   "id": "S3-2",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "ответы 175–384 токенов",
+   "source": "evidence/rl-roles-gate-20261129/diag-v2c-T1.0.jsonl#completion_tokens; diag-v2e-T1.0.jsonl",
+   "source_status": "построчные кассеты",
+   "recount": "v2c T1.0: min 68, медиана 172, max 384; v2e T1.0: min 77, медиана 170,5, max 384. Диапазон «175–384» — это верхняя половина/медиана, не весь диапазон.",
+   "verdict": "частично",
+   "note": "Диапазон занижен снизу; для аргумента о скорости это не критично."
+  },
+  {
+   "id": "S3-3",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "TTFT 2–2,6 с",
+   "source": "diag-кассеты: поля latency_ms; отдельного ttft_ms нет; gate-файлы без строк",
+   "source_status": "TTFT не зафиксирован",
+   "recount": "В кассетах есть latency_ms (медиана 3,24 с у v2c T1.0, p95 5,11 с), но нет ttft_ms. Числа 2–2,6 с не из чего пересчитать.",
+   "verdict": "недоказуемо",
+   "note": "Для не-stream сервера TTFT = полное время вызова; в eval_roles.py он подменяется elapsed. Нужен отдельный замер/поле."
+  },
+  {
+   "id": "S3-4",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "56–70 ток/с при ответах 175–384",
+   "source": "gate-v2c.json#/decode_toks=55,917; gate-v2e.json#/decode_toks=66,425; diag-кассеты tokens_per_sec",
+   "source_status": "агрегат гейта + строки diag",
+   "recount": "Гейт: 55,917/66,425. Diag-медианы: 60,99 / 69,72 / 68,77 / 65,04. Диапазон 56–70 покрывает оба источника.",
+   "verdict": "частично",
+   "note": "Верхняя граница 70 берётся из diag, не из гейта 66,4."
+  },
+  {
+   "id": "S3-5",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "чистый декод ≈96 ток/с",
+   "source": "docs/reviews/DECODE-SPEED-2026-11-28.ru.md:9 (tokens_per_sec median 95,9)",
+   "source_status": "внешний замер 28.11",
+   "recount": "95,9 — это tokens_per_sec медиана вызова (completion_tokens/call_seconds), т.е. с префиллом в знаменателе, а не «чистый декод». Как «чистый декод» не доказано.",
+   "verdict": "частично",
+   "note": "Метка «чистый декод» неверна; число 95,9 — общая пропускная способность вызова."
+  },
+  {
+   "id": "S3-6",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "порог 90 достижим только на ответах ≳700 токенов",
+   "source": "арифметика: 90 = N/(N/96 + TTFT); заявленные TTFT 2–2,6 с",
+   "source_status": "арифметическая проверка",
+   "recount": "При 96 ток/с и TTFT 2,0/2,3/2,6 с: N = 90·TTFT/(1−90/96) = 2880 / 3312 / 3744 токенов. 700 токенов при 96 ток/с и TTFT 2,3 с дают 700/(7,29+2,3)=73 ток/с, не 90. 700 получается при ≈130 ток/с и TTFT ≈2,3 с (700/(5,38+2,3)=91,2) — это порог приёмки 130, а не «чистый декод 96».",
+   "verdict": "недоказуемо",
+   "note": "Арифметика противоречит собственным 96 ток/с и TTFT 2–2,6 с. См. F-10."
+  },
+  {
+   "id": "S3-7",
+   "section": "§3",
+   "report_line": "30",
+   "claim": "под грамматикой декод 12,9–44,6 ток/с",
+   "source": "evidence/runs/eval-r9-v2c/acceptance-150.json#/latency/tokens_per_sec/median=12,878; evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json#/latency/tokens_per_sec/median=44,595",
+   "source_status": "агрегаты",
+   "recount": "12,878 и 44,595; отношение 3,46×. Построчных строк нет.",
+   "verdict": "частично",
+   "note": "Числа точные, но агрегаты."
+  },
+  {
+   "id": "S3-8",
+   "section": "§3",
+   "report_line": "30",
+   "claim": "фасад под guard принудительно ставит T=0 — 8 сэмплов группы одинаковы",
+   "source": "env/pocket_server.py:1758-1760 (guard_temperature default 'zero'); tools/run_rl_roles.py:1338 (reload cmd --guard-temperature request); stage-journal sampler.temperature=1.0",
+   "source_status": "код + журнал",
+   "recount": "Для default 'zero' T принудительно 0 — верно. Но §7 шёл с 'request': sampler T=1.0, 808 роллаутов, 20 шагов. Утверждение «сегодня невозможно» опровергнуто §7.",
+   "verdict": "частично",
+   "note": "Верно для старого default; неверно как общее «сегодня». См. F-14."
+  },
+  {
+   "id": "S3-9",
+   "section": "§3",
+   "report_line": "33",
+   "claim": "128 из 128 записей несут prompt_ids и response_ids",
+   "source": "evidence/rl-roles-gate-20261129/diag-v2c-T1.0.jsonl, diag-v2c-T0.7.jsonl, diag-v2c-T0.5.jsonl, diag-v2e-T1.0.jsonl",
+   "source_status": "построчные кассеты",
+   "recount": "4 файла × 32 = 128; в каждом ряду оба массива непустые: 128/128.",
+   "verdict": "доказано",
+   "note": "Прямой построчный пересчёт."
+  },
+  {
+   "id": "S4-1",
+   "section": "§4",
+   "report_line": "39, 41",
+   "claim": "цена варианта A ≈1 GPU-ч + 1–2 ч кода; новый SFT ≈2 GPU-ч на итерацию",
+   "source": "оценки в отчёте; v2e journal gpu_hours_actual=2,075329",
+   "source_status": "плановые оценки, не измерения",
+   "recount": "≈1 GPU-ч и 1–2 ч кода — не измерены. «Новый SFT ≈2 GPU-ч» согласуется с фактическими 2,075 GPU-ч v2e, но это одна итерация.",
+   "verdict": "недоказуемо",
+   "note": "Оценки допустимы как план, но не как факт. Для SFT 2,08 — факт."
+  },
+  {
+   "id": "S4-2",
+   "section": "§4",
+   "report_line": "39",
+   "claim": "под маской статус верен в 93–97 %",
+   "source": "v2e 0,933333; v2d 0,946667; v2c 0,973333",
+   "source_status": "агрегаты",
+   "recount": "Диапазон 93,3–97,3 % по трём чекпойнтам; нижняя граница 93,3, верхняя 97,3.",
+   "verdict": "частично",
+   "note": "Диапазон выведен из трёх агрегатов, не из одного замера."
+  },
+  {
+   "id": "S4-3",
+   "section": "§4",
+   "report_line": "23, 41",
+   "claim": "40M-база (40M токенов претрейна; «предел 40M-базы»)",
+   "source": "evidence/facts/rlvr-onpolicy-2026-11-29.json#/reading ('42,8M active'); docs/adr/ADR-086-interleaved-rizoning-v-axiom-hod-mysl-kontrakt.md:5 (40M токенов претрейна, 0,2 ток/параметр)",
+   "source_status": "машинный факт + ADR",
+   "recount": "ADR-082: 40M — это 40M токенов претрейна, а не 40M параметров. Факт называет 42,8M active параметров. Это разные величины; отчёт использует «40M» как имя линии/токенов претрейна. Для вывода о пределе базы это не критично.",
+   "verdict": "частично",
+   "note": "Если речь о параметрах — писать 42,8M active; если о претрейне — 40M токенов. Не смешивать."
+  },
+  {
+   "id": "S6-1",
+   "section": "§6",
+   "report_line": "52",
+   "claim": "golden в раскладке compact-v1, sha 633e48ad",
+   "source": "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json#/pins/golden/sha256, #/pins/golden/records_by_role",
+   "source_status": "пины acceptance-артефакта",
+   "recount": "633e48add163901fbd1f54cdaa90e16df3c55ede0b4ce18d646331b98b24a1d0, match=true, R9=150.",
+   "verdict": "доказано",
+   "note": "Это другой файл, чем golden.jsonl abc3675d у v2d/v2e; эквивалентность не зафиксирована. См. F-11."
+  },
+  {
+   "id": "S6-2",
+   "section": "§6",
+   "report_line": "52",
+   "claim": "GB10 свободен; инкумбент :8098 восстановлен (v2c sft_step_4000, guard r9)",
+   "source": "нет live-артефакта; в песочнице GB10 не смонтирован",
+   "source_status": "внешнее состояние",
+   "recount": "nvidia-smi/порт :8098 не проверялись; в чекауте нет health-лога. Это состояние стенда на момент отчёта, не машинный факт.",
+   "verdict": "недоказуемо",
+   "note": "Для проверки нужен live-зонд GB10/health; в контуре агента его нет (AD-7)."
+  },
+  {
+   "id": "S6-3",
+   "section": "§6",
+   "report_line": "52",
+   "claim": "prompts-*-96.jsonl — окна промптов RLVR (96 промптов)",
+   "source": "stage-journal.json#/inputs/train='~/gb10-shared/datasets/roles/rl/prompts-v2d-80.jsonl'; в evidence нет файла *-96",
+   "source_status": "противоречие: журнал ссылается на 80 промптов",
+   "recount": "Прогон 1 использовал prompts-v2d-80.jsonl (80 промптов); файла prompts-*-96.jsonl в чекауте нет. 96 не подтверждено; возможно, другое окно/другая стадия.",
+   "verdict": "недоказуемо",
+   "note": "Указать, какое окно использовалось; в журнале — 80."
+  },
+  {
+   "id": "RL-1",
+   "section": "§7",
+   "report_line": "62",
+   "claim": "20 шагов / 808 роллаутов; on_policy: true; reload_cmd_enabled: true",
+   "source": "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/steps, #/rollouts_generated, #/rollouts_total, #/step_history/*/rollouts_used, #/on_policy, #/reload_cmd_enabled",
+   "source_status": "сырой журнал стадии",
+   "recount": "steps=20; rollouts_generated=808; rollouts_total=640; rollouts_used=632; on_policy=true; reload_cmd_enabled=true. 808 = 640 + 168 пересэмплирований (max_group_resamples=3); использовано 632 (шаг 9: 24 из 32, viable_groups=3).",
+   "verdict": "доказано",
+   "note": "808 — сгенерировано, не использовано. См. F-08."
+  },
+  {
+   "id": "RL-2",
+   "section": "§7",
+   "report_line": "63",
+   "claim": "перезагрузка фасада 9,0 с на шаг; tree_hash совпадал на всех 20 шагах",
+   "source": "stage-journal.json#/step_history/*/reload/seconds; tools/run_rl_roles.py:3421-3444 (reload_policy fail-closed)",
+   "source_status": "журнал + код",
+   "recount": "20 значений 9,032–9,039 с (среднее 9,0355). Пошаговый /health tree_hash в журнале не сохраняется; reload_policy падает при несовпадении 16-символьного префикса, прогон дошёл до шага 20 — значит несовпадений не было. Дополнительно: ratio_mean=1,0 на всех 20 шагах и logp_ratio_identity=true — logp текущей политики совпал с сэмплером. Это косвенное, не построчное доказательство.",
+   "verdict": "частично",
+   "note": "9,0 с — доказано; «tree_hash совпадал» — косвенно (fail-closed + завершённый прогон)."
+  },
+  {
+   "id": "RL-3",
+   "section": "§7",
+   "report_line": "64",
+   "claim": "награда (обучение) −0,75 → −0,20",
+   "source": "stage-journal.json#/reward_mean_first, #/reward_mean_last",
+   "source_status": "сырой журнал стадии",
+   "recount": "reward_mean_first=−0,75; reward_mean_last=−0,203125; округление до −0,20 верно.",
+   "verdict": "доказано",
+   "note": "Средняя награда после клампа по финальным группам первого/последнего шага."
+  },
+  {
+   "id": "RL-4",
+   "section": "§7",
+   "report_line": "65",
+   "claim": "golden n=50, T=0: status_match 0,92 → 0,18; json_valid 0,92 → 0,18; ошибок 41 из 50",
+   "source": "stage-journal.json#/golden_before, #/golden_after, #/golden_history",
+   "source_status": "журнал: поля есть, но 41/50 — ошибки запросов",
+   "recount": "golden_before: 46/50=0,92, errors=4, measured_n=46. golden_after: 9/50=0,18, errors=41, measured_n=9. golden_history: 43/50=0,86 (errors=7), 37/50=0,74 (errors=13), 22/50=0,44 (errors=28). errors в eval_roles.py — это sample.error (транспорт/запрос), а знаменатель — total=50; 41 ошибка запроса сама даёт максимум 9/50. Чистый post-hoc артефакт шага 20: n=150, errors=0, json_valid=status_match=0,486667.",
+   "verdict": "частично",
+   "note": "Поля журнала точные, но 0,18 — не чистое качество политики: 41 из 50 запросов не вернули ответ. Чистое значение шага 20 — 0,487 (n=150). См. F-03."
+  },
+  {
+   "id": "RL-5",
+   "section": "§7",
+   "report_line": "66",
+   "claim": "стоп-правило ADR-085 §10: дельта −0,74 → stopped_no_delta",
+   "source": "stage-journal.json#/stop_rule/delta, #/status",
+   "source_status": "журнал",
+   "recount": "0,18 − 0,92 = −0,74; decision=stop; status=stopped_no_delta. Арифметика верна для журнальных значений. Чистая дельта по артефактам: 0,486667 − 0,973333 = −0,486666 (разные golden/n, см. F-11).",
+   "verdict": "частично",
+   "note": "Решение stop устойчиво (дельта отрицательна и на чистых данных), но величина −0,74 загрязнена ошибками запросов. См. F-03."
+  },
+  {
+   "id": "RL-6",
+   "section": "§7",
+   "report_line": "67",
+   "claim": "приёмка n=150: NOT_MEASURED (measured_n_below_acceptance_volume): измерено 32, ошибок 118, json_valid 0,033, status_match 0,033, false_complete 0",
+   "source": "нет файла с 32/118/0,033; единственный артефакт шага 20 — evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json; факт evidence/facts/rlvr-onpolicy-2026-11-29.json#/acceptance_step20",
+   "source_status": "противоречие: артефакт даёт n=150, 0 ошибок, 0,486667",
+   "recount": "В evidence нет ни одного файла с measured_n=32, errors=118, json_valid=0,033 (кроме самого отчёта). Артефакт rl-step-000020-guard-r9-150: n=150, measured_n=150, errors=0, json_valid=0,486667, status_match=0,486667, false_complete=0, invented=157, verdict=FAIL. Факт rlvr-onpolicy#/acceptance_step20/masked_guard_r9_n150 — те же 0,486667. 0,033 = 5/150; 118 ошибок дали бы другую картину. Это либо неархивированная неудачная попытка, либо устаревшее число.",
+   "verdict": "недоказуемо",
+   "note": "Ключевая находка F-02. Число 0,033 недоказуемо и опровергается финальным артефактом 0,487; статус NOT_MEASURED противоречит FAIL в артефакте."
+  },
+  {
+   "id": "RL-7",
+   "section": "§7",
+   "report_line": "68",
+   "claim": "латентность приёмки: TTFT медиана 3,77 с / p95 4,90 с; 64,5 ток/с",
+   "source": "нет артефакта; rl-step-000020-guard-r9-150.json#/latency: ttft 3,237625/4,556812 с, tokens_per_sec 62,537",
+   "source_status": "противоречие: артефакт даёт другие значения",
+   "recount": "3,77/4,90/64,5 не встречаются ни в одном файле evidence. Артефакт: 3,2376/4,5568/62,537. Возможно, из неархивированной попытки с 118 ошибками.",
+   "verdict": "недоказуемо",
+   "note": "Числа недоказуемы; для отчёта использовать 3,24/4,56/62,5 из артефакта или архивировать кассету."
+  },
+  {
+   "id": "RL-8",
+   "section": "§7",
+   "report_line": "69",
+   "claim": "бюджет 5067 с ≈ 1,41 GPU-ч из 10",
+   "source": "stage-journal.json#/budget/wall_clock_s=5066,834; evidence/budget/axiom-rl-roles-r9-v1.json#/limit_gpu_hours=10",
+   "source_status": "журнал + бюджет",
+   "recount": "5066,834/3600=1,40745 → 1,41; лимит 10,0.",
+   "verdict": "доказано",
+   "note": "1,41 — только этот прогон; он не входит в 2,9 из шапки. См. F-04."
+  },
+  {
+   "id": "RL-9",
+   "section": "§7",
+   "report_line": "73",
+   "claim": "прогон 2: lr 2e-5, β=0,1, lr 1e-5, no_viable_groups на шаге 1, golden_before 0,3",
+   "source": "нет журнала/артефакта rl4-anchor или прогона 2",
+   "source_status": "артефактов нет",
+   "recount": "В evidence нет ни одного файла с no_viable_groups, rl4-anchor или lr 2e-5. Числа 0,3 и параметры прогона 2 недоказуемы. GPU-часы этого прогона, вероятно, входят в 3,3 бюджета (разница 1,22), но это тоже недоказуемо.",
+   "verdict": "недоказуемо",
+   "note": "Прогон 2 исключён из чисел отчёта, но его стоимость/факт не заархивированы. См. F-04."
+  },
+  {
+   "id": "S8-1",
+   "section": "§8",
+   "report_line": "81",
+   "claim": "15 тестов зелёные",
+   "source": "tools/tests/test_teacher_spine_ui.py",
+   "source_status": "тесты в чекауте",
+   "recount": "15 функций; pytest tools/tests/test_teacher_spine_ui.py -q → 15 passed in 15.99s.",
+   "verdict": "доказано",
+   "note": "Это мостовые тесты; «проверено архитектором независимо» — отдельное утверждение, не проверено."
+  },
+  {
+   "id": "S8-2",
+   "section": "§8",
+   "report_line": "82, 83, 85",
+   "claim": "живая проверка 3,4 с / 3,1 с; 20 записей — 20 принято; p50 344 / p95 549 символов; ~660 записей/ч; 3–4 с на ход сессии",
+   "source": "нет логов/фактов в evidence; tools/teacher_spine_ui.py, tools/teacher_think.py",
+   "source_status": "артефактов нет",
+   "recount": "В evidence нет ни одного файла с этими числами. 660 записей/ч при 11 686 записях даёт 17,7 ч, а не 8–12 ч; 8–12 ч требуют 974–1461 записей/ч.",
+   "verdict": "недоказуемо",
+   "note": "§8 — нарратив без артефактов. См. F-07."
+  },
+  {
+   "id": "S8-3",
+   "section": "§8",
+   "report_line": "84",
+   "claim": "R9 11 686 записей",
+   "source": "evidence/runs/roles-v2-s1337/input-provenance.json#/train/records, #/train/sha256",
+   "source_status": "машинный провенанс",
+   "recount": "records=11686; sha256=afdddf77…; bytes=30481181.",
+   "verdict": "доказано",
+   "note": "Это вход, а не выход генерации мыслей."
+  },
+  {
+   "id": "S8-4",
+   "section": "§8",
+   "report_line": "84, 85",
+   "claim": "R2 лимит 6 000; ранняя приёмка R9 82 %, R2 100 %; полный R9 8–12 ч в шесть сессий",
+   "source": "нет артефакта; ADR-086 упоминает r2-mined-v2 (21 393 train / 2 186 golden), не лимит 6 000",
+   "source_status": "артефактов нет",
+   "recount": "Числа 6000/82/100/8–12 не встречаются в evidence. 8–12 ч не сходятся с ~660 записей/ч при двух сессиях (11 686/660=17,7 ч); при шести сессиях линейно было бы ~5,9 ч. Нужны лог/карточка генерации.",
+   "verdict": "недоказуемо",
+   "note": "См. F-07."
+  },
+  {
+   "id": "D-1",
+   "section": "derived",
+   "report_line": "62",
+   "claim": "808 = 20 × 4 × 8 + 168",
+   "source": "stage-journal.json#/rollouts_total=640, #/rollouts_generated=808, #/step_history/*/generated_rollouts",
+   "source_status": "сырой журнал",
+   "recount": "20×4×8=640; сумма generated_rollouts по 20 шагам=808; 808−640=168; сумма rollouts_used=632. Пересэмплирования: шаги с 56/48/40 роллаутами (constant groups, max_group_resamples=3).",
+   "verdict": "доказано",
+   "note": "Формула верна для сгенерированных; «808 роллаутов» не значит «808 использовано»."
+  },
+  {
+   "id": "D-2",
+   "section": "derived",
+   "report_line": "6, 69",
+   "claim": "3,3 GPU-ч RLVR против 2,08 документированных подпунктов",
+   "source": "evidence/budget/axiom-rl-roles-r9-v1.json#/spent_gpu_hours=3.3; evidence/facts/rlvr-onpolicy-2026-11-29.json#/gpu_hours (1.4+0.3+0.15)",
+   "source_status": "бюджетный файл + факт; позиции не сходятся",
+   "recount": "1,4+0,3+0,15=1,85; +0,23 гейт = 2,08; budget spent=3,3; разница 1,22 GPU-ч не расписана. Кандидат — невалидный прогон 2, но его артефакта нет.",
+   "verdict": "частично",
+   "note": "3,3 — поле бюджета; происхождение 1,22 недоказуемо. См. F-04."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-01",
+   "severity": "critical",
+   "title": "Шапка отчёта устарела: «RLVR не запущен / 0 шагов» опровергается §7 и журналом",
+   "evidence": [
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:4,6,31 — «RLVR не запущен», «0 шагов оптимизатора», «GPU-часы стадии не потрачены»",
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:58-69 — «Прогон 1 … завершён», 20 шагов, 5067 с",
+    "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/steps=20, #/status=stopped_no_delta, #/optimizer/steps_updated=20, #/policy_checkpoint/path=.../step-000020",
+    "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/budget/wall_clock_s=5066.834"
+   ],
+   "consequence": "Читатель шапки получает ложный итог кампании. Фактически RLVR-прогон 1 исполнен, 20 обновлений, 1,41 GPU-ч, отрицательный результат; гейт v1 (90 ток/с) и гейт v2 (бюджет кассеты) — разные события, их нельзя смешивать.",
+   "recommendation": "Переписать шапку: «гейт v1 fail-closed; после поправки №2 гейт v2 пройден на v2d; прогон 1 исполнен, stopped_no_delta; RL-чекпойнт не принят». Отдельно оставить историю гейта v1."
+  },
+  {
+   "id": "F-02",
+   "severity": "critical",
+   "title": "Приёмка шага 20: 32/118/0,033 недоказуема и противоречит единственному артефакту (150/0/0,487)",
+   "evidence": [
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:67 — NOT_MEASURED, measured_n=32, errors=118, json_valid=0,033, status_match=0,033, false_complete=0",
+    "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json#/roles/R9 — n=150, measured_n=150, errors=0, json_valid=0,486667, status_match=0,486667, false_complete=0, invented_step_refs=157, verdict=FAIL",
+    "evidence/facts/rlvr-onpolicy-2026-11-29.json#/acceptance_step20/masked_guard_r9_n150 — те же 0,486667/0,486667",
+    "grep по evidence: ни одного файла с measured_n=32, errors=118 или 0,033 (кроме самого отчёта)"
+   ],
+   "consequence": "Число 0,033 (5/150) и 118 ошибок выглядят как неудачная попытка с обрывом запросов, но её кассеты в репозитории нет. Финальный артефакт — чистые 0,487 при n=150 и 0 ошибок. Вывод «118 ошибок из 150» описывает не качество политики, а сбой транспорта/сервера.",
+   "recommendation": "Заменить строку на данные rl-step-000020-guard-r9-150.json: 0,487/0,487, false_complete=0, invented=157, FAIL по порогам. Если попытка 32/118 была, положить её кассету в evidence/runs/eval-rl3-onpolicy-r9-v2d-full и назвать отдельной неудачной попыткой."
+  },
+  {
+   "id": "F-03",
+   "severity": "critical",
+   "title": "golden 0,92 → 0,18 — поля журнала есть, но 41/50 — ошибки запросов; чистое значение шага 20 — 0,487",
+   "evidence": [
+    "stage-journal.json#/golden_before — 46/50=0,92, errors=4, measured_n=46",
+    "stage-journal.json#/golden_history — 43/50=0,86 (errors=7), 37/50=0,74 (errors=13), 22/50=0,44 (errors=28)",
+    "stage-journal.json#/golden_after — 9/50=0,18, errors=41, measured_n=9",
+    "tools/eval_roles.py:1127-1161 — errors = sample.error; json_valid/status_match делятся на total=len(samples), errors из знаменателя не исключаются",
+    "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000005-guard-r9-50.json — errors=0, status=0,94; rl-step-000010 — errors=0, status=0,84; rl-step-000020-guard-r9-150 — errors=0, status=0,486667",
+    "evidence/facts/rlvr-onpolicy-2026-11-29.json#/knee_golden_n50_guard_r9 — 0,94/0,84, что противоречит golden_history 0,86/0,74"
+   ],
+   "consequence": "0,18 — это в первую очередь «41 запрос из 50 не вернул ответ», а не «контракт разрушен». Чистый артефакт шага 20 даёт 0,487. Дельта −0,74 завышена; чистая дельта по разным golden/n — −0,487. Решение stopped_no_delta устойчиво, но величина эффекта в отчёте недействительна.",
+   "recommendation": "В §7 дать две строки: (а) журнал: 0,92→0,18, errors 4→41 — помечено как загрязнённое; (б) чистый post-hoc: 0,487 при n=150, errors=0. Для чистой дельты нужен чистый baseline v2d на том же golden 633e48ad и том же n; сейчас его нет."
+  },
+  {
+   "id": "F-04",
+   "severity": "major",
+   "title": "2,9 GPU-ч — подытог до §7, а не расход кампании; бюджет RLVR 3,3 > старых 3,0",
+   "evidence": [
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6 — 0,3+2,08+0,3+0,23≈2,9",
+    "stage-journal.json#/budget/wall_clock_s=5066.834 → 1,407 GPU-ч, не входит в 2,9",
+    "evidence/facts/rlvr-onpolicy-2026-11-29.json#/gpu_hours — onpolicy_full=1,4, acceptance=0,3, knee=0,15, rlvr_total_spent=3,3",
+    "evidence/budget/axiom-rl-roles-r9-v1.json#/spent_gpu_hours=3.3, #/limit_gpu_hours=10.0",
+    "1,4+0,3+0,15+0,23=2,08; 3,3−2,08=1,22 не расписано"
+   ],
+   "consequence": "Минимальный документированный расход кампании 2,905+1,407+0,45≈4,76 GPU-ч; с бюджетным 3,3 — 5,98 GPU-ч. Старый лимит RLVR 3,0 превышен (3,3), поэтому расширение до 10 не «формальность», а необходимость. 2,9 занижает расход примерно вдвое.",
+   "recommendation": "Свести ledger: v2d 0,283; SFT 2,075; v2e 0,3; gate 0,23; on-policy 1,407; acceptance+knee 0,45; run2 unknown. Показать 3,3 и разницу 1,22 как недоказанную (вероятно run2). Не писать «лимит 3,0 почти не тронут»."
+  },
+  {
+   "id": "F-05",
+   "severity": "major",
+   "title": "SFT v2e: журнал помечает scale=smoke и не находит смету; отчёт называет это полным SFT",
+   "evidence": [
+    "stage-journal.json#/scale='smoke'",
+    "stage-journal.json#/scope/not_full_stage='СМОУК: стадия исполнена в смоук-масштабе; закрытием стадии «в полном объёме» не является'",
+    "stage-journal.json#/budget — run_ref='sft-smoke-2026-11-29', estimate_present=false, estimate_path='evidence/budget/sft-smoke-2026-11-29.json' (файла нет)",
+    "stage-journal.json#/notes[0] — 'Смоук-масштаб: доказательство провода стадии, не обучение модели'",
+    "evidence/budget/axiom-sft-r9-v2e.json — существует, 2,6 GPU-ч, created_at 04:09:24Z до старта 04:30:08Z"
+   ],
+   "consequence": "Числа 4000 шагов / 2,08 GPU-ч / loss / tree — настоящие, но журнал сам не считает стадию полной и не связывает её со сметой. Либо метка smoke шаблонная (тогда это дефект провенанса), либо отчёт выдаёт смоук за полный SFT. AD-8: смета есть, но журнальная привязка estimate_present=false.",
+   "recommendation": "Либо исправить журнал (scale/estimate_path) и пересобрать артефакт, либо в отчёте писать «4000-шаговый прогон в смоук-режиме, не закрытие стадии». Не ссылаться на axiom-sft-r9-v2e.json как на применённую смету без привязки в журнале."
+  },
+  {
+   "id": "F-06",
+   "severity": "major",
+   "title": "«91 тест» и коммит 18be43ab недоказуемы; полный pytest в песочнице не зелёный",
+   "evidence": [
+    "git rev-parse --show-toplevel → fatal: not a git repository (gitdir ~/axiom/.git/worktrees/... отсутствует)",
+    "pytest tools/tests -q → 2 errors during collection (test_a4_manifest.py, test_a4_pipeline.py: git rev-parse failed), 1 skipped, exit 2",
+    "pytest tools/tests -q --ignore=... → 1527 passed, 90 failed, 29 skipped, 44 errors in 315.50s; причины — отсутствие jax и read-only FS",
+    "pytest test_teacher_spine_ui.py + test_run_rl_roles.py + test_gen_rollouts.py → 97 passed in 39.39s"
+   ],
+   "consequence": "Содержательно RLVR-тесты зелёные (97), но конкретные «91» и коммит нельзя проверить без git/отчёта. Прогон с обходом двух git-модулей в этом окружении красный (90 failed/44 errors из-за jax/read-only), поэтому фраза «91 тест зелёные» не является машинным фактом.",
+   "recommendation": "Приложить лог тестов и коммит (git bundle / архив), либо писать «97 тестов релевантных файлов зелёные; полный прогон не исполнялся из-за отсутствия git/jax»."
+  },
+  {
+   "id": "F-07",
+   "severity": "major",
+   "title": "§8 (учитель): числа живой проверки и пропускной способности не имеют артефактов",
+   "evidence": [
+    "Нет файлов с 3,4/3,1 с, 20 записей, p50 344, p95 549, ~660 записей/ч, R9 82 %, R2 100 %, 8–12 ч",
+    "Есть только tools/teacher_spine_ui.py, tools/teacher_think.py и 15 мостовых тестов (15 passed)",
+    "R9 11 686 — есть в evidence/runs/roles-v2-s1337/input-provenance.json#/train/records",
+    "Арифметика: 11 686/660=17,7 ч; 8–12 ч требуют 974–1461 записей/ч"
+   ],
+   "consequence": "§8 — нарратив, а не evidence. Читатель не может проверить ни скорость, ни приёмку, ни оценку 8–12 ч. R2-лимит 6000 в артефактах отсутствует (ADR-086 говорит о 21 393 train / 2 186 golden).",
+   "recommendation": "Положить лог генерации/карточку датасета с p50/p95/throughput/acceptance или помечать §8 как unverified. Для 8–12 ч показать расчёт от числа сессий и фактической пропускной способности."
+  },
+  {
+   "id": "F-08",
+   "severity": "minor",
+   "title": "808 — сгенерировано, 632 использовано; отчёт подаёт 808 как использованные роллауты",
+   "evidence": [
+    "stage-journal.json#/rollouts_total=640, #/rollouts_generated=808, #/step_history/*/rollouts_used (Σ=632)",
+    "step 9: generated_rollouts=32, rollouts_used=24, viable_groups=3",
+    "Σ generated_rollouts=808; Σ rollouts_used=632; 808−640=168"
+   ],
+   "consequence": "Формула 20×4×8+168 верна для сгенерированных, но 176 роллаутов не пошли в обновление. «20 / 808» без уточнения завышает использованный объём.",
+   "recommendation": "Писать «808 сгенерировано (640 номинал + 168 пересэмплирований), 632 использовано»."
+  },
+  {
+   "id": "F-09",
+   "severity": "minor",
+   "title": "Гейтовые decode_toks и diag-медианы не пересчитываются по строкам и расходятся на 1–2 %",
+   "evidence": [
+    "gate-v2c.json/gate-v2e.json — только агрегаты, кассет гейта нет",
+    "diag-summary.json: 62,1 / 70,4 / 69,6 / 65,3; построчные медианы: 60,989 / 69,718 / 68,765 / 65,037",
+    "schema_valid=0 и reward=0 по строкам — доказаны"
+   ],
+   "consequence": "decode_toks 55,9/66,4 — поля агрегата, не построчный пересчёт; diag-summary имеет небольшие расхождения с кассетами. На вердикт гейта не влияет (reward_std=0 и schema=0), но точность отчёта страдает.",
+   "recommendation": "Сохранять кассеты гейта или явно помечать decode_toks как агрегат; diag-summary пересобрать из кассет."
+  },
+  {
+   "id": "F-10",
+   "severity": "minor",
+   "title": "«Порог 90 достижим при ≳700 токенах» арифметически не сходится с 96 ток/с и TTFT 2–2,6 с",
+   "evidence": [
+    "90 = N/(N/96 + TTFT) → N=2880 (TTFT 2,0), 3312 (2,3), 3744 (2,6)",
+    "700 токенов при 96 ток/с и TTFT 2,3 с → 73 ток/с",
+    "700 получается при ≈130 ток/с и TTFT ≈2,3 с — это порог приёмки 130, не «чистый декод 96»"
+   ],
+   "consequence": "Аргумент «порог недостижим на коротких ответах» верен, но число 700 занижает необходимую длину в ~4–5 раз. Читатель может сделать неверный вывод о достижимости.",
+   "recommendation": "Заменить «≳700» на «≈2900–3700 токенов при 96 ток/с и TTFT 2–2,6 с» или явно указать, что 700 относится к 130 ток/с."
+  },
+  {
+   "id": "F-11",
+   "severity": "minor",
+   "title": "Сравнения до/после идут по разным golden-файлам и разным n",
+   "evidence": [
+    "v2d/v2e acceptance: golden.jsonl sha abc3675d, n=150, render compact-v1",
+    "RL step20 и golden n=50: golden-compact-v1.jsonl sha 633e48ad, n=150/50",
+    "init unmasked: golden.jsonl abc3675d, n=150; step20 unmasked: golden-compact-v1.jsonl 633e48ad, n=150",
+    "Нет артефакта эквивалентности двух golden-файлов"
+   ],
+   "consequence": "0,973 (v2d, abc3675d) и 0,487 (RL, 633e48ad) — не строгое A/B; 0,92→0,18 — один файл, но n=50 и 41 ошибка. Чистой пары «baseline→RL» на одном файле и одном n нет.",
+   "recommendation": "Либо доказать эквивалентность golden-файлов (рендер/хеш записей), либо мерить baseline и RL на одном файле и одном n. В таблицах указывать golden sha и n для каждой строки."
+  },
+  {
+   "id": "F-12",
+   "severity": "minor",
+   "title": "«±2 п.п.» занижает Δ json_valid (−2,7 п.п.)",
+   "evidence": [
+    "evidence/facts/sft-r9-v2e-result-2026-11-29.json#/comparison/delta_pp — json_valid −2,7, status −1,3",
+    "2 SE для p≈0,95, n=150 ≈ 3,6 п.п."
+   ],
+   "consequence": "Вывод «разницы нет» остаётся верным (в пределах 2 SE), но конкретная цифра ±2 неверна.",
+   "recommendation": "Писать «−2,7 / −1,3 п.п.; 2 SE ≈ 3,6 п.п. — в пределах шума»."
+  },
+  {
+   "id": "F-13",
+   "severity": "minor",
+   "title": "Термин json_valid означает разное в eval_roles.py и в гейте/диагностике",
+   "evidence": [
+    "tools/eval_roles.py:1127-1161 — json_valid = parseable JSON; schema_valid = контракт",
+    "tools/run_rl_roles.py:685-703 — is_role_json_valid = parseable + valid_r9_contract (схема)",
+    "diag-summary: json_valid=0,0, при этом json.loads OK = 9/32"
+   ],
+   "consequence": "В отчёте «json_valid 0,973» — parseable+схема (у v2d они совпадают), а «0 из 96 валидных по схеме» — schema. «0,20 против 0,18» — parseable, schema=0. Без пояснения числа выглядят противоречиво.",
+   "recommendation": "В отчёте различать json_valid (parseable) и schema_valid (контракт); для гейта писать schema_valid или json_valid_contract."
+  },
+  {
+   "id": "F-14",
+   "severity": "minor",
+   "title": "§3 «роллауты под грамматикой сегодня невозможны» опровергнут §7",
+   "evidence": [
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:30 — «сегодня невозможны дважды»",
+    "stage-journal.json#/sampler/temperature=1.0, #/steps=20, #/rollouts_generated=808; reload cmd содержит --guard-temperature request (tools/run_rl_roles.py:1338)",
+    "env/pocket_server.py:1758-1760 — default zero, но флаг request существует"
+   ],
+   "consequence": "§3 описывает состояние до флага/до поправки №2 и не согласован с §7. Читатель не понимает, что изменилось.",
+   "recommendation": "Пометить §3 как «до поправки №2»; в §7 указать, что роллауты шли под guard с T=1.0 через --guard-temperature request."
+  },
+  {
+   "id": "F-15",
+   "severity": "minor",
+   "title": "§7 не указывает init-чекпойнт: прогон 1 инициализирован v2d, а не v2c",
+   "evidence": [
+    "stage-journal.json#/sft_checkpoint/path=.../sft-checkpoints-v2d-archive/sft_step_4000, tree_hash=834fe52e",
+    "evidence/facts/rlvr-onpolicy-2026-11-29.json#/run/init — v2d",
+    "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:5 — в списке фактов нет rlvr-onpolicy-2026-11-29.json, хотя §7 из него выведен",
+    "Отчёт §7 говорит «golden 0,92» и не называет init; шапка называет лучшим v2c 0,973"
+   ],
+   "consequence": "Сравнение с «лучшим v2c 0,973» косвенное: RL шёл от v2d (0,973 в своей раскладке), а не от v2c (0,98/0,973 в render none). Без указания init провенанс §7 неполный.",
+   "recommendation": "В §7 явно указать init v2d tree 834fe52e и объяснить, почему выбран v2d, а не v2c/v2e."
+  },
+  {
+   "id": "F-16",
+   "severity": "minor",
+   "title": "RL-журнал: started_at — время сборки журнала (конец), а не старт прогона",
+   "evidence": [
+    "tools/run_rl_roles.py:3328 — started_at: datetime.now(timezone.utc) внутри build_journal, вызываемого в конце",
+    "tools/run_rl_roles.py:3884 — wall_seconds=time.time() - started, где started взят на старте (строка 3486)",
+    "stage-journal.json#/started_at=2026-11-29T10:40:34Z; #/budget/wall_clock_s=5066.834 → старт ≈09:16Z",
+    "eval-артефакты шага 20: 10:49:44Z (noguard) и 10:58:21Z (guard), т.е. после конца прогона — противоречия нет"
+   ],
+   "consequence": "Поле названо started_at, но фактически это finished_at/время записи журнала. Если использовать его как время старта (например, в приёмке result.json по mtime >= started_at), прогон будет выглядеть «начавшимся» на 84 минуты позже. В отчёте это число не используется, но провенанс журнала страдает.",
+   "recommendation": "Переименовать поле в finished_at или писать два поля (started_at/finished_at); в отчётах не использовать текущее started_at как старт."
+  }
+ ],
+ "unprovable": [
+  {
+   "id": "H-03",
+   "section": "header",
+   "report_line": "6",
+   "claim": "2,9 GPU-ч — израсходовано (шапка отчёта; выдаётся за итог кампании)",
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6; evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/budget/wall_clock_s; evidence/facts/rlvr-onpolicy-2026-11-29.json#/gpu_hours",
+   "source_status": "противоречие: 2,9 не включает §7 и факт 3,3",
+   "recount": "2,905 + 1,407 (on-policy) + ≈0,45 (приёмка/колено) ≈ 4,76 GPU-ч; если брать budget#/spent_gpu_hours=3,3 вместо 0,23, то 0,3+2,075+0,3+3,3 = 5,975 GPU-ч. 2,9 — догейтовый подытог, а не итог кампании.",
+   "verdict": "недоказуемо",
+   "note": "Занижение минимум на 1,86 GPU-ч; с бюджетным 3,3 — на 3,07 GPU-ч. См. F-04."
+  },
+  {
+   "id": "H-04",
+   "section": "header",
+   "report_line": "6",
+   "claim": "RLVR-лимит 3,0 GPU-ч почти не тронут",
+   "source": "evidence/budget/axiom-rl-roles-r9-v1.json#/spent_gpu_hours=3.3; #/limit_gpu_hours=10.0; docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md:11",
+   "source_status": "противоречие: бюджетный файл фиксирует 3,3",
+   "recount": "3,3 > 3,0 (старый лимит). Один on-policy прогон — 1,407 GPU-ч; 0,23 — только гейт v1. Расширение до 10 (поправка №2) как раз и понадобилось.",
+   "verdict": "недоказуемо",
+   "note": "Утверждение верно только для момента до §7 (0,23 из 3,0); после §7 оно ложно. См. F-04."
+  },
+  {
+   "id": "H-06",
+   "section": "header",
+   "report_line": "4, 31",
+   "claim": "RLVR не запущен; 0 шагов оптимизатора; GPU-часы стадии не потрачены",
+   "source": "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json#/steps, #/status, #/optimizer/steps_updated, #/policy_checkpoint/path",
+   "source_status": "опровергнуто журналом",
+   "recount": "steps=20; status=stopped_no_delta; optimizer.steps_updated=20; policy_checkpoint=.../step-000020; budget.wall_clock_s=5066,834. Это не «0 шагов».",
+   "verdict": "недоказуемо",
+   "note": "Заголовок устарел после §7. См. F-01."
+  },
+  {
+   "id": "GPU-02",
+   "section": "header",
+   "report_line": "6",
+   "claim": "0,3 GPU-ч — приёмка v2e",
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6 (только отчёт)",
+   "source_status": "артефакта длительности нет",
+   "recount": "В evidence нет журнала/поля с длительностью приёмки v2e; 0,3 — оценка отчёта.",
+   "verdict": "недоказуемо",
+   "note": "Нужен лог/журнал приёмки v2e; сейчас число не из чего пересчитать."
+  },
+  {
+   "id": "T-2",
+   "section": "§1",
+   "report_line": "16",
+   "claim": "коммит 18be43ab ветки прогона",
+   "source": "git rev-parse --show-toplevel → fatal: not a git repository; .git указывает на отсутствующий gitdir",
+   "source_status": "git недоступен",
+   "recount": "git log/show невозможны; в коде есть --return-ids, --require-ids, GATE_JSON_VALID=0.2, --pad-bucket, --guard-temperature request. Это доказывает наличие кода, но не коммит.",
+   "verdict": "недоказуемо",
+   "note": "Нужен git-бандл/лог или коммит в доступном чекауте. См. F-06."
+  },
+  {
+   "id": "S3-3",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "TTFT 2–2,6 с",
+   "source": "diag-кассеты: поля latency_ms; отдельного ttft_ms нет; gate-файлы без строк",
+   "source_status": "TTFT не зафиксирован",
+   "recount": "В кассетах есть latency_ms (медиана 3,24 с у v2c T1.0, p95 5,11 с), но нет ttft_ms. Числа 2–2,6 с не из чего пересчитать.",
+   "verdict": "недоказуемо",
+   "note": "Для не-stream сервера TTFT = полное время вызова; в eval_roles.py он подменяется elapsed. Нужен отдельный замер/поле."
+  },
+  {
+   "id": "S3-6",
+   "section": "§3",
+   "report_line": "29",
+   "claim": "порог 90 достижим только на ответах ≳700 токенов",
+   "source": "арифметика: 90 = N/(N/96 + TTFT); заявленные TTFT 2–2,6 с",
+   "source_status": "арифметическая проверка",
+   "recount": "При 96 ток/с и TTFT 2,0/2,3/2,6 с: N = 90·TTFT/(1−90/96) = 2880 / 3312 / 3744 токенов. 700 токенов при 96 ток/с и TTFT 2,3 с дают 700/(7,29+2,3)=73 ток/с, не 90. 700 получается при ≈130 ток/с и TTFT ≈2,3 с (700/(5,38+2,3)=91,2) — это порог приёмки 130, а не «чистый декод 96».",
+   "verdict": "недоказуемо",
+   "note": "Арифметика противоречит собственным 96 ток/с и TTFT 2–2,6 с. См. F-10."
+  },
+  {
+   "id": "S4-1",
+   "section": "§4",
+   "report_line": "39, 41",
+   "claim": "цена варианта A ≈1 GPU-ч + 1–2 ч кода; новый SFT ≈2 GPU-ч на итерацию",
+   "source": "оценки в отчёте; v2e journal gpu_hours_actual=2,075329",
+   "source_status": "плановые оценки, не измерения",
+   "recount": "≈1 GPU-ч и 1–2 ч кода — не измерены. «Новый SFT ≈2 GPU-ч» согласуется с фактическими 2,075 GPU-ч v2e, но это одна итерация.",
+   "verdict": "недоказуемо",
+   "note": "Оценки допустимы как план, но не как факт. Для SFT 2,08 — факт."
+  },
+  {
+   "id": "S6-2",
+   "section": "§6",
+   "report_line": "52",
+   "claim": "GB10 свободен; инкумбент :8098 восстановлен (v2c sft_step_4000, guard r9)",
+   "source": "нет live-артефакта; в песочнице GB10 не смонтирован",
+   "source_status": "внешнее состояние",
+   "recount": "nvidia-smi/порт :8098 не проверялись; в чекауте нет health-лога. Это состояние стенда на момент отчёта, не машинный факт.",
+   "verdict": "недоказуемо",
+   "note": "Для проверки нужен live-зонд GB10/health; в контуре агента его нет (AD-7)."
+  },
+  {
+   "id": "S6-3",
+   "section": "§6",
+   "report_line": "52",
+   "claim": "prompts-*-96.jsonl — окна промптов RLVR (96 промптов)",
+   "source": "stage-journal.json#/inputs/train='~/gb10-shared/datasets/roles/rl/prompts-v2d-80.jsonl'; в evidence нет файла *-96",
+   "source_status": "противоречие: журнал ссылается на 80 промптов",
+   "recount": "Прогон 1 использовал prompts-v2d-80.jsonl (80 промптов); файла prompts-*-96.jsonl в чекауте нет. 96 не подтверждено; возможно, другое окно/другая стадия.",
+   "verdict": "недоказуемо",
+   "note": "Указать, какое окно использовалось; в журнале — 80."
+  },
+  {
+   "id": "RL-6",
+   "section": "§7",
+   "report_line": "67",
+   "claim": "приёмка n=150: NOT_MEASURED (measured_n_below_acceptance_volume): измерено 32, ошибок 118, json_valid 0,033, status_match 0,033, false_complete 0",
+   "source": "нет файла с 32/118/0,033; единственный артефакт шага 20 — evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json; факт evidence/facts/rlvr-onpolicy-2026-11-29.json#/acceptance_step20",
+   "source_status": "противоречие: артефакт даёт n=150, 0 ошибок, 0,486667",
+   "recount": "В evidence нет ни одного файла с measured_n=32, errors=118, json_valid=0,033 (кроме самого отчёта). Артефакт rl-step-000020-guard-r9-150: n=150, measured_n=150, errors=0, json_valid=0,486667, status_match=0,486667, false_complete=0, invented=157, verdict=FAIL. Факт rlvr-onpolicy#/acceptance_step20/masked_guard_r9_n150 — те же 0,486667. 0,033 = 5/150; 118 ошибок дали бы другую картину. Это либо неархивированная неудачная попытка, либо устаревшее число.",
+   "verdict": "недоказуемо",
+   "note": "Ключевая находка F-02. Число 0,033 недоказуемо и опровергается финальным артефактом 0,487; статус NOT_MEASURED противоречит FAIL в артефакте."
+  },
+  {
+   "id": "RL-7",
+   "section": "§7",
+   "report_line": "68",
+   "claim": "латентность приёмки: TTFT медиана 3,77 с / p95 4,90 с; 64,5 ток/с",
+   "source": "нет артефакта; rl-step-000020-guard-r9-150.json#/latency: ttft 3,237625/4,556812 с, tokens_per_sec 62,537",
+   "source_status": "противоречие: артефакт даёт другие значения",
+   "recount": "3,77/4,90/64,5 не встречаются ни в одном файле evidence. Артефакт: 3,2376/4,5568/62,537. Возможно, из неархивированной попытки с 118 ошибками.",
+   "verdict": "недоказуемо",
+   "note": "Числа недоказуемы; для отчёта использовать 3,24/4,56/62,5 из артефакта или архивировать кассету."
+  },
+  {
+   "id": "RL-9",
+   "section": "§7",
+   "report_line": "73",
+   "claim": "прогон 2: lr 2e-5, β=0,1, lr 1e-5, no_viable_groups на шаге 1, golden_before 0,3",
+   "source": "нет журнала/артефакта rl4-anchor или прогона 2",
+   "source_status": "артефактов нет",
+   "recount": "В evidence нет ни одного файла с no_viable_groups, rl4-anchor или lr 2e-5. Числа 0,3 и параметры прогона 2 недоказуемы. GPU-часы этого прогона, вероятно, входят в 3,3 бюджета (разница 1,22), но это тоже недоказуемо.",
+   "verdict": "недоказуемо",
+   "note": "Прогон 2 исключён из чисел отчёта, но его стоимость/факт не заархивированы. См. F-04."
+  },
+  {
+   "id": "S8-2",
+   "section": "§8",
+   "report_line": "82, 83, 85",
+   "claim": "живая проверка 3,4 с / 3,1 с; 20 записей — 20 принято; p50 344 / p95 549 символов; ~660 записей/ч; 3–4 с на ход сессии",
+   "source": "нет логов/фактов в evidence; tools/teacher_spine_ui.py, tools/teacher_think.py",
+   "source_status": "артефактов нет",
+   "recount": "В evidence нет ни одного файла с этими числами. 660 записей/ч при 11 686 записях даёт 17,7 ч, а не 8–12 ч; 8–12 ч требуют 974–1461 записей/ч.",
+   "verdict": "недоказуемо",
+   "note": "§8 — нарратив без артефактов. См. F-07."
+  },
+  {
+   "id": "S8-4",
+   "section": "§8",
+   "report_line": "84, 85",
+   "claim": "R2 лимит 6 000; ранняя приёмка R9 82 %, R2 100 %; полный R9 8–12 ч в шесть сессий",
+   "source": "нет артефакта; ADR-086 упоминает r2-mined-v2 (21 393 train / 2 186 golden), не лимит 6 000",
+   "source_status": "артефактов нет",
+   "recount": "Числа 6000/82/100/8–12 не встречаются в evidence. 8–12 ч не сходятся с ~660 записей/ч при двух сессиях (11 686/660=17,7 ч); при шести сессиях линейно было бы ~5,9 ч. Нужны лог/карточка генерации.",
+   "verdict": "недоказуемо",
+   "note": "См. F-07."
+  }
+ ],
+ "test_runs": [
+  {
+   "command": "pytest tools/tests -q",
+   "result": "2 errors during collection (test_a4_manifest.py, test_a4_pipeline.py: git rev-parse failed); 1 skipped; exit 2; 8.82s",
+   "log": "evidence/runs/w2-recount-2026-11-29/pytest-canonical.txt"
+  },
+  {
+   "command": "pytest tools/tests -q --ignore=tools/tests/test_a4_manifest.py --ignore=tools/tests/test_a4_pipeline.py",
+   "result": "90 failed, 1527 passed, 29 skipped, 44 errors in 315.50s; exit 1; причины — нет jax, read-only FS",
+   "log": "не сохранён отдельным файлом; вывод в отчёте §5"
+  },
+  {
+   "command": "pytest tools/tests/test_teacher_spine_ui.py tools/tests/test_run_rl_roles.py tools/tests/test_gen_rollouts.py -q",
+   "result": "97 passed in 39.39s; exit 0",
+   "log": "evidence/runs/w2-recount-2026-11-29/pytest-rlvr-teacher.txt"
+  },
+  {
+   "command": "python3 tools/check_reward_isolation.py",
+   "result": "PASS — награда считается из артефактов, судья вне контура; 0 нарушений; 5 файлов контура; SCAN-FALLBACK-FILESYSTEM; exit 0",
+   "log": "evidence/runs/w2-recount-2026-11-29/check_reward_isolation.txt"
+  }
+ ],
+ "artifacts": {
+  "report": "docs/reviews/W2-RECOUNT-2026-11-29.ru.md",
+  "json": "evidence/facts/w2-recount-2026-11-29.json",
+  "logs": "evidence/runs/w2-recount-2026-11-29/"
+ },
+ "generated_at": "2026-11-29T13:46:14+00:00"
+}

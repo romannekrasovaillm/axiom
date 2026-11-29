@@ -1,0 +1,29 @@
+
+==================================== ERRORS ====================================
+_______________ ERROR collecting tools/tests/test_a4_manifest.py _______________
+tools/tests/test_a4_manifest.py:86: in <module>
+    REPO_ROOT = _detect_repo_root()
+                ^^^^^^^^^^^^^^^^^^^
+tools/tests/test_a4_manifest.py:80: in _detect_repo_root
+    assert proc.returncode == 0, (
+E   AssertionError: git rev-parse --show-toplevel failed: fatal: не является репозиторием git: /home/roman/axiom/.git/worktrees/swarm-km-ver-1-18ec86972e64a519-1096460-0
+E     
+E   assert 128 == 0
+E    +  where 128 = CompletedProcess(args=['git', 'rev-parse', '--show-toplevel'], returncode=128, stdout='', stderr='fatal: не является репозиторием git: /home/roman/axiom/.git/worktrees/swarm-km-ver-1-18ec86972e64a519-1096460-0\n').returncode
+_______________ ERROR collecting tools/tests/test_a4_pipeline.py _______________
+tools/tests/test_a4_pipeline.py:108: in <module>
+    REPO_ROOT = _detect_repo_root()
+                ^^^^^^^^^^^^^^^^^^^
+tools/tests/test_a4_pipeline.py:102: in _detect_repo_root
+    assert proc.returncode == 0, (
+E   AssertionError: git rev-parse --show-toplevel failed: fatal: не является репозиторием git: /home/roman/axiom/.git/worktrees/swarm-km-ver-1-18ec86972e64a519-1096460-0
+E     
+E   assert 128 == 0
+E    +  where 128 = CompletedProcess(args=['git', 'rev-parse', '--show-toplevel'], returncode=128, stdout='', stderr='fatal: не является репозиторием git: /home/roman/axiom/.git/worktrees/swarm-km-ver-1-18ec86972e64a519-1096460-0\n').returncode
+=========================== short test summary info ============================
+ERROR tools/tests/test_a4_manifest.py - AssertionError: git rev-parse --show-...
+ERROR tools/tests/test_a4_pipeline.py - AssertionError: git rev-parse --show-...
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+1 skipped, 2 errors in 8.82s
+
+PYTEST_EXIT=2

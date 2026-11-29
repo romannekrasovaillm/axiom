@@ -1,7 +1,7 @@
 {
  "source": {
-  "tokenizer": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
-  "ru_corpus": "/home/roman/corpus-v13/cpt_corpus_v13.txt"
+  "tokenizer": "~/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
+  "ru_corpus": "~/corpus-v13/cpt_corpus_v13.txt"
  },
  "by_slice": {
   "160000": {

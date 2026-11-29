@@ -1,9 +1,9 @@
 {
   "ru_source": {
-    "path": "/home/roman/gb10-shared/datasets/cpt_corpus_v10.1.txt",
+    "path": "~/gb10-shared/datasets/cpt_corpus_v10.1.txt",
     "bytes": 299141131
   },
-  "shard_root": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3",
+  "shard_root": "~/gb10-shared/datasets/axiom-pretrain-l3",
   "split_rule": "RU: sha256(doc)%%100 in train/[-]holdout buckets; EN/CODE: holdout из другого шарда",
   "ru_train_buckets": [
     10,

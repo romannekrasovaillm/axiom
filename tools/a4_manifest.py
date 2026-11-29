@@ -6,11 +6,22 @@ L3 прошёл конвейер целиком, и снапшоты запин�
 C-038 вызывает `python3 tools/a4_manifest.py --verify`.
 
 Схема `a4-skeleton-run-manifest/v2` (ADR-014, docs/specs/A4-RUN.delta.md §3):
-манифест несёт состав стадий конвейера (эталонный набор `stage_set v1`),
-пиннинг бэкенда и политики точности (ADR-010) и ВЫЧИСЛЯЕМЫЙ признак полноты
-`pipeline_complete`. Частичный прогон гейт не закрывает: `--verify` зелёный
-только при всех стадиях `executed` с непустым `evidence` и
-`pipeline_complete=true`.
+манифест несёт состав стадий конвейера (эталонные наборы `stage_set v1` и
+`v2` — ADR-014 и ADR-078), пиннинг бэкенда и политики точности (ADR-010) и
+ВЫЧИСЛЯЕМЫЙ признак полноты `pipeline_complete`. Частичный прогон гейт не
+закрывает: `--verify` зелёный только при всех стадиях эталонного набора
+`executed` с непустым `evidence` и `pipeline_complete=true`.
+
+`stage_set v2` (ADR-078 п. 1) — набор v1, расширенный стадией `sft_roles`
+(ролевой SFT) между доменным `sft` и `rl_base_scheme`. Имя `rl_roles` из
+постановки задачи в ADR-078 не используется: RL-стадия ролей исполняется
+под стадией `rl_base_scheme`, имя в манифесте — по ADR. v1 остаётся
+историческим набором и проверяется/генерируется без изменений (регресс
+C-038); действующий набор выбирается флагом `--stage-set-version v2`.
+
+`--selftest` — самопроверка стража C-038 без файлов и прогонов: полный v1,
+полный v2, частичный v2 (поимённый FAIL), чужая версия набора и правило
+«полнота вычисляется».
 
 Словарь статусов стадии (§2 спеки): `executed` (исполнена, `evidence` непуст),
 `skipped` (сознательно пропущена, причина в `evidence`), `absent` (стадии нет
@@ -90,6 +101,10 @@ DEFAULT_MANIFEST_PATH = "evidence/a4-skeleton-run-manifest.json"
 
 # Эталонные наборы стадий конвейера A4 (A4-RUN.delta §2). Расширение — только
 # новой версией набора со ссылкой на решение; молча дорисовывать запрещено.
+# v2 — ADR-078 п. 1: набор v1 расширен стадией `sft_roles` (ролевой SFT)
+# между доменным `sft` и `rl_base_scheme`; порядок стадий — по ADR-078.
+# `rl_base_scheme` — имя ADR-078 для RL-стадии ролей (в постановке линии она
+# названа `rl_roles`); в манифесте действует имя ADR, не выдуманное.
 STAGE_SETS: dict[str, tuple[str, ...]] = {
     "v1": (
         "pretrain_checkpoint",
@@ -98,7 +113,19 @@ STAGE_SETS: dict[str, tuple[str, ...]] = {
         "sft",
         "rl_base_scheme",
     ),
+    "v2": (
+        "pretrain_checkpoint",
+        "spark_inference",
+        "rl_environment",
+        "sft",
+        "sft_roles",
+        "rl_base_scheme",
+    ),
 }
+# Дефолт генератора — исторический v1: v1-манифесты обязаны проверяться и
+# генерироваться без изменений (регресс C-038). Действующий набор ADR-078 —
+# v2; он выбирается явно `--stage-set-version v2` (оркестратор ролевого
+# прогона передаёт его генератору).
 DEFAULT_STAGE_SET_VERSION = "v1"
 # Словарь статусов стадии (A4-RUN.delta §2): `failed` — стадия запускалась и
 # завершилась неуспехом (причина и след в evidence); гейт не закрывает,
@@ -310,11 +337,14 @@ def check_run_id(run_id: str) -> Optional[str]:
     return None
 
 
-def parse_stage_spec(spec: str) -> tuple[str, str, list[str]]:
+def parse_stage_spec(
+    spec: str, stage_set_version: str = DEFAULT_STAGE_SET_VERSION
+) -> tuple[str, str, list[str]]:
     """Разбирает `--stage <name>=<status>[:<evidence>]`.
 
     evidence — строка; несколько следов разделяются `;`.
-    Неизвестное имя стадии или недопустимый статус — ManifestError.
+    Неизвестное имя стадии (для выбранного набора) или недопустимый статус —
+    ManifestError.
     """
     name, sep, rest = spec.partition("=")
     name = name.strip()
@@ -323,11 +353,11 @@ def parse_stage_spec(spec: str) -> tuple[str, str, list[str]]:
             f"неверный формат --stage '{spec}': "
             f"ожидается <name>=<status>[:<evidence>]"
         )
-    stage_set = STAGE_SETS[DEFAULT_STAGE_SET_VERSION]
+    stage_set = STAGE_SETS[stage_set_version]
     if name not in stage_set:
         raise ManifestError(
             f"неизвестное имя стадии '{name}' "
-            f"(stage_set {DEFAULT_STAGE_SET_VERSION}: {', '.join(stage_set)})"
+            f"(stage_set {stage_set_version}: {', '.join(stage_set)})"
         )
     status, _, evidence_raw = rest.partition(":")
     status = status.strip()
@@ -641,11 +671,23 @@ def cmd_generate(args: argparse.Namespace) -> int:
     # Якорь относительных путей манифеста (§4 п. 6): корень репозитория.
     repo_root = detect_repo_root(case_dir)
 
+    # Эталонный набор выбирается явно (v1 — исторический дефолт, v2 — ADR-078).
+    stage_set_version = args.stage_set_version
+    stage_set = STAGE_SETS.get(stage_set_version)
+    if stage_set is None:
+        known = ", ".join(sorted(STAGE_SETS))
+        print(
+            f"ошибка: stage_set_version '{stage_set_version}' неизвестен "
+            f"(поддерживаются: {known}). Манифест не записан.",
+            file=sys.stderr,
+        )
+        return 1
+
     # Стадии конвейера: непереданные получают статус absent (не «пропущены молча»).
     stages_by_name: dict[str, dict[str, Any]] = {}
     for spec in args.stage or []:
         try:
-            name, status, evidence = parse_stage_spec(spec)
+            name, status, evidence = parse_stage_spec(spec, stage_set_version)
             evidence = [
                 normalize_evidence_paths(item, repo_root, stage_name=name)
                 for item in evidence
@@ -670,7 +712,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
         stages_by_name.get(
             name, {"name": name, "status": "absent", "evidence": []}
         )
-        for name in STAGE_SETS[DEFAULT_STAGE_SET_VERSION]
+        for name in stage_set
     ]
 
     # Неизвлекаемые из репозитория данные прогона (AD-4): хеши весов и датасета.
@@ -791,7 +833,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
 
     manifest = {
         "schema": MANIFEST_SCHEMA,
-        "stage_set_version": DEFAULT_STAGE_SET_VERSION,
+        "stage_set_version": stage_set_version,
         "model_weights_sha256": weights_hash,
         "dataset_sha256": dataset_hash,
         "environment_version": environment_version,
@@ -850,6 +892,98 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def _selftest_manifest(stage_set_version: str, executed: Optional[set[str]] = None) -> dict:
+    """Манифест-фикстура для `--selftest`: стадии набора, `executed` или
+    `absent` (без `absent`-пустых evidence в покрытие не попадают)."""
+    stages = []
+    for name in STAGE_SETS[stage_set_version]:
+        if executed is None or name in executed:
+            stages.append(
+                {"name": name, "status": "executed", "evidence": [f"{name}: след"]}
+            )
+        else:
+            stages.append({"name": name, "status": "absent", "evidence": []})
+    return {
+        "schema": MANIFEST_SCHEMA,
+        "stage_set_version": stage_set_version,
+        "model_weights_sha256": "a" * 64,
+        "dataset_sha256": "b" * 64,
+        "environment_version": "v1.1",
+        "harness_version": "0.1.4",
+        "git_commit": "c" * 40,
+        "run_date": "2026-11-29",
+        "run_ref": "a4-selftest",
+        "backend": {
+            "platform": "cpu",
+            "device_kind": "cpu",
+            "jax_version": "0.4.30",
+            "matmul_precision": "default",
+        },
+        "stages": stages,
+        "pipeline_complete": compute_pipeline_complete(stages),
+    }
+
+
+def run_selftest() -> int:
+    """Самопроверка стража C-038 (без файлов и прогонов): сценарии v2
+    (полный/частичный/чужая версия) и регресс v1.
+
+    Возвращает 0, если все сценарии дали ожидаемый вердикт; 1 — иначе.
+    """
+    scenarios: list[tuple[str, bool]] = []
+
+    full_v2 = _selftest_manifest("v2")
+    scenarios.append((
+        "v2: полное покрытие -> PASS",
+        verify_manifest_dict(full_v2) == [] and full_v2["pipeline_complete"] is True,
+    ))
+
+    partial_v2 = _selftest_manifest(
+        "v2", executed=set(STAGE_SETS["v2"]) - {"sft_roles"}
+    )
+    errors_v2 = verify_manifest_dict(partial_v2)
+    scenarios.append((
+        "v2: частичный набор -> FAIL с поимённым 'sft_roles'",
+        any("sft_roles (absent)" in err for err in errors_v2)
+        and partial_v2["pipeline_complete"] is False,
+    ))
+
+    full_v1 = _selftest_manifest("v1")
+    scenarios.append((
+        "v1: полное покрытие -> PASS (регресс)",
+        verify_manifest_dict(full_v1) == [],
+    ))
+
+    partial_v1 = _selftest_manifest("v1", executed=set(STAGE_SETS["v1"]) - {"sft"})
+    errors_v1 = verify_manifest_dict(partial_v1)
+    scenarios.append((
+        "v1: частичный набор -> FAIL с поимённым 'sft'",
+        any("sft (absent)" in err for err in errors_v1),
+    ))
+
+    foreign = _selftest_manifest("v1")
+    foreign["stage_set_version"] = "v3"
+    errors_foreign = verify_manifest_dict(foreign)
+    scenarios.append((
+        "чужая версия набора v3 -> FAIL",
+        any("v3" in err and "неизвестен" in err for err in errors_foreign),
+    ))
+
+    declared = _selftest_manifest("v1")
+    declared["pipeline_complete"] = False
+    errors_declared = verify_manifest_dict(declared)
+    scenarios.append((
+        "полнота вычисляется: false при полном покрытии -> FAIL",
+        any("pipeline_complete" in err for err in errors_declared),
+    ))
+
+    for label, passed in scenarios:
+        print(f"[{'PASS' if passed else 'FAIL'}] {label}")
+    ok = sum(1 for _, passed in scenarios if passed)
+    print(f"selftest C-038: {ok}/{len(scenarios)} сценариев")
+    return 0 if ok == len(scenarios) else 1
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Генератор и верификатор манифеста прогона A4 (AD-4, C-038, схема v2).",
@@ -858,6 +992,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--verify",
         action="store_true",
         help="проверить существующий манифест (по умолчанию — генерация)",
+    )
+    parser.add_argument(
+        "--selftest",
+        action="store_true",
+        help="самопроверка стража C-038 (v1/v2, частичный набор, чужая версия); файлы не читаются и не пишутся",
     )
     parser.add_argument(
         "--manifest",
@@ -899,13 +1038,26 @@ def build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--stage-set-version",
+        default=DEFAULT_STAGE_SET_VERSION,
+        choices=sorted(STAGE_SETS),
+        help=(
+            "эталонный набор стадий: v1 — исторический (5 стадий, дефолт "
+            "регресса) или v2 — ADR-078 (v1 + sft_roles, 6 стадий); "
+            "записывается в манифест полем stage_set_version и определяет "
+            "допустимые имена --stage"
+        ),
+    )
+    parser.add_argument(
         "--stage",
         action="append",
         default=None,
         metavar="NAME=STATUS[:EVIDENCE]",
         help=(
-            "стадия конвейера (повторяемый): NAME из stage_set "
-            f"{DEFAULT_STAGE_SET_VERSION} ({', '.join(STAGE_SETS[DEFAULT_STAGE_SET_VERSION])}); "
+            "стадия конвейера (повторяемый): NAME из выбранного "
+            "--stage-set-version (v1: "
+            f"{', '.join(STAGE_SETS['v1'])}; v2: "
+            f"{', '.join(STAGE_SETS['v2'])}); "
             "STATUS = executed|skipped|absent|failed; следы EVIDENCE через ';'. "
             "Непереданные стадии получают статус absent. Абсолютные пути в "
             "EVIDENCE нормализуются/отклоняются по §4 п. 7."
@@ -924,6 +1076,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     # ADR-041 п.2: генерация/верификация манифеста — контрольный контур, а не
     # прогон; несёт только лимит памяти (ensure_mem_fraction в шапке), без
     # fail-closed гейта (ложный FAIL C-038 при чужой нагрузке на стенде).
+    if args.selftest:
+        return run_selftest()
     if args.verify:
         return cmd_verify(args)
     return cmd_generate(args)

@@ -1,0 +1,33 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "axiom-eval-rl4-anchor-r150-2026-11-29",
+  "gpu_type": "GB10",
+  "gpu_hours_estimate": 0.9,
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "budget_method": "Смета до запуска (C-041). Формула training-FLOPs 6·N·D с recompute здесь неприменима — стоимость задаёт декод/замер шага (эмпирическая смета). Две оценки R9 n=150 T=0 в раскладке compact-v1 с guard r9 (одновременный A/B на одном и том же фасаде/карте, AD-7): (A) SFT v2d sft_step_4000 (tree 834fe52e) — база «до»; (B) лучший шаг rl4-anchor-r9-v2d-full по стоп-правилу ADR-085 §10. Время из факта прошлых приёмок (evidence/facts/r9-v2d-eval-compact-2026-11-29.json): TTFT 2–2,6 с, 44,6–64 ток/с, медиана вызова 2,2–2,6 с; 150 ответов ≈ 7–10 мин на прогон, загрузка/компиляция фасада 3 мин, прогрев ≈ 1 мин. Два прогона: 2×(3 + 1 + 10) = 28 мин; проверки карты/лок/отчёт ≈ 2 мин; итого 30 мин. Резерв ×1,8 на p95-латентность и повтор одного прогона → 0,9 GPU-ч. Основание: ADR-084 §5 (приёмка RL-чекпойнта против SFT на одном golden), ADR-085 §10 (стоп-правило), AD-8 (смета до запуска), AD-7 (одна нагрузка за раз).",
+  "stop_rule": "n=150 фиксировано, T=0, seed 1337, раскладка compact-v1, guard r9 — пороги роли (ROLES-IN-ARCHSPINE §7) не меняются. Прогон B стартует только если журнал стадии rl4-anchor завершён и стоп-правило ADR-085 §10 дало шаг > 0 (последний шаг до срабатывания); иначе RL-чекпоинт не принимается без эвала. Проверка карты: nvidia-smi util < 10 % и нет процессов SFT/RL — иначе отказ. Лок кампании ~/gb10-shared/.locks/axiom-r9-campaign-20261129.lock занят — отказ (AD-7). Несовпадение tree_hash чекпойнта с /health или с журналом — стоп. Превышение 0,9 GPU-ч или 15 мин на один эвал (--max-runtime 900) — стоп и разбор; вердикт FAIL печатается как есть. Невыполнение любого критерия ADR-084 §5 — RL-чекпойнт не принимается, остаётся SFT (честный FAIL).",
+  "created_at": "2026-11-29T16:40:00+03:00",
+  "approved_by": "architect — утверждение при запуске после освобождения GB10 (AD-7); смета подготовлена линией W2-5 миссии 2026-11-29-wave2 и предшествует запуску",
+  "generated_by": "tools/check_budget_gate.py",
+  "estimate_breakdown_gpu_hours": {
+    "gpu_check_and_campaign_lock": 0.02,
+    "facade_a_load_compile_warmup": 0.08,
+    "eval_a_sft_v2d_n150": 0.17,
+    "facade_b_load_compile_warmup": 0.08,
+    "eval_b_rl4_best_step_n150": 0.17,
+    "independent_recount_and_report": 0.03,
+    "reserve_p95_and_retry": 0.35
+  },
+  "limit_gpu_hours": 0.9,
+  "links": {
+    "offer": "offer-60",
+    "fact_baseline": "evidence/facts/r9-v2d-eval-compact-2026-11-29.json",
+    "adr": [
+      "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md",
+      "docs/adr/ADR-085-algoritmika-rlvr-roley-po-referensnoy-realizacii.md"
+    ],
+    "script_plan": "tools/eval_accept_r9_ab.sh",
+    "comparability": "tools/check_eval_comparability.py"
+  }
+}

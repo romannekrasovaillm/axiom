@@ -18,13 +18,33 @@
 * system/assistant не трогаются; нет массива журнала — сообщение копируется
   без изменений;
 * рендер побайтово детерминирован (только stdlib, без времени/среды).
+
+Обратный разбор (тот же модуль — вторая реализация формата не заводится):
+
+* ``find_journal`` — первый JSON-массив журнала в тексте (бывший приватный
+  ``_find_journal``; его же вызывает рендер);
+* ``iter_tables`` / ``find_table`` — таблица ``compact-v1`` в тексте:
+  подряд идущие строки ровно с двумя TAB (ячейки без TAB/CR/LF — так их печатает
+  ``_cell``), необязательно закрытые строкой обрезки ``… (+N шагов не показано)``;
+  возвращают ``(начало, конец, шаги, скрытые шаги)``.  Разбор структурный:
+  строка инструкции с двумя TAB тоже подходит под шаблон, поэтому смысл
+  (словарь статусов, идентификатор шага) проверяет вызывающий код — оракул R9
+  ``tools/role_oracle.py``;
+* ``parse_table_row`` — одна строка → шаг ``{step, status, exit_code}``, где
+  ``exit_code`` проходит обратное к ``_cell`` преобразование (``null`` → ``None``,
+  каноническое целое → ``int``, ``True``/``False`` → ``bool``), а ``step``/``status``
+  возвращаются как напечатано (строки).
+
+Таблица узнаётся только целыми строками: если текст перед таблицей не кончается
+переводом строки, первая строка журнала склеена с ним и как журнал не читается
+(отказ, а не шаг с «хвостом инструкции» в идентификаторе).
 """
 
 from __future__ import annotations
 
 import json
 import re
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
 
 #: Идентификатор рендера: пишется в отчёт эвала и карточку набора.
 RENDER_ID = "compact-v1"
@@ -39,6 +59,21 @@ JOURNAL_FIELDS = ("step", "status", "exit_code")
 TRUNCATION_TEMPLATE = "… (+{hidden} шагов не показано)"
 
 _TRUNCATION_RE = re.compile(r"… \(\+\d+ шагов не показано\)")
+
+#: Строка таблицы: три ячейки через TAB; внутри ячеек нет TAB/CR/LF (``_cell``).
+ROW_RE = re.compile(r"([^\t\r\n]*)\t([^\t\r\n]*)\t([^\t\r\n]*)")
+
+#: Целое в канонической записи ``str(int)``: без ведущих нулей и знака ``+``.
+_INT_CELL_RE = re.compile(r"-?(?:0|[1-9][0-9]*)")
+
+#: Строка обрезки целиком — сшита из ``TRUNCATION_TEMPLATE`` (единый источник
+#: текста маркера); группа 1 — число скрытых шагов.
+_HIDDEN_PLACEHOLDER = "hiddenstepscount"
+TRUNCATION_LINE_RE = re.compile(
+    re.escape(TRUNCATION_TEMPLATE.format(hidden=_HIDDEN_PLACEHOLDER)).replace(
+        _HIDDEN_PLACEHOLDER, r"(\d+)"
+    )
+)
 
 
 def _balanced_json_spans(text: str) -> list[tuple[int, int, Any]]:
@@ -94,6 +129,22 @@ def _cell(value: Any) -> str:
     return str(value).replace("\t", " ").replace("\r", " ").replace("\n", " ")
 
 
+def _uncell(text: str) -> Any:
+    """Обратное к ``_cell`` для скаляров журнала: ``None``/``bool``/``int``.
+
+    Журнал построителя данных несёт ``exit_code`` только как ``int`` или
+    ``None``; их печатная форма однозначна.  Прочее (неканоническое целое,
+    строка) возвращается строкой как есть.
+    """
+    if text == "null":
+        return None
+    if text in ("True", "False"):
+        return text == "True"
+    if _INT_CELL_RE.fullmatch(text):
+        return int(text)
+    return text
+
+
 def journal_rows(steps: list[dict[str, Any]]) -> list[str]:
     """Строки таблицы ``step<TAB>status<TAB>exit_code`` в исходном порядке."""
     return [
@@ -102,7 +153,7 @@ def journal_rows(steps: list[dict[str, Any]]) -> list[str]:
     ]
 
 
-def _find_journal(text: str) -> Optional[tuple[int, int, list[dict[str, Any]]]]:
+def find_journal(text: str) -> Optional[tuple[int, int, list[dict[str, Any]]]]:
     """Первый по тексту массив журнала: ``(начало, конец, шаги)``."""
     for begin, end, value in _balanced_json_spans(text):
         if _is_journal(value):
@@ -110,9 +161,68 @@ def _find_journal(text: str) -> Optional[tuple[int, int, list[dict[str, Any]]]]:
     return None
 
 
+#: Прежнее приватное имя (им пользуются ``teacher_think`` и ``build_role_data_v2``).
+_find_journal = find_journal
+
+
+def parse_table_row(line: str) -> Optional[dict[str, Any]]:
+    """Строка таблицы → шаг ``{step, status, exit_code}``; не строка — ``None``."""
+    match = ROW_RE.fullmatch(line)
+    if match is None:
+        return None
+    step, status, exit_code = match.groups()
+    return {"step": step, "status": status, "exit_code": _uncell(exit_code)}
+
+
+def iter_tables(text: str) -> Iterator[tuple[int, int, list[dict[str, Any]], int]]:
+    """Таблицы ``compact-v1`` в порядке следования: ``(начало, конец, шаги, скрытые)``.
+
+    Таблица — подряд идущие строки ровно с тремя ячейками через TAB; строка
+    обрезки сразу после них даёт число скрытых шагов (иначе оно 0).  Строка
+    обрезки без строк таблицы — таблица, из которой не показано ничего
+    (потолок меньше одной строки журнала).  ``конец`` — смещение за последней
+    показанной строкой (строка обрезки в диапазон не входит).
+    """
+    rows: list[dict[str, Any]] = []
+    run_start: Optional[int] = None
+    run_end = 0
+    offset = 0
+    for line in text.split("\n"):
+        start = offset
+        offset = start + len(line) + 1
+        body = line[:-1] if line.endswith("\r") else line
+        row = parse_table_row(body)
+        if row is not None:
+            if run_start is None:
+                run_start = start
+            rows.append(row)
+            run_end = start + len(body)
+            continue
+        truncation = TRUNCATION_LINE_RE.fullmatch(body)
+        if truncation is not None:
+            hidden = int(truncation.group(1))
+            if rows:
+                yield run_start, run_end, rows, hidden
+            else:
+                yield start, start + len(body), [], hidden
+        elif rows:
+            yield run_start, run_end, rows, 0
+        rows = []
+        run_start = None
+    if rows:
+        yield run_start, run_end, rows, 0
+
+
+def find_table(text: str) -> Optional[tuple[int, int, list[dict[str, Any]], int]]:
+    """Первая таблица ``compact-v1`` в тексте; нет — ``None``."""
+    for table in iter_tables(text):
+        return table
+    return None
+
+
 def render_user_text(text: str, *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
     """Заменить первый журнал в тексте user-сообщения плоской таблицей."""
-    found = _find_journal(text)
+    found = find_journal(text)
     if found is None:
         return text
     begin, end, steps = found

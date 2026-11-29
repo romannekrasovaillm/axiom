@@ -1,0 +1,188 @@
+{
+  "schema": "axiom/w2-r2-metric-evidence/1",
+  "date": "2026-11-29",
+  "mission": "W2-2",
+  "offer": "offer-34",
+  "status": "complete",
+  "changed": [
+    "tools/eval_roles.py",
+    "tools/tests/test_eval_roles.py",
+    "tools/tests/fixtures/r2_mined_v2_sample.py",
+    "docs/reviews/W2-R2-METRIC-2026-11-29.ru.md",
+    "docs/reviews/W2-R2-METRIC-2026-11-29.board.jsonl",
+    "evidence/facts/w2-r2-metric-2026-11-29.json"
+  ],
+  "thresholds_unchanged": {
+    "schema_valid": 0.9,
+    "tool_choice_accuracy": 0.8,
+    "invented_fields": 0,
+    "n_min": 150,
+    "win_se": 2.0,
+    "n_min_applies_to": "positives_n",
+    "extra_gate": "argument_match_eligible_n >= n_min"
+  },
+  "metric_definition": {
+    "accuracy_pos": "доля позитивов, где ответ совпал с эталоном полным вызовом (name и arguments); not_recorded/missing evidence считается промахом fail-closed",
+    "baseline_pos": "доля позитивов, где keyword-база совпала с эталоном полным вызовом (база заполняет только name)",
+    "argument_match": "доля позитивов с пригодным meta.arguments_evidence, где вызов совпал полным набором (name и arguments)",
+    "null_precision": "доля предсказанных null, где meta.expected is null",
+    "win_pos": "delta_pos > 2 * SE(delta_pos), только subject=model"
+  },
+  "corpus_fixture": {
+    "path": "tools/tests/fixtures/r2_mined_v2_sample.py",
+    "records": 600,
+    "positives_n": 160,
+    "null_n": 440,
+    "evidence_counts": {
+      "recorded": 120,
+      "recorded_empty": 20,
+      "empty_hash": 20,
+      "not_recorded": 0
+    },
+    "sha256_golden_jsonl": "13a35a2e85bdf6a65bf6deabfbcb4e9dfbcdd30d5e9b2eb7879facb80d6c3afe",
+    "first_150_positives": 37,
+    "note": "реальный r2-mined-v2 не смонтирован; data/** вне ADR-176, фикстура в tests"
+  },
+  "runs": {
+    "keyword_baseline_fixture": {
+      "command": "python3 tools/eval_roles.py --golden TMP/golden.jsonl --roles r2 --n 600 --out TMP/offline.json",
+      "exit_code": 1,
+      "subject": "keyword_baseline",
+      "positives_n": 160,
+      "null_n": 440,
+      "name_accuracy_pos": 0.5,
+      "baseline_name_pos": 0.5,
+      "accuracy_pos": 0.125,
+      "accuracy_pos_se": 0.026146,
+      "wilson_95_pos": [0.082395, 0.18519],
+      "baseline_pos": 0.125,
+      "baseline_pos_se": 0.026146,
+      "baseline_pos_wilson_95": [0.082395, 0.18519],
+      "delta_pos": 0.0,
+      "delta_pos_se": 0.036976,
+      "win_pos": null,
+      "argument_match": 0.125,
+      "argument_match_n": 20,
+      "argument_match_eligible_n": 160,
+      "argument_match_unusable_n": 0,
+      "null_precision": 0.69697,
+      "null_pred_n": 264,
+      "null_correct_n": 184,
+      "schema_valid": 1.0,
+      "invented_fields": 0,
+      "passed": false
+    },
+    "perfect_cassette_fixture": {
+      "command": "python3 tools/eval_roles.py --golden TMP/golden.jsonl --roles r2 --n 600 --stub-responses TMP/stub-perfect.jsonl --out TMP/perfect.json",
+      "exit_code": 0,
+      "subject": "model",
+      "positives_n": 160,
+      "null_n": 440,
+      "accuracy_pos": 1.0,
+      "accuracy_pos_se": 0.0,
+      "wilson_95_pos": [0.976554, 1.0],
+      "baseline_pos": 0.125,
+      "baseline_pos_se": 0.026146,
+      "baseline_pos_wilson_95": [0.082395, 0.18519],
+      "delta_pos": 0.875,
+      "delta_pos_se": 0.026146,
+      "win_pos": true,
+      "argument_match": 1.0,
+      "argument_match_n": 160,
+      "argument_match_eligible_n": 160,
+      "argument_match_unusable_n": 0,
+      "null_precision": 1.0,
+      "null_pred_n": 440,
+      "null_correct_n": 440,
+      "schema_valid": 1.0,
+      "invented_fields": 0,
+      "passed": true,
+      "note": "кассета, не живая модель; acceptance=NOT_MEASURED"
+    },
+    "counterexample_always_null_150": {
+      "exit_code": 1,
+      "positives_n": 0,
+      "null_n": 150,
+      "tool_choice_accuracy_old": 1.0,
+      "null_precision": 1.0,
+      "argument_match": null,
+      "passed": false
+    },
+    "counterexample_empty_arguments_150": {
+      "exit_code": 1,
+      "positives_n": 150,
+      "tool_choice_accuracy_old": 1.0,
+      "name_accuracy_pos": 1.0,
+      "accuracy_pos": 0.0,
+      "argument_match": 0.0,
+      "argument_match_n": 0,
+      "argument_match_eligible_n": 150,
+      "null_precision": null,
+      "passed": false
+    },
+    "counterexample_partial_15_of_36": {
+      "exit_code": 1,
+      "positives_n": 36,
+      "null_n": 114,
+      "tool_choice_accuracy_old": 0.86,
+      "accuracy_pos": 0.416667,
+      "argument_match": 0.416667,
+      "argument_match_n": 15,
+      "argument_match_eligible_n": 36,
+      "null_precision": 0.844444,
+      "null_pred_n": 135,
+      "null_correct_n": 114,
+      "passed": false
+    },
+    "counterexample_not_recorded_150": {
+      "exit_code": 1,
+      "positives_n": 150,
+      "tool_choice_accuracy_old": 1.0,
+      "name_accuracy_pos": 1.0,
+      "accuracy_pos": 0.0,
+      "argument_match": null,
+      "argument_match_eligible_n": 0,
+      "argument_match_unusable_n": 150,
+      "argument_match_not_recorded_n": 150,
+      "passed": false
+    },
+    "positive_control_150": {
+      "exit_code": 0,
+      "positives_n": 150,
+      "accuracy_pos": 1.0,
+      "argument_match": 1.0,
+      "argument_match_eligible_n": 150,
+      "passed": true
+    }
+  },
+  "tests": {
+    "target": {
+      "command": "python3 -m pytest tools/tests/test_eval_roles.py -q -p no:cacheprovider",
+      "passed": 41,
+      "failed": 0
+    },
+    "related": {
+      "command": "python3 -m pytest tools/tests/test_eval_roles.py tools/tests/test_eval_roles_render.py tools/tests/test_gen_rollouts.py -q -p no:cacheprovider",
+      "passed": 67,
+      "failed": 0
+    },
+    "full_suite_sandbox": {
+      "command": "python3 -m pytest tools/tests -q -p no:cacheprovider --ignore=tools/tests/test_a4_manifest.py --ignore=tools/tests/test_a4_pipeline.py",
+      "failed": 109,
+      "passed": 1549,
+      "skipped": 30,
+      "errors": 8,
+      "note": "предсуществующий долг окружения (JAX/стенд/gitdir); падающие модули не импортируют eval_roles; дельта линии — 35 → 41 passed в test_eval_roles.py"
+    }
+  },
+  "limitations": [
+    ".arch/swarm/MISSION-2026-11-29-wave2.md отсутствует; работа по .arch-handoff/TASK.md",
+    "Board-MCP не экспонирован; записи в docs/reviews/W2-R2-METRIC-2026-11-29.board.jsonl",
+    "реальный r2-mined-v2 не смонтирован; использована фикстура в tools/tests/fixtures",
+    "spine/control check и git commit исполняет контур; в песочнице недоступны",
+    "GPU и живой сервер не использовались",
+    "полный pytest-прогон затронул evidence/facts/S-033.jsonl как побочный эффект сенсорных тестов; к дельте W2-2 не относится"
+  ],
+  "board_records": "docs/reviews/W2-R2-METRIC-2026-11-29.board.jsonl",
+  "report": "docs/reviews/W2-R2-METRIC-2026-11-29.ru.md"
+}

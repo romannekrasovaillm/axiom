@@ -1,0 +1,36 @@
+{
+ "schema": "axiom/fact/v1",
+ "fact": "w2_journal_check",
+ "date": "2026-11-29",
+ "adr": "ADR-087",
+ "with_legacy": {
+  "C-066": {
+   "rc": 0,
+   "tail": ""
+  },
+  "C-071": {
+   "rc": 0,
+   "tail": ""
+  },
+  "verdict": "PASS"
+ },
+ "without_legacy": {
+  "C-066": {
+   "rc": 1,
+   "tail": "C-066: FAIL — прогонов 14, находок 14"
+  },
+  "verdict": "FAIL"
+ },
+ "legacy_list": {
+  "path": "tools/run_journal_legacy.txt",
+  "sha256": "186fa96d958f0f65533b7811c065465d3d10af49786c89cc2566e3dd01ed3b28",
+  "entries": 14
+ },
+ "runs_total": 14,
+ "new_runs_total": 0,
+ "new_runs_with_journal": 0,
+ "new_runs_with_journal_share": null,
+ "as2_status": "NOT_MEASURED: новых прогонов после заморозки ещё нет",
+ "git_head": "9addf330",
+ "note": "AS-1 ADR-087 доказан; AS-2 — pending до первого нового прогона под evidence/runs"
+}

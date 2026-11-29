@@ -1,7 +1,7 @@
 # ADR-087. Журналы стадий за пределами претрейна: eval_roles и run_rl_roles пишут journal.json с XLA-окружением и heartbeat, прогоны до продюсера закрываются честной заморозкой (C-066/C-071), а не фабрикацией
 
 - Date: 2026-11-29
-- Status: Proposed — Accepted, когда влит offer-57 (W2-1) и архитектор подтвердил: журнал stub-прогона проходит оба чекера; `spine control check` даёт C-066/C-071 PASS с `--legacy` и FAIL без него (список не подменяет проверку)
+- Status: Accepted — 29.11.2026, архитектор (делегированная приёмка обратимого решения): offer-57 влит (merge 5d0d31ba), `test_run_journal_producer.py` — журнал stub-прогона проходит оба чекера; `spine control check`: C-066/C-071 PASS с `--legacy` и FAIL без него (`evidence/facts/w2-journal-check-2026-11-29.json`); команды реестра обновлены по дельте `changes/w2-stage-journals/`
 - Модель-автор: claude-opus-4.5 (spine-arch)
 - **Основание:** ADR-074 (стражи C-066 «heartbeat» и C-071 «XLA-окружение в журнале», продюсер `tools/run_heartbeat.py` — только в претрейне), AD-4 (пиннинг прогона), AD-8 (след прогона до/во время запуска), AD-11 (сравнимость A/B: бэкенд и детерминизм запиннены), AD-13 (диагноз живого прогона), ADR-056 (known-red — не PASS гейта), ADR-079 §3 (машинные журналы не исключаются из правил)
 - **Правит:** команды правил C-066 и C-071 в `CONSTRAINTS.yaml` (добавляется `--legacy tools/run_journal_legacy.txt`); классы находок, severity и selftest обоих чекеров сохраняются и расширяются

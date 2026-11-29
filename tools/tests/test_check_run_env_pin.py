@@ -58,3 +58,53 @@ def test_unparsable_journal(tmp_path: Path) -> None:
 
 def test_selftest_covers_scenarios() -> None:
     assert guard.selftest() == 0
+
+
+# --- W2-1: заморозка --legacy ---------------------------------------------
+
+
+def _empty_run(root: Path) -> Path:
+    run_dir = root / "runs" / "probe"
+    run_dir.mkdir(parents=True)
+    return run_dir
+
+
+def test_legacy_with_terminal_artifact_is_legal(tmp_path: Path) -> None:
+    """Каталог из списка без журнала, но с результатом — не находка."""
+    root = tmp_path / "case"
+    run_dir = _empty_run(root)
+    (run_dir / "acceptance-1.json").write_text(
+        json.dumps({"verdict": "FAIL"}), encoding="utf-8"
+    )
+    report = guard.run(
+        root / "runs", legacy={"probe": None}, repo_root=root
+    )
+    assert report["status"] == "pass"
+    assert report["legacy_entries"] == 1
+
+
+def test_legacy_without_terminal_artifact_is_a_finding(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    _empty_run(root)
+    report = guard.run(
+        root / "runs", legacy={"probe": None}, repo_root=root
+    )
+    assert {f["class"] for f in report["findings"]} == {
+        guard.CLASS_LEGACY_UNVERIFIED
+    }
+
+
+def test_run_outside_legacy_without_journal_is_still_a_finding(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    _empty_run(root)
+    report = guard.run(root / "runs", legacy={}, repo_root=root)
+    assert {f["class"] for f in report["findings"]} == {guard.CLASS_NO_JOURNAL}
+
+
+def test_legacy_entry_without_directory_is_a_finding(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    (root / "runs").mkdir(parents=True)
+    report = guard.run(root / "runs", legacy={"probe": None}, repo_root=root)
+    assert {f["class"] for f in report["findings"]} == {
+        guard.CLASS_LEGACY_UNVERIFIED
+    }

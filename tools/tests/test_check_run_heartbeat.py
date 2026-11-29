@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 TOOLS_DIR = Path(__file__).resolve().parents[1]
 CASE_DIR = TOOLS_DIR.parent
 for _path in (TOOLS_DIR, CASE_DIR):
@@ -73,6 +75,109 @@ def test_heartbeat_without_phase_is_malformed(tmp_path: Path) -> None:
 
 def test_selftest_covers_all_scenarios() -> None:
     assert guard.selftest() == 0
+
+
+# --- W2-1: словарь статусов продюсера run_journal.py ----------------------
+
+
+@pytest.mark.parametrize(
+    "status",
+    ["completed", "not_measured", "stopped_no_delta", "stopped_golden_drop"],
+)
+def test_producer_terminal_statuses_need_no_heartbeat(tmp_path: Path, status: str) -> None:
+    """Терминальный словарь продюсера (W2-1) снимает требование heartbeat."""
+    root = tmp_path / "case"
+    root.mkdir()
+    _run(root, status=status, hb_age=None)
+    assert guard.run(root / "runs", now=time.time())["status"] == "pass"
+
+
+# --- W2-1: заморозка --legacy ---------------------------------------------
+
+
+def _empty_run(root: Path) -> Path:
+    run_dir = root / "runs" / "probe"
+    run_dir.mkdir(parents=True)
+    return run_dir
+
+
+def test_legacy_with_terminal_artifact_is_legal(tmp_path: Path) -> None:
+    """Каталог из списка без журнала, но с артефактом результата — законен."""
+    root = tmp_path / "case"
+    run_dir = _empty_run(root)
+    (run_dir / "stage-journal.json").write_text(
+        json.dumps({"status": "executed"}), encoding="utf-8"
+    )
+    report = guard.run(
+        root / "runs", now=time.time(), legacy={"probe": None}, repo_root=root
+    )
+    assert report["status"] == "pass"
+    assert report["legacy_entries"] == 1
+
+
+def test_legacy_with_explicit_artifact_path_is_legal(tmp_path: Path) -> None:
+    """Явная ссылка списка на внешний артефакт (evidence/facts/…)."""
+    root = tmp_path / "case"
+    _empty_run(root)
+    facts = root / "evidence" / "facts"
+    facts.mkdir(parents=True)
+    (facts / "run.json").write_text(
+        json.dumps({"schema": "axiom-independent-recount/1"}), encoding="utf-8"
+    )
+    report = guard.run(
+        root / "runs",
+        now=time.time(),
+        legacy={"probe": "evidence/facts/run.json"},
+        repo_root=root,
+    )
+    assert report["status"] == "pass"
+
+
+def test_legacy_without_terminal_artifact_is_a_finding(tmp_path: Path) -> None:
+    """Список не может спрятать мёртвый прогон: пустой каталог — находка."""
+    root = tmp_path / "case"
+    _empty_run(root)
+    report = guard.run(
+        root / "runs", now=time.time(), legacy={"probe": None}, repo_root=root
+    )
+    assert {f["class"] for f in report["findings"]} == {
+        guard.CLASS_LEGACY_UNVERIFIED
+    }
+
+
+def test_legacy_missing_explicit_artifact_is_a_finding(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    _empty_run(root)
+    report = guard.run(
+        root / "runs",
+        now=time.time(),
+        legacy={"probe": "evidence/facts/missing.json"},
+        repo_root=root,
+    )
+    assert {f["class"] for f in report["findings"]} == {
+        guard.CLASS_LEGACY_UNVERIFIED
+    }
+
+
+def test_run_outside_legacy_without_journal_is_still_a_finding(tmp_path: Path) -> None:
+    root = tmp_path / "case"
+    _empty_run(root)
+    report = guard.run(
+        root / "runs", now=time.time(), legacy={}, repo_root=root
+    )
+    assert {f["class"] for f in report["findings"]} == {guard.CLASS_NO_JOURNAL}
+
+
+def test_legacy_entry_without_directory_is_a_finding(tmp_path: Path) -> None:
+    """Список не может сослаться на несуществующий прогон."""
+    root = tmp_path / "case"
+    (root / "runs").mkdir(parents=True)
+    report = guard.run(
+        root / "runs", now=time.time(), legacy={"probe": None}, repo_root=root
+    )
+    assert {f["class"] for f in report["findings"]} == {
+        guard.CLASS_LEGACY_UNVERIFIED
+    }
 
 
 def _done_run_with_backend(tmp_path: Path, backend: dict) -> Path:

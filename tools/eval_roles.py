@@ -85,6 +85,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import role_render
+import run_journal
 
 SCHEMA = "axiom-role-acceptance/1"
 #: Версия промпта фасада: компактный рендер — часть контракта входа (ADR-082 §3).
@@ -1696,6 +1697,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="артефакт приёмки (если не задан — только вывод в stdout)",
     )
+    parser.add_argument(
+        "--run-dir",
+        default=None,
+        help="каталог журнала прогона (journal.json + heartbeat); по умолчанию — "
+        "каталог --out (журнал пишется рядом с артефактом)",
+    )
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECS)
     parser.add_argument(
         "--render",
@@ -1833,8 +1840,48 @@ def _parse_roles(raw: str) -> list[str]:
     return roles
 
 
+def _journal_dir(args: argparse.Namespace) -> Optional[Path]:
+    """Каталог журнала: ``--run-dir`` или каталог ``--out`` (W2-1).
+
+    Журнал живёт рядом с артефактом приёмки: ``--out evidence/runs/<run>/x.json``
+    даёт ``evidence/runs/<run>/journal.json``.  Если ``--out`` — голое имя
+    файла (родитель ``.``), каталога прогона нет — журнал не пишется.
+    """
+    raw = getattr(args, "run_dir", None)
+    if raw:
+        return Path(raw)
+    if not args.out:
+        return None
+    out = Path(args.out)
+    if out.is_dir():
+        return out
+    parent = out.parent
+    if str(parent) in ("", "."):
+        return None
+    return parent
+
+
+def _start_run_journal(args: argparse.Namespace) -> Optional[run_journal.RunJournal]:
+    """Поднять журнал прогона (journal.json + heartbeat) — след C-066."""
+    run_dir = _journal_dir(args)
+    if run_dir is None:
+        return None
+    journal = run_journal.RunJournal(
+        run_dir,
+        tool="eval_roles",
+        extra={
+            "roles": str(args.roles),
+            "n_requested": int(args.n),
+            "seed": int(args.seed),
+        },
+    )
+    journal.start("start")
+    return journal
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     args = build_parser().parse_args(argv)
+    journal = _start_run_journal(args)
     try:
         if args.n <= 0:
             raise InputError("--n должен быть > 0")
@@ -1855,6 +1902,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.max_runtime < 0:
             raise InputError("--max-runtime должен быть >= 0")
         roles = _parse_roles(args.roles)
+        if journal is not None:
+            journal.phase("load")
         if args.decode_guard is None:
             args.decode_guard = expected_decode_guard(roles) or "none"
         golden_path = Path(args.golden)
@@ -1979,6 +2028,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         server_seed: Optional[int] = None
         runtime_state: dict[str, Any] = {}
         if can_collect:
+            if journal is not None:
+                journal.phase("collect")
             if offline:
                 samples = {
                     "r2": [
@@ -2031,6 +2082,8 @@ def main(argv: Optional[list[str]] = None) -> int:
 
         roles_out: dict[str, dict[str, Any]] = {}
         role_verdicts: list[bool] = []
+        if journal is not None:
+            journal.phase("evaluate")
         for role in roles:
             if role not in samples:
                 continue
@@ -2185,6 +2238,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         }
 
         if args.out:
+            if journal is not None:
+                journal.phase("write")
             out_path = Path(args.out)
             try:
                 out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -2234,14 +2289,35 @@ def main(argv: Optional[list[str]] = None) -> int:
             )
         if live:
             if acceptance_status == STATUS_PASS:
-                return 0
-            if acceptance_status == STATUS_FAIL:
-                return 1
-            return 3
-        return 0 if run_status == STATUS_PASS else 1
+                code = 0
+            elif acceptance_status == STATUS_FAIL:
+                code = 1
+            else:
+                code = 3
+        else:
+            code = 0 if run_status == STATUS_PASS else 1
+        if journal is not None:
+            if run_status == STATUS_NOT_MEASURED:
+                journal_status = run_journal.STATUS_NOT_MEASURED
+            elif run_status == STATUS_PASS:
+                journal_status = run_journal.STATUS_COMPLETED
+            else:
+                journal_status = run_journal.STATUS_FAILED
+            journal.finish(
+                journal_status,
+                ",".join(reasons) if reasons else f"verdict={run_status}",
+            )
+        return code
     except InputError as exc:
+        if journal is not None:
+            journal.finish(
+                run_journal.STATUS_FAILED, f"input_error: {exc}"
+            )
         sys.stderr.write(f"eval_roles: {exc}\n")
         return 2
+    finally:
+        if journal is not None and not journal.finished:
+            journal.finish(run_journal.STATUS_FAILED, "unexpected_exit")
 
 
 if __name__ == "__main__":

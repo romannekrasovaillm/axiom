@@ -20,15 +20,23 @@
 * ``run-without-terminal-status`` — журнал без терминального статуса и без heartbeat;
 * ``run-heartbeat-stale`` — heartbeat есть, но старше порога (процесс, вероятно, мёртв);
 * ``run-heartbeat-malformed`` — heartbeat без ``phase`` или не читается (fail-closed);
-* ``run-no-journal`` — каталог прогона без журнала (нечем даже датировать).
+* ``run-no-journal`` — каталог прогона без журнала (нечем даже датировать);
+* ``run-legacy-unverified`` — каталог из ``--legacy`` без журнала и без
+  терминального артефакта результата (список не прячет мёртвый прогон).
+
+Терминальные статусы журнала: ``done``/``refused``/``failed``/``cancelled``
+(претрейн) и ``completed``/``failed``/``not_measured``/``stopped_*``
+(продюсер ``tools/run_journal.py``, W2-1).
 
 Порог свежести задаётся ``--max-age`` (по умолчанию 900 с); для аудита
 завершённых прогонов используйте ``--allow-stopped`` (тогда stale не находка,
-но отсутствие следа остаётся находкой).
+но отсутствие следа остаётся находкой).  ``--legacy FILE`` — заморозка
+каталогов, завершённых до появления продюсера журнала (формат —
+``tools/run_journal_legacy.py``); без этого флага список не действует.
 
 Запуск::
 
-    python3 tools/check_run_heartbeat.py --runs-dir DIR [--max-age 900] [--json] [--quiet] [--selftest]
+    python3 tools/check_run_heartbeat.py --runs-dir DIR [--max-age 900] [--json] [--quiet] [--selftest] [--legacy FILE]
 """
 
 from __future__ import annotations
@@ -36,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -43,17 +52,33 @@ from typing import Any, Optional
 
 TOOLS_DIR = Path(__file__).resolve().parent
 CASE_DIR = TOOLS_DIR.parent
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import run_journal_legacy  # noqa: E402 — общий разбор заморозки (W2-1)
 
 CLASS_NO_TERMINAL = "run-without-terminal-status"
 CLASS_STALE = "run-heartbeat-stale"
 CLASS_MALFORMED = "run-heartbeat-malformed"
 CLASS_NO_JOURNAL = "run-no-journal"
+CLASS_LEGACY_UNVERIFIED = "run-legacy-unverified"
 CLASS_CAP_NOT_ENFORCED = "permit-cap-not-enforced"
 CLASS_CAP_UNKNOWN = "run-cap-unknown"
 
 #: «absent» НЕ терминальный: это стартовое значение журнала (прогон начался и не закончил).
-TERMINAL = ("done", "refused", "failed", "cancelled")
+#: ``completed``/``not_measured``/``stopped_*`` — словарь продюсера run_journal.py (W2-1).
+TERMINAL = ("done", "refused", "failed", "cancelled", "completed", "not_measured")
+TERMINAL_PREFIXES = ("stopped_",)
 DEFAULT_MAX_AGE = 900
+
+
+def is_terminal(status: str) -> bool:
+    """Терминальный ли статус журнала (префикс ``stopped_*`` — терминален)."""
+    value = str(status or "").strip().lower()
+    return value in TERMINAL or any(
+        value.startswith(prefix) and len(value) > len(prefix)
+        for prefix in TERMINAL_PREFIXES
+    )
 
 
 def _finding(cls: str, where: str, detail: str) -> dict[str, Any]:
@@ -121,20 +146,41 @@ def check_cap(run_dir: Path, journal: dict[str, Any], permit_cap: Optional[float
 
 
 def check_run(
-    run_dir: Path, now: float, max_age: int, allow_stopped: bool, permit_cap: Optional[float] = None
+    run_dir: Path,
+    now: float,
+    max_age: int,
+    allow_stopped: bool,
+    permit_cap: Optional[float] = None,
+    legacy: Optional[dict[str, Optional[str]]] = None,
+    repo_root: Optional[Path] = None,
 ) -> list[dict[str, Any]]:
     journal_path = run_dir / "journal.json"
     heartbeat_path = next(
         (p for p in (run_dir / "heartbeat.json", run_dir / "heartbeat.jsonl") if p.is_file()), None
     )
+    in_legacy = legacy is not None and run_dir.name in legacy
     if not journal_path.is_file():
+        if in_legacy:
+            artifact = run_journal_legacy.find_terminal_artifact(
+                run_dir, legacy.get(run_dir.name), repo_root
+            )
+            if artifact is not None:
+                return []
+            return [
+                _finding(
+                    CLASS_LEGACY_UNVERIFIED,
+                    str(run_dir),
+                    "каталог в --legacy, но терминального артефакта результата нет: "
+                    "список не может спрятать мёртвый прогон",
+                )
+            ]
         return [_finding(CLASS_NO_JOURNAL, str(run_dir), "нет journal.json — прогон нечем датировать")]
     journal = _read_json(journal_path)
     if journal is None:
         return [_finding(CLASS_NO_JOURNAL, str(run_dir), "journal.json не читается (fail-closed)")]
     findings = check_cap(run_dir, journal, permit_cap)
     status = str(journal.get("status") or "").strip().lower()
-    if status in TERMINAL:
+    if is_terminal(status):
         return findings
 
     payload, mtime = _heartbeat(heartbeat_path) if heartbeat_path else (None, None)
@@ -180,6 +226,8 @@ def run(
     max_age: int = DEFAULT_MAX_AGE,
     allow_stopped: bool = False,
     permit: Path | None = None,
+    legacy: Optional[dict[str, Optional[str]]] = None,
+    repo_root: Optional[Path] = None,
 ) -> dict[str, Any]:
     now = time.time() if now is None else now
     findings: list[dict[str, Any]] = []
@@ -189,13 +237,38 @@ def run(
     runs = sorted(p for p in runs_dir.iterdir() if p.is_dir())
     cap = permit_cap_gib(permit)
     for run_dir in runs:
-        findings.extend(check_run(run_dir, now, max_age, allow_stopped, cap))
-    return {
+        findings.extend(
+            check_run(
+                run_dir,
+                now,
+                max_age,
+                allow_stopped,
+                cap,
+                legacy=legacy,
+                repo_root=repo_root,
+            )
+        )
+    report: dict[str, Any] = {
         "status": "pass" if not findings else "fail",
         "runs": len(runs),
         "findings": findings,
         "dir": str(runs_dir),
     }
+    if legacy is not None:
+        missing = sorted(set(legacy) - {run_dir.name for run_dir in runs})
+        for name in missing:
+            findings.append(
+                _finding(
+                    CLASS_LEGACY_UNVERIFIED,
+                    str(runs_dir / name),
+                    "каталог объявлен в --legacy, но отсутствует в runs-dir: "
+                    "заморозка не подтверждена",
+                )
+            )
+        report["status"] = "pass" if not findings else "fail"
+        report["legacy_entries"] = len(legacy)
+        report["legacy"] = True
+    return report
 
 
 # --- selftest ---------------------------------------------------------------
@@ -224,6 +297,8 @@ def selftest() -> int:
         ("m2: прогон идёт, heartbeat есть и свежий", dict(status="running", heartbeat_age=30), None),
         ("m3: heartbeat устарел (процесс мёртв)", dict(status="running", heartbeat_age=5000), CLASS_STALE),
         ("m4: терминальный статус снимает требование", dict(status="done", heartbeat_age=None), None),
+        ("m4b: completed — терминальный статус продюсера", dict(status="completed", heartbeat_age=None), None),
+        ("m4c: stopped_* — терминальный статус стадии", dict(status="stopped_no_delta", heartbeat_age=None), None),
         ("m5: heartbeat без phase", dict(status="running", heartbeat_age=30, phase=""), CLASS_MALFORMED),
     ]
     holder = Path(tempfile.mkdtemp(prefix="c066-selftest-"))
@@ -277,6 +352,62 @@ def selftest() -> int:
             killed += 1
         else:
             print("selftest: битый journal не пойман")
+
+        # W2-1: заморозка (--legacy) — legal / нет артефакта / каталог вне списка
+        legacy_cases = [
+            (
+                "m10: legacy-каталог с терминальным артефактом — PASS",
+                {"artifact": ("acceptance-ok.json", {"verdict": "PASS"})},
+                {"probe": None},
+                None,
+            ),
+            (
+                "m11: legacy-каталог без терминального артефакта — находка",
+                {},
+                {"probe": None},
+                CLASS_LEGACY_UNVERIFIED,
+            ),
+            (
+                "m12: каталог вне legacy без журнала — находка",
+                {},
+                {},
+                CLASS_NO_JOURNAL,
+            ),
+            (
+                "m13: legacy-каталог со ссылкой на несуществующий артефакт — находка",
+                {},
+                {"probe": "evidence/facts/missing.json"},
+                CLASS_LEGACY_UNVERIFIED,
+            ),
+        ]
+        for label, setup, legacy, expected in legacy_cases:
+            total += 1
+            shutil.rmtree(holder / "case", ignore_errors=True)
+            root = holder / "case"
+            run_dir = root / "runs" / "probe"
+            run_dir.mkdir(parents=True)
+            artifact = setup.get("artifact")
+            if artifact is not None:
+                name, payload = artifact
+                (run_dir / name).write_text(
+                    json.dumps(payload), encoding="utf-8"
+                )
+            report = run(
+                root / "runs", now=now, legacy=legacy, repo_root=root
+            )
+            classes = {f["class"] for f in report["findings"]}
+            ok = (
+                (report["status"] == "fail" and expected in classes)
+                if expected
+                else (report["status"] == "pass")
+            )
+            if ok:
+                killed += 1
+            else:
+                print(
+                    f"selftest: сценарий не разобран — {label} "
+                    f"(ждали {expected or 'PASS'}, нашли {sorted(classes)})"
+                )
         print(f"{killed}/{total} сценариев покрыто")
         return 0 if killed == total else 1
     finally:
@@ -289,6 +420,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--max-age", type=int, default=DEFAULT_MAX_AGE, help="порог свежести heartbeat, с")
     parser.add_argument("--allow-stopped", action="store_true", help="не считать stale находкой (аудит завершённых)")
     parser.add_argument("--permit", default=None, help="разрешение владельца: сверить mem_cap_gib с объявленным в журнале")
+    parser.add_argument(
+        "--legacy",
+        default=None,
+        help="файл заморозки: каталоги, завершённые до продюсера journal.json "
+        "(формат — tools/run_journal_legacy.py); без флага список не действует",
+    )
     parser.add_argument("--json", action="store_true", help="вердикт в JSON")
     parser.add_argument("--quiet", action="store_true", help="только вердикт и находки")
     parser.add_argument("--selftest", action="store_true", help="проверка проверки: сценарии")
@@ -297,9 +434,26 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.selftest:
         return selftest()
 
+    legacy = None
+    if args.legacy:
+        legacy_path = Path(args.legacy)
+        if not legacy_path.is_file():
+            parser.error(f"--legacy: файла {legacy_path} нет (fail-closed)")
+        try:
+            legacy = run_journal_legacy.load_legacy(legacy_path, CASE_DIR)
+        except (OSError, ValueError) as exc:
+            parser.error(f"--legacy: {exc}")
+
     runs_dir = Path(args.runs_dir) if args.runs_dir else CASE_DIR / "evidence" / "runs"
     permit = Path(args.permit) if args.permit else None
-    report = run(runs_dir, max_age=args.max_age, allow_stopped=args.allow_stopped, permit=permit)
+    report = run(
+        runs_dir,
+        max_age=args.max_age,
+        allow_stopped=args.allow_stopped,
+        permit=permit,
+        legacy=legacy,
+        repo_root=CASE_DIR,
+    )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif not args.quiet or report["status"] == "fail":

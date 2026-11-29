@@ -5,8 +5,9 @@
 детерминизм сида ``(seed, prompt_id, sample_index)``, ``--resume`` без дублей и
 починка недописанной строки, классы ``stop_reason`` (``max_tokens``/``timeout``/
 ``parse_error``) и их попадание в журнал ``axiom-rollout-gen-journal/1``,
-``--gate-only`` (все четыре метрики ADR-084; ``contract_shape`` 2/3 → 0,67
-и 0,0 → FAIL при пороге 0,9), сквозной контракт кассеты генератора с
+``--gate-only`` (пять условий версии 2 ADR-084; ``contract_shape`` 2/3 → 0,67
+и 0,0 → FAIL при пороге 0,9; ``json_valid`` 0 → FAIL; прогноз кассеты),
+сквозной контракт кассеты генератора с
 ``run_rl_roles.CassetteProvider`` (``contract_shape`` 1,0 на K записях группы),
 ``--attempt`` и ``--resume`` по паре ``(prompt_id, sample_index)`` и сквозной
 прогон ``gen_rollouts → cassette → run_rl_roles --rollouts`` до
@@ -909,11 +910,11 @@ def test_attempt_flag_journal_layout_and_resume_per_attempt(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# 11. --gate-only печатает все четыре метрики и FAIL без формы контракта
+# 11. --gate-only печатает метрики версии 2 и FAIL без формы контракта
 # --------------------------------------------------------------------------- #
 
 
-def test_gate_only_prints_four_metrics_and_fails_without_shape(tmp_path, capsys):
+def test_gate_only_prints_metrics_and_fails_without_shape(tmp_path, capsys):
     def shapeless_responder(payload, handler):
         return 200, ok_body(payload, content="это не json"), {}
 
@@ -927,12 +928,93 @@ def test_gate_only_prints_four_metrics_and_fails_without_shape(tmp_path, capsys)
     captured = capsys.readouterr()
     assert code == 1
     lines = captured.out.splitlines()
-    for metric in ("contract_shape", "reward_std", "decode_toks", "overflow_p95"):
+    for metric in (
+        "contract_shape", "reward_std", "decode_toks", "overflow_p95",
+        "json_valid", "rollout_p95_s",
+    ):
         assert any(line.startswith(f"[gate] {metric}=") for line in lines), (
             f"в выводе гейта нет строки метрики {metric}: {captured.out!r}"
         )
+    assert "cassette_forecast_hours=" in captured.out
     assert "contract_shape=0.00" in captured.out
     assert "verdict=FAIL" in captured.out
+
+
+def test_gate_only_skeleton_passes_shape_but_fails_json_valid(tmp_path, capsys):
+    # Скелет проходит contract_shape по префиксу, но json_valid = 0 → FAIL.
+    skeleton = '{"status":{"status":{'
+
+    def skeleton_responder(payload, handler):
+        return 200, ok_body(payload, content=skeleton), {}
+
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    with StubServer(skeleton_responder) as server:
+        code = gen.main(
+            gen_argv(server, train, None, "--group-size", "2", "--gate-only", "--json")
+        )
+    gate = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert gate["contract_shape"] == 1.0
+    assert gate["json_valid"] == 0.0
+    assert gate["passed"] is False
+    assert gate["thresholds"]["json_valid_min"] == rl.GATE_JSON_VALID == 0.2
+
+
+def test_gate_only_report_version2_fields_and_forecast(tmp_path, capsys):
+    train = write_jsonl(
+        tmp_path / "prompts.jsonl",
+        [r9_record(f"p{index}") for index in range(3)],
+    )
+    with StubServer(r9_responder) as server:
+        code = gen.main(
+            gen_argv(
+                server, train, None,
+                "--group-size", "2", "--num-prompts", "3",
+                "--plan-steps", "10", "--prompts-per-step", "2",
+                "--gate-only", "--json",
+            )
+        )
+    gate = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert gate["probe_groups"] == 3  # число промптов пробы (--num-prompts)
+    assert gate["probe_prompts"] == 3
+    assert gate["rollouts"] == 3 * 2
+    assert gate["json_valid"] == 1.0
+    assert gate["contract_shape"] == 1.0
+    assert gate["reward_std"] == 1.0
+    assert gate["rollout_p95_s"] is not None and gate["rollout_p95_s"] > 0
+    # Прогноз: plan_steps × prompts_per_step × group_size × p95 / 3600.
+    assert gate["cassette_forecast_hours"] == round(
+        10 * 2 * 2 * gate["rollout_p95_s"] / 3600.0, 6
+    )
+    assert gate["passed"] is True
+    assert gate["thresholds"]["cassette_hours_max"] == rl.GATE_CASSETTE_HOURS == 2.0
+    assert gate["thresholds"]["json_valid_min"] == rl.GATE_JSON_VALID == 0.2
+
+
+def test_gate_only_probe_size_follows_num_prompts(tmp_path, capsys):
+    records = [r9_record(f"p{index}") for index in range(10)]
+    train = write_jsonl(tmp_path / "prompts.jsonl", records)
+    with StubServer(r9_responder) as server:
+        gen.main(
+            gen_argv(
+                server, train, None, "--group-size", "1",
+                "--num-prompts", "10", "--gate-only", "--json",
+            )
+        )
+        assert len(server.payloads()) == 10
+    gate = json.loads(capsys.readouterr().out)
+    assert gate["probe_groups"] == 10
+    assert gate["rollouts"] == 10
+
+    # Без --num-prompts проба — все записи роли (10, не прежние 8).
+    with StubServer(r9_responder) as server:
+        gen.main(
+            gen_argv(server, train, None, "--group-size", "1", "--gate-only", "--json")
+        )
+        assert len(server.payloads()) == 10
+    gate = json.loads(capsys.readouterr().out)
+    assert gate["probe_groups"] == 10
 
 
 # --------------------------------------------------------------------------- #

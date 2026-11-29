@@ -671,6 +671,7 @@ def test_pre_rl_gate_skeleton_fails_json_valid():
                 content=GATE_SKELETON,
                 context_tokens=100,
                 tokens_per_sec=120.0,
+                latency_ms=100.0,
             )
             for _ in range(k)
         ]
@@ -693,6 +694,7 @@ def test_pre_rl_gate_passes_all_five_metrics():
                 content=r9_content("complete" if index % 2 == 0 else "blocked"),
                 context_tokens=100,
                 tokens_per_sec=120.0,
+                latency_ms=100.0,
             )
             for index in range(k)
         ]
@@ -702,14 +704,73 @@ def test_pre_rl_gate_passes_all_five_metrics():
     )
     assert gate["contract_shape"] == 1.0
     assert gate["reward_std"] == 1.0
-    assert gate["decode_toks"] == 120.0
+    assert gate["decode_toks"] == 120.0  # справочно
     assert gate["overflow_p95"] is not None and gate["overflow_p95"] <= 1.0
     assert gate["json_valid"] == 1.0
+    assert gate["rollout_p95_s"] == 0.1
+    # 20 шагов × 1 промпт × группа 2 × 0,1 с / 3600 = 0,0011 ч ≤ 2 ч.
+    assert gate["cassette_forecast_hours"] == pytest.approx(
+        20 * 1 * 2 * 0.1 / 3600.0, abs=1e-6
+    )
+    assert gate["probe_groups"] == 1
     assert gate["passed"] is True
     assert set(gate) >= {
-        "contract_shape", "reward_std", "overflow_p95", "decode_toks",
-        "json_valid", "passed",
+        "probe_groups", "contract_shape", "reward_std", "overflow_p95",
+        "decode_toks", "json_valid", "rollout_p95_s",
+        "cassette_forecast_hours", "passed",
     }
+    assert gate["thresholds"]["cassette_hours_max"] == rl.GATE_CASSETTE_HOURS == 2.0
+
+
+def test_pre_rl_gate_v2_passes_with_slow_decode_within_cassette_budget():
+    """decode_toks < 90 больше не валит гейт: бюджет кассеты в норме → PASS."""
+
+    def slow_decode_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                tokens_per_sec=38.0,
+                latency_ms=1000.0,
+            )
+            for index in range(k)
+        ]
+
+    gate = rl.compute_pre_rl_gate(
+        [_gate_prompt()], ScriptedProvider(slow_decode_provider), _gate_args()
+    )
+    assert gate["decode_toks"] == 38.0
+    assert gate["decode_toks"] < rl.GATE_DECODE_TOKS
+    assert gate["rollout_p95_s"] == 1.0
+    # 20 шагов × 1 промпт × группа 2 × 1 с = 40 с ≪ 2 ч.
+    assert gate["cassette_forecast_hours"] == pytest.approx(
+        40.0 / 3600.0, abs=1e-6
+    )
+    assert gate["cassette_forecast_hours"] <= rl.GATE_CASSETTE_HOURS
+    assert gate["passed"] is True
+
+
+def test_pre_rl_gate_v2_fails_when_cassette_forecast_exceeds_budget():
+    def over_budget_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                tokens_per_sec=120.0,
+                latency_ms=200_000.0,  # 200 с на роллаут
+            )
+            for index in range(k)
+        ]
+
+    gate = rl.compute_pre_rl_gate(
+        [_gate_prompt()], ScriptedProvider(over_budget_provider), _gate_args()
+    )
+    # 20 × 1 × 2 × 200 с / 3600 = 2,22 ч > 2 ч.
+    assert gate["cassette_forecast_hours"] == pytest.approx(
+        20 * 1 * 2 * 200.0 / 3600.0
+    )
+    assert gate["cassette_forecast_hours"] > rl.GATE_CASSETTE_HOURS
+    assert gate["passed"] is False
 
 
 def test_gate_failure_text_lists_all_five_metrics(tmp_path):
@@ -725,6 +786,7 @@ def test_gate_failure_text_lists_all_five_metrics(tmp_path):
                 content=GATE_SKELETON,
                 context_tokens=100,
                 tokens_per_sec=120.0,
+                latency_ms=100.0,
             )
             for _ in range(k)
         ]
@@ -738,11 +800,120 @@ def test_gate_failure_text_lists_all_five_metrics(tmp_path):
     assert journal["pre_rl_gate"]["passed"] is False
     error = journal.get("error", "")
     for metric in (
-        "contract_shape", "reward_std", "overflow_p95", "decode_toks",
-        "json_valid",
+        "probe_groups", "contract_shape", "reward_std", "overflow_p95",
+        "json_valid", "rollout_p95_s", "cassette_forecast_hours", "decode_toks",
     ):
         assert metric in error, f"в отказе гейта нет метрики {metric}: {error!r}"
         assert metric in journal["pre_rl_gate"]
+
+
+def test_gate_refusal_names_forecast_fields(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = make_args(
+        tmp_path, train, group_size=2, prompts_per_step=1, steps=20,
+        preflight_gate="on",
+    )
+
+    def over_budget_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                tokens_per_sec=120.0,
+                latency_ms=200_000.0,
+            )
+            for index in range(k)
+        ]
+
+    journal, code = rl.run_stage(
+        args, provider=ScriptedProvider(over_budget_provider)
+    )
+    assert code == 1
+    assert journal["status"] == "gate_failed"
+    assert journal["pre_rl_gate"]["passed"] is False
+    assert (
+        journal["pre_rl_gate"]["cassette_forecast_hours"]
+        > rl.GATE_CASSETTE_HOURS
+    )
+    error = journal.get("error", "")
+    assert "cassette_forecast_hours" in error
+    assert "rollout_p95_s" in error
+
+
+def _gate_prompts(count: int) -> list[rl.Prompt]:
+    return [
+        rl.Prompt(
+            id=f"p{index}",
+            role="r9",
+            messages=(),
+            user_text="",
+            expected={"status": "complete"},
+        )
+        for index in range(count)
+    ]
+
+
+def test_gate_probe_groups_override_and_default():
+    def mixed_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                latency_ms=1000.0,
+            )
+            for index in range(k)
+        ]
+
+    prompts = _gate_prompts(20)
+    provider = ScriptedProvider(mixed_provider)
+    gate = rl.compute_pre_rl_gate(
+        prompts,
+        provider,
+        _gate_args(group_size=1, prompts_per_step=4, gate_probe_groups=16),
+    )
+    assert gate["probe_groups"] == 16
+    assert [call["prompt_id"] for call in provider.calls] == [
+        prompt.id for prompt in prompts[:16]
+    ]
+
+    # Default 0 — прежний размер пробы: prompts_per_step.
+    default_provider = ScriptedProvider(mixed_provider)
+    default_gate = rl.compute_pre_rl_gate(
+        prompts,
+        default_provider,
+        _gate_args(group_size=1, prompts_per_step=4),
+    )
+    assert default_gate["probe_groups"] == 4
+    assert [call["prompt_id"] for call in default_provider.calls] == [
+        prompt.id for prompt in prompts[:4]
+    ]
+
+
+def test_gate_probe_groups_written_to_journal(tmp_path):
+    records = [r9_record(f"p{index}") for index in range(16)]
+    train = write_jsonl(tmp_path / "train.jsonl", records)
+    args = make_args(
+        tmp_path, train, group_size=2, prompts_per_step=4, steps=1,
+        gate_probe_groups=16,
+    )
+
+    def mixed_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                latency_ms=1000.0,
+            )
+            for index in range(k)
+        ]
+
+    provider = ScriptedProvider(mixed_provider)
+    journal, code = rl.run_stage(args, provider=provider)
+    assert code == 0
+    assert journal["pre_rl_gate"]["probe_groups"] == 16
+    probe_calls = [call for call in provider.calls if call["step"] == -1]
+    assert len(probe_calls) == 16
+    assert len({call["prompt_id"] for call in probe_calls}) == 16
 
 
 # --------------------------------------------------------------------------- #

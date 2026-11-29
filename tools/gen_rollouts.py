@@ -41,8 +41,8 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
 ``parse_error`` — HTTP 4xx/5xx или неразбираемое тело (тело/причина в
 ``error``).  ``context_tokens`` — ``usage.prompt_tokens`` (нет в ответе —
 ``null``, без догадок); ``latency_ms`` — измеренное время вызова;
-``tokens_per_sec`` — ``completion_tokens / latency`` (из него гейт стадии
-считает ``decode_toks``).
+``tokens_per_sec`` — ``completion_tokens / latency`` (справочная метрика:
+гейт версии 2 считает бюджет кассеты по ``latency_ms``, а не по скорости).
 
 ``--resume`` читает уже записанные ключи попытки ``--attempt`` и дописывает
 недостающие пары ``(prompt_id, sample_index)``; файл
@@ -62,14 +62,21 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
 id), ``wall_clock_s``, ``status``.  Пути в журнале — относительные или ``~/…``
 (C-054), абсолютных домашних путей нет.
 
-Гейт входа ADR-084 §2 — отдельная команда ``--gate-only``: по одной пробе на
-8 промптов считает ``contract_shape`` (доля ответов с формой контракта роли),
-``reward_std`` (доля групп с непустой дисперсией награды механических
-валидаторов), ``decode_toks`` (медиана ``completion_tokens/latency``),
-``overflow_p95`` (p95 ``usage.prompt_tokens/max_len``) и печатает вердикт
-PASS/FAIL с порогами 0,9 / 0,2 / 90 ток/с / 1,0.  В кассету не пишет ничего.
-Отчёт несёт ``ids_present``/``records_with_ids`` — отдал ли фасад токенные
-id (``--return-ids``); без id шаг оптимизатора невозможен.
+Гейт входа ADR-084 §2 версии 2 (поправка №2 от 29.11) — отдельная команда
+``--gate-only``: проба — выбранные ``--num-prompts`` промпты (по умолчанию
+все записи роли) по ``--group-size`` роллаутов; число промптов пробы пишется
+в ``probe_groups``.  Метрики: ``contract_shape`` (доля ответов с формой
+контракта роли), ``reward_std`` (доля групп с непустой дисперсией награды
+механических валидаторов), ``overflow_p95`` (p95
+``usage.prompt_tokens/max_len``), ``json_valid`` (доля ответов с валидным
+JSON контракта роли, тот же разбор, что в награде), ``rollout_p95_s`` (p95
+``latency_ms`` пробы, сек) и ``cassette_forecast_hours`` (прогноз
+``--plan-steps × --prompts-per-step × group_size × rollout_p95_s / 3600``).
+``decode_toks`` (медиана ``completion_tokens/latency``) остаётся в отчёте
+справочно.  Вердикт PASS/FAIL — по пяти условиям: 0,9 / 0,2 / 1,0 / 0,2 /
+2 GPU-ч.  В кассету не пишет ничего.  Отчёт несёт
+``ids_present``/``records_with_ids`` — отдал ли фасад токенные id
+(``--return-ids``); без id шаг оптимизатора невозможен.
 
 CLI::
 
@@ -81,7 +88,7 @@ CLI::
 
     python3 tools/gen_rollouts.py --base-url http://127.0.0.1:8099/v1 \\
         --model axiom-arch-slice --prompts data/r9-train.jsonl --role r9 \\
-        --group-size 8 --gate-only [--require-ids]
+        --group-size 8 --num-prompts 16 --gate-only [--require-ids]
 
 Код возврата: 0 — генерация исполнена (включая штатные отказы отдельных
 запросов: они записаны в кассету как ``timeout``/``parse_error`` и не
@@ -129,11 +136,13 @@ STOP_REASONS: tuple[str, ...] = ("eos", "max_tokens", "parse_error", "timeout")
 #: ``sample_index = 0..K-1``.
 DEFAULT_ATTEMPT = 0
 
-#: Гейт входа: проба — до 8 промптов по группе роллаутов (ADR-084 §2).
-GATE_PROBE_PROMPTS = 8
-
 #: Порог overflow_p95 (ADR-084 §2): p95 контекста не выше max_len.
 GATE_OVERFLOW_MAX = 1.0
+
+#: План прогона для прогноза кассеты (ADR-084 поправка №2): умолчания
+#: этапа RLVR (ADR-085 §7) — 20 шагов × 4 промпта на шаг.
+DEFAULT_PLAN_STEPS = 20
+DEFAULT_PLAN_PROMPTS_PER_STEP = 4
 
 #: Раскладка chat-v1: лимит контекста для overflow_p95 (ADR-083).
 DEFAULT_MAX_LEN = 8192
@@ -776,11 +785,15 @@ def run_gate_only(
     args: argparse.Namespace,
     opener: urllib.request.OpenerDirector,
 ) -> dict[str, Any]:
-    """Проба гейта входа: метрики ADR-084 §2 и fail-closed вердикт.
+    """Проба гейта входа версии 2: метрики ADR-084 §2 и fail-closed вердикт.
 
-    Награда и форма контракта считаются функциями ``run_rl_roles`` — тем же
-    механическим валидатором (``eval_roles``), которым живёт стадия; второго
-    определения награды здесь нет.  Любая неизмеренная метрика — провал гейта.
+    Награда, форма контракта и валидность JSON считаются функциями
+    ``run_rl_roles`` — тем же механическим валидатором (``eval_roles``),
+    которым живёт стадия; второго определения награды здесь нет.  Проба —
+    все выбранные ``--num-prompts`` записи (число — ``probe_groups``);
+    прогноз кассеты — ``--plan-steps × --prompts-per-step × group_size ×
+    p95(latency_ms)/3600`` (ADR-084 поправка №2).  Любая неизмеренная
+    метрика — провал гейта.
     """
     repo_root = Path(args.repo_root).resolve() if args.repo_root else CASE_DIR
     prompts_path = run_rl_roles.resolve_input(args.prompts_path, repo_root)
@@ -795,14 +808,16 @@ def run_gate_only(
                 f"{prompts_path}:{index}: запись {record['id']} без "
                 "meta.expected — механический оракул награды отсутствует"
             )
-    probe = records[:GATE_PROBE_PROMPTS]
+    probe = records
     contract_hits = 0
     contract_total = 0
+    json_valid_hits = 0
     records_with_ids = 0
     non_constant = 0
     groups_total = 0
     contexts: list[float] = []
     speeds: list[float] = []
+    latencies_s: list[float] = []
     for record in probe:
         prompt_id = str(record["id"])
         messages = eval_roles.request_messages(record)
@@ -840,6 +855,10 @@ def run_gate_only(
                 args.role, cassette_record["content"]
             ):
                 contract_hits += 1
+            if run_rl_roles.is_role_json_valid(
+                args.role, cassette_record["content"]
+            ):
+                json_valid_hits += 1
             stop_reason = run_rl_roles.classify_stop_reason(
                 cassette_record["content"],
                 truncated=bool(cassette_record["truncated"]),
@@ -859,6 +878,10 @@ def run_gate_only(
                 )
             if cassette_record["tokens_per_sec"] is not None:
                 speeds.append(float(cassette_record["tokens_per_sec"]))
+            if cassette_record["latency_ms"] is not None:
+                latency_ms = float(cassette_record["latency_ms"])
+                if latency_ms > 0.0:
+                    latencies_s.append(latency_ms / 1000.0)
         groups_total += 1
         if not run_rl_roles.is_constant_group(rewards):
             non_constant += 1
@@ -867,24 +890,45 @@ def run_gate_only(
         round(contract_hits / contract_total, 6) if contract_total else 0.0
     )
     reward_std = round(non_constant / groups_total, 6) if groups_total else 0.0
+    json_valid = (
+        round(json_valid_hits / contract_total, 6) if contract_total else 0.0
+    )
     overflow_p95 = percentile(contexts, 0.95)
     decode_toks = median(speeds)
+    rollout_p95_s = percentile(latencies_s, 0.95)
+    cassette_forecast_hours: Optional[float] = None
+    if rollout_p95_s is not None:
+        cassette_forecast_hours = round(
+            int(args.plan_steps)
+            * int(args.prompts_per_step)
+            * int(args.group_size)
+            * float(rollout_p95_s)
+            / 3600.0,
+            6,
+        )
     passed = bool(
         contract_shape >= run_rl_roles.GATE_CONTRACT_SHAPE
         and reward_std >= run_rl_roles.GATE_REWARD_STD
         and overflow_p95 is not None
         and overflow_p95 <= GATE_OVERFLOW_MAX
-        and decode_toks is not None
-        and decode_toks >= run_rl_roles.GATE_DECODE_TOKS
+        and json_valid >= run_rl_roles.GATE_JSON_VALID
+        and cassette_forecast_hours is not None
+        and cassette_forecast_hours <= run_rl_roles.GATE_CASSETTE_HOURS
     )
     return {
         "probe_prompts": len(probe),
+        "probe_groups": len(probe),
         "rollouts": contract_total,
         "groups": groups_total,
         "contract_shape": contract_shape,
         "reward_std": reward_std,
         "decode_toks": decode_toks,
         "overflow_p95": round(overflow_p95, 6) if overflow_p95 is not None else None,
+        "json_valid": json_valid,
+        "rollout_p95_s": (
+            round(rollout_p95_s, 6) if rollout_p95_s is not None else None
+        ),
+        "cassette_forecast_hours": cassette_forecast_hours,
         "ids_present": bool(
             contract_total > 0 and records_with_ids == contract_total
         ),
@@ -893,14 +937,19 @@ def run_gate_only(
         "thresholds": {
             "contract_shape": run_rl_roles.GATE_CONTRACT_SHAPE,
             "reward_std": run_rl_roles.GATE_REWARD_STD,
-            "decode_toks_min": run_rl_roles.GATE_DECODE_TOKS,
             "overflow_p95_max": GATE_OVERFLOW_MAX,
+            "json_valid_min": run_rl_roles.GATE_JSON_VALID,
+            "cassette_hours_max": run_rl_roles.GATE_CASSETTE_HOURS,
         },
         "definitions": (
             "contract_shape — доля ответов с формой контракта роли; reward_std — "
             "доля проб-групп с непустой дисперсией механической награды; "
-            "decode_toks — медиана completion_tokens/latency; overflow_p95 — "
-            "p95 usage.prompt_tokens/max_len (ADR-084 §2)"
+            "overflow_p95 — p95 usage.prompt_tokens/max_len; json_valid — доля "
+            "ответов с валидным JSON контракта роли (тот же разбор, что в "
+            "награде); rollout_p95_s — p95 latency_ms пробы, сек; "
+            "cassette_forecast_hours = --plan-steps × --prompts-per-step × "
+            "group_size × rollout_p95_s / 3600 (ADR-084 поправка №2: ≤2 GPU-ч); "
+            "decode_toks — медиана completion_tokens/latency, справочно"
         ),
     }
 
@@ -925,12 +974,23 @@ def print_gate(gate: dict[str, Any], stream: Any = None) -> None:
     )
     print(
         f"[gate] decode_toks={show(gate['decode_toks'], 1)} "
-        f"(порог >= {thresholds['decode_toks_min']:.1f} ток/с)",
+        f"(справочно: условие скорости версией 2 снято)",
         file=out,
     )
     print(
         f"[gate] overflow_p95={show(gate['overflow_p95'], 4)} "
         f"(порог <= {thresholds['overflow_p95_max']:.1f})",
+        file=out,
+    )
+    print(
+        f"[gate] json_valid={show(gate['json_valid'], 2)} "
+        f"(порог >= {thresholds['json_valid_min']:.2f})",
+        file=out,
+    )
+    print(
+        f"[gate] rollout_p95_s={show(gate['rollout_p95_s'], 3)} "
+        f"cassette_forecast_hours={show(gate['cassette_forecast_hours'], 3)} "
+        f"(порог <= {thresholds['cassette_hours_max']:.1f} GPU-ч)",
         file=out,
     )
     print(f"[gate] verdict={'PASS' if gate['passed'] else 'FAIL'}", file=out)
@@ -1002,6 +1062,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=8,
         help="K сэмплов на промпт (ADR-085 §7: 8)",
+    )
+    parser.add_argument(
+        "--plan-steps",
+        type=int,
+        default=DEFAULT_PLAN_STEPS,
+        help="шагов плана для прогноза кассеты (--gate-only; ADR-084 поправка №2)",
+    )
+    parser.add_argument(
+        "--prompts-per-step",
+        type=int,
+        default=DEFAULT_PLAN_PROMPTS_PER_STEP,
+        help="промптов на шаг плана для прогноза кассеты (--gate-only)",
     )
     parser.add_argument("--temperature", type=float, default=1.0, help="T=1 (ADR-085 §4)")
     parser.add_argument("--top-p", type=float, default=0.95)
@@ -1088,6 +1160,10 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--num-prompts/--prompts N должен быть >= 1")
     if args.group_size < 1:
         parser.error("--group-size должен быть >= 1")
+    if args.plan_steps < 1:
+        parser.error("--plan-steps должен быть >= 1")
+    if args.prompts_per_step < 1:
+        parser.error("--prompts-per-step должен быть >= 1")
     if args.attempt < 0:
         parser.error("--attempt должен быть >= 0")
     if args.max_new_tokens < 1:

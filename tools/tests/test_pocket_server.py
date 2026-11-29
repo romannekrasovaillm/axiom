@@ -589,3 +589,151 @@ def test_without_return_ids_body_and_health_have_no_new_fields(
     assert status == 200
     for key in ("prompt_ids", "response_ids", "x_axiom_return_ids"):
         assert key not in body
+
+
+# ---------------------------------------------------------------------------
+# --guard-temperature: температура под грамматикой (ADR-084 §3a)
+# ---------------------------------------------------------------------------
+
+GUARD_SCHEMA_PATH = CASE_DIR / "docs" / "specs" / "role-sft-v1.schema.json"
+FAKE_EOS_ID = 2
+FAKE_OUT_IDS = (3, 4)
+
+
+class _FakeTokenizer:
+    """Минимальный encode/decode: тесту важны аргументы, а не словарь."""
+
+    eos_id = FAKE_EOS_ID
+    vocab_size = 8
+    sha256 = "fake"
+
+    def encode(self, text: str) -> list[int]:
+        return [5, 6]
+
+    def decode(self, ids) -> str:
+        return ""
+
+
+def _guard_model(guard_temperature: str) -> "pocket_server.PocketModel":
+    """Модель с подменённым ``_generate_fast``: без JAX и чекпоинта.
+
+    Заполняются только поля, которые читает guard-путь ``generate``; сам
+    генератор — тестовый дубль, записывающий аргументы вызова.
+    """
+    model = pocket_server.PocketModel(
+        seed=1,
+        max_len=4096,
+        stub=False,
+        decode_guard="r9",
+        schema_path=GUARD_SCHEMA_PATH,
+        guard_temperature=guard_temperature,
+    )
+    model._loaded = True
+    model._tokenizer = _FakeTokenizer()
+    model._cfg = object()
+    model._params = object()
+    model._eos_id = FAKE_EOS_ID
+    model._token_index = pocket_server._TokenIndex(
+        {3: b"{", 4: b"}", 5: b"a"},
+        8,
+        FAKE_EOS_ID,
+        exclude_ids=frozenset({FAKE_EOS_ID}),
+    )
+    calls: list[dict] = []
+
+    def generate_fast(
+        params, cfg, token_ids, max_new_tokens, temperature, seed,
+        *, top_p, max_len, ban_fn=None, eos_token_id=None,
+    ):
+        calls.append(
+            {
+                "temperature": float(temperature),
+                "top_p": float(top_p),
+                "ban_fn": ban_fn,
+                "eos_token_id": eos_token_id,
+            }
+        )
+        return list(FAKE_OUT_IDS)
+
+    model._generate_fast = generate_fast
+    model.calls = calls
+    return model
+
+
+def test_guard_temperature_request_uses_request_values_under_grammar() -> None:
+    model = _guard_model("request")
+    generation = model.generate(
+        [{"role": "user", "content": "x"}],
+        [],
+        temperature=1.0,
+        top_p=0.95,
+        max_tokens=64,
+        seed=7,
+    )
+    call = model.calls[0]
+    # ADR-084 §3a: под грамматикой — температура и top_p запроса.
+    assert call["temperature"] == 1.0
+    assert call["top_p"] == 0.95
+    # Маска грамматики и стоп по принимающему состоянию не изменились.
+    assert callable(call["ban_fn"])
+    assert call["eos_token_id"] == FAKE_EOS_ID
+    # --return-ids: response_ids — ровно сэмплированные дублём id.
+    assert generation.response_ids == FAKE_OUT_IDS
+
+
+def test_guard_temperature_zero_forces_zero_under_grammar() -> None:
+    model = _guard_model("zero")
+    assert model.guard_temperature == "zero"
+    model.generate(
+        [{"role": "user", "content": "x"}],
+        [],
+        temperature=1.0,
+        top_p=0.95,
+        max_tokens=64,
+        seed=7,
+    )
+    assert model.calls[0]["temperature"] == 0.0
+    # top_p запроса уходит как прежде — в T=0 он не влияет на выбор.
+    assert model.calls[0]["top_p"] == 0.95
+
+
+def test_guard_temperature_default_is_zero_in_model_and_cli() -> None:
+    model = pocket_server.PocketModel(seed=1, max_len=16, stub=True)
+    assert model.guard_temperature == "zero"
+    parser = pocket_server.build_parser()
+    assert parser.parse_args([]).guard_temperature == "zero"
+    assert (
+        parser.parse_args(["--guard-temperature", "request"]).guard_temperature
+        == "request"
+    )
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--guard-temperature", "hot"])
+
+
+def test_health_reports_guard_temperature_only_in_request_mode() -> None:
+    default_server = pocket_server.create_server(
+        host="127.0.0.1", port=0, seed=1337, max_len=64, stub=True
+    )
+    request_server = pocket_server.create_server(
+        host="127.0.0.1", port=0, seed=1337, max_len=64, stub=True,
+        guard_temperature="request",
+    )
+    for server, request_mode in ((default_server, False), (request_server, True)):
+        thread, base_url = _serve_in_thread(server)
+        try:
+            status, health, _ = _request(base_url + "/health")
+            assert status == 200
+            if request_mode:
+                assert health["guard_temperature"] == "request"
+            else:
+                assert "guard_temperature" not in health
+            status, body, _ = _chat(
+                base_url, {"messages": [{"role": "user", "content": "привет"}]}
+            )
+            assert status == 200
+            assert "guard_temperature" not in body
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
+            assert not thread.is_alive(), "поток сервера не остановился"

@@ -1,0 +1,939 @@
+{
+  "schema": "w2-invariants-audit/1",
+  "date": "2026-11-29",
+  "mission": {
+    "declared": ".arch/swarm/MISSION-2026-11-29-wave2.md",
+    "declared_file_present": false,
+    "source_used": ".arch-handoff/TASK.md",
+    "line": "W2-7 / offer-50 (обновление под состояние 29.11)",
+    "role": "страж инвариантов (spine), не реализатор"
+  },
+  "scope": {
+    "write_paths": ["docs/reviews/**", "evidence/facts/**"],
+    "code_changed": false,
+    "adr_changed": false
+  },
+  "method": {
+    "principle": "по факту (файл:строка), не по пересказу",
+    "gb10": "не проверено из песочницы: ssh запрещён волной, nvidia-smi недоступен; выводы по артефактам репозитория",
+    "git": "не проверено из песочницы: .git ссылается на отсутствующий worktree-каталог; коммит в этой среде невозможен",
+    "pytest": "не проверено из песочницы: модуль pytest не установлен; использованы встроенные --selftest стражей и прямые прогоны",
+    "spine": "не проверено из песочницы: команда spine отсутствует (exit 127), приёмочный gate из TASK.md не исполним",
+    "repo_mount": "корень рабочего дерева read-only; запись разрешена только в docs/reviews/** и evidence/facts/**"
+  },
+  "overall_verdict": {
+    "AD-4": "FAIL",
+    "AD-7": "FAIL",
+    "AD-8": "FAIL",
+    "AD-12": "FAIL",
+    "AD-13": "FAIL",
+    "AD-10": "PASS по пяти названным стражам; исполнение pytest-мутантов не подтверждено из песочницы",
+    "AD-2": "PASS"
+  },
+  "ad4": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:37-41",
+    "verdict": "FAIL",
+    "pin_matrix": [
+      {
+        "run": "sft-r9-v2d",
+        "checkpoint": "выходной чекпойнт не запинен: stage-journal v2d в репозитории отсутствует; в приёмке путь — изменяемый канонический каталог, tree_hash — 8 hex",
+        "dataset": "sha256 обучающего train-compact-v1 отсутствует; смета ссылается только на имена файлов",
+        "tokenizer": "в факте — 8-hex префикс 03277bf1; в артефакте приёмки — только путь, без хеша",
+        "seed": "seed приёмки 1337; seed обучения не зафиксирован (журнала нет)",
+        "golden": "полный sha256 abc3675d…f6c2 в артефакте приёмки",
+        "guard": "r9 в артефакте приёмки",
+        "layout": "compact-v1 в артефакте приёмки",
+        "verdict": "partial",
+        "evidence": [
+          "evidence/facts/gpu-runs-2026-11-28.json:40",
+          "evidence/budget/axiom-sft-r9-v2d-compact.json:7",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:50-54",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:67-77",
+          "evidence/facts/r9-v2d-eval-compact-2026-11-29.json:9-21"
+        ]
+      },
+      {
+        "run": "sft-r9-v2e",
+        "checkpoint": "полный tree_hash b63db00e…808a, roundtrip_ok=true",
+        "dataset": "полный sha256 e7c82a1a…17b5 в журнале и карточке; провенанс карточки противоречит цели симлинка (build_sft_v12 = v10.1 + v11)",
+        "tokenizer": "полный hash 03277bf1…5658 в журнале; в артефакте приёмки — только путь",
+        "seed": "1337 в журнале и приёмке",
+        "golden": "полный sha256 abc3675d…f6c2 в артефакте приёмки",
+        "guard": "r9 в артефакте приёмки",
+        "layout": "compact-v1 в артефакте приёмки; в журнале стадии поля render/layout нет",
+        "verdict": "mostly_complete_with_smoke_label",
+        "evidence": [
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:47",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:64",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:135",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:4223-4230",
+          "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json:50-54",
+          "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json:67-77"
+        ]
+      },
+      {
+        "run": "rl3-onpolicy-r9-v2d-full",
+        "checkpoint": "инициализация — путь архива + 8-hex префикс 834fe52e; итоговый policy_checkpoint — полный tree_hash fa9d3f98…1435",
+        "dataset": "пути train/golden без sha256",
+        "tokenizer": "полный hash 03277bf1…5658",
+        "seed": "1337",
+        "golden": "полный sha256 633e48ad…a1d0 только в артефакте приёмки шага 20; в журнале нет",
+        "guard": "r9 только в артефакте приёмки; в журнале отдельного поля decode_guard нет",
+        "layout": "compact-v1 только в артефакте приёмки; в журнале поля render нет",
+        "verdict": "partial",
+        "evidence": [
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:218-224",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:1139-1141",
+          "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json:50-54",
+          "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json:67-77"
+        ]
+      },
+      {
+        "run": "rl4-anchor",
+        "checkpoint": "артефактов нет",
+        "dataset": "артефактов нет",
+        "tokenizer": "артефактов нет",
+        "seed": "артефактов нет",
+        "golden": "артефактов нет",
+        "guard": "артефактов нет",
+        "layout": "артефактов нет",
+        "verdict": "unverifiable_absent_artifacts",
+        "evidence": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73"
+        ]
+      },
+      {
+        "run": "eval-v2d-compact n=150",
+        "checkpoint": "путь — изменяемый канонический каталог; tree_hash — 8-hex префикс 834fe52e; pins.complete=true",
+        "dataset": "не применимо (eval)",
+        "tokenizer": "только путь, без хеша",
+        "seed": "1337 (seed и request_seed)",
+        "golden": "полный sha256 abc3675d…f6c2, match=true",
+        "guard": "r9",
+        "layout": "compact-v1",
+        "verdict": "partial",
+        "evidence": [
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:45-77"
+        ]
+      },
+      {
+        "run": "eval-v2e-compact n=150",
+        "checkpoint": "полный tree_hash b63db00e…808a",
+        "dataset": "не применимо (eval)",
+        "tokenizer": "только путь, без хеша",
+        "seed": "1337 (seed и request_seed)",
+        "golden": "полный sha256 abc3675d…f6c2, match=true",
+        "guard": "r9",
+        "layout": "compact-v1",
+        "verdict": "partial_tokenizer_hash_missing",
+        "evidence": [
+          "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json:45-77"
+        ]
+      },
+      {
+        "run": "eval-v2c n=150",
+        "checkpoint": "полей pins/health/checkpoint/tree_hash в файле нет",
+        "dataset": "нет",
+        "tokenizer": "нет",
+        "seed": "1337 (единственный пин)",
+        "golden": "нет",
+        "guard": "нет",
+        "layout": "нет",
+        "verdict": "unpinned",
+        "evidence": [
+          "evidence/runs/eval-r9-v2c/acceptance-150.json:1-10",
+          "evidence/runs/eval-r9-v2c/acceptance-150.json:1-57"
+        ]
+      },
+      {
+        "run": "eval-rl3-step20 n=150",
+        "checkpoint": "полный tree_hash fa9d3f98…1435",
+        "dataset": "не применимо (eval)",
+        "tokenizer": "только путь, без хеша",
+        "seed": "1337",
+        "golden": "полный sha256 633e48ad…a1d0",
+        "guard": "r9",
+        "layout": "compact-v1",
+        "verdict": "partial_tokenizer_hash_missing",
+        "evidence": [
+          "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json:45-77"
+        ]
+      }
+    ],
+    "violations": [
+      {
+        "id": "W2-AD4-01",
+        "severity": "critical",
+        "title": "Приёмка v2c n=150 не пиннит ни чекпойнт, ни токенизатор, ни golden, ни раскладку",
+        "where": [
+          "evidence/runs/eval-r9-v2c/acceptance-150.json:1-57",
+          "evidence/facts/role-model-v1-2026-11-28.json:166-168"
+        ],
+        "fact": "В файле 57 строк; ключей pins, health, checkpoint, tree_hash нет ни одного (grep: 0/0/0). Число 0,98/0,973 подано как приёмка лучшего чекпойнта v2c.",
+        "why": "Отчёт без идентичности чекпойнта и раскладки — справочное число; вердикт по нему не выносится (ADR-083 §5, LSN-ebf28aa5).",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD4-02",
+        "severity": "critical",
+        "title": "rl4-anchor: пинов нет вообще — нет журнала, приёмки и сметы; только narrative",
+        "where": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73",
+          "evidence/budget/ (22 файла, ни одного run_ref rl4)"
+        ],
+        "fact": "Поиск по репозиторию не находит ни одного файла с rl4/rl-4. Признаки прогона: LR 1e-5, KL beta 0,1, стоп по golden — только текст отчёта.",
+        "why": "AD-4 требует пиннинга каждого прогона; прогон, известный только по пересказу, доказательством не является.",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-03",
+        "severity": "high",
+        "title": "v2d: выходной чекпойнт, датасет и seed обучения не запинены; приёмка пиннит изменяемый путь и 8-hex префикс",
+        "where": [
+          "evidence/facts/gpu-runs-2026-11-28.json:40",
+          "evidence/budget/axiom-sft-r9-v2d-compact.json:7",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:50-54",
+          "evidence/facts/r9-v2d-eval-compact-2026-11-29.json:9-21"
+        ],
+        "fact": "stage-journal v2d в репозитории отсутствует; смета ссылается на train-compact-v1.jsonl и card-compact-v1.json без sha256; приёмка пишет mutable-каталог sft-checkpoints и tree_hash 834fe52e.",
+        "why": "Пин, который можно перезаписать другим прогоном или сравнить только по префиксу, не отличает один снапшот от другого (AD-4).",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-04",
+        "severity": "high",
+        "title": "Валидатор пинов принимает 8-hex префикс как полный пин: pins.complete=true ложен",
+        "where": [
+          "tools/eval_roles.py:491-506",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:50-52",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:76-77"
+        ],
+        "fact": "build_pins проверяет только непустоту checkpoint.tree_hash и tokenizer; длина/формат хеша не проверяются. Поэтому 834fe52e и путь токенизатора дают missing=[] и complete=true.",
+        "why": "Страж пинов не отличает значение от префикса; «complete» в артефакте не означает полноту пина (AD-4/AD-10).",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-05",
+        "severity": "high",
+        "title": "Артефакты приёмки n=150 не несут хеш токенизатора — только путь",
+        "where": [
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:54",
+          "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json:54",
+          "evidence/runs/eval-rl3-onpolicy-r9-v2d-full/rl-step-000020-guard-r9-150.json:54"
+        ],
+        "fact": "Во всех трёх файлах tokenizer — строка пути; поля tokenizer_hash нет. В журнале v2e и rl3 полный хеш есть, но в артефакт приёмки он не переносится.",
+        "why": "Приёмка на другом токенизаторе с тем же путём неотличима; AD-4 требует хеш, а не путь.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD4-06",
+        "severity": "high",
+        "title": "rl3: журнал не пиннит датасет и golden, инициализация — 8-hex префикс, guard/layout отсутствуют",
+        "where": [
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:218-224",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:1139-1141",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:210-215"
+        ],
+        "fact": "sft_checkpoint.tree_hash = 834fe52e (8 hex); inputs.train и inputs.golden — пути без sha256; полей decode_guard/render в журнале нет. Итоговый policy_checkpoint запинен полностью.",
+        "why": "Инициализация и данные не восстановимы по журналу; сравнение с SFT-базой подменяемо.",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-07",
+        "severity": "high",
+        "title": "Один и тот же базовый чекпойнт axiom-40m/step-00001221 имеет два разных tree_hash в фактах",
+        "where": [
+          "evidence/facts/role-model-v1-2026-11-28.json:11",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:135",
+          "evidence/facts/gpu-runs-2026-11-28.json:40"
+        ],
+        "fact": "role-model-v1: c2e7102a…; v2e journal и r9-v1/r9-v2b: feda38cc…; расхождение уже отмечено в gpu-runs как риск AD-4.",
+        "why": "Пока база имеет два пина, вердикт «обучено от той же базы» недоказуем; нужно решение, какой хеш канонический (или это разные артефакты).",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-08",
+        "severity": "high",
+        "title": "Журнал v2e сам объявляет scale=smoke и not_full_stage, но чекпойнт используется как полный SFT и база приёмки",
+        "where": [
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:5",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:103-106",
+          "evidence/facts/sft-r9-v2e-result-2026-11-29.json:10-22"
+        ],
+        "fact": "scale=smoke; scope.not_full_stage: «СМОУК: стадия исполнена в смоук-масштабе; закрытием стадии в полном объёме не является». При этом 4000 шагов, 2,075 GPU-ч и приёмка n=150 поданы как полноценный результат.",
+        "why": "Либо журнал ошибочно помечает полноценный прогон смоуком, либо приёмка опирается на незакрытую стадию. Оба варианта — дефект доказательства AD-4.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD4-09",
+        "severity": "critical",
+        "title": "stage_set v2 в коде и манифесте отсутствует: sft_roles и RLVR ролей не покрыты, pipeline_complete=true относится только к v1",
+        "where": [
+          "evidence/a4-skeleton-run-manifest.json:3",
+          "evidence/a4-skeleton-run-manifest.json:19-65",
+          "tools/a4_manifest.py:93-102",
+          "docs/adr/ADR-078-stage-set-v2-otdelnaya-stadiya-sft-roles-rolevoy.md:27",
+          "docs/adr/ADR-078-stage-set-v2-otdelnaya-stadiya-sft-roles-rolevoy.md:79",
+          "docs/specs/SFT-ROLES-STAGE.delta.md:58",
+          "ARCHITECTURE-SPINE.md:41"
+        ],
+        "fact": "STAGE_SETS содержит только v1; манифест stage_set_version=v1 и пять стадий v1; sft_roles и rl_roles в наборе отсутствуют. ADR-078 объявляет v2 действующим, но дельта к a4_manifest не исполнена; спайн AD-4 всё ещё фиксирует stage_set v1.",
+        "why": "Ролевой пайп (претрейн 40M → sft_roles → RLVR ролей) не представим манифестом; pipeline_complete=true не означает полноту ролевого пайпа. Это ложное доказательство AD-4 при приёмке ролей.",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD4-10",
+        "severity": "medium",
+        "title": "C-072 не покрывает acceptance-*.json: усечённый/отсутствующий пин не ловится documentary-стражем",
+        "where": [
+          "CONSTRAINTS.yaml:952-957",
+          "evidence/runs/eval-r9-v2c/acceptance-150.json:1-57"
+        ],
+        "fact": "glob C-072 — evidence/**/eval-roles-*.json; новые артефакты называются acceptance-*.json и под него не попадают. Прямая проверка шаблона C-072: v2c — False (пина нет), v2d/v2e — True.",
+        "why": "Документарный страж не видит ровно те файлы, по которым выносятся вердикты; дыра области действия сохраняется с 28.11.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD4-11",
+        "severity": "medium",
+        "title": "Карточка датасета в журнале v2e описывает другую линию сборки; источник и лицензия не объявлены",
+        "where": [
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:33-39",
+          "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:41-56"
+        ],
+        "fact": "dataset_symlink.target — roles-v2-s1337/r9/train-compact-v2.jsonl; dataset_card.source — «gb10-shared/datasets/train-compact-v2.jsonl (симлинк; сборка build_sft_v12.sh = v10.1 + v11)»; blocks[0].source = «<не объявлен>», license = «не установлена», provenance = «не объявлено». Sha256 при этом совпадает с карточкой roles-v2.",
+        "why": "Пин содержимого есть, но провенанс записи описывает доменный SFT-микс, а не ролевой снапшот; доверие к источнику данных не доказано (AD-4/ADR-080).",
+        "lesson": "LSN-2d16c2bd"
+      }
+    ],
+    "a4_stage_set_v2": {
+      "stage_set_version_in_manifest": "v1",
+      "stage_set_version_in_code": ["v1"],
+      "adr_078_declares": "v2 (pretrain_checkpoint, spark_inference, rl_environment, sft, sft_roles, rl_base_scheme)",
+      "manifest_pipeline_complete": true,
+      "manifest_pipeline_complete_scope": "вычислено по пяти стадиям v1; к ролевому пайпу не относится",
+      "role_pipeline_complete": false,
+      "stages": [
+        {
+          "stage": "pretrain_checkpoint",
+          "in_manifest": "executed",
+          "role_pipeline_coverage": "тип стадии покрыт, но не тот чекпойнт: tree_hash ecab1078… (1 шаг A4), а ролевой пайп стартует с axiom-40m/step-00001221",
+          "covered": false
+        },
+        {
+          "stage": "spark_inference",
+          "in_manifest": "executed",
+          "role_pipeline_coverage": "не стадия ролевого пайпа",
+          "covered": false
+        },
+        {
+          "stage": "rl_environment",
+          "in_manifest": "executed (tasks=10, pass=0)",
+          "role_pipeline_coverage": "не стадия ролевого пайпа",
+          "covered": false
+        },
+        {
+          "stage": "sft",
+          "in_manifest": "executed",
+          "role_pipeline_coverage": "доменный SFT, не sft_roles",
+          "covered": false
+        },
+        {
+          "stage": "sft_roles",
+          "in_manifest": "absent",
+          "role_pipeline_coverage": "стадии нет в STAGE_SETS и манифесте; ADR-078 не реализован",
+          "covered": false
+        },
+        {
+          "stage": "rl_base_scheme",
+          "in_manifest": "executed (10 шагов)",
+          "role_pipeline_coverage": "базовая RL-схема, не RLVR ролей",
+          "covered": false
+        },
+        {
+          "stage": "rl_roles (RLVR ролей)",
+          "in_manifest": "absent",
+          "role_pipeline_coverage": "стадии нет ни в v1, ни в v2; run_rl_roles.py вне манифеста",
+          "covered": false
+        }
+      ],
+      "conclusion": "Для ролевого пайпа покрыто 0 из 3 обязательных звеньев (40M pretrain в манифесте подменён 1-шаговым A4-чекпойнтом; sft_roles отсутствует; RLVR ролей отсутствует). pipeline_complete=true к ролевому пайпу неприменим и не должен читаться как его полнота."
+    }
+  },
+  "ad7": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:60-67",
+    "verdict": "FAIL",
+    "incidents": [
+      {
+        "id": "W2-AD7-01",
+        "date": "2026-11-28",
+        "what": "Заявлены три одновременные модельные нагрузки: sft-r9-v2d + pocket_server :8097 (sft_step_1408) + pocket_server :8098 (sft_step_4000)",
+        "evidence": [
+          "evidence/facts/gpu-runs-2026-11-28.json:375-401",
+          "docs/reviews/GPU-QUEUE-2026-11-28.ru.md:13"
+        ],
+        "status": "VIOLATION по декларации; живой nvidia-smi не проверен из песочницы",
+        "note": "Активного разрешения на колокацию нет: evidence/permits — 0 разрешений; co-run-axiom-slice отозван 2026-11-25."
+      },
+      {
+        "id": "W2-AD7-02",
+        "date": "2026-11-29",
+        "what": "Прогон 2 (lr 2e-5) и rl4-anchor шли на одной карте в один момент; фасад :8095 общий, git checkout в ~/axiom-rl сменил код под работающей стадией",
+        "evidence": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:20-22"
+        ],
+        "status": "VIOLATION; прогон 2 признан невалидным (no_viable_groups на шаге 1, golden_before 0,3 вместо 0,92)",
+        "note": "Живой лок-файл кампании в репозитории отсутствует; запись о нём есть только в отчёте (R9-CAMPAIGN:75)."
+      }
+    ],
+    "queue_mechanism": {
+      "present_in_repo": false,
+      "what_exists": [
+        "ранбук docs/reviews/GPU-QUEUE-2026-11-28.ru.md:3 — статус «ранбук предложен»",
+        "docs/reviews/GPU-QUEUE-2026-11-28.ru.md:15 — «Очередь run.lock НЕ ЗАВЕДЕНА В АРТЕФАКТАХ»",
+        "docs/reviews/GPU-QUEUE-2026-11-28.ru.md:163-165 — обёртка gpuq-run описана текстом; исполняемого файла в репозитории нет",
+        ".arch/swarm/profiles.yaml:21-28 — профиль cc-gpu существует, но поля gpu: true нет",
+        "tools/check_gb10_single_load.py — наблюдаемость (OK при 0/1 нагрузке), не мьютекс",
+        "tools/check_colocation_permit.py — проверка разрешений, не очередь"
+      ],
+      "mandatory": "AD-7 как инвариант обязателен; механизм очереди — practice GPU-Q-P1 со статусом proposed, механической обязательности нет. offer-53 в артефактах не «сделано», а «предложено/открыто»."
+    },
+    "live_check": "не проверено из песочницы: nvidia-smi недоступен, GB10 в LAN/tailscale недоступен"
+  },
+  "ad8": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:69-77",
+    "verdict": "FAIL",
+    "runs": [
+      {
+        "run": "sft-r9-v2d",
+        "budget_file": "evidence/budget/axiom-sft-r9-v2d-compact.json",
+        "budget_created_at": "2026-11-28T20:40:00+03:00",
+        "started_at": "2026-11-28T15:41 (.arch/swarm/MISSION-2026-11-28.md:13; журнала в репозитории нет)",
+        "order": "смета ПОСЛЕ старта на ~5 часов",
+        "limit_gpu_hours": 1.2,
+        "fact_gpu_hours": 0.9333,
+        "fact_quality": "reported, не measured; stage-journal отсутствует",
+        "preflight": "FAIL: budget_method не ссылается на метод AD-8",
+        "verdict": "FAIL"
+      },
+      {
+        "run": "sft-r9-v2e",
+        "budget_file": "evidence/budget/axiom-sft-r9-v2e.json",
+        "budget_created_at": "2026-11-29T04:09:24+00:00",
+        "started_at": "2026-11-29T04:30:08+00:00",
+        "order": "смета до старта на 20 мин 44 с",
+        "limit_gpu_hours": 2.6,
+        "fact_gpu_hours": 2.075,
+        "fact_quality": "measured (stage-journal train_seconds 7390,457)",
+        "preflight": "PASS (текстовый маркер формулы 6·N·D, хотя в смете сказано, что формула неприменима)",
+        "verdict": "PASS по порядку и лимиту; quality note — журнал помечен scale=smoke"
+      },
+      {
+        "run": "eval-v2d-compact-r150",
+        "budget_file": "evidence/budget/axiom-eval-v2d-compact-r150.json",
+        "budget_created_at": "2026-11-29T04:09:24+00:00",
+        "started_at": "не зафиксирован; generated_at 2026-11-29T04:27:04Z (конец отчёта, не старт)",
+        "order": "смета 04:09:24Z; при длительности ~17 мин старт ≈04:10 — смета до старта на ~36 с, но started_at в артефакте нет",
+        "limit_gpu_hours": 0.5,
+        "fact_gpu_hours": 0.28,
+        "fact_quality": "measured_partial: два запуска фасада, ~17 мин",
+        "preflight": "PASS",
+        "verdict": "PASS по дате сметы; порядок старт/смета недоказуем (started_at отсутствует)"
+      },
+      {
+        "run": "eval-v2e-compact",
+        "budget_file": "нет отдельного файла; приёмка входит в stop_rule сметы axiom-sft-r9-v2e.json",
+        "budget_created_at": "2026-11-29T04:09:24+00:00 (родительская смета)",
+        "started_at": "не зафиксирован; generated_at 2026-11-29T06:42:21Z (конец отчёта, не старт)",
+        "order": "родительская смета 04:09:24Z создана до SFT-старта 04:30:08Z; приёмка идёт после SFT, значит до её старта",
+        "limit_gpu_hours": "2.6 (общий конверт SFT+приёмка)",
+        "fact_gpu_hours": 0.3,
+        "fact_quality": "reported (R9-CAMPAIGN:6)",
+        "preflight": "нет отдельного run_ref",
+        "verdict": "GAP: отдельной сметы прогона нет"
+      },
+      {
+        "run": "rl3-onpolicy-r9-v2d-full",
+        "budget_file": "evidence/budget/axiom-rl-roles-r9-v1.json",
+        "budget_created_at": "2026-11-29T04:09:24+00:00",
+        "started_at": "2026-11-29T10:40:34+00:00",
+        "order": "смета до старта на 6 ч 31 мин",
+        "limit_gpu_hours": "estimate 3.0; limit_gpu_hours 10.0",
+        "fact_gpu_hours": "1.407 по журналу (5066,834 с); в бюджете spent_gpu_hours 3.3 на весь RLVR-контур",
+        "fact_quality": "journal gpu_hours_used=0.0; budget spent=3.3 > estimate 3.0",
+        "preflight": "PASS",
+        "verdict": "FAIL: контур 3.3 > estimate 3.0 на 0.3; журнал rl3 пишет 0.0; stop_rule содержит два разных потолка (3.0 и 10.0)"
+      },
+      {
+        "run": "rl4-anchor",
+        "budget_file": "нет",
+        "budget_created_at": null,
+        "started_at": "29.11 (только narrative, R9-CAMPAIGN:73)",
+        "order": "сметы нет",
+        "limit_gpu_hours": null,
+        "fact_gpu_hours": null,
+        "fact_quality": "артефактов нет",
+        "preflight": "нечего проверять",
+        "verdict": "FAIL: GPU-прогон без сметы"
+      },
+      {
+        "run": "прогон 2 (lr 2e-5)",
+        "budget_file": "нет",
+        "budget_created_at": null,
+        "started_at": "29.11 (только narrative, R9-CAMPAIGN:73)",
+        "order": "сметы нет",
+        "limit_gpu_hours": null,
+        "fact_gpu_hours": null,
+        "fact_quality": "прогон признан невалидным, артефактов нет",
+        "preflight": "нечего проверять",
+        "verdict": "FAIL: GPU-прогон без сметы"
+      }
+    ],
+    "gate_check": {
+      "command": "python3 tools/check_budget_gate.py --verify",
+      "result": "PASS — только 5 исторических прогонов (a4-skeleton, a5-rerun, sft-smoke, rl-smoke, a4-gb10)",
+      "blind_spot": "DECLARED_RUN_REFS (tools/check_budget_gate.py:67) не содержит ни одного прогона 28–29.11; roles-сметы не входят в зелёный C-041",
+      "preflight_v2d": "FAIL",
+      "preflight_v2e": "PASS",
+      "preflight_eval_v2d": "PASS",
+      "preflight_rl3": "PASS"
+    },
+    "violations": [
+      {
+        "id": "W2-AD8-01",
+        "severity": "critical",
+        "title": "Смета v2d составлена после старта прогона и не проходит preflight",
+        "where": [
+          "evidence/budget/axiom-sft-r9-v2d-compact.json:8",
+          ".arch/swarm/MISSION-2026-11-28.md:13"
+        ],
+        "fact": "Смета created_at 20:40; старт v2d — 15:41. Прогон шёл (и, при 0,84 с/шаг, должен был закончиться) до появления сметы. preflight: FAIL по budget_method.",
+        "why": "AD-8: смета до запуска — блокирующее условие; смета после старта не открывает прогон.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD8-02",
+        "severity": "critical",
+        "title": "rl4-anchor и прогон 2 исполнялись без смет",
+        "where": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73",
+          "evidence/budget/ (22 файла; run_ref rl4/2e-5 отсутствуют)"
+        ],
+        "fact": "В каталоге смет нет ни rl4-anchor, ни прогона 2. Оба — GPU-нагрузки на той же карте.",
+        "why": "AD-8: отсутствие сметы — блокирующее условие запуска; факт запуска подтверждён отчётом кампании.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD8-03",
+        "severity": "high",
+        "title": "Журнал rl3 пишет gpu_hours_used=0.0 и старый план сметы; бюджетный факт 3.3 превышает оценку 3.0",
+        "where": [
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:210-215",
+          "tools/run_rl_roles.py:179",
+          "tools/run_rl_roles.py:3053-3081",
+          "evidence/budget/axiom-rl-roles-r9-v1.json:5",
+          "evidence/budget/axiom-rl-roles-r9-v1.json:9",
+          "evidence/budget/axiom-rl-roles-r9-v1.json:14",
+          "evidence/budget/axiom-rl-roles-r9-v1.json:37"
+        ],
+        "fact": "budget_block жёстко ставит used=0.0 (комментарий «офлайн-кассета»), хотя прогон живой; plan — старый axiom-rl-roles-v1.json (1,5 ч), а не r9-смета. В смете r9: estimate 3.0, spent 3.3, limit 10; stop_rule содержит и 3.0, и 10.0.",
+        "why": "Факт расхода в журнале записан без значения, провенанс сметы подменён; превышение оценки 3.0 на 0.3 не остановило прогон.",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD8-04",
+        "severity": "medium",
+        "title": "У приёмки v2e compact нет отдельной сметы/run_ref — только строка в смете SFT",
+        "where": [
+          "evidence/budget/axiom-sft-r9-v2e.json:7",
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6"
+        ],
+        "fact": "Отдельного evidence/budget/axiom-eval-v2e-compact*.json нет; 0,3 GPU-ч приёмки учтены только в отчёте кампании и в stop_rule сметы SFT.",
+        "why": "AD-8 формально требует смету на прогон; конверт SFT покрывает расход, но run_ref приёмки не существует.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD8-05",
+        "severity": "medium",
+        "title": "Зелёный C-041 не покрывает ни один прогон 28–29.11",
+        "where": [
+          "tools/check_budget_gate.py:67",
+          "tools/check_budget_gate.py:174"
+        ],
+        "fact": "DECLARED_RUN_REFS статичен: 5 исторических имён; --verify печатает PASS по ним и не видит v2d/v2e/eval/rl3/rl4.",
+        "why": "Гейт стоимости зелёный при непроверенных сметах — ложное доказательство AD-8.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD8-06",
+        "severity": "low",
+        "title": "Учёт GPU-часов расходится между артефактами: 2.9 в кампании против 3.3 в RLVR-факте",
+        "where": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:6",
+          "evidence/facts/rlvr-onpolicy-2026-11-29.json:115-120"
+        ],
+        "fact": "Кампания суммирует 0,3 + 2,08 + 0,3 + 0,23 ≈ 2,9; RLVR-факт фиксирует rlvr_total_spent 3.3 при лимите 10.",
+        "why": "Разные итоги одного контура не позволяют сверить факт с лимитом без ручного разбора.",
+        "lesson": "LSN-2d16c2bd"
+      }
+    ]
+  },
+  "ad12": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:102-109",
+    "verdict": "FAIL",
+    "claim_checked": "golden R9 compact-v1 ∩ train-compact-v1/v2 = 0 по артефактам снапшота",
+    "evidence": [
+      "data/datasets/roles-v2/overlap-report.json:35-36",
+      "data/datasets/roles-v2/r9/card.json:35-41",
+      "data/datasets/roles-v2/r9/card.json:260-261",
+      "data/datasets/roles-v2/r9/card.json:360",
+      "data/datasets/roles-v2/manifest.json:17-18",
+      "data/datasets/roles-v2/manifest.json:63",
+      "evidence/runs/roles-v2-s1337/verify-clean.json:52-55",
+      "evidence/runs/roles-v2-s1337/verify-clean.json:67-69"
+    ],
+    "fact": "overlap-report.json: status=not_measured, reason «golden не смонтирован: пересечение golden∩train не измерялось». Карточка: golden=null, status=train_only_golden_not_mounted. Манифест: golden.status=not_mounted. verify-clean: golden.mounted ok=true с details=not_mounted; overlap.status ok=true с details=not_measured.",
+    "why": "Пересечение 0 не измерено; вердикты n=150 по v2d/v2e (29.11) вынесены при отсутствии leak_check. Число «0» — обещание, не артефакт; AD-12 требует измерения до вердикта.",
+    "sandbox_note": "golden и train-файлы снапшота в песочницу не смонтированы (в data/datasets/roles-v2 только карточки), поэтому пересчитать пересечение из песочницы невозможно — не проверено из песочницы.",
+    "violations": [
+      {
+        "id": "W2-AD12-01",
+        "severity": "critical",
+        "title": "Пересечение golden∩train не измерено, а приёмочные вердикты уже вынесены",
+        "where": [
+          "data/datasets/roles-v2/overlap-report.json:35-36",
+          "data/datasets/roles-v2/r9/card.json:35-41",
+          "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json:6",
+          "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json:6"
+        ],
+        "fact": "Снапшот v2 собран train-only; golden не смонтирован; overlap=not_measured. Приёмки v2d/v2e сгенерированы 29.11 и несут вердикт FAIL, но не leak_check.",
+        "why": "AD-12: без leak_check число справочное, вердикт не выносится. «0» не доказан ни для v1, ни для v2.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD12-02",
+        "severity": "high",
+        "title": "verify-clean считает not_measured успешной проверкой (ложный зелёный)",
+        "where": [
+          "evidence/runs/roles-v2-s1337/verify-clean.json:52-55",
+          "evidence/runs/roles-v2-s1337/verify-clean.json:67-69"
+        ],
+        "fact": "Проверки golden.mounted и overlap.status имеют ok=true при details=not_mounted/not_measured; итоговый status=ok.",
+        "why": "Страж снапшота не отличает «проверено и чисто» от «не проверялось»; это разрешает приёмку без AD-12.",
+        "lesson": "LSN-ebf28aa5"
+      }
+    ],
+    "what_is_clean": "Инструмент check_eval_leak предметен: selftest краснеет на подстроке и 12-граммовом окне, зеленеет на чистой паре (8/8). Проблема — не в инструменте, а в отсутствии прогона на реальном golden."
+  },
+  "ad13": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:111-118",
+    "verdict": "FAIL",
+    "incidents": [
+      {
+        "id": "W2-AD13-01",
+        "date": "2026-11-29",
+        "what": "Два прогона в одном чекауте ~/axiom-rl и на одном фасаде :8095; git checkout сменил код под работающей стадией rl4-anchor",
+        "evidence": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:20-22"
+        ],
+        "status": "VIOLATION; прогон 2 невалиден (no_viable_groups, golden_before 0,3 вместо 0,92)",
+        "note": "Эксклюзивного захвата чекаута не было; worktree-изоляция не применялась."
+      }
+    ],
+    "lock_evidence": {
+      "declared": "~/gb10-shared/.locks/axiom-r9-campaign-20261129.lock",
+      "where_declared": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:75",
+      "artifact_in_repo": false,
+      "note": "Ни файла лока, ни owner-файла, ни записи о захвате в evidence нет; правило существует только в прозе."
+    },
+    "keep_last": {
+      "sft_v2e": "keep_last=3; saved_steps 20, deleted_steps 18 (200–3400), остались 3600/3800/4000 — дефект 28.11 не воспроизведён, каталог sft-ckpt-v2e изолирован",
+      "sft_v2e_evidence": [
+        "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:164-180",
+        "evidence/facts/sft-r9-v2e-result-2026-11-29.json:10-12"
+      ],
+      "rl3": "в журнале и инструменте нет keep_last/retention: grep keep_last по tools/run_rl_roles.py — 0 совпадений; итоговый policy_checkpoint один, промежуточные step-0000NN не описаны политикой хранения",
+      "rl3_evidence": [
+        "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:457-470",
+        "tools/run_rl_roles.py:3900-3913"
+      ]
+    },
+    "violations": [
+      {
+        "id": "W2-AD13-01",
+        "severity": "critical",
+        "title": "Один чекаут и один фасад на два прогона; код сменён под работающей стадией",
+        "where": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:22"
+        ],
+        "fact": "rl4-anchor и прогон 2 делили ~/axiom-rl и фасад :8095; git checkout сменил код под стадией. Прогон 2 упал на шаге 1 и мерил чужое состояние (golden_before 0,3 вместо 0,92).",
+        "why": "AD-13: живой прогон эксклюзивно захватывает чекаут; параллельная работа в том же дереве делает числа недействительными.",
+        "lesson": "LSN-ebf28aa5"
+      },
+      {
+        "id": "W2-AD13-02",
+        "severity": "high",
+        "title": "Лок кампании объявлен, но артефакта захвата нет",
+        "where": [
+          "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:75"
+        ],
+        "fact": "Лок-файл ~/gb10-shared/.locks/axiom-r9-campaign-20261129.lock назван только в отчёте; в evidence нет ни лока, ни owner-файла, ни записи о взятии/освобождении.",
+        "why": "Захват недоказуем; правило «одна карта — одна стадия» остаётся процедурным пожеланием.",
+        "lesson": "LSN-2d16c2bd"
+      },
+      {
+        "id": "W2-AD13-03",
+        "severity": "medium",
+        "title": "Для RL-чекпойнтов политика хранения (keep_last) не объявлена",
+        "where": [
+          "tools/run_rl_roles.py:3900-3913",
+          "evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:457-470"
+        ],
+        "fact": "run_rl_roles.py не содержит keep_last/retention; журнал фиксирует только итоговый policy_checkpoint. Для v2e keep_last=3 соблюдён и удалил только свои шаги.",
+        "why": "Накопление или потеря промежуточных RL-чекпойнтов не контролируется; для аудита окна прогона это пробел.",
+        "lesson": "LSN-2d16c2bd"
+      }
+    ]
+  },
+  "ad10": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:86-99",
+    "verdict": "PASS по пяти названным стражам",
+    "guards": [
+      {
+        "name": "check_eval_leak",
+        "mutant_tests": [
+          "tools/tests/test_check_eval_leak.py:63 — test_substring_leak_is_red",
+          "tools/tests/test_check_eval_leak.py:77 — test_ngram_window_leak_is_red",
+          "tools/tests/test_check_eval_leak.py:196 — test_token_source_detects_window_leak"
+        ],
+        "selftest": "python3 tools/check_eval_leak.py --selftest → PASS, 8 проверок (чистая пара + мутанты подстроки/окна/нечитаемого входа)"
+      },
+      {
+        "name": "check_reward_isolation",
+        "mutant_tests": [
+          "tools/tests/test_check_reward_isolation.py:326 — импорт судьи в контуре награды → FAIL",
+          "tools/tests/test_check_reward_isolation.py:347 — импорт LLM-клиента → FAIL",
+          "tools/tests/test_check_reward_isolation.py:357 — внешний HTTP-клиент → FAIL",
+          "tools/tests/test_check_reward_isolation.py:451 — отсутствие контура → NOT_VERIFIED"
+        ],
+        "selftest": "встроенного --selftest нет; живой прогон python3 tools/check_reward_isolation.py → PASS, 0 нарушений, 6 судейских модулей вне контура"
+      },
+      {
+        "name": "check_run_heartbeat",
+        "mutant_tests": [
+          "tools/tests/test_check_run_heartbeat.py:30 — упавший прогон без следа → находка",
+          "tools/tests/test_check_run_heartbeat.py:45 — протухший heartbeat → находка",
+          "tools/tests/test_check_run_heartbeat.py:60 — пустой каталог → находка",
+          "tools/tests/test_check_run_heartbeat.py:66 — heartbeat без phase → malformed"
+        ],
+        "selftest": "python3 tools/check_run_heartbeat.py --selftest → 9/9 сценариев"
+      },
+      {
+        "name": "check_run_env_pin",
+        "mutant_tests": [
+          "tools/tests/test_check_run_env_pin.py:33 — нет xla_preallocate → находка",
+          "tools/tests/test_check_run_env_pin.py:39 — autotune строкой → находка",
+          "tools/tests/test_check_run_env_pin.py:45 — нет backend → находка"
+        ],
+        "selftest": "python3 tools/check_run_env_pin.py --selftest → 7/7 сценариев"
+      },
+      {
+        "name": "check_merge_discipline",
+        "mutant_tests": [
+          "tools/tests/test_check_merge_discipline.py:46 — merge без Reviewed-by/Verdict → находка"
+        ],
+        "selftest": "python3 tools/check_merge_discipline.py --selftest → 4/4 сценария"
+      }
+    ],
+    "execution": "pytest не установлен (ModuleNotFoundError), поэтому pytest-файлы не исполнялись. Встроенные selftest четырёх стражей прошли; для check_reward_isolation выполнен живой прогон (PASS). Мутантные тесты check_reward_isolation подтверждены статически по исходникам.",
+    "violations": [],
+    "coverage_note": "Отсутствующих мутантных тестов по пяти названным стражам не найдено. Смежные дыры (check_budget_gate, verify-clean not_measured=ok, build_pins не проверяет длину хеша) вынесены в AD-4/AD-8/AD-12, а не в AD-10."
+  },
+  "ad2": {
+    "rule_ref": "ARCHITECTURE-SPINE.md:21-27",
+    "verdict": "PASS",
+    "what_checked": "Контур награды RLVR: импорты run_rl_roles.py, функции награды, валидаторы ролей, поведенческий страж C-039.",
+    "evidence": [
+      "tools/run_rl_roles.py:64-65 — «Судейская модель (LLM) и внешние API в контур награды не вводятся (AD-2/C-039)»",
+      "tools/run_rl_roles.py:373-456 — reward_r9/r4/r2 на механических валидаторах",
+      "tools/run_rl_roles.py:457-479 — grade_content вызывает eval_roles.parse_content и reward_*",
+      "tools/run_rl_roles.py:861-870 — HTTPProvider только для роллаутов, не для награды",
+      "tools/eval_roles.py:72-87 — импорты stdlib + role_render, без LLM-клиентов",
+      "tools/eval_roles.py:898-931 — valid_r9_contract/valid_r4_item/valid_r2_call: структурные проверки",
+      "python3 tools/check_reward_isolation.py → PASS, 0 нарушений"
+    ],
+    "fact": "Награда — детерминированная функция от структуры ответа и оракула; LLM-судья в контуре отсутствует. HTTP-провайдер подаёт роллауты, но не оценивает их.",
+    "violations": []
+  },
+  "what_changed_since_2026_11_28": [
+    "Появился полный пин v2e: tree_hash, sha256 датасета и токенизатора, seed, base manifest, config_sha256 (stage-journal v2e).",
+    "eval_roles.py теперь пишет pins в acceptance-артефакты (v2d/v2e/rl3-step20); старый v2c-артефакт остался без пинов.",
+    "v2e получил изолированный каталог sft-ckpt-v2e; keep_last=3 удалил только свои шаги (дефект 28.11 не воспроизведён).",
+    "Все пять названных стражей AD-10 имеют мутантные тесты; ранее покрытие было неполным.",
+    "Появился профиль cc-gpu, но без поля gpu: true; gpuq-run и run.lock в репозитории так и не появились.",
+    "Новые ролевые сметы (v2e, eval-v2d, rl-roles-r9) проходят preflight, кроме v2d; C-041 --verify по-прежнему видит только 5 исторических прогонов."
+  ],
+  "board_entries": [
+    {
+      "type": "finding",
+      "id": "F-W2-01",
+      "severity": "critical",
+      "invariant": "AD-4",
+      "title": "Приёмка v2c n=150 без пинов: число 0,98/0,973 нельзя приписывать чекпойнту",
+      "summary": "В evidence/runs/eval-r9-v2c/acceptance-150.json нет pins/health/checkpoint/tree_hash (0 совпадений). При этом role-model-v1 подаёт это как приёмку лучшего чекпойнта v2c.",
+      "evidence": "evidence/runs/eval-r9-v2c/acceptance-150.json:1-57; evidence/facts/role-model-v1-2026-11-28.json:166-168",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-02",
+      "severity": "critical",
+      "invariant": "AD-4",
+      "title": "rl4-anchor не имеет ни журнала, ни приёмки, ни сметы — только narrative",
+      "summary": "Поиск по репозиторию не находит файлов rl4; прогон известен только по R9-CAMPAIGN:73. Все пины AD-4 отсутствуют.",
+      "evidence": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73; evidence/budget/ (нет run_ref rl4)",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-03",
+      "severity": "critical",
+      "invariant": "AD-4/AD-10",
+      "title": "stage_set v2 отсутствует в коде: sft_roles и RLVR ролей не покрыты, pipeline_complete=true только для v1",
+      "summary": "STAGE_SETS содержит только v1; манифест stage_set_version=v1 и пять стадий v1. ADR-078 объявляет v2 действующим, но дельта a4_manifest не исполнена; спайн AD-4 фиксирует v1.",
+      "evidence": "evidence/a4-skeleton-run-manifest.json:3,19-65; tools/a4_manifest.py:93-102; docs/adr/ADR-078-stage-set-v2-otdelnaya-stadiya-sft-roles-rolevoy.md:27,79; ARCHITECTURE-SPINE.md:41",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-04",
+      "severity": "critical",
+      "invariant": "AD-7",
+      "title": "29.11: rl4-anchor и прогон 2 на одной карте; общий фасад :8095; git checkout под работающей стадией",
+      "summary": "Прогон 2 невалиден: no_viable_groups на шаге 1, golden_before 0,3 вместо 0,92. Лок кампании объявлен, но артефакта захвата нет.",
+      "evidence": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73-75; evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:22",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-05",
+      "severity": "critical",
+      "invariant": "AD-8",
+      "title": "v2d: смета после старта; rl4 и прогон 2 — без смет",
+      "summary": "Смета v2d created_at 20:40 при старте 15:41; preflight FAIL. Для rl4-anchor и прогона 2 файлов смет нет. C-041 --verify видит только 5 исторических прогонов.",
+      "evidence": "evidence/budget/axiom-sft-r9-v2d-compact.json:8; .arch/swarm/MISSION-2026-11-28.md:13; docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:73; tools/check_budget_gate.py:67",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-06",
+      "severity": "critical",
+      "invariant": "AD-12",
+      "title": "golden∩train = not_measured, а вердикты n=150 уже вынесены",
+      "summary": "Снапшот roles-v2 собран train-only; golden не смонтирован; overlap-report status=not_measured; verify-clean считает это ok. Число 0 не доказано.",
+      "evidence": "data/datasets/roles-v2/overlap-report.json:35-36; data/datasets/roles-v2/r9/card.json:35-41; evidence/runs/roles-v2-s1337/verify-clean.json:52-69",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-07",
+      "severity": "high",
+      "invariant": "AD-4/AD-8",
+      "title": "Пин-валидатор принимает префикс и путь как полный пин; rl3-журнал пишет used=0.0",
+      "summary": "build_pins проверяет только непустоту tree_hash/tokenizer; 834fe52e даёт complete=true. budget_block жёстко ставит used=0.0 и plan старой сметы 1,5 ч.",
+      "evidence": "tools/eval_roles.py:491-506; tools/run_rl_roles.py:179,3053-3081; evidence/runs/rl3-onpolicy-r9-v2d-full/stage-journal.json:210-215",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "finding",
+      "id": "F-W2-08",
+      "severity": "high",
+      "invariant": "AD-4",
+      "title": "Один базовый чекпойнт — два tree_hash: c2e7102a против feda38cc",
+      "summary": "role-model-v1 фиксирует c2e7102a, v2e journal и r9-v1/r9-v2b — feda38cc для axiom-40m/step-00001221. Нужен канонический пин базы.",
+      "evidence": "evidence/facts/role-model-v1-2026-11-28.json:11; evidence/runs/axiom-sft-r9-v2e/stage-journal.json:135; evidence/facts/gpu-runs-2026-11-28.json:40",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "practice",
+      "id": "P-W2-01",
+      "severity": "high",
+      "invariant": "AD-4",
+      "title": "Пин — только полный хеш, вычисленный инструментом, а не оператором",
+      "summary": "eval_roles должен принимать хеш чекпойнта/токенизатора как вычисленное значение (полные 32–64 hex), а не как непустую строку; acceptance-артефакты — включить в glob C-072. До этого pins.complete=true не доказательство.",
+      "evidence": "tools/eval_roles.py:491-506; CONSTRAINTS.yaml:952-957",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "proposed"
+    },
+    {
+      "type": "question",
+      "id": "Q-W2-01",
+      "severity": "medium",
+      "invariant": "AD-4",
+      "title": "Какой tree_hash канонический для axiom-40m/step-00001221?",
+      "summary": "Два значения в фактах (c2e7102a и feda38cc). Нужно решение архитектора: разные артефакты/алгоритмы или ошибка пина.",
+      "evidence": "evidence/facts/role-model-v1-2026-11-28.json:11; evidence/runs/axiom-sft-r9-v2e/stage-journal.json:135",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "question",
+      "id": "Q-W2-02",
+      "severity": "medium",
+      "invariant": "AD-4",
+      "title": "scale=smoke в журнале v2e — намеренная маркировка или дефект шаблона?",
+      "summary": "Журнал объявляет not_full_stage, но прогон используется как полный SFT-чекпойнт для приёмки. Нужно решение: переклассифицировать прогон или исправить журнал и повторить приёмку.",
+      "evidence": "evidence/runs/axiom-sft-r9-v2e/stage-journal.json:5,103-106",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    },
+    {
+      "type": "question",
+      "id": "Q-W2-03",
+      "severity": "medium",
+      "invariant": "AD-7",
+      "title": "offer-53 считается «сделано» или «предложено»?",
+      "summary": "Ранбук имеет статус «предложен», board-практика — proposed, gpuq-run/run.lock в репозитории отсутствуют, cc-gpu без gpu:true. Если миссия считает offer-53 закрытым, нужна фиксация, что именно поставлено.",
+      "evidence": "docs/reviews/GPU-QUEUE-2026-11-28.ru.md:3,15,163-165; .arch/swarm/profiles.yaml:21-28",
+      "boundaries": ["docs/reviews/**", "evidence/facts/**"],
+      "status": "open"
+    }
+  ],
+  "open_questions": [
+    "Где stage-journal v2d и артефакты rl4-anchor? Без них AD-4/AD-8 по этим прогонам остаются недоказуемыми.",
+    "Какой tree_hash канонический для axiom-40m/step-00001221: c2e7102a или feda38cc?",
+    "scale=smoke в журнале v2e — намеренная маркировка или дефект шаблона? Если намеренная, приёмка n=150 опирается на незакрытую стадию.",
+    "Какой статус у offer-53: «предложено» (артефакты) или «сделано» (текст миссии)?",
+    "Кто и когда измерит golden∩train для roles-v2 и добавит leak_check в карточку?"
+  ],
+  "next": [
+    "Архитектору: дать решение по Q-W2-01/Q-W2-02 и статусу offer-53; без этого часть выводов остаётся с открытой вилкой.",
+    "AD-4: запинить v2d полным вычисленным tree_hash в неизменяемом архиве; добавить sha256 train-compact-v1 в смету/факт; перенести хеш токенизатора в acceptance-артефакты; сделать build_pins строгим (полный hex, вычисление, не оператор).",
+    "AD-4: реализовать stage_set v2 в tools/a4_manifest.py и обновить манифест: sft_roles + rl_roles; pipeline_complete для ролевого пайпа должен быть false до исполнения всех стадий v2.",
+    "AD-7: ввести исполняемый run.lock/gpuq-run и gpu:true у cc-gpu; без этого AD-7 остаётся процедурным.",
+    "AD-8: сметы для rl4-anchor и прогона 2; привести stop_rule rl-roles-r9 к одному потолку; записывать фактический расход в журнал (не 0.0) и пополнить DECLARED_RUN_REFS.",
+    "AD-12: смонтировать golden, прогнать check_eval_leak на реальных train-compact-v1/v2, записать leak_check в карточку; до этого числа приёмок — справочные.",
+    "AD-13: фиксировать захват чекаута артефактом (lock + owner + release) и объявить keep_last для RL-чекпойнтов."
+  ],
+  "acceptance": {
+    "status": "complete_for_audit",
+    "deliverables": [
+      "docs/reviews/W2-INVARIANTS-2026-11-29.ru.md",
+      "evidence/facts/w2-invariants-2026-11-29.json",
+      "docs/reviews/W2-INVARIANTS-2026-11-29.board.jsonl"
+    ],
+    "commit": "невозможен в песочнице: .git ссылается на отсутствующий worktree; запись ограничена docs/reviews/** и evidence/facts/**. Коммит выполняет хост при снятии снапшота.",
+    "overall": "AD-4/7/8/12/13 — FAIL; AD-10 — PASS по пяти стражам; AD-2 — PASS"
+  }
+}

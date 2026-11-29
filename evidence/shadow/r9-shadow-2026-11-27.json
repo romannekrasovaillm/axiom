@@ -53,5 +53,10 @@
       "call_seconds": 900.0
     }
   },
-  "verdict": "FAIL"
+  "verdict": "FAIL",
+  "pins": {
+    "checkpoint": "~/gb10-shared/checkpoints/sft-smoke (SFT-смоук 20 шагов, evidence/a4-run-wire/sft-axiom40m/stage-journal.json)",
+    "tree_hash": "c098cff2",
+    "note": "пин добавлен 29.11.2026 ретроспективно по журналу прогона (правила C-072/C-073); источник значения: evidence/shadow/SHADOW-2026-11-27.md §1; числа артефакта не менялись"
+  }
 }

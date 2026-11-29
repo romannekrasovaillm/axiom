@@ -1,6 +1,6 @@
 # S0a — токенизатор v4 **48 000** (ADR-071): обучен, замерен, отгружен
 
-**Артефакт** `/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json` (4 145 145 Б, sha256 `91bc1f07…`) ·
+**Артефакт** `~/gb10-shared/tokenizer-v4-48k/tokenizer.json` (4 145 145 Б, sha256 `91bc1f07…`) ·
 **манифест** там же `tokenizer-manifest.json` · **совместимость** `tokenizer.compat-0.19.1.json` ·
 **метрики** `.scratch/pipeline-v6/S0a-tokenizer-48k.metrics.json` · **скрипт** `.scratch/pipeline-v6/tok48k/build_48k.py` ·
 2026-11-22, `tokenizers 0.21.4` (пин канона; системный env 0.19.1 не тронут — своя копия в `tok48k/pylibs`).

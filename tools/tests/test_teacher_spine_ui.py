@@ -3,7 +3,9 @@
 Фейковый инстанс — ``ThreadingHTTPServer`` в потоке (тот же приём, что в
 ``tools/tests/test_teacher_think.py``); сеть и GPU не нужны, трафик только по
 loopback.  SSE-ответ собран из fixtures: ``hello`` → ``tool_start`` →
-``tool_end`` → ``turn_done{answer, status:"ok"}``.
+``tool_end`` → ``turn_done{answer, status:"ok"}``.  Как и живой инстанс,
+фейк нумерует ходы (``turn-N`` в ответе ``POST /messages`` и в
+``turn_done``) и реплеит всю историю сессии при каждой подписке на SSE.
 
 Проверяется:
 
@@ -20,7 +22,13 @@ loopback.  SSE-ответ собран из fixtures: ``hello`` → ``tool_start
 * (з) ``--probe`` печатает ``models`` и пробный ответ; текст ошибки 400
   инстанса пробрасывается в отчёт;
 * (и) сессия переиспользуется по умолчанию и пересоздаётся при
-  ``--fresh-session-each``.
+  ``--fresh-session-each``;
+* (к) SSE реплеит историю: ``turn_done`` прошлого хода не принимается за
+  ответ текущего — ответ сопоставляется с ``item.id`` принятого хода;
+* (л) идентификатор хода в ``turn_done`` может быть числовым полем ``turn``;
+* (м) ответ ``POST /messages`` без ``item.id`` — fail-closed (502), а не
+  «первый попавшийся turn_done»;
+* (н) отменённый ``turn_done`` из реплея не мешает ответу нового хода.
 """
 
 from __future__ import annotations
@@ -52,6 +60,8 @@ TOKEN = "stub-spine-ui-to" + "ken-not-a-secret"
 SLOW_MARKER = "МЕДЛЕННО"
 #: Маркер отменённого хода (фейк шлёт turn_done со status=cancelled).
 CANCEL_MARKER = "ОТМЕНА"
+#: Маркер хода с коротким ответом ``ОК`` (для проверки реплея).
+OK_MARKER = "ПЕРВЫЙ ВОПРОС"
 
 
 # --------------------------------------------------------------------------- #
@@ -67,14 +77,22 @@ class FakeSpine:
         *,
         required_token: str = TOKEN,
         create_error: Optional[str] = None,
+        correlation: str = "item_id",
+        announce_item: bool = True,
     ) -> None:
         self.required_token = required_token
         self.create_error = create_error
+        #: Поле идентификатора хода в ``turn_done``: ``item_id`` или ``turn``.
+        self.correlation = correlation
+        #: Ответ ``POST /messages`` несёт ``item.id`` (False — не несёт).
+        self.announce_item = announce_item
         self.cond = threading.Condition()
         self.stopping = threading.Event()
         self.requests: list[dict[str, Any]] = []
         self.sessions: list[str] = []
-        self.pending: dict[str, list[str]] = {}
+        self.pending: dict[str, list[tuple[str, str]]] = {}
+        self.history: dict[str, list[dict[str, Any]]] = {}
+        self.turn_counts: dict[str, int] = {}
         self.epochs: dict[str, int] = {}
         self.cancelled: list[str] = []
         self._serial = 0
@@ -163,9 +181,19 @@ class FakeSpine:
                         self._send_json(400, {"error": "text_required"})
                         return
                     with outer.cond:
-                        outer.pending.setdefault(session_id, []).append(text)
+                        number = outer.turn_counts.get(session_id, 0) + 1
+                        outer.turn_counts[session_id] = number
+                        turn_id = f"turn-{number}"
+                        outer.pending.setdefault(session_id, []).append(
+                            (turn_id, text)
+                        )
                         outer.cond.notify_all()
-                    self._send_json(200, {"ok": True})
+                    if outer.announce_item:
+                        self._send_json(
+                            200, {"accepted": True, "item": {"id": turn_id}}
+                        )
+                    else:
+                        self._send_json(200, {"accepted": True})
                     return
                 with outer.cond:
                     outer.cancelled.append(session_id)
@@ -195,6 +223,7 @@ class FakeSpine:
                     epoch = outer.epochs.get(session_id, 0) + 1
                     outer.epochs[session_id] = epoch
                     outer.cond.notify_all()
+                    replay = list(outer.history.get(session_id, []))
                 self.send_response(200)
                 self.send_header(
                     "Content-Type", "text/event-stream; charset=utf-8"
@@ -204,35 +233,52 @@ class FakeSpine:
                 self.close_connection = True
                 if not self._write_event({"type": "hello", "session": session_id}):
                     return
+                for event in replay:
+                    if not self._write_event(event):
+                        return
                 while not outer.stopping.is_set():
                     with outer.cond:
                         if outer.epochs.get(session_id) != epoch:
                             return
-                        texts = outer.pending.get(session_id) or []
-                        if not texts:
+                        pending = outer.pending.get(session_id) or []
+                        if not pending:
                             outer.cond.wait(0.1)
                             continue
                         if outer.epochs.get(session_id) != epoch:
                             return
-                        text = texts.pop(0)
+                        turn_id, text = pending.pop(0)
                     if SLOW_MARKER in text:
                         time.sleep(3.0)  # turn_done не приходит
                         return
-                    if not self._write_event({"type": "tool_start", "tool": "probe"}):
-                        return
-                    if not self._write_event(
-                        {"type": "tool_end", "tool": "probe", "status": "ok"}
-                    ):
-                        return
                     cancelled = CANCEL_MARKER in text
-                    if not self._write_event(
-                        {
-                            "type": "turn_done",
-                            "answer": "" if cancelled else _answer(text),
-                            "status": "cancelled" if cancelled else "ok",
-                        }
-                    ):
-                        return
+                    events = [
+                        {"type": "tool_start", "tool": "probe"},
+                        {"type": "tool_end", "tool": "probe", "status": "ok"},
+                        self._turn_done(
+                            turn_id,
+                            "" if cancelled else _answer(text),
+                            "cancelled" if cancelled else "ok",
+                        ),
+                    ]
+                    with outer.cond:
+                        outer.history.setdefault(session_id, []).extend(events)
+                    for event in events:
+                        if not self._write_event(event):
+                            return
+
+            def _turn_done(
+                self, turn_id: str, answer: str, status: str
+            ) -> dict[str, Any]:
+                event: dict[str, Any] = {
+                    "type": "turn_done",
+                    "answer": answer,
+                    "status": status,
+                }
+                if outer.correlation == "item_id":
+                    event["item_id"] = turn_id
+                elif outer.correlation == "turn":
+                    event["turn"] = int(turn_id.split("-", 1)[1])
+                return event
 
             def _write_event(self, payload: dict[str, Any]) -> bool:
                 data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -329,6 +375,8 @@ class FakeSpine:
 def _answer(text: str) -> str:
     if text.strip().startswith("/"):
         return "режим свободный"
+    if OK_MARKER in text:
+        return "ОК"
     return "ответ на: " + text
 
 
@@ -658,3 +706,91 @@ def test_fresh_session_each_creates_new_session(tmp_path):
             assert gateway.post(chat_payload("два"))[0] == 200
             _requests, sessions, _cancelled = fake.snapshot()
             assert len(sessions) == 2
+
+
+# --------------------------------------------------------------------------- #
+# (к) реплей истории SSE: прошлый turn_done не становится ответом текущего хода
+# --------------------------------------------------------------------------- #
+
+
+def test_replayed_turn_done_is_ignored(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+            status1, body1 = gateway.post(chat_payload(OK_MARKER))
+            assert status1 == 200
+            first = json.loads(body1)["choices"][0]["message"]["content"]
+            assert first == "ОК"
+
+            status2, body2 = gateway.post(chat_payload("Назови столицу Франции"))
+            assert status2 == 200
+            second = json.loads(body2)["choices"][0]["message"]["content"]
+            assert second == "ответ на: Ты система.\n\nНазови столицу Франции"
+            assert second != first, "второй ответ — реплей turn_done прошлого хода"
+
+            _requests, sessions, _cancelled = fake.snapshot()
+            assert len(sessions) == 1, "оба хода идут в одной сессии с историей"
+
+
+# --------------------------------------------------------------------------- #
+# (л) идентификатор хода в turn_done может быть числовым полем turn
+# --------------------------------------------------------------------------- #
+
+
+def test_turn_field_correlates_with_accepted_item(tmp_path):
+    with FakeSpine(correlation="turn") as fake:
+        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+            status1, body1 = gateway.post(chat_payload(OK_MARKER))
+            assert status1 == 200
+            assert json.loads(body1)["choices"][0]["message"]["content"] == "ОК"
+
+            status2, body2 = gateway.post(chat_payload("Второй вопрос"))
+            assert status2 == 200
+            assert (
+                json.loads(body2)["choices"][0]["message"]["content"]
+                == "ответ на: Ты система.\n\nВторой вопрос"
+            )
+
+
+# --------------------------------------------------------------------------- #
+# (м) ответ POST /messages без item.id — fail-closed, а не первый turn_done
+# --------------------------------------------------------------------------- #
+
+
+def test_missing_item_id_fails_closed(tmp_path):
+    with FakeSpine(announce_item=False) as fake:
+        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+            status, body = gateway.post(chat_payload("Привет"))
+            assert status == 502
+            assert "item.id" in body
+            assert "fail-closed" in body
+            assert TOKEN not in body
+            assert TOKEN not in "\n".join(gateway.logs)
+
+            texts = [
+                entry["json"]["text"]
+                for entry in fake.posts("/messages")
+                if isinstance(entry["json"], dict)
+            ]
+            assert texts == ["Ты система.\n\nПривет"]
+            _requests, _sessions, cancelled = fake.snapshot()
+            assert cancelled == [], "fail-closed не отменяет сессию"
+
+
+# --------------------------------------------------------------------------- #
+# (н) отменённый turn_done из реплея не мешает ответу нового хода
+# --------------------------------------------------------------------------- #
+
+
+def test_replayed_cancelled_turn_done_is_ignored(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+            status1, body1 = gateway.post(chat_payload(CANCEL_MARKER))
+            assert status1 == 502
+            assert "cancelled" in body1
+
+            status2, body2 = gateway.post(chat_payload("После отмены"))
+            assert status2 == 200
+            assert (
+                json.loads(body2)["choices"][0]["message"]["content"]
+                == "ответ на: Ты система.\n\nПосле отмены"
+            )

@@ -16,12 +16,14 @@
 * ``POST /api/sessions`` ``{workspace}`` — точный состав полей сервер
   подсказывает текстом ошибки 400 (пробрасывается в отчёт ``--probe``);
 * ``POST /api/sessions/{id}/model`` ``{name}``;
-  ``POST /api/sessions/{id}/messages`` ``{text}``;
+  ``POST /api/sessions/{id}/messages`` ``{text}`` — принимает сообщение и
+  отвечает ``{"accepted": true, "item": {"id": "turn-N", …}}``;
   ``POST /api/sessions/{id}/cancel``;
 * ``GET /api/sse-ticket`` → билет; ``GET /api/sessions/{id}/events?ticket=…`` —
   SSE; ``data:``-строки — JSON с полем ``type`` (``hello``,
   ``scheduler_state``, ``tool_start``, ``tool_end``, ``turn_done``,
-  ``gate_check``, …); ``turn_done`` несёт ``answer`` и ``status``;
+  ``gate_check``, …); ``turn_done`` несёт ``answer``, ``status`` и
+  идентификатор хода (``item_id``, в части версий — ``turn``);
   ``status == "cancelled"`` — не ответ.
 
 Поведение шлюза:
@@ -32,8 +34,13 @@
   отправляется ``--mode-command`` (по умолчанию ``/mode free``) обычным
   сообщением; модель — поле ``model`` запроса, иначе ``--model``, иначе
   ``models.default`` из ``/api/state`` (смена — ``POST /model``);
-* ответ — ``answer`` из ``turn_done``; ``usage`` — оценка по символам/4 с
-  пометкой ``x_usage_estimated: true``;
+* ответ — ``answer`` из ``turn_done`` принятого хода: событие сверяется с
+  ``item.id`` из ответа ``POST /messages`` (допустим и ``item_id`` верхнего
+  уровня); SSE реплеит историю сессии с начала, поэтому ``turn_done``
+  прошлых ходов игнорируются; нет ``item.id`` в ответе на сообщение —
+  fail-closed (ошибка), нет совпадающего ``turn_done`` до дедлайна —
+  таймаут хода; ``usage`` — оценка по символам/4 с пометкой
+  ``x_usage_estimated: true``;
 * сессия переиспользуется, история накапливается; ``--fresh-session-each``
   создаёт новую сессию на каждый запрос;
 * ``--timeout`` — на ход: при таймауте сессия отменяется (``/cancel``) и
@@ -44,7 +51,7 @@ CLI::
 
     python3 tools/teacher_spine_ui.py serve [--port 8766] [--spine-url URL] …
     python3 tools/teacher_spine_ui.py --probe [--model ИМЯ]
-    python3 tools/teacher_spine_ui.py --selftest   # без сети: SSE-парсер
+    python3 tools/teacher_spine_ui.py --selftest   # без сети: SSE и корреляция
 
 Зависимости — только stdlib (urllib/http.server/threading).  GPU не нужен.
 """
@@ -102,10 +109,21 @@ SELFTEST_FIXTURE = (
     b'data: {"type":"hello","session":"selftest"}\n\n'
     b'data: {"type":"tool_start","tool":"probe"}\n\n'
     b'data: {"type":"tool_end","tool":"probe","status":"ok"}\n\n'
-    b'data: {"type":"turn_done","answer":"\xd0\x9e\xd0\x9a","status":"ok"}\n\n'
+    b'data: {"type":"turn_done","item_id":"turn-1",'
+    b'"answer":"\xd0\x9e\xd0\x9a","status":"ok"}\n\n'
 )
 #: Фикстура ``--selftest``: отменённый ход не является ответом.
-SELFTEST_CANCELLED = b'data: {"type":"turn_done","answer":"","status":"cancelled"}\n\n'
+SELFTEST_CANCELLED = (
+    b'data: {"type":"turn_done","item_id":"turn-2",'
+    b'"answer":"","status":"cancelled"}\n\n'
+)
+#: Фикстура ``--selftest``: реплей прошлого хода перед ответом текущего.
+SELFTEST_REPLAY = (
+    b'data: {"type":"turn_done","item_id":"turn-1",'
+    b'"answer":"\xd0\x9e\xd0\x9a","status":"ok"}\n\n'
+    b'data: {"type":"turn_done","item_id":"turn-2",'
+    b'"answer":"\xd0\x9f\xd0\xb0\xd1\x80\xd0\xb8\xd0\xb6","status":"ok"}\n\n'
+)
 
 _LOG_LOCK = threading.Lock()
 
@@ -273,15 +291,95 @@ def parse_sse_event(data: str) -> Optional[dict[str, Any]]:
     return None
 
 
-def turn_answer(events: Iterable[dict[str, Any]]) -> str:
-    """Дождаться ``turn_done`` и вернуть ``answer``; cancelled — не ответ."""
+def turn_id_text(value: Any) -> Optional[str]:
+    """Строковая форма идентификатора хода; ``bool``/пустое значение — None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    return None
+
+
+def accepted_turn_id(response: Any) -> str:
+    """Идентификатор принятого хода из ответа ``POST /messages``.
+
+    Контракт инстанса — ``{"accepted": true, "item": {"id": "turn-N", …}}``.
+    Без идентификатора нельзя отличить ``turn_done`` своего хода от реплея
+    истории: это fail-closed, а не «первый попавшийся turn_done».
+    """
+    if isinstance(response, dict):
+        item = response.get("item")
+        candidates = (
+            item.get("id") if isinstance(item, dict) else None,
+            response.get("item_id"),
+        )
+        for candidate in candidates:
+            turn_id = turn_id_text(candidate)
+            if turn_id is not None:
+                return turn_id
+        if response.get("accepted") is False:
+            raise SpineError(
+                "POST /api/sessions/{id}/messages: сообщение не принято "
+                "(accepted=false)"
+            )
+    raise SpineError(
+        "POST /api/sessions/{id}/messages: в ответе нет item.id — "
+        "ход нельзя сопоставить с turn_done (fail-closed)"
+    )
+
+
+def event_turn_id(event: dict[str, Any]) -> Optional[str]:
+    """Идентификатор хода в ``turn_done``: ``item_id``, ``item.id`` или ``turn``."""
+    for key in ("item_id", "turn"):
+        turn_id = turn_id_text(event.get(key))
+        if turn_id is not None:
+            return turn_id
+    item = event.get("item")
+    if isinstance(item, dict):
+        return turn_id_text(item.get("id"))
+    return None
+
+
+def _bare_turn_id(turn_id: str) -> str:
+    """``turn-N`` → ``N``: поле ``turn`` бывает числом, ``item.id`` — строкой."""
+    prefix = "turn-"
+    return turn_id[len(prefix) :] if turn_id.startswith(prefix) else turn_id
+
+
+def turns_match(expected: str, actual: Optional[str]) -> bool:
+    """Совпадает ли идентификатор ``turn_done`` с принятым ходом."""
+    if actual is None:
+        return False
+    return expected == actual or _bare_turn_id(expected) == _bare_turn_id(actual)
+
+
+def turn_answer(
+    events: Iterable[dict[str, Any]], expected_turn: Optional[str] = None
+) -> str:
+    """Дождаться ``turn_done`` ожидаемого хода и вернуть ``answer``.
+
+    ``turn_done`` чужих ходов (реплей истории при подписке на SSE) и события
+    без идентификатора пропускаются; cancelled у ожидаемого хода — не ответ.
+    ``expected_turn is None`` — без корреляции (только для фикстур selftest).
+    """
     for event in events:
         if event.get("type") != "turn_done":
+            continue
+        if expected_turn is not None and not turns_match(
+            expected_turn, event_turn_id(event)
+        ):
             continue
         if str(event.get("status") or "") == "cancelled":
             raise TurnCancelled("turn_done: status=cancelled")
         answer = event.get("answer")
         return "" if answer is None else str(answer)
+    if expected_turn is not None:
+        raise SpineError(
+            f"SSE-поток завершился без turn_done принятого хода {expected_turn}"
+        )
     raise SpineError("SSE-поток завершился без turn_done")
 
 
@@ -414,10 +512,12 @@ class SpineClient:
             "POST", self._session_path(session_id, "model"), {"name": name}
         )
 
-    def send_message(self, session_id: str, text: str) -> None:
-        self._request_json(
+    def send_message(self, session_id: str, text: str) -> str:
+        """Отправить сообщение; вернуть id принятого хода для корреляции SSE."""
+        value = self._request_json(
             "POST", self._session_path(session_id, "messages"), {"text": text}
         )
+        return accepted_turn_id(value)
 
     def cancel(self, session_id: str) -> None:
         self._request_json("POST", self._session_path(session_id, "cancel"), {})
@@ -548,38 +648,39 @@ class SpineGateway:
             return self._default_model
 
     def _run_turn(self, session: Session, text: str) -> str:
-        """Один ход: билет → SSE → сообщение → ``turn_done.answer``."""
+        """Один ход: билет → SSE → сообщение → ``turn_done`` своего хода."""
         deadline = time.monotonic() + float(self.config.timeout)
         ticket = self._client.sse_ticket()
         response = self._client.open_events(session.session_id, ticket)
         try:
-            self._client.send_message(session.session_id, text)
-            return self._read_turn(response, deadline)
+            turn_id = self._client.send_message(session.session_id, text)
+            return self._read_turn(response, deadline, turn_id)
         finally:
             try:
                 response.close()
             except OSError:
                 pass
 
-    def _read_turn(self, response: Any, deadline: float) -> str:
+    def _read_turn(self, response: Any, deadline: float, turn_id: str) -> str:
         try:
-            for data in iter_sse_data(_response_chunks(response, deadline)):
-                event = parse_sse_event(data)
-                if event is None or event.get("type") != "turn_done":
-                    continue
-                if str(event.get("status") or "") == "cancelled":
-                    raise TurnCancelled("turn_done: status=cancelled")
-                answer = event.get("answer")
-                return "" if answer is None else str(answer)
+            events = (
+                event
+                for event in (
+                    parse_sse_event(data)
+                    for data in iter_sse_data(_response_chunks(response, deadline))
+                )
+                if event is not None
+            )
+            return turn_answer(events, turn_id)
         except TimeoutError as exc:
             raise TurnTimeout(
-                f"нет turn_done за {float(self.config.timeout):g} с"
+                f"нет turn_done хода {turn_id} за {float(self.config.timeout):g} с"
             ) from exc
         except OSError as exc:
             raise SpineError(
-                f"SSE-поток оборван без turn_done: {type(exc).__name__}: {exc}"
+                f"SSE-поток оборван без turn_done хода {turn_id}: "
+                f"{type(exc).__name__}: {exc}"
             ) from exc
-        raise SpineError("SSE-поток закрылся без turn_done")
 
     def _cancel_and_drop(self, slot: _Slot, session: Optional[Session]) -> None:
         """Таймаут: отменить ход на инстансе и вернуть ячейку пула пустой."""
@@ -846,7 +947,7 @@ def probe(args: argparse.Namespace) -> int:
 
 
 def selftest() -> int:
-    """Без сети: внутренний SSE-парсер на фикстуре полного хода."""
+    """Без сети: SSE-парсер и корреляция хода (включая реплей) на фикстурах."""
     try:
         events = [
             event
@@ -858,7 +959,7 @@ def selftest() -> int:
         types = [str(event.get("type")) for event in events]
         if types != ["hello", "tool_start", "tool_end", "turn_done"]:
             raise AssertionError(f"порядок событий: {types}")
-        if turn_answer(events) != "ОК":
+        if turn_answer(events, "turn-1") != "ОК":
             raise AssertionError("answer из turn_done не извлечён")
         pieces = [
             SELFTEST_FIXTURE[:17],
@@ -872,8 +973,24 @@ def selftest() -> int:
             )
             if event is not None
         ]
-        if turn_answer(split_events) != "ОК":
+        if turn_answer(split_events, "turn-1") != "ОК":
             raise AssertionError("парсер неустойчив к разбиению потока на порции")
+        replay = [
+            event
+            for event in (
+                parse_sse_event(data) for data in iter_sse_data([SELFTEST_REPLAY])
+            )
+            if event is not None
+        ]
+        if turn_answer(replay, "turn-2") != "Париж":
+            raise AssertionError(
+                "turn_done прошлого хода принят как ответ текущего (реплей)"
+            )
+        numeric_turn = [
+            {"type": "turn_done", "turn": 3, "answer": "три", "status": "ok"}
+        ]
+        if turn_answer(numeric_turn, "turn-3") != "три":
+            raise AssertionError("поле turn не сопоставлено с item.id хода")
         cancelled = [
             event
             for event in (
@@ -882,14 +999,25 @@ def selftest() -> int:
             if event is not None
         ]
         try:
-            turn_answer(cancelled)
+            turn_answer(cancelled, "turn-2")
         except TurnCancelled:
             pass
         else:
             raise AssertionError("turn_done со status=cancelled принят как ответ")
+        if accepted_turn_id({"accepted": True, "item": {"id": "turn-7"}}) != "turn-7":
+            raise AssertionError("item.id не извлечён из ответа POST /messages")
+        try:
+            accepted_turn_id({"accepted": True})
+        except SpineError:
+            pass
+        else:
+            raise AssertionError(
+                "ответ POST /messages без item.id принят (нужен fail-closed)"
+            )
         print(
-            "selftest: ok (SSE hello → tool_start → tool_end → turn_done, "
-            "answer=ОК; cancelled отклонён)"
+            "selftest: ok (SSE hello → tool_start → tool_end → turn_done; "
+            "ответ сопоставлен с item.id/turn, реплей прошлого хода пропущен; "
+            "cancelled и ответ без item.id отклонены)"
         )
         return 0
     except Exception as exc:  # noqa: BLE001 — selftest возвращает код, не стек
@@ -920,7 +1048,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--selftest",
         action="store_true",
-        help="без сети: прогнать внутренний SSE-парсер на фикстуре",
+        help="без сети: прогнать SSE-парсер и корреляцию хода на фикстурах",
     )
     parser.add_argument("--host", default=DEFAULT_HOST, help="адрес прослушивания")
     parser.add_argument(

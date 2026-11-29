@@ -133,6 +133,26 @@ class ToyBackend:
             previous = int(token)
         return logps, entropies
 
+    def clone_params(self, params) -> dict:
+        """Немедленная копия параметров (якорь ``ref_params``)."""
+        return {"W": [row[:] for row in params["W"]], "b": list(params["b"])}
+
+    def masked_logprobs(self, params, prompt_ids, response_ids, allowed_mask):
+        """``logp_raw − logZ_allowed`` по токенам ответа (якорь ``masked_pg``)."""
+        logps: list[float] = []
+        previous = int(prompt_ids[-1])
+        for index, token in enumerate(response_ids):
+            logits = self._logits(params, previous)
+            lse = self._logsumexp(logits)
+            q = [value - lse for value in logits]
+            row = allowed_mask[index]
+            allowed_q = [q[v] for v in range(self.vocab_size) if row[v]]
+            if not allowed_q:
+                raise rl.StageError("toy masked_logprobs: пустая allowed-маска")
+            logps.append(q[int(token)] - self._logsumexp(allowed_q))
+            previous = int(token)
+        return logps
+
     def loss_and_grad(
         self,
         params,
@@ -660,6 +680,150 @@ def test_toy_optimizer_without_ids_is_fail_closed():
     assert metrics["rollouts_updated"] == 0
     assert optimizer.steps_updated == 0
     assert optimizer.tree_hash() == before
+
+
+# --------------------------------------------------------------------------- #
+# Замороженный якорь (--beta > 0, итерация №2): ref_params/ref_logprobs
+# --------------------------------------------------------------------------- #
+
+
+def _tiny_anchor_optimizer(**overrides) -> "rl.PolicyOptimizer":
+    """Tiny-носитель net/ (host-only) с пином сида; ``beta`` — из overrides."""
+    return rl.PolicyOptimizer(
+        rl.tiny_model_config(), seed=1337, lr=1e-3, **overrides
+    )
+
+
+def test_anchor_ref_logprobs_equal_initial_policy_logprobs():
+    """(а) β>0: ref_logprobs — logp стартовых параметров (прямой вызов до шага)."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    import numpy as np
+
+    optimizer = _tiny_anchor_optimizer(beta=0.1)
+    backend = optimizer.backend
+    assert optimizer.ref_params is not None
+    initial = backend.clone_params(optimizer.params)
+    groups = [make_group([1.0, 0.0, 1.0, 0.0])]
+    expected = [
+        backend.logprobs(
+            initial, rollout.spec.prompt_ids, rollout.spec.response_ids
+        )[0]
+        for rollout in groups[0].rollouts
+    ]
+    metrics = optimizer.step_groups(groups, step=0)
+    assert metrics["status"] == "ok"
+    for rollout, want in zip(groups[0].rollouts, expected):
+        assert len(rollout.spec.ref_logprobs) == len(want)
+        assert len(want) == len(rollout.spec.response_ids)
+        np.testing.assert_allclose(
+            np.asarray(rollout.spec.ref_logprobs),
+            np.asarray(want),
+            rtol=1e-5,
+            atol=1e-5,
+        )
+
+
+def test_anchor_beta_changes_second_step_update():
+    """(б) шаг при β=0,1 отличается от шага при β=0 (веса после шагов).
+
+    На первом шаге политика совпадает с якорем (KL = 0), поэтому веса
+    совпадают; расхождение даёт второй шаг.
+    """
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    with_beta = _tiny_anchor_optimizer(beta=0.1)
+    without_beta = _tiny_anchor_optimizer(beta=0.0)
+    assert with_beta.ref_params is not None
+    assert without_beta.ref_params is None
+    assert with_beta.ref_tree_hash == without_beta.tree_hash_before
+    assert with_beta.tree_hash_before == without_beta.tree_hash_before
+
+    with_beta.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=0)
+    without_beta.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=0)
+    assert with_beta.tree_hash() == without_beta.tree_hash()
+
+    with_beta.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=1)
+    without_beta.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=1)
+    assert with_beta.steps_updated == without_beta.steps_updated == 2
+    assert with_beta.tree_hash() != without_beta.tree_hash()
+
+
+def test_anchor_ref_kl_mean_finite_and_nonnegative():
+    """(в) ref_kl_mean конечен и неотрицателен (на первом шаге ровно 0)."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    optimizer = _tiny_anchor_optimizer(beta=0.1)
+    first = optimizer.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=0)
+    assert first["ref_kl_mean"] is not None
+    assert math.isfinite(first["ref_kl_mean"])
+    assert first["ref_kl_mean"] >= 0.0
+    assert first["ref_kl_mean"] == pytest.approx(0.0, abs=1e-6)
+    second = optimizer.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=1)
+    assert second["ref_kl_mean"] is not None
+    assert math.isfinite(second["ref_kl_mean"])
+
+
+def test_anchor_ref_params_frozen_after_steps():
+    """(г) якорь не меняется: ref_tree_hash совпадает с tree_hash_before."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    optimizer = _tiny_anchor_optimizer(beta=0.1)
+    before = optimizer.tree_hash_before
+    ref_hash = optimizer.ref_tree_hash
+    assert ref_hash == before
+    optimizer.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=0)
+    optimizer.step_groups([make_group([1.0, 0.0, 1.0, 0.0])], step=1)
+    assert optimizer.tree_hash() != before
+    assert optimizer.ref_tree_hash == before == ref_hash
+    assert optimizer.backend.tree_hash(optimizer.ref_params) == before
+    assert optimizer.anchor_block() == {
+        "enabled": True,
+        "beta": 0.1,
+        "ref_tree_hash": before,
+    }
+
+
+def test_jax_masked_pg_anchor_ref_logprobs_match_mask():
+    """masked_pg: ref_logprobs под ref_params = ``logp_raw − logZ`` (маска)."""
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    import numpy as np
+
+    cfg = rl.tiny_model_config()
+    optimizer = rl.PolicyOptimizer(
+        cfg,
+        seed=1337,
+        lr=1e-3,
+        beta=0.1,
+        objective="masked_pg",
+        mask_fn=_no_mask_penalty,
+    )
+    backend = optimizer.backend
+    groups = [make_group([1.0, 0.0, 1.0, 0.0])]
+    expected = []
+    for rollout in groups[0].rollouts:
+        mask = _no_mask_penalty(rollout)
+        expected.append(
+            backend.masked_logprobs(
+                optimizer.ref_params,
+                rollout.spec.prompt_ids,
+                rollout.spec.response_ids,
+                mask,
+            )
+        )
+    metrics = optimizer.step_groups(groups, step=0)
+    assert metrics["status"] == "ok"
+    assert metrics["ref_kl_mean"] == pytest.approx(0.0, abs=1e-5)
+    for rollout, want in zip(groups[0].rollouts, expected):
+        assert len(rollout.spec.ref_logprobs) == len(want)
+        np.testing.assert_allclose(
+            np.asarray(rollout.spec.ref_logprobs),
+            np.asarray(want),
+            rtol=1e-5,
+            atol=1e-5,
+        )
+    assert optimizer.ref_tree_hash == optimizer.tree_hash_before
 
 
 # --------------------------------------------------------------------------- #

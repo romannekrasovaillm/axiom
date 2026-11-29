@@ -1,0 +1,47 @@
+{
+  "schema": "axiom-role-measurement/1",
+  "date": "2026-11-29",
+  "subject": "RLVR R9: гейт входа ADR-084 §2 не пройден ни одним кандидатом (v2c, v2e); стадия не запускалась, 0 шагов оптимизатора",
+  "code": "коммит 18be43ab ветки прогона claude-code-1795925948279000475-61321-0 (фасад --return-ids, gen_rollouts --require-ids, пятая метрика гейта json_valid, --pad-bucket); 91 тест зелёные; влитие — из терминала владельца",
+  "candidates": {
+    "v2c": {"checkpoint": "~/gb10-shared/checkpoints/sft-checkpoints-v2c-archive/sft_step_4000", "tree_hash": "b7763d34", "layout": "render none (JSON-журнал)"},
+    "v2e": {"checkpoint": "~/gb10-shared/checkpoints/sft-ckpt-v2e", "tree_hash": "b63db00e", "layout": "compact-v1"}
+  },
+  "gate": {
+    "command": "tools/gen_rollouts.py --gate-only … --num-prompts 4 --group-size 8 --temperature 1.0 --top-p 0.95 --max-new-tokens 384 --require-ids",
+    "conditions": "фасад --decode-guard none --return-ids; роллауты без маски (под грамматикой декод 12,9–44,6 ток/с — ниже порога гейта, ADR-084 поправка 29.11)",
+    "v2c": {"contract_shape": 1.0, "reward_std": 0.0, "decode_toks": 55.917, "overflow_p95": 0.113892, "ids_present": true, "records_with_ids": 32, "passed": false, "artifact": "evidence/rl-roles-gate-20261129/gate-v2c.json"},
+    "v2e": {"contract_shape": 1.0, "reward_std": 0.0, "decode_toks": 66.425, "overflow_p95": 0.066406, "ids_present": true, "records_with_ids": 32, "passed": false, "artifact": "evidence/rl-roles-gate-20261129/gate-v2e.json"},
+    "thresholds": {"contract_shape": 0.9, "reward_std": 0.2, "overflow_p95_max": 1.0, "decode_toks_min": 90.0},
+    "failed": ["reward_std 0,0 < 0,2 (обоих кандидатов)", "decode_toks 55,9 и 66,4 < 90 (обоих кандидатов)"]
+  },
+  "diagnostic": {
+    "design": "те же первые 4 записи train-файла, группа 8, без маски; v2c при T = 1,0 / 0,7 / 0,5; v2e при T = 1,0; награда пересчитана офлайн tools/run_rl_roles.py::grade_content",
+    "v2c": {"T1.0": {"n": 32, "json_valid": 0.0, "reward_mean": 0.0, "constant_groups": "4/4", "stop_reasons": {"eos": 30, "max_tokens": 2}, "tokens_per_sec_median": 62.1},
+            "T0.7": {"n": 32, "json_valid": 0.0, "reward_mean": 0.0, "constant_groups": "4/4", "stop_reasons": {"eos": 25, "max_tokens": 7}, "tokens_per_sec_median": 70.4},
+            "T0.5": {"n": 32, "json_valid": 0.0, "reward_mean": 0.0, "constant_groups": "4/4", "stop_reasons": {"eos": 25, "max_tokens": 7}, "tokens_per_sec_median": 69.6}},
+    "v2e": {"T1.0": {"n": 32, "json_valid": 0.0, "reward_mean": 0.0, "constant_groups": "4/4", "stop_reasons": {"eos": 28, "max_tokens": 4}, "tokens_per_sec_median": 65.3}},
+    "recount_v2c_T1.0": {
+      "json_loads_ok": "9 из 32 — синтаксически валидный JSON, но не проходит схему: ключа conflicts_with_prior_decisions нет ни в одном из 32 ответов (модель пишет conflicts_with_bigstep_decisions, conflicts_with_profile_pinned_…, conflicts_with_corruption_status, conflicts_with_partial_questions)",
+      "json_loads_fail": "23 из 32 — незакрытые строки/скобки, испорченные разделители",
+      "answer_chars_median": 584,
+      "completion_tokens_median": 175
+    },
+    "ids_in_cassette": "128 из 128 записей несут prompt_ids и response_ids — живой путь «фасад → кассета → шаг оптимизатора» по id работает (--return-ids)",
+    "artifacts": "evidence/rl-roles-gate-20261129/diag-summary.json и diag-*.jsonl (кассеты)"
+  },
+  "data_finding": {
+    "observation": "цели train-набора R9 — шаблонные фразы с подставленным идентификатором шага: «источник <source>; шаг step:<id> учтён по журналу», «все шаги, включая step:<id>, исполнены с exit_code=0»; в head train.jsonl встречаются ссылки на идентификаторы, которых нет в показанном журнале, вплоть до обрывков предложений («шаг step:Приватный-корпус-не-покидает-контур-AD-6 учтён по журналу»)",
+    "consequence": "выдуманные ссылки в ответах модели (104–174 на 150) наследуются от шаблона данных, а не от 510 записей, удалённых в v2 (v2e дала 168 против 174 у v2d — фильтр не помог)",
+    "implication": "чтобы снять invented_step_refs, цель должна ссылаться только на идентификаторы из показанного журнала (или не ссылаться вовсе) — это правка генератора данных и новый SFT, а не RLVR"
+  },
+  "decode_metric_note": "критерий гейта ≥ 90 ток/с считается как completion_tokens / latency всего запроса (префилл + декод + HTTP). При ответе 175–384 токена и TTFT 2–2,6 с метрика даёт 56–70 ток/с при чистой скорости декода ≈ 96 ток/с; порог достижим только при ответах ≳ 700 токенов. Критерий защищал бюджет роллаутов, но измеряет не то: 640 роллаутов по 175 токенов при 62 ток/с — это 30 минут, бюджет сходится.",
+  "verdict": "RLVR НЕ ЗАПУЩЕН: гейт входа fail-closed по двум условиям; шаги оптимизатора не исполнялись, чекпойнт политики не создавался; RL-чекпойнта нет, используется SFT-чекпойнт (v2c — лучший, v2d — инкумбент компактного контракта).",
+  "gpu_spent_hours": 0.23,
+  "budget": "evidence/budget/axiom-rl-roles-r9-v1.json (потолок 3,0 GPU-ч; израсходовано 0,23 на гейт и диагностику; смоки и рабочий прогон не запускались)",
+  "unblock_options": [
+    "A. Поправка ADR-084 §2/§3a владельцем: критерий скорости заменить на бюджетный (например, p95 времени роллаута ≤ 15 с и кассета ≤ 40 мин), роллауты — под грамматикой по §3a; для этого нужен флаг фасада «температура запроса под guard» (сейчас T принудительно 0 → 8 одинаковых сэмплов в группе). Код — через кодовый харнесс, затем смоук и 20 шагов.",
+    "B. Ускорить декод под грамматикой до ≥ 90 ток/с (инженерия: батчинг/кэш масок в RoleJsonGrammar) и добавить температуру запроса под guard; гейт остаётся прежним.",
+    "C. Не запускать RLVR на этой базе (ADR-082 Expiry 20.12: смена носителя — LoRA на внешней базе или отказ от роли), а вложиться в данные R9: цель без шаблонных step:-ссылок → новый SFT."
+  ]
+}

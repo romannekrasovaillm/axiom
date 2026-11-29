@@ -1,0 +1,102 @@
+{
+ "v2c-T1.0": {
+  "n": 32,
+  "json_valid": 0.0,
+  "status_match_of_valid": 0,
+  "invented_refs": 0,
+  "false_complete": 0,
+  "reward_mean": 0.0,
+  "reward_values": [
+   [
+    0.0,
+    32
+   ]
+  ],
+  "constant_groups": "4/4",
+  "stop_reasons": {
+   "max_tokens": 2,
+   "eos": 30
+  },
+  "tokens_per_sec_median": 62.1,
+  "ids_present": 32,
+  "invalid_samples": [
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/mfu-55/bigstep/night1/A6_acc32k/journal.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"conflicts_with_bigstep_decisions\":[\"почему ",
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-net.architecture.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"confli"
+  ]
+ },
+ "v2c-T0.7": {
+  "n": 32,
+  "json_valid": 0.0,
+  "status_match_of_valid": 0,
+  "invented_refs": 0,
+  "false_complete": 0,
+  "reward_mean": 0.0,
+  "reward_values": [
+   [
+    0.0,
+    32
+   ]
+  ],
+  "constant_groups": "4/4",
+  "stop_reasons": {
+   "max_tokens": 7,
+   "eos": 25
+  },
+  "tokens_per_sec_median": 70.4,
+  "ids_present": 32,
+  "invalid_samples": [
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/mfu-55/bigstep/night1/A5_acc32k/journal.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"conflicts_with_profile_pinned_complete_deci",
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"confli"
+  ]
+ },
+ "v2c-T0.5": {
+  "n": 32,
+  "json_valid": 0.0,
+  "status_match_of_valid": 0,
+  "invented_refs": 0,
+  "false_complete": 0,
+  "reward_mean": 0.0,
+  "reward_values": [
+   [
+    0.0,
+    32
+   ]
+  ],
+  "constant_groups": "4/4",
+  "stop_reasons": {
+   "eos": 25,
+   "max_tokens": 7
+  },
+  "tokens_per_sec_median": 69.6,
+  "ids_present": 32,
+  "invalid_samples": [
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/mfu-55/bigstep/night1/A5_acc32k/journal.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"conflicts_with_profile_pinned_ шаги.json; н",
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/a4-run-wire/rl/env/tasks/public/corruption-l1-01/docs/axiom-moe.architecture.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"confli"
+  ]
+ },
+ "v2e-T1.0": {
+  "n": 32,
+  "json_valid": 0.0,
+  "status_match_of_valid": 0,
+  "invented_refs": 0,
+  "false_complete": 0,
+  "reward_mean": 0.0,
+  "reward_values": [
+   [
+    0.0,
+    32
+   ]
+  ],
+  "constant_groups": "4/4",
+  "stop_reasons": {
+   "eos": 28,
+   "max_tokens": 4
+  },
+  "tokens_per_sec_median": 65.3,
+  "ids_present": 32,
+  "invalid_samples": [
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/mfu-55/bigstep/night1/A6_acc32k/journal.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"conflicts_with_corruption_status\":[\"почему ",
+   "{\"status\":\"complete\",\"assumptions\":[\"источник evidence/mfu-55/bigstep/night1/A2_acc16k/journal.json; шаг step:pinned-18 учтён по журналу\",\"все шаги, включая step:pinned, исполнены с exit_code=0\"],\"open_questions\":[],\"conflicts_with_partial_questions\":[\"почему "
+  ]
+ }
+}

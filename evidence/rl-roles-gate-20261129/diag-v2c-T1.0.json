@@ -1,0 +1,49 @@
+{
+  "schema": "axiom-rollout-gen-journal/1",
+  "status": "ok",
+  "base_url": "http://127.0.0.1:8095/v1",
+  "model": "axiom-arch-slice",
+  "role": "r9",
+  "prompts": "~/gb10-shared/datasets/roles/rl/prompts-v2c-96.jsonl",
+  "prompts_count": 4,
+  "out": "evidence/rl-roles-gate-20261129/diag-v2c-T1.0.jsonl",
+  "group_size": 8,
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "max_new_tokens": 384,
+  "seed": 1337,
+  "attempt": 0,
+  "cassette_keys": {
+    "attempt": 0,
+    "sample_index_range": [
+      0,
+      7
+    ]
+  },
+  "planned": 32,
+  "attempts_total": 32,
+  "resumed": 0,
+  "ok": 32,
+  "ids_present": true,
+  "records_with_ids": 32,
+  "errors": {
+    "timeout": 0,
+    "http": 0,
+    "parse": 0
+  },
+  "stop_reason_histogram": {
+    "eos": 30,
+    "max_tokens": 2,
+    "parse_error": 0,
+    "timeout": 0
+  },
+  "context_tokens_p95": 933.0,
+  "latency_ms_p50": 3196.274,
+  "latency_ms_p95": 5301.184,
+  "server_guard": {
+    "decode_guard": null,
+    "prompt_format": "tokens"
+  },
+  "wall_clock_s": 108.998,
+  "started_at": "2026-11-29T06:53:03.651812+00:00"
+}

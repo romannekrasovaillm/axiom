@@ -1,0 +1,84 @@
+{
+  "schema": "axiom-sft-r9-result/1",
+  "date": "2026-11-29",
+  "stage": "sft (роль R9, данные v2)",
+  "subject": "SFT R9 v2e: рецепт v2c на очищенных компактных данных roles-v2-s1337 — приёмка n=150 без улучшения против v2d",
+  "run": {
+    "code": "чекаут на коммите dc8bc725 (tools/run_sft_smoke.py и net/ идентичны прогонам v2c/v2d)",
+    "out": "~/axiom-rl/evidence/runs/axiom-sft-r9-v2e (копия журнала: evidence/runs/axiom-sft-r9-v2e/stage-journal.json)",
+    "ckpt": "~/gb10-shared/checkpoints/sft-ckpt-v2e (корень — финал шага 4000; шаги 3600/3800/4000 рядом)",
+    "tree_hash": "b63db00e",
+    "steps": 4000,
+    "loss_first": 6.931982,
+    "loss_last": 0.033692,
+    "tokens_seen": 4092000,
+    "masked_tokens": 469518,
+    "mask_ratio": 0.11474,
+    "seq_len": 1024,
+    "lr": 0.0002,
+    "warmup_ratio": 0.03,
+    "pool": {"docs": 9379, "documents_packed": 9379, "skipped_no_assistant": 0, "sequences": 9379, "tokens": 9594717},
+    "wall_clock_s": 7471.184,
+    "gpu_hours_actual": 2.075329,
+    "base": "axiom-40m/step-00001221",
+    "qat": true,
+    "first_step_seconds": 9.277,
+    "step_seconds_mean_tail": 1.6206,
+    "coverage": "4000 из 9379 документов (42,7 %), один проход"
+  },
+  "data": {
+    "file": "roles-v2-s1337/r9/train-compact-v2.jsonl",
+    "rebuild": "восстановлен 29.11.2026 на стенде tools/build_role_data_v2.py build из pinned compact-v1 (sha afdddf77); sha256 e7c82a1a, 9379 записей, 24199539 байт — совпадает с карточкой коммита f24cd6e4",
+    "removed_invented_step_refs": 510,
+    "removed_duplicates": 1797,
+    "priors_train": {"complete": 0.210044, "partial": 0.266233, "blocked": 0.523723}
+  },
+  "acceptance": {
+    "layout": "compact-v1 (--render compact-v1), golden roles-v1-s1337/r9/golden.jsonl (abc3675d), первые 150; seed 1337",
+    "masked": {
+      "decode_guard": "r9 (компактная грамматика), no-repeat 4, role_max_tokens 256",
+      "n": 150,
+      "json_valid": 0.946667,
+      "schema_valid": 0.946667,
+      "status_match": 0.933333,
+      "false_complete": 1,
+      "invented_step_refs": 168,
+      "ttft_ms_median": 2246.948,
+      "tokens_per_sec_median": 42.144,
+      "call_seconds_median": 2.247,
+      "verdict": "FAIL",
+      "artifact": "evidence/runs/eval-v2e-compact/acceptance-r9-150-compact.json"
+    },
+    "unmasked_diag": {
+      "decode_guard": "none, no-repeat 4, role_max_tokens 256",
+      "n": 50,
+      "json_valid": 0.2,
+      "schema_valid": 0.0,
+      "status_match": 0.2,
+      "false_complete": 0,
+      "invented_step_refs": 9,
+      "tokens_per_sec_median": 61.471,
+      "verdict": "NOT_MEASURED (диагностика)",
+      "artifact": "evidence/runs/eval-v2e-compact/diag50-noguard.json"
+    }
+  },
+  "comparison": {
+    "v2d_same_layout": {"json_valid": 0.973333, "status_match": 0.946667, "false_complete": 4, "invented_step_refs": 174, "tokens_per_sec_median": 44.595, "unmasked_json_valid_n50": 0.18},
+    "v2e": {"json_valid": 0.946667, "status_match": 0.933333, "false_complete": 1, "invented_step_refs": 168, "tokens_per_sec_median": 42.144, "unmasked_json_valid_n50": 0.2},
+    "delta_pp": {"json_valid": -2.7, "status_match": -1.3, "false_complete": -3, "invented_step_refs": -6},
+    "reading": "различия в пределах шума для n=150 (2 SE для доли 0,95 ≈ 3,6 п.п.); улучшения нет. Единственный устойчивый сдвиг — false_complete 4 → 1 (мало для вывода: n=150)."
+  },
+  "conclusions": [
+    "Очищенные данные v2 не дали выигрыша на этой базе: v2e ≈ v2d по структуре и статусу. Рычаг «убрать выдуманные step:-ссылки из train» не сработал: invented_step_refs 168 против 174 — ссылки выдумываются независимо от того, были ли такие записи в обучении.",
+    "Гипотеза «seq 512 режет цели, поэтому модель не выучила завершение объекта и EOS» не подтвердилась: с seq 1024 и нулем записей без цели валидность без маски осталась 0,20 (против 0,18 у v2d).",
+    "Без маски компактная линия валидна в 0,18–0,20: структура держится только грамматикой; это ограничение 40M-базы на компактном контракте, а не данных.",
+    "Инкумбент компактного контракта (ADR-082 §3) остаётся v2d; лучший чекпойнт R9 по-прежнему v2c (render none, guard r9, n=150: 0,98 / 0,973)."
+  ],
+  "next": "RLVR с инициализацией, проходящей гейт входа ADR-084 §2 (без маски): кандидаты v2c и v2e; критерии гейта измеряются gen_rollouts --gate-only (evidence/rl-roles-gate-20261129).",
+  "budget": "evidence/budget/axiom-sft-r9-v2e.json (смета 2,6 GPU-ч; факт 2,08). Журнал стадии ссылается на estimate_path sft-smoke-2026-11-29.json (шаблонное имя инструмента); смета прогона — axiom-sft-r9-v2e.json.",
+  "process_notes": [
+    "Канонический каталог чекпойнтов вычислен инструментом как checkpoints/sft-ckpt-v2e (slug — имя родителя --ckpt-dir), а не sft-v2e, как ожидалось; каталог изолирован от чужих прогонов, ретенция keep_last=3 не затронула v2d.",
+    "Первый запуск приёмки отказал по неверной проверке «есть params/»: финальный чекпойнт SFT лежит в корне канонического каталога как orbax-дерево (как у v2c/v2d). Проверка исправлена, чекпойнты не менялись.",
+    "Код фасада в пинах приёмки — 291df7a3 (коммит 18be43ab ветки прогона claude-code …-61321-0, --return-ids выключен по умолчанию); eval_roles — 8befe40e (без изменений с 28.11)."
+  ]
+}

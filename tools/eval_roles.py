@@ -57,9 +57,11 @@ CLI::
 
 Пины окружения записываются в отчёт (AD-11): ``backend``, ``precision``
 (``jax_default_matmul_precision``), ``determinism`` (``XLA_FLAGS``), ``seed``,
-пути ``ckpt``/``tokenizer``/``config``, ``tree_hash`` чекпойнта, sha256
-golden и sha256 кода эвала/фасада.  Без полного набора пинов вердикт не
-выносится.
+пути ``ckpt``/``tokenizer``/``config``, ``tree_hash`` чекпойнта, его
+sha256 и шаг, sha256 ``tokenizer.model``, раскладка входа, sha256 golden и
+sha256 кода эвала/фасада.  Идентичность чекпойнта пишется значениями
+(LSN-ebf28aa5): ``pins.identity`` показывает, пригоден ли артефакт для A/B;
+без полного набора основных пинов вердикт не выносится.
 
 Код возврата: 0 — PASS, 1 — FAIL, 2 — ошибка входа, 3 — NOT_MEASURED
 (включая недоступный сервер и объём ниже приёмочного).  Артефакт прогона —
@@ -277,6 +279,78 @@ def _repo_sha256(relative: str) -> Optional[str]:
         return None
 
 
+#: Шаг чекпойнта в имени каталога: ``step-000123``, ``sft_step_4000``,
+#: ``checkpoint-40m-step-00001221`` — берётся последнее число в хвосте.
+#: Границы — lookaround, чтобы соседние компоненты пути не «съедали»
+#: разделитель и не теряли следующий ``step-`` (напр. ``.../step_00/step-123``).
+CKPT_STEP_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:sft_)?step[-_]?0*(\d+)(?![0-9])"
+)
+
+
+def checkpoint_step_from_path(path: Optional[str]) -> Optional[int]:
+    """Шаг чекпойнта из имени каталога/файла; нет числа — ``None``.
+
+    Значение пина (LSN-ebf28aa5): отчёт приёмки обязан нести шаг чекпойнта,
+    а не только путь.  Имя — единственный источник, который есть у эвала без
+    загрузки orbax; явный ``--ckpt-step`` важнее имени.
+    """
+    if not path:
+        return None
+    matches = CKPT_STEP_RE.findall(str(path))
+    if not matches:
+        return None
+    try:
+        return int(matches[-1])
+    except ValueError:
+        return None
+
+
+def _optional_sha256(path: Path) -> Optional[str]:
+    """sha256 файла или ``None``, если файла нет/он нечитаем (пин не обязателен)."""
+    try:
+        if not path.is_file():
+            return None
+        return sha256_file(path)
+    except (OSError, InputError):
+        return None
+
+
+def checkpoint_sha256(
+    path: Optional[str], explicit: Optional[str] = None
+) -> Optional[str]:
+    """sha256 чекпойнта: явный пин, манифест каталога или сам файл.
+
+    Канонический чекпойнт ``net.checkpoint`` пишет рядом ``manifest.json``
+    (``checkpoint_hash`` = tree_hash).  Для «пина значением» хешируется
+    манифест: он меняется вместе с весами и не требует чтения orbax.
+    """
+    if explicit:
+        return str(explicit)
+    if not path:
+        return None
+    candidate = Path(os.path.expanduser(str(path)))
+    if candidate.is_dir():
+        return _optional_sha256(candidate / "manifest.json")
+    if candidate.is_file():
+        return _optional_sha256(candidate)
+    return None
+
+
+def tokenizer_sha256(
+    path: Optional[str], explicit: Optional[str] = None
+) -> Optional[str]:
+    """sha256 ``tokenizer.model``: файл или каталог с ним."""
+    if explicit:
+        return str(explicit)
+    if not path:
+        return None
+    candidate = Path(os.path.expanduser(str(path)))
+    if candidate.is_dir():
+        return _optional_sha256(candidate / "tokenizer.model")
+    return _optional_sha256(candidate)
+
+
 def health_url(base_url: str) -> str:
     """``/health`` фасада из OpenAI-совместимого ``base_url`` (…/v1)."""
     root = base_url.rstrip("/")
@@ -442,6 +516,15 @@ def build_pins(
     golden_match: Optional[bool] = None
     if args.expect_golden_sha256:
         golden_match = golden_sha256 == args.expect_golden_sha256
+    ckpt_sha256 = checkpoint_sha256(
+        args.ckpt, getattr(args, "ckpt_sha256", None)
+    )
+    ckpt_step = getattr(args, "ckpt_step", None)
+    if ckpt_step is None:
+        ckpt_step = checkpoint_step_from_path(args.ckpt)
+    tok_sha256 = tokenizer_sha256(
+        args.tokenizer, getattr(args, "tokenizer_sha256", None)
+    )
     pins: dict[str, Any] = {
         "backend": args.backend,
         "precision": args.precision,
@@ -466,8 +549,17 @@ def build_pins(
         "checkpoint": {
             "path": args.ckpt,
             "tree_hash": args.ckpt_tree_hash,
+            "sha256": ckpt_sha256,
+            "step": int(ckpt_step) if ckpt_step is not None else None,
         },
         "tokenizer": args.tokenizer,
+        "tokenizer_sha256": tok_sha256,
+        "layout": {
+            "prompt_version": PROMPT_VERSION,
+            "prompt_format": args.server_prompt_format,
+            "render": args.render,
+            "render_max_chars": DEFAULT_RENDER_MAX_CHARS,
+        },
         "config": args.config,
         "process_env": {
             "NET_JAX_BACKEND": os.environ.get("NET_JAX_BACKEND"),
@@ -505,6 +597,24 @@ def build_pins(
         missing.append(f"decode_guard={guard_expected}")
     pins["missing"] = missing
     pins["complete"] = not missing
+    # Идентичность прогона для сравнимости (значениями, не путями).  Это не
+    # стоп-правило приёмки: отсутствие хеша/шага делает артефакт непригодным
+    # для A/B (`tools/check_eval_comparability.py`), но не отменяет замер.
+    identity_missing: list[str] = []
+    if not args.ckpt:
+        identity_missing.append("checkpoint.path")
+    if not args.ckpt_tree_hash:
+        identity_missing.append("checkpoint.tree_hash")
+    if not ckpt_sha256:
+        identity_missing.append("checkpoint.sha256")
+    if ckpt_step is None:
+        identity_missing.append("checkpoint.step")
+    if not tok_sha256:
+        identity_missing.append("tokenizer_sha256")
+    pins["identity"] = {
+        "complete": not identity_missing,
+        "missing": identity_missing,
+    }
     return pins
 
 
@@ -1757,7 +1867,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="tree_hash чекпойнта (stage-journal.json#/checkpoint/tree_hash)",
     )
     parser.add_argument(
+        "--ckpt-sha256",
+        default=None,
+        help="sha256 чекпойнта (манифест/файл); без флага — manifest.json "
+        "каталога чекпойнта, если он есть (пин значением, LSN-ebf28aa5)",
+    )
+    parser.add_argument(
+        "--ckpt-step",
+        type=int,
+        default=None,
+        help="шаг чекпойнта; без флага — из имени каталога (sft_step_4000, "
+        "step-000123)",
+    )
+    parser.add_argument(
         "--tokenizer", default=None, help="путь tokenizer.model сервера"
+    )
+    parser.add_argument(
+        "--tokenizer-sha256",
+        default=None,
+        help="sha256 tokenizer.model; без флага — считается по файлу/каталогу",
     )
     parser.add_argument(
         "--config",

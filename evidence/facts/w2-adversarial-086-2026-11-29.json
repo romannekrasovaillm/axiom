@@ -1,0 +1,288 @@
+{
+ "schema": "axiom-adversarial-review/1",
+ "date": "2026-11-29",
+ "role": "adversarial",
+ "line": "W2-8",
+ "subject": "ADR-086 «мысль → контракт»: hindsight-фильтры, latency-бюджет, мысль-шаблон, R2 null/A-B, способность 44M к <think>, R4 golden self-reference, rl4-anchor strict-higher",
+ "mission": {
+  "ref": ".arch/swarm/MISSION-2026-11-29-wave2.md",
+  "status": "not_mounted",
+  "note": "в чекауте лежит только MISSION-2026-11-28.md; текст задачи взят из .arch-handoff/TASK.md и объявления архитектора на Board"
+ },
+ "artifacts": {
+  "report": "docs/reviews/W2-ADVERSARIAL-086-2026-11-29.ru.md",
+  "board": "docs/reviews/W2-ADVERSARIAL-086-2026-11-29.board.jsonl",
+  "board_transport": "MCP swarm_board_read/publish/claim в этой сессии не экспонирован; записи выпущены файлом в формате прежних волн (.board.jsonl), публикация — за архитектором"
+ },
+ "verdicts": {
+  "adr086_1_format": "подтверждено (реализация есть: tools/build_role_think_sft.py:294-355, split_think_turn:155)",
+  "adr086_2_scope_r2_r9": "подтверждено по коду; R2-нога частично: учитель видит должный ответ (tools/teacher_think.py:316)",
+  "adr086_3_distillation_and_checks": "опровергнуто: hindsight — только warning, не reject; build его не читает",
+  "adr086_4_think_budget_256": "опровергнуто арифметикой 29.11",
+  "adr086_5_history_thoughts": "недоказуемо: нет замера TTFT при растущей истории",
+  "adr086_6_two_legs": "подтверждено по коду; но контроль R9 — новый оракул, не инкумбент",
+  "adr086_7a_format_acceptance": "подтверждено инструментом; прогона нет",
+  "adr086_7b_usefulness": "недоказуемо: A/B не исполнялся",
+  "adr086_7c_latency": "опровергнуто: p95 TTFT 4,90 с уже > 2 с; 256 токенов не влезают в 8 с",
+  "adr086_7g_hindsight_zero": "опровергнуто: фильтра нет, warning не отсекается",
+  "adr086_8_r2_honest_reading": "подтверждено намерение; измеримость опровергнута: n=150 даёт ~36 позитивов"
+ },
+ "latency": {
+  "facts_29_11": {
+   "ttft_ms_median": 3770.0,
+   "ttft_ms_p95": 4900.0,
+   "tokens_per_sec_median": 64.5,
+   "source": "docs/reviews/R9-CAMPAIGN-2026-11-29.ru.md:68; факт получен на приёмке RL-прогона, measured_n=32"
+  },
+  "adr_assumption": {
+   "think_tokens_p95": 256,
+   "decode_tokens_per_sec": 96.0,
+   "contract_tokens": [
+    60,
+    120
+   ],
+   "call_budget_s": 8.0
+  },
+  "table": [
+   {
+    "ttft": "median 3.77",
+    "rate_tps": 96.0,
+    "think": 256,
+    "contract": 60,
+    "decode_s": 3.29,
+    "total_s": 7.06,
+    "fits_8s": true
+   },
+   {
+    "ttft": "median 3.77",
+    "rate_tps": 96.0,
+    "think": 256,
+    "contract": 120,
+    "decode_s": 3.92,
+    "total_s": 7.69,
+    "fits_8s": true
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": 96.0,
+    "think": 256,
+    "contract": 60,
+    "decode_s": 3.29,
+    "total_s": 8.19,
+    "fits_8s": false
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": 96.0,
+    "think": 256,
+    "contract": 120,
+    "decode_s": 3.92,
+    "total_s": 8.82,
+    "fits_8s": false
+   },
+   {
+    "ttft": "median 3.77",
+    "rate_tps": 64.5,
+    "think": 256,
+    "contract": 60,
+    "decode_s": 4.9,
+    "total_s": 8.67,
+    "fits_8s": false
+   },
+   {
+    "ttft": "median 3.77",
+    "rate_tps": 64.5,
+    "think": 256,
+    "contract": 120,
+    "decode_s": 5.83,
+    "total_s": 9.6,
+    "fits_8s": false
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": 64.5,
+    "think": 256,
+    "contract": 60,
+    "decode_s": 4.9,
+    "total_s": 9.8,
+    "fits_8s": false
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": 64.5,
+    "think": 256,
+    "contract": 120,
+    "decode_s": 5.83,
+    "total_s": 10.73,
+    "fits_8s": false
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": "mixed 64.5/44.6",
+    "think": 256,
+    "contract": 60,
+    "decode_s": 5.31,
+    "total_s": 10.21,
+    "fits_8s": false
+   },
+   {
+    "ttft": "p95 4.90",
+    "rate_tps": "mixed 64.5/44.6",
+    "think": 256,
+    "contract": 120,
+    "decode_s": 6.66,
+    "total_s": 11.56,
+    "fits_8s": false
+   }
+  ],
+  "real_budget_p95_safe_rounded32": {
+   "rate_64_5_contract_60": 128,
+   "rate_64_5_contract_120": 64,
+   "rate_mixed_contract_60": 96,
+   "rate_mixed_contract_120": 0,
+   "rate_96_contract_60": 224,
+   "rate_96_contract_120": 160
+  },
+  "real_budget_median_safe_rounded32": {
+   "rate_64_5_contract_60": 192,
+   "rate_64_5_contract_120": 128,
+   "rate_96_contract_60": 320,
+   "rate_96_contract_120": 256
+  },
+  "code_note": "tools/eval_roles.py:1410-1414 считает tokens_per_sec как completion_tokens/call_seconds (включая TTFT); это не чистый декод. 96 ток/с — оценка rlvr-gate, не измерение. Порог 8 с в коде приёмки не записан: latency_passed (:1430-1444) проверяет tps>=130, TTFT<=2000 мс, call_p95<=timeout (90 с по умолчанию)."
+ },
+ "r2": {
+  "dataset": {
+   "train": 21393,
+   "golden": 2186,
+   "source": "evidence/facts/dataset-fixes-2026-11-27.json"
+  },
+  "golden_null_share": 0.7587,
+  "golden_null_share_source": "docs/reviews/ROLE-DATASET-COLLECTION-2026-11-26.md:89,102 (1877/2474 = 75,87%)",
+  "golden_positives_est": 528,
+  "n150_positives_est": 36.2,
+  "n_needed_for_150_positives": 622,
+  "metric_code": "tools/eval_roles.py:1265-1307: tool_hits включает null и позитивы; accuracy смешанная; для позитива сверяется только name (:1294-1296), arguments не сверяются; positives_n/null_n/argument_match не печатаются",
+  "power_mixed_n150": {
+   "p0_0_90_p1_0_93": {
+    "delta": 0.03,
+    "two_se": 0.064,
+    "win": false
+   },
+   "p0_0_90_p1_0_95": {
+    "delta": 0.05,
+    "two_se": 0.061,
+    "win": false
+   },
+   "p0_0_80_p1_0_90": {
+    "delta": 0.1,
+    "two_se": 0.082,
+    "win": true
+   },
+   "reading": "смешанная точность при 75,8% null: +10 п.п. по позитивам дают +2,4 п.п. смешанной; для победы >2 SE нужно +26–34 п.п. по позитивам"
+  },
+  "power_positives_only": {
+   "n36_p0_0_60_p1_0_75": {
+    "delta": 0.15,
+    "two_se": 0.218,
+    "win": false
+   },
+   "n36_p0_0_80_p1_0_90": {
+    "delta": 0.1,
+    "two_se": 0.167,
+    "win": false
+   },
+   "n150_p0_0_60_p1_0_75": {
+    "delta": 0.15,
+    "two_se": 0.107,
+    "win": true
+   },
+   "n150_p0_0_80_p1_0_90": {
+    "delta": 0.1,
+    "two_se": 0.082,
+    "win": true
+   }
+  },
+  "prior_finding": "docs/reviews/SFT-AXIOM-DATASET-ADVERSARIAL-2026-11-26.md:95-125 (F-02, blocker): PASS с пустыми аргументами; 15/36 позитивов при null_share 0,90 → PASS. Не закрыто."
+ },
+ "think_capability": {
+  "evidence_of_capability": "нет",
+  "dataset_in_repo": "нет; data/datasets содержит только roles-v2 (R9 contracts); roles-think-v1 не собран",
+  "teacher_generation": "идёт по R9-CAMPAIGN §8 (ранняя приёмка 82% R9, 100% R2, ~660 записей/ч, 8–12 ч)",
+  "negative_evidence": [
+   "docs/reviews/SFT-AXIOM-DATASET-ADVERSARIAL-2026-11-26.md:233 — в сыром SFT v12 unclosed_think 10,02%, tool_call_in_think 10,95%",
+   "docs/reviews/SESSION-PEER-2026-11-27.ru.md:12 — доминирующий шаблон заучен и зацикливается при greedy; контракт не появляется",
+   "evidence/facts/r9-v2d-eval-compact-2026-11-29.json — без маски json_valid 0,18–0,20; структура держится только грамматикой"
+  ],
+  "tokenizer_probe": {
+   "artifact": ".scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+   "think_open_tokens": 3,
+   "think_close_tokens": 3,
+   "sample_think_tokens": 36,
+   "note": "маркеры — обычный текст; 11 686 мыслей по ~140 токенов ≈ 1,64M токенов мысли; полный ход ~700 токенов ≈ 8,2M токенов"
+  },
+  "minimal_pilot": {
+   "stage_a_capacity": "100 записей, 300 шагов, seq 1024, LR 1e-4; eval те же 100 при T=0; closure, exact contract",
+   "stage_b_generalization": "3 000 записей, 800 шагов, eval 150 held-out; closure, p95 think, loop rate, status_match",
+   "stage_c_control": "те же шаги на contract-only; сравнение с B",
+   "budget_gpu_h": 1.2,
+   "stop": [
+    "closure < 0,90",
+    "loop rate > 5%",
+    "p95 think > 96 токенов",
+    "status_match < control − 2SE"
+   ]
+  }
+ },
+ "r4": {
+  "current": {
+   "real": 265,
+   "golden": 17,
+   "source": "evidence/facts/dataset-fixes-2026-11-27.json#/r4_ceiling"
+  },
+  "golden_share": 0.0642,
+  "real_needed_for_150_at_current_share": 2338,
+  "real_needed_for_150_at_10pct": 1500,
+  "source_paths": "tools/build_role_sft.py:2656 — docs/adr, model, ARCHITECTURE-SPINE.md, CONSTRAINTS.yaml; docs/reviews в путях нет",
+  "task_internal_leak": "tools/build_role_sft.py:1263-1283: машинострочные находки уже несут finding_id/rule/file/line; ожидаемый ответ повторяет их + quote + severity; задача — форматирование/копирование, а не поиск",
+  "corpus_leak": "docs/adr/ADR-081-eval-holdout-pretreyn-chekpoynta-dokumentnyy.md:19 — eval-v4 12-граммовое пересечение с tokens/D = 0,968; :37 — ролевые наборы должны строиться из задач и журналов, а не обучающих текстов",
+  "leak_check": "tools/check_eval_leak.py — 12-граммовые окна, exit 0/1/2; запускать на quote+ru_comment+finding_id против потреблённого префикса и SFT-микса; любой overlap > 0 — запись не golden",
+  "split_gap": "tools/build_role_sft.py:2413-2443 — деление по id и 12-граммам ответа против train, но не по commit и не против pretrain; один hunk может быть в train и golden"
+ },
+ "rl_acceptance": {
+  "criterion_prose": [
+   "docs/adr/ADR-084-rlvr-roley-odna-sovmestnaya-stadiya-na.md:56",
+   "docs/specs/RLVR-RUN.ru.md:90"
+  ],
+  "code": "нет функции сравнения RL-чекпойнта с SFT; tools/eval_roles.py измеряет один чекпойнт, baseline — keyword-база (R2), не SFT; tools/run_rl_roles.py:2803-2900 — только стоп-правило golden, не приёмка",
+  "same_golden": "tools/run_rl_roles.py:2751-2760 evaluate_golden берёт первые eval_n; tools/eval_roles.py:571-599 load_golden берёт первые n; первые 50 ⊂ первых 150 → stop-rule и приёмка на одних данных",
+  "scenario": {
+   "golden_val_n50": 0.92,
+   "acceptance_n150": "<= 0.947",
+   "sft_v2d_n150": 0.946667,
+   "counts": "142/150 = 0.946667; 143/150 = 0.953333",
+   "decision": "равенство → не строго выше → RL-чекпойнт не принимается; +1 запись (143/150) формально проходит, но это шум; нужен McNemar"
+  },
+  "mcnemar_examples": {
+   "b10_c2": 0.0386,
+   "b15_c5": 0.0414,
+   "b5_c2": 0.4531,
+   "b8_c1": 0.0391,
+   "b3_c0": 0.25
+  }
+ },
+ "code_untouched": true,
+ "changed_paths": [
+  "docs/reviews/W2-ADVERSARIAL-086-2026-11-29.ru.md",
+  "docs/reviews/W2-ADVERSARIAL-086-2026-11-29.board.jsonl",
+  "evidence/facts/w2-adversarial-086-2026-11-29.json"
+ ],
+ "limitations": [
+  "MCP swarm_board_read/publish/claim не экспонирован; Board-записи выпущены файлом",
+  "git-коммит невозможен: .git worktree указывает на отсутствующий gitdir; исходный репозиторий в песочницу не смонтирован",
+  ".arch/swarm/MISSION-2026-11-29-wave2.md в чекауте отсутствует",
+  "golden r2-mined-v2 и чекпойнты не смонтированы; числа null share взяты из карточки/отчёта 26.11, не пересчитаны на 2 186 записях",
+  "латентность 29.11 измерена на RL-прогоне (measured_n=32), не на SFT-приёмке n=150",
+  "приёмочный gate spine control check не запускался: бинарь spine в песочнице отсутствует"
+ ]
+}

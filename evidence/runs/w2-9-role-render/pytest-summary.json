@@ -1,0 +1,49 @@
+{
+  "schema": "axiom/w2-9-test-summary/1",
+  "generated_for": "offer-65 / W2-9",
+  "environment": {
+    "python": "3.12.3 (sandbox venv, CPU)",
+    "gpu_used": false,
+    "git_available": false,
+    "git_error": "gitdir ~/axiom/.git/worktrees/... отсутствует в bwrap-песочнице",
+    "optional_deps_note": "полный прогон tools/tests наблюдался до установки zstandard/requests; после установки целевые наборы перепроверены"
+  },
+  "runs": [
+    {
+      "command": "pytest env/tests -q",
+      "result": "248 passed, 34 skipped, 4 xfailed, 3 failed",
+      "failures": [
+        "env/tests/test_r1_workspace_ruleset.py::test_excluded_infra_rules_detected_dynamically",
+        "env/tests/test_r1_workspace_ruleset.py::test_filter_removes_infra_violation_but_keeps_it_transparent",
+        "env/tests/test_corruption_semantic.py::test_claim_inversion_invisible_to_structural_gates"
+      ],
+      "cause": "pre-existing drift: env/verifier.EXCLUDED_INFRA_RULES не совпадает с CONSTRAINTS.yaml (C-050…C-058); в тестовом хелпере Path.glob получает список. Модули не импортируют изменённые файлы."
+    },
+    {
+      "command": "pytest env/tests/test_role_render_identity.py -q",
+      "result": "31 passed"
+    },
+    {
+      "command": "pytest tools/tests -q (без git-зависимых файлов коллекции)",
+      "result": "observed 99 failed, 1717 passed, 19 skipped, 51 errors in 598 s",
+      "cause": "песочница: нет git (test_a4_* не собираются), отсутствуют optional-зависимости; полный прогон в канонической venv выполняет архитектор"
+    },
+    {
+      "command": "pytest <12 файлов, импортирующих pocket_server/eval_roles/role_render> -q",
+      "result": "225 passed, 14 skipped, 4 xfailed"
+    },
+    {
+      "command": "python3 tools/check_reward_isolation.py",
+      "result": "PASS, 0 нарушений; SCAN-FALLBACK-FILESYSTEM (git недоступен)"
+    }
+  ],
+  "identity": {
+    "golden_records": 24,
+    "token_equality": "facade(--role-render compact-v1) == eval_roles client render",
+    "none_regression": "byte-identical literal pin"
+  },
+  "artifacts": {
+    "report": "docs/reviews/W2-ROLE-RENDER-2026-11-29.ru.md",
+    "measurements": "evidence/runs/w2-9-role-render/measurements.json"
+  }
+}

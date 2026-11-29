@@ -1,0 +1,53 @@
+{
+  "schema": "axiom/w2-9-role-render-measurements/1",
+  "generated_for": "offer-65 / W2-9",
+  "gpu_used": false,
+  "tokenizer": {
+    "path": ".scratch/pipeline-v6/tok48k/variantB/tokenizer.json",
+    "sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "vocab_size": 48000,
+    "note": "локальная копия 48k-словаря в дереве; не пин ~/gb10-shared"
+  },
+  "render": {
+    "id": "compact-v1",
+    "max_chars": 1200
+  },
+  "examples": [
+    {
+      "steps": 3,
+      "user_bytes_before": 202,
+      "user_bytes_after": 98,
+      "user_chars_after": 75,
+      "prompt_bytes_before": 322,
+      "prompt_bytes_after": 218,
+      "prompt_tokens_before": 86,
+      "prompt_tokens_after": 57,
+      "truncated": false,
+      "truncation_suffix": null
+    },
+    {
+      "steps": 20,
+      "user_bytes_before": 1054,
+      "user_bytes_after": 372,
+      "user_chars_after": 349,
+      "prompt_bytes_before": 1174,
+      "prompt_bytes_after": 492,
+      "prompt_tokens_before": 364,
+      "prompt_tokens_after": 182,
+      "truncated": false,
+      "truncation_suffix": null
+    },
+    {
+      "steps": 80,
+      "user_bytes_before": 4054,
+      "user_bytes_after": 1230,
+      "user_chars_after": 1190,
+      "prompt_bytes_before": 4174,
+      "prompt_bytes_after": 1350,
+      "prompt_tokens_before": 1381,
+      "prompt_tokens_after": 592,
+      "truncated": true,
+      "truncation_suffix": "… (+9 шагов не показано)"
+    }
+  ]
+}

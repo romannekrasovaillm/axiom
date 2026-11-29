@@ -169,3 +169,211 @@ def test_report_carries_prompt_version_and_render_fields() -> None:
         assert default["prompt_version"] == "chat-v1"
         assert default["render"] == "none"
         assert default["render_max_chars"] == 1200
+
+
+# ---------------------------------------------------------------------------
+# Режим `facade`: фактический рендер берётся из /health (ADR-082 §3, W2-9)
+# ---------------------------------------------------------------------------
+
+
+def _health_with_render(role_render: str | None) -> dict:
+    data = {
+        "status": "ok",
+        "model": "axiom-arch-slice",
+        "loaded": True,
+        "seed": 1337,
+    }
+    if role_render is not None:
+        data["role_render"] = role_render
+    return {
+        "ok": True,
+        "url": "http://127.0.0.1:8099/health",
+        "error": None,
+        "data": data,
+    }
+
+
+def _run_diagnostic(
+    tmp: Path,
+    monkeypatch,
+    extra: list[str],
+    *,
+    health: dict,
+    chat=None,
+) -> tuple[int, dict | None, list[list[dict]]]:
+    """Живой прогон n=1 с подменой /health: сеть и GPU не нужны."""
+    golden = tmp / "golden.jsonl"
+    _write_jsonl(golden, [_r9_record()])
+    out = tmp / "out.json"
+    monkeypatch.setattr(
+        eval_roles, "probe_health", lambda *args, **kwargs: health
+    )
+    captured: list[list[dict]] = []
+
+    def fake_chat(opener, *, base_url, model, messages, seed, timeout):
+        captured.append([dict(message) for message in messages])
+        if chat is not None:
+            return chat(
+                opener,
+                base_url=base_url,
+                model=model,
+                messages=messages,
+                seed=seed,
+                timeout=timeout,
+            )
+        return {
+            "content": json.dumps(R9_EXPECTED, ensure_ascii=False),
+            "error": None,
+            "call_seconds": 1.0,
+            "ttft_ms": 100.0,
+            "completion_tokens": 10,
+            "seed": 1337,
+        }
+
+    monkeypatch.setattr(eval_roles, "_chat_once", fake_chat)
+    code = eval_roles.main(
+        [
+            "--golden",
+            str(golden),
+            "--roles",
+            "r9",
+            "--n",
+            "1",
+            "--min-n",
+            "1",
+            "--diagnostic",
+            "--out",
+            str(out),
+            "--base-url",
+            "http://127.0.0.1:8099/v1",
+            *extra,
+        ]
+    )
+    report = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+    return code, report, captured
+
+
+def test_render_facade_takes_actual_value_from_health(monkeypatch) -> None:
+    """`--render facade`: клиент не рендерит; отчёт несёт значение /health."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            ["--render", "facade"],
+            health=_health_with_render("compact-v1"),
+        )
+    assert report is not None
+    assert report["render"] == "compact-v1"
+    assert report["render_requested"] == "facade"
+    assert report["render_source"] == "facade_health"
+    assert report["pins"]["render"] == "compact-v1"
+    assert report["pins"]["render_source"] == "facade_health"
+    # Клиент отправил исходный журнал — рендер делает фасад, не эвал.
+    assert sent and "[{" in sent[0][-1]["content"]
+    assert code in (0, 3), report
+
+
+def test_render_compact_v1_refuses_facade_with_different_role_render(
+    monkeypatch,
+) -> None:
+    """Заявлен compact-v1, /health говорит none → отказ до запросов."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            ["--render", "compact-v1"],
+            health=_health_with_render("none"),
+        )
+    assert code == 2
+    assert report is None
+    assert sent == []
+
+
+def test_render_compact_v1_accepts_matching_facade(monkeypatch) -> None:
+    """Заявлен compact-v1, /health тот же режим → прогон, клиент рендерит."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            ["--render", "compact-v1"],
+            health=_health_with_render("compact-v1"),
+        )
+    assert report is not None
+    assert report["render"] == "compact-v1"
+    assert report["render_requested"] == "compact-v1"
+    assert report["render_source"] == "cli"
+    assert sent and "prepare\texecuted\t0" in sent[0][-1]["content"]
+    assert "[{" not in sent[0][-1]["content"]
+    assert code in (0, 3), report
+
+
+def test_render_none_refuses_facade_that_renders(monkeypatch) -> None:
+    """Дефолтный none против рендерящего фасада — расхождение, не тишина."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            [],
+            health=_health_with_render("compact-v1"),
+        )
+    assert code == 2
+    assert report is None
+    assert sent == []
+
+
+def test_render_none_accepts_legacy_facade_without_field(monkeypatch) -> None:
+    """Старый /health без role_render: фасад не рендерит → none совместим."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            [],
+            health=_health_with_render(None),
+        )
+    assert report is not None
+    assert report["render"] == "none"
+    assert report["render_source"] == "cli"
+    assert sent and "[{" in sent[0][-1]["content"]
+    assert code in (0, 3), report
+
+
+def test_render_facade_requires_health_field(monkeypatch) -> None:
+    """`facade` без поля в /health — отказ: фактическое значение неизвестно."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        code, report, sent = _run_diagnostic(
+            Path(raw_tmp),
+            monkeypatch,
+            ["--render", "facade"],
+            health=_health_with_render(None),
+        )
+    assert code == 2
+    assert report is None
+    assert sent == []
+
+
+def test_render_facade_requires_live_facade() -> None:
+    """`facade` без --base-url (кассета/офлайн) — отказ входа."""
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = tmp / "golden.jsonl"
+        _write_jsonl(golden, [_r9_record()])
+        stub = tmp / "stub.jsonl"
+        _write_jsonl(
+            stub,
+            [{"id": R9_ID, "content": json.dumps(R9_EXPECTED, ensure_ascii=False)}],
+        )
+        code = eval_roles.main(
+            [
+                "--golden",
+                str(golden),
+                "--roles",
+                "r9",
+                "--n",
+                "1",
+                "--stub-responses",
+                str(stub),
+                "--render",
+                "facade",
+            ]
+        )
+    assert code == 2

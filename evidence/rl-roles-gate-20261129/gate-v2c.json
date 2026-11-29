@@ -1,0 +1,19 @@
+{
+  "probe_prompts": 4,
+  "rollouts": 32,
+  "groups": 4,
+  "contract_shape": 1.0,
+  "reward_std": 0.0,
+  "decode_toks": 55.917,
+  "overflow_p95": 0.113892,
+  "ids_present": true,
+  "records_with_ids": 32,
+  "passed": false,
+  "thresholds": {
+    "contract_shape": 0.9,
+    "reward_std": 0.2,
+    "decode_toks_min": 90.0,
+    "overflow_p95_max": 1.0
+  },
+  "definitions": "contract_shape — доля ответов с формой контракта роли; reward_std — доля проб-групп с непустой дисперсией механической награды; decode_toks — медиана completion_tokens/latency; overflow_p95 — p95 usage.prompt_tokens/max_len (ADR-084 §2)"
+}

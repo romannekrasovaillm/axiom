@@ -69,7 +69,7 @@ embedding-параметров (место под backbone), −1.6…−2.1 Г�
 Бинари (20 МБ) — вне git: `/tmp/f-bpe-corpus/models/bpe-{32000..160000}.json`.
 
 ```bash
-cd /home/roman/axiom && python3 .scratch/moe-vocab/tok/prep_corpus.py      # ~4 мин: сэмплы + holdout (в /tmp/f-bpe-corpus)
+cd ~/axiom && python3 .scratch/moe-vocab/tok/prep_corpus.py      # ~4 мин: сэмплы + holdout (в /tmp/f-bpe-corpus)
 F_REUSE_MODELS=0 python3 .scratch/moe-vocab/tok/measure_tok.py             # ~13 мин: 5 обучений + замер (+канон v1/v2)
 python3 .scratch/moe-vocab/tok/measure_prune.py                            # ~3 мин: усечение канона v2 + покрытие словаря
 python3 .scratch/moe-vocab/tok/measure_code.py                             # ~1 мин: код-holdout

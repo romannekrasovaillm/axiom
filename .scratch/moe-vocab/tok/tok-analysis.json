@@ -123,7 +123,7 @@
     }
   },
   "canon_v2_vocab_facts": {
-    "path": "/home/roman/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
+    "path": "~/gb10-shared/datasets/axiom-pretrain-l3/tokenizer-v2/tokenizer.model",
     "vocab_entries": 160000,
     "merges": 159740,
     "capacity": 160000,

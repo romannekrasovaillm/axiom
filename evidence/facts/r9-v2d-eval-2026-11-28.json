@@ -41,5 +41,14 @@
   "verdict": "FAIL",
   "artifact": "evidence/runs/eval-v2d/acceptance-r9-150-compact.json",
   "comparison_note": "v2c n=30 guard none: 27/30 (0.90); сравнение некорректно — изменены две оси (чекпойнт и грамматика)",
-  "next": "A/B: v2d guard none n=20; v2c guard r9 n=150; затем решение compact default vs переобучение на компактной сериализации"
+  "next": "A/B: v2d guard none n=20; v2c guard r9 n=150; затем решение compact default vs переобучение на компактной сериализации",
+  "corrections": [
+    {
+      "at": "2026-11-29T07:35:00+03:00",
+      "what": "Числа 0,48/0,44 этого факта — НЕ качество чекпойнта v2d: приёмка шла с render none (раскладка JSON-журнала — обучающая раскладка v2c), а v2d обучена на compact-v1 (плоская таблица). Измерен train/serve skew входа. В обучающей раскладке (--render compact-v1, guard r9, n=150): json_valid 0,973, status_match 0,947, false_complete 4, invented_step_refs 174, TTFT 2,19 с, 44,6 ток/с — FAIL, но на уровне v2c и в 3,5 раза быстрее. Смета axiom-sft-r9-v2d-compact предписывала приёмку с compact-v1.",
+      "evidence": "evidence/facts/r9-v2d-eval-compact-2026-11-29.json; evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json",
+      "hypothesis_1": "опровержена данными: цели assistant в train-compact-v1.jsonl уже компактные (без ': ' и ', ')",
+      "verdict_unchanged": "FAIL по-прежнему: status_match < 1,0, false_complete 4, invented_step_refs 174, ток/с 44,6 < 130"
+    }
+  ]
 }

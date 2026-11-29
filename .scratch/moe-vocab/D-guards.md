@@ -80,7 +80,7 @@
 ## 4. Команды до и после
 
 **До (снято сейчас, HEAD чистый)**: `arch-be control check . --no-exec` → 60 правил, 0 содержательных нарушений, 60 warn `unknown_rule_field`, 25 `command_untrusted`, 3 «требуется GB10» (C-040, C-042, C-059); `check_claims --verify` OK; `--mode config-bindings` PASS (4/4); `--evaluate` — 17 UNVERIFIED (факты S-001/S-002 с чужим `config_sha256`; он же **дописывает** `evidence/facts/S-036.jsonl` — гонять с `--out-dir` во временный каталог); `check_adr_config_consistency --quiet` PASS (8/8); `check_declarative_context` PASS; `a4_manifest --verify` PASS.
-`pytest` (venv `/home/roman/venv-axiom-0112cpu-py312`, jax 0.11.2 CPU): `test_01` 6 passed; `test_09`+`test_28` 23 passed / 1 failed (см. §3); `tools/tests/test_sft_preset_l3.py -k p1` 3 passed / 1 failed; `tools/tests/test_model_ladder.py -k ml5` 5 passed.
+`pytest` (venv `~/venv-axiom-0112cpu-py312`, jax 0.11.2 CPU): `test_01` 6 passed; `test_09`+`test_28` 23 passed / 1 failed (см. §3); `tools/tests/test_sft_preset_l3.py -k p1` 3 passed / 1 failed; `tools/tests/test_model_ladder.py -k ml5` 5 passed.
 
 **После (порядок обязателен)**: 1) `arch-be control check . --no-exec` — сравнить с снимком «до»; 2) точечные стражи:
 `python3 tools/check_claims.py --verify --root .` и `--verify --mode config-bindings --root .`, `tools/check_adr_config_consistency.py --quiet` (+ `--map tools/adr_config_map_a032.yaml`), `tools/check_declarative_context.py`, `tools/check_handoff_ruleset.py` (если правится CONSTRAINTS), `tools/check_constraints_meta.py`;

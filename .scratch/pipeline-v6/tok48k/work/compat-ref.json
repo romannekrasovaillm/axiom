@@ -1,5 +1,5 @@
 {
- "model": "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json",
+ "model": "~/gb10-shared/tokenizer-v4-48k/tokenizer.json",
  "lib": "0.21.4",
  "docs": 486,
  "ids_sha256": "ee59f59c9624fb38cdfeb539ba65cbe2b18d343d94530cb33b014db91f0de67d",

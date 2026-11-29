@@ -26,7 +26,7 @@
   }
  },
  "cpt": {
-  "path": "/home/roman/library/cpt_corpus/mix/cpt_train_v1.jsonl",
+  "path": "~/library/cpt_corpus/mix/cpt_train_v1.jsonl",
   "records": 151253,
   "purged_slug": 3124,
   "purged_ngram": 931,
@@ -80,7 +80,7 @@
   }
  ],
  "ledger": {
-  "path": "/home/roman/gb10-shared/datasets/domain-purged-v1/contamination-ledger.jsonl",
+  "path": "~/gb10-shared/datasets/domain-purged-v1/contamination-ledger.jsonl",
   "rows": 14554,
   "sha256": "2b0d936e10f526a9771beb17278035f33e1760274a43f0314cf5e030e4e1fbda"
  },

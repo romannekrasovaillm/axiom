@@ -1,0 +1,49 @@
+{
+ "schema": "axiom/fact/v1",
+ "fact": "w2_role_oracle_golden",
+ "date": "2026-11-29",
+ "adr": "ADR-088",
+ "assumption": "AS-1",
+ "oracle": "tools/build_role_sft.py::oracle_status (status_from_journal)",
+ "golden": {
+  "golden.jsonl": {
+   "sha256": "abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2",
+   "n": 314,
+   "parsed": 314,
+   "noparse": 0,
+   "reproduced": 314,
+   "reproduced_share": 1.0,
+   "expected_dist": {
+    "complete": 280,
+    "partial": 15,
+    "blocked": 19
+   },
+   "oracle_dist": {
+    "complete": 280,
+    "partial": 15,
+    "blocked": 19
+   },
+   "mismatches": []
+  },
+  "golden-compact-v1.jsonl": {
+   "sha256": "633e48add163901fbd1f54cdaa90e16df3c55ede0b4ce18d646331b98b24a1d0",
+   "n": 314,
+   "parsed": 0,
+   "noparse": 314,
+   "reproduced": 0,
+   "reproduced_share": null,
+   "expected_dist": {
+    "complete": 280,
+    "partial": 15,
+    "blocked": 19
+   },
+   "oracle_dist": {},
+   "mismatches": []
+  }
+ },
+ "note": "AS-1 доказан на исходном golden (314/314). golden-compact-v1.jsonl: 0/314 — журнал уже отрендерен в TAB-таблицу compact-v1, _find_journal его не разбирает: верификатор (ADR-088 п. 2) обязан разбирать журнал из ИСХОДНЫХ messages ДО рендера, а приёмка в режиме enforce — только через --render facade. Класс-дисбаланс golden: complete 280 / partial 15 / blocked 19; тривиальная база «always complete» = 0,893 — status_match модели 0,947 (v2d, n=150) всего на ~5 п.п. выше неё.",
+ "majority_baseline": {
+  "always_complete": 0.89171974522293,
+  "always_complete_share_rounded": 0.893
+ }
+}

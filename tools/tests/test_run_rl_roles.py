@@ -636,3 +636,122 @@ def test_journal_written_on_absence(tmp_path):
     assert journal["status"] in ("absent", "failed")
     assert (tmp_path / "out" / "stage-journal.json").is_file()
     assert not HOME_PATH_RE.search(json.dumps(journal, ensure_ascii=False))
+
+
+# --------------------------------------------------------------------------- #
+# ADR-084 §2, F1: пятая метрика гейта входа — json_valid (тот же разбор,
+# что в награде роли), порог 0,2
+# --------------------------------------------------------------------------- #
+
+#: Скелет: форму контракта r9 проходит (префикс ``{"status"``), JSON — нет.
+GATE_SKELETON = '{"status":{"status":{'
+
+
+def _gate_prompt() -> rl.Prompt:
+    return rl.Prompt(
+        id="p0",
+        role="r9",
+        messages=(),
+        user_text="",
+        expected={"status": "complete"},
+    )
+
+
+def _gate_args(**overrides) -> "rl.argparse.Namespace":
+    argv = ["--preflight-gate", "off", "--group-size", "2", "--prompts-per-step", "1"]
+    for flag, value in overrides.items():
+        argv.extend([f"--{flag.replace('_', '-')}", str(value)])
+    return rl.parse_args(argv)
+
+
+def test_pre_rl_gate_skeleton_fails_json_valid():
+    def skeleton_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=GATE_SKELETON,
+                context_tokens=100,
+                tokens_per_sec=120.0,
+            )
+            for _ in range(k)
+        ]
+
+    gate = rl.compute_pre_rl_gate(
+        [_gate_prompt()], ScriptedProvider(skeleton_provider), _gate_args()
+    )
+    # Скелет проходит contract_shape по префиксу, но json_valid равен нулю.
+    assert gate["contract_shape"] == 1.0
+    assert gate["json_valid"] == 0.0
+    assert gate["passed"] is False
+    assert gate["thresholds"]["json_valid_min"] == rl.GATE_JSON_VALID == 0.2
+    assert rl.is_role_json_valid("r9", GATE_SKELETON) is False
+
+
+def test_pre_rl_gate_passes_all_five_metrics():
+    def mixed_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete" if index % 2 == 0 else "blocked"),
+                context_tokens=100,
+                tokens_per_sec=120.0,
+            )
+            for index in range(k)
+        ]
+
+    gate = rl.compute_pre_rl_gate(
+        [_gate_prompt()], ScriptedProvider(mixed_provider), _gate_args()
+    )
+    assert gate["contract_shape"] == 1.0
+    assert gate["reward_std"] == 1.0
+    assert gate["decode_toks"] == 120.0
+    assert gate["overflow_p95"] is not None and gate["overflow_p95"] <= 1.0
+    assert gate["json_valid"] == 1.0
+    assert gate["passed"] is True
+    assert set(gate) >= {
+        "contract_shape", "reward_std", "overflow_p95", "decode_toks",
+        "json_valid", "passed",
+    }
+
+
+def test_gate_failure_text_lists_all_five_metrics(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = make_args(
+        tmp_path, train, group_size=2, prompts_per_step=1, steps=1,
+        preflight_gate="on",
+    )
+
+    def skeleton_provider(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=GATE_SKELETON,
+                context_tokens=100,
+                tokens_per_sec=120.0,
+            )
+            for _ in range(k)
+        ]
+
+    journal, code = rl.run_stage(
+        args, provider=ScriptedProvider(skeleton_provider)
+    )
+    assert code == 1
+    assert journal["status"] == "gate_failed"
+    assert journal["pre_rl_gate"]["json_valid"] == 0.0
+    assert journal["pre_rl_gate"]["passed"] is False
+    error = journal.get("error", "")
+    for metric in (
+        "contract_shape", "reward_std", "overflow_p95", "decode_toks",
+        "json_valid",
+    ):
+        assert metric in error, f"в отказе гейта нет метрики {metric}: {error!r}"
+        assert metric in journal["pre_rl_gate"]
+
+
+# --------------------------------------------------------------------------- #
+# ADR-085/finding-34: --pad-bucket — CLI-контракт (0 по умолчанию)
+# --------------------------------------------------------------------------- #
+
+
+def test_pad_bucket_default_off_and_explicit_value():
+    assert rl.parse_args([]).pad_bucket == 0
+    assert rl.parse_args(["--pad-bucket", "64"]).pad_bucket == 64
+    with pytest.raises(SystemExit):
+        rl.parse_args(["--pad-bucket", "-1"])

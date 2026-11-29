@@ -85,13 +85,16 @@ class ToyBackend:
     Реализует тот же протокол, что :class:`rl.JaxPolicyBackend`, поэтому
     общий :class:`rl.PolicyOptimizer` проверяется целиком: преимущества,
     клиппированный IS, накопление градиента, обновление, чекпойнт и
-    детерминизм — без jax и без net/.
+    детерминизм — без jax и без net/.  ``pad_bucket`` принимается тем же
+    контрактом, что у jax-носителя, и явно игнорируется: паддинг — забота
+    настоящего носителя, песочница проверяет механику шага.
     """
 
     name = "toy/"
 
-    def __init__(self, vocab_size: int = 32) -> None:
+    def __init__(self, vocab_size: int = 32, pad_bucket: int = 0) -> None:
         self.vocab_size = int(vocab_size)
+        self.pad_bucket = max(0, int(pad_bucket))
 
     def init_params(self, seed: int) -> dict:
         rng = random.Random(int(seed))
@@ -742,3 +745,125 @@ def test_jax_tiny_model_run_stage_golden_before_after(tmp_path):
     assert checkpoint.is_dir()
     _params, meta, actual = rl.load_policy_checkpoint(checkpoint, cfg, seed=1337)
     assert actual == meta["tree_hash"]
+
+
+# --------------------------------------------------------------------------- #
+# --pad-bucket: чистая арифметика бакета и тождество на настоящем net/
+# --------------------------------------------------------------------------- #
+
+
+def test_pad_bucket_arithmetic_unit():
+    """Чисто-Python контракт бакета: T, длина паддинга, pad_bucket=0."""
+    assert rl.PAD_ID == 0
+    assert rl.padded_length(0, 8) == 0
+    assert rl.padded_length(5, 8) == 8
+    assert rl.padded_length(8, 8) == 8
+    assert rl.padded_length(9, 8) == 16
+    assert rl.padded_length(17, 64) == 64
+    assert rl.padded_length(65, 64) == 128
+    # pad_bucket <= 0 — прежнее поведение без паддинга.
+    assert rl.padded_length(5, 0) == 5
+    assert rl.padded_length(5, -3) == 5
+
+    ids, n_prompt, n_resp, total = rl.pad_token_ids([1, 2, 3], [4, 5], 8)
+    assert (n_prompt, n_resp, total) == (3, 2, 8)
+    assert ids == [1, 2, 3, 4, 5, 0, 0, 0]
+    assert total - (n_prompt + n_resp) == 3  # длина паддинга
+
+    ids, n_prompt, n_resp, total = rl.pad_token_ids([1, 2, 3], [4, 5], 0)
+    assert (n_prompt, n_resp, total) == (3, 2, 5)
+    assert ids == [1, 2, 3, 4, 5]
+
+    # Ровно на границе бакета паддинга нет.
+    ids, _n_prompt, _n_resp, total = rl.pad_token_ids([1, 2], [3, 4], 4)
+    assert total == 4 and ids == [1, 2, 3, 4]
+
+
+def test_toy_backend_accepts_pad_bucket_contract():
+    backend = ToyBackend(vocab_size=32, pad_bucket=8)
+    assert backend.pad_bucket == 8
+    # Паддинг явно игнорируется: механика шага не зависит от бакета.
+    optimizer = rl.PolicyOptimizer(backend=backend, seed=7, lr=0.5)
+    metrics = optimizer.step_groups([make_group([1.0, 0.0])], step=0)
+    assert metrics["status"] == "ok"
+
+
+def _assert_tree_allclose(first, second, rtol=1e-5, atol=1e-5):
+    import jax
+    import numpy as np
+
+    def compare(left, right):
+        np.testing.assert_allclose(
+            np.asarray(left), np.asarray(right), rtol=rtol, atol=atol
+        )
+
+    jax.tree_util.tree_map(compare, first, second)
+
+
+def test_jax_pad_bucket_is_identity_on_real_positions():
+    """``pad_bucket=8`` == ``pad_bucket=0`` на реальных позициях (host-only).
+
+    Правый паддинг безопасен для причинной модели: logp/энтропия ответа,
+    лосс и дерево градиентов совпадают с непаддированным входом.
+    """
+    pytest.importorskip("jax")
+    pytest.importorskip("orbax.checkpoint")
+    import numpy as np
+
+    cfg = rl.tiny_model_config()
+    backend = rl.JaxPolicyBackend(cfg, pad_bucket=0)
+    padded = rl.JaxPolicyBackend(cfg, pad_bucket=8)
+    assert backend.pad_bucket == 0 and padded.pad_bucket == 8
+    params = backend.init_params(1337)
+
+    pairs = [
+        ((1, 5, 7), (9, 11, 13, 4, 6)),                  # n=8, без паддинга
+        ((2, 3, 4, 5, 6, 7, 8, 9), (10, 12)),            # n=10, pad 6
+        ((3,), (4, 5, 6, 7, 8, 9, 10, 11, 12)),          # n=10, pad 6
+        ((2, 9, 4, 1, 7, 6, 5), (8, 3)),                 # n=9, pad 7
+        ((1, 2), (3, 4, 5)),                             # n=5, pad 3
+    ]
+    for prompt_ids, response_ids in pairs:
+        logp0, entropy0 = backend.logprobs(params, prompt_ids, response_ids)
+        logp8, entropy8 = padded.logprobs(params, prompt_ids, response_ids)
+        assert len(logp0) == len(response_ids)
+        np.testing.assert_allclose(logp8, logp0, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(entropy8, entropy0, rtol=1e-5, atol=1e-5)
+        assert all(math.isfinite(value) for value in logp8 + entropy8)
+
+        # logp_old сдвинут, чтобы отношения вышли из 1 и клип работал.
+        logp_old = [value + 0.3 for value in logp0]
+        advantages = [
+            0.5 if index % 2 == 0 else -0.5 for index in range(len(response_ids))
+        ]
+        loss0, grads0, aux0 = backend.loss_and_grad(
+            params, prompt_ids, response_ids, logp_old, advantages,
+            len(response_ids), 0.2, "clipped_is",
+        )
+        loss8, grads8, aux8 = padded.loss_and_grad(
+            params, prompt_ids, response_ids, logp_old, advantages,
+            len(response_ids), 0.2, "clipped_is",
+        )
+        assert math.isfinite(loss0) and math.isfinite(loss8)
+        np.testing.assert_allclose(loss8, loss0, rtol=1e-5, atol=1e-5)
+        np.testing.assert_allclose(
+            aux8["entropy_sum"], aux0["entropy_sum"], rtol=1e-5, atol=1e-5
+        )
+        np.testing.assert_allclose(
+            aux8["ratio_sum"], aux0["ratio_sum"], rtol=1e-5, atol=1e-5
+        )
+        np.testing.assert_allclose(
+            aux8["clipped_tokens"], aux0["clipped_tokens"], rtol=1e-5, atol=1e-5
+        )
+        assert aux8["tokens"] == aux0["tokens"] == float(len(response_ids))
+        _assert_tree_allclose(grads0, grads8)
+
+        import jax
+
+        for leaf in jax.tree_util.tree_leaves(grads8):
+            assert np.isfinite(np.asarray(leaf)).all(), "NaN/inf в градиенте"
+
+    # PolicyOptimizer проксирует pad_bucket в jax-носитель.
+    optimizer = rl.PolicyOptimizer(cfg, seed=1337, pad_bucket=64)
+    assert optimizer.pad_bucket == 64
+    assert optimizer.backend.pad_bucket == 64

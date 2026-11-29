@@ -1,0 +1,152 @@
+{
+  "schema": "spine/swarm-instance-result/v1",
+  "task": "offer-67",
+  "profile": "cc-impl-2",
+  "role": "implementation",
+  "status": "partial",
+  "mission": ".arch/swarm/MISSION-2026-11-29-wave2.md",
+  "line": "W2-11",
+  "decisions": ["ADR-088", "ADR-082", "ADR-086"],
+  "summary": "Единый оракул R9: tools/role_oracle.py (oracle_status перенесён из build_role_sft побайтно — псевдоним, тот же объект функции; parse_journal читает JSON-массив через role_render.find_journal и таблицу compact-v1 через новый обратный разбор role_render.iter_tables, обрезанная таблица — отказ; validate_step_refs/verify_contract/verify_messages — функция и regex eval_roles без копии; CLI verify-golden воспроизводит оракул на golden с пинами кода sha256 и побайтовой детерминированностью). 30 новых тестов, фикстура 42 golden-подобных журналов с ручными подписями — воспроизведение 100 %. GPU не использовался.",
+  "report": "docs/reviews/W2-ROLE-ORACLE-2026-11-29.ru.md",
+  "files": [
+    "tools/role_oracle.py",
+    "tools/role_render.py",
+    "tools/build_role_sft.py",
+    "tools/tests/test_role_oracle.py",
+    "tools/tests/fixtures/role_oracle_golden_like.py",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.ru.md",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.board.jsonl",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.result.json",
+    "evidence/facts/w2-role-oracle-fixtures-2026-11-29.json"
+  ],
+  "changed": [
+    "tools/role_oracle.py",
+    "tools/role_render.py",
+    "tools/build_role_sft.py",
+    "tools/tests/test_role_oracle.py",
+    "tools/tests/fixtures/role_oracle_golden_like.py",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.ru.md",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.board.jsonl",
+    "docs/reviews/W2-ROLE-ORACLE-2026-11-29.result.json",
+    "evidence/facts/w2-role-oracle-fixtures-2026-11-29.json"
+  ],
+  "code_sha256": {
+    "tools/role_oracle.py": "d67549e7f92551e454480c7345be1b5926100fcea28bca03f3af4531bec3b252",
+    "tools/role_render.py": "61a4e04faa423fe3b353fea312aa628ab0804a4777607a128473f0519f6be601",
+    "tools/build_role_sft.py": "d528395a61d1999f712dd280d51d3369ac4979556154926144cdf5c6801b09d9",
+    "tools/tests/test_role_oracle.py": "9ef4573e5c9e78425890c931d8e6cca2851046da2f72de58bb15e06998eee168",
+    "tools/tests/fixtures/role_oracle_golden_like.py": "da88c656481a3b886aa6470335c400c2aec888b804a58e3207910c88a7240ee9",
+    "evidence/facts/w2-role-oracle-fixtures-2026-11-29.json": "554039709d23a648c9c890c319294b8a1904a41c61eb57dc7425e648862bea49"
+  },
+  "tests": {
+    "runner": "stdlib-раннер вне репозитория (pytest в песочнице отсутствует, сети нет): импорт модуля, вызов каждой test_*-функции, изоляция monkeypatch/tmp_path на тест",
+    "new_module": {
+      "file": "tools/tests/test_role_oracle.py",
+      "passed": 30,
+      "failed": 0
+    },
+    "targeted_one_process": {
+      "files": [
+        "tools/tests/test_build_role_sft.py",
+        "tools/tests/test_role_render.py",
+        "tools/tests/test_eval_roles.py",
+        "tools/tests/test_eval_roles_render.py",
+        "tools/tests/test_eval_roles_identity.py",
+        "tools/tests/test_eval_roles_think.py",
+        "tools/tests/test_role_oracle.py"
+      ],
+      "passed": 125,
+      "failed": 0,
+      "skipped": 0
+    },
+    "consumers_and_adjacent_one_process": {
+      "files": [
+        "tools/tests/test_teacher_think.py",
+        "tools/tests/test_build_role_think_sft.py",
+        "tools/tests/test_build_role_data_v2.py",
+        "tools/tests/test_collect_role_datasets.py",
+        "tools/tests/test_gen_rollouts_think.py",
+        "tools/tests/test_check_eval_comparability.py",
+        "tools/tests/test_check_stage_journal.py"
+      ],
+      "passed": 81,
+      "failed": 0,
+      "skipped": 1
+    },
+    "builder_regression": {
+      "file": "tools/tests/test_build_role_sft.py",
+      "passed": 24,
+      "failed": 0,
+      "note": "тесты сборщика не менялись"
+    },
+    "not_closed_by_runner": {
+      "note": "артефакты заглушки pytest, не вердикты: модули не импортируют изменённый код, кроме аддитивного role_render через eval_roles",
+      "items": [
+        "tools/tests/test_run_rl_roles.py — 9 failed из 59 (фикстуры excinfo, reload_facade)",
+        "tools/tests/test_run_rl_roles_think.py — 1 failed из 7 (excinfo)",
+        "tools/tests/test_run_rl_roles_optimizer.py — 1 failed из 23 (12 passed, 10 skipped)",
+        "tools/tests/test_gen_rollouts.py — 1 failed из 23",
+        "env/tests/test_role_render_identity.py — 4 passed, 1 failed (нет jax), 2 skipped"
+      ]
+    },
+    "reward_isolation": {
+      "command": "python3 tools/check_reward_isolation.py",
+      "exit": 0,
+      "verdict": "PASS",
+      "violations": 0,
+      "warning": "SCAN-FALLBACK-FILESYSTEM (git недоступен)"
+    }
+  },
+  "evidence": [
+    {
+      "path": "evidence/facts/w2-role-oracle-fixtures-2026-11-29.json",
+      "what": "прогон CLI verify-golden на фикстуре (subject: fixtures), не golden: oracle_reproduction PASS 82/82 (41 json + 41 compact-v1), golden_contract overridden 0 / invalid_refs 0, два прогона побайтно одинаковы",
+      "sha256": "554039709d23a648c9c890c319294b8a1904a41c61eb57dc7425e648862bea49"
+    },
+    {
+      "path": "evidence/facts/w2-role-oracle-golden-2026-11-29.json",
+      "what": "воспроизведение оракула на полном golden (314 × 2) — пишет архитектор на стенде командой из отчёта §5; в песочнице golden не виден, файл не создавался",
+      "status": "not_run_in_sandbox"
+    }
+  ],
+  "acceptance": {
+    "pytest_targeted_green": "не подтверждено pytest (его нет в песочнице); под stdlib-раннером 206 passed / 0 failed / 1 skipped — команду pytest см. отчёт §8",
+    "role_oracle_stdlib_only": true,
+    "build_role_sft_oracle_status_is_alias": true,
+    "builder_regression_green": true,
+    "fixture_reproduction_100_percent": true,
+    "architect_command_for_full_golden": true,
+    "report": true,
+    "commit": "не выполнен: git из песочницы недоступен (корень read-only, .git указывает вне песочницы); текст коммита — отчёт §10",
+    "json_contract": true
+  },
+  "assumptions": [
+    "Текста ADR-088 в дереве нет (docs/adr до ADR-087): реализация сделана по формулировке постановки W2-11; при вливании сверить с п. 1 Decision.",
+    "314 — ожидаемое число записей в каждом из двух файлов golden (golden.jsonl и golden-compact-v1.jsonl); при ином фактическом числе CLI покажет его в records_ok — перезапустить с фактическим --expect-records.",
+    "Обрезанная таблица compact-v1 считается «журнал не найден» для parse_journal (статус по части шагов не выводится); подробности даёт locate_journal.",
+    "Ссылки step:<id> проверяются во всех трёх текстовых полях контракта (assumptions, open_questions, conflicts_with_prior_decisions); эвал сегодня проверяет два — находка W2-ORACLE-F2.",
+    "role_oracle импортирует eval_roles, чтобы переиспользовать его функцию и regex без копии (eval_roles в W2-11 не правится); альтернатива — развернуть зависимость, правкой eval_roles."
+  ],
+  "open_questions": [
+    "W2-ORACLE-F2: eval_roles.invented_step_refs не проверяет conflicts_with_prior_decisions при пороге 0 — править в зоне offer-64?",
+    "W2-ORACLE-F3: два расходящихся разбора step:<id> (eval_roles против build_role_data_v2) — какой шаблон канонический? W2-11 наследует эваловский.",
+    "W2-ORACLE-F4: незавершённый шаг (статус вне словаря) даёт complete — решение ADR-088: unknown status → не complete?",
+    "W2-ORACLE-F6: сколько записей golden-compact-v1 обрезано и скрывает ли обрезка решающий шаг — покажет прогон §5 (compact_truncation).",
+    "offer-70: какой вердикт verify_messages считать отказом фасада и что выдавать при journal_truncated."
+  ],
+  "conflicts_with_prior_decisions": [],
+  "next": [
+    "Архитектор, стенд: python3 tools/role_oracle.py verify-golden --golden ~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl --golden ~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden-compact-v1.jsonl --expect-records 314 --out evidence/facts/w2-role-oracle-golden-2026-11-29.json (ожидание PASS 628/628; sha golden с префиксами abc3675d и 633e48ad; рядом записать git rev-parse HEAD).",
+    "Архитектор: настоящий pytest по команде отчёта §8 (включая модули, не закрытые раннером).",
+    "Контур приёмки: коммит изменений worktree (сообщение — отчёт §10) и spine control check по базе 35c8b926.",
+    "Архитектор: решить F2–F4 и перевести дубли F5 на role_oracle при вливании; опубликовать записи .board.jsonl на доску."
+  ],
+  "notes": [
+    "GPU не использовался (AD-7); env/**, tools/eval_roles.py, tools/run_rl_roles.py, env/pocket_server.py не тронуты; пороги ролей не менялись.",
+    "role_render.py: аддитивные find_journal (публичное имя _find_journal, псевдоним сохранён), parse_table_row, iter_tables, find_table, _uncell; поведение прежних функций не менялось.",
+    "Board MCP из песочницы недоступен: записи доски — docs/reviews/W2-ROLE-ORACLE-2026-11-29.board.jsonl.",
+    ".arch-handoff/result.json недоступен для записи (read-only): JSON-контракт продублирован в этом файле.",
+    "spine control check в песочнице запустить нечем; самопроверка гигиены новых артефактов (C-007, C-054, C-011) — в отчёте §8."
+  ]
+}

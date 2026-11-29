@@ -93,6 +93,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+import role_oracle
 import role_render
 
 #: Идентификатор контракта записи (``meta.role_contract``).
@@ -784,18 +785,11 @@ def extract_r9_journals(
 # --------------------------------------------------------------------------- #
 
 
-def oracle_status(journal: Sequence[dict[str, Any]]) -> str:
-    """Оракул R9 (H1 §2): blocked → partial → complete."""
-    for entry in journal:
-        status = entry.get("status")
-        exit_code = entry.get("exit_code")
-        if status in ("failed", "absent"):
-            return "blocked"
-        if isinstance(exit_code, int) and exit_code != 0:
-            return "blocked"
-    if any(entry.get("status") == "skipped" for entry in journal):
-        return "partial"
-    return "complete"
+#: Единая реализация оракула R9 (ADR-088, W2-11): тот же объект функции, что у
+#: верификатора фасада и сборщика оракульных контрактов, — второй реализации
+#: нет.  Правило (H1 §2): blocked — есть failed/absent или exit_code != 0;
+#: partial — есть skipped без провала; иначе complete.
+oracle_status = role_oracle.oracle_status
 
 
 def _r9_expected(

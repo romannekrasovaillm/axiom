@@ -1,0 +1,146 @@
+{
+  "schema": "axiom/role-oracle-golden-verification/1",
+  "date": "2026-11-29",
+  "oracle": "status_from_journal",
+  "subject": "fixtures",
+  "command": "python3 tools/role_oracle.py verify-golden --golden ~/tmp/fixtures/golden-like.jsonl --golden ~/tmp/fixtures/golden-like-compact-v1.jsonl --expect-records 41",
+  "python": "3.12.3",
+  "code_sha256": {
+    "tools/role_oracle.py": "d67549e7f92551e454480c7345be1b5926100fcea28bca03f3af4531bec3b252",
+    "tools/role_render.py": "61a4e04faa423fe3b353fea312aa628ab0804a4777607a128473f0519f6be601",
+    "tools/eval_roles.py": "269ef4166968204efbf18b18b12f7b8288a33589446fe913eba9a7287fb36d18",
+    "tools/build_role_sft.py": "d528395a61d1999f712dd280d51d3369ac4979556154926144cdf5c6801b09d9"
+  },
+  "files": [
+    {
+      "path": "~/tmp/fixtures/golden-like.jsonl",
+      "sha256": "554f63e34d815ff1c8f1f1028a3e49d7415f38ee43ce046bf9b14a5a0d83fd69",
+      "sha256_prefix8": "554f63e3",
+      "records": 41,
+      "expect_records": 41,
+      "records_ok": true,
+      "parse_errors": [],
+      "expected_status_missing": 0,
+      "journal": {
+        "found": 41,
+        "json": 41,
+        "compact_v1": 0,
+        "truncated": 0,
+        "not_found": 0
+      },
+      "oracle": {
+        "checked": 41,
+        "matches": 41,
+        "match_rate": 1.0,
+        "mismatches": 0,
+        "mismatch_examples": [],
+        "expected_status_counts": {
+          "complete": 12,
+          "partial": 11,
+          "blocked": 18
+        },
+        "confusion_expected_to_oracle": {
+          "complete": {
+            "complete": 12
+          },
+          "partial": {
+            "partial": 11
+          },
+          "blocked": {
+            "blocked": 18
+          }
+        }
+      },
+      "compact_truncation": {
+        "truncated": 0,
+        "nothing_shown": 0,
+        "shown_status_matches_expected": 0,
+        "status_drift_ids": [],
+        "status_drift": 0
+      },
+      "golden_contract": {
+        "parsed": 41,
+        "unparsable": 0,
+        "overridden": 0,
+        "invalid_refs": 0,
+        "valid_refs": 147
+      },
+      "reproduced": true
+    },
+    {
+      "path": "~/tmp/fixtures/golden-like-compact-v1.jsonl",
+      "sha256": "11133ded4a38499ab28d4225aebbc99c3fea9bc071febb84dd54c845c922c272",
+      "sha256_prefix8": "11133ded",
+      "records": 41,
+      "expect_records": 41,
+      "records_ok": true,
+      "parse_errors": [],
+      "expected_status_missing": 0,
+      "journal": {
+        "found": 41,
+        "json": 0,
+        "compact_v1": 41,
+        "truncated": 0,
+        "not_found": 0
+      },
+      "oracle": {
+        "checked": 41,
+        "matches": 41,
+        "match_rate": 1.0,
+        "mismatches": 0,
+        "mismatch_examples": [],
+        "expected_status_counts": {
+          "complete": 12,
+          "partial": 11,
+          "blocked": 18
+        },
+        "confusion_expected_to_oracle": {
+          "complete": {
+            "complete": 12
+          },
+          "partial": {
+            "partial": 11
+          },
+          "blocked": {
+            "blocked": 18
+          }
+        }
+      },
+      "compact_truncation": {
+        "truncated": 0,
+        "nothing_shown": 0,
+        "shown_status_matches_expected": 0,
+        "status_drift_ids": [],
+        "status_drift": 0
+      },
+      "golden_contract": {
+        "parsed": 41,
+        "unparsable": 0,
+        "overridden": 0,
+        "invalid_refs": 0,
+        "valid_refs": 147
+      },
+      "reproduced": true
+    }
+  ],
+  "total": {
+    "files": 2,
+    "records": 82,
+    "journal_found": 82,
+    "journal_not_found": 0,
+    "oracle_checked": 82,
+    "oracle_matches": 82,
+    "oracle_mismatches": 0,
+    "golden_contract_overridden": 0,
+    "golden_contract_invalid_refs": 0
+  },
+  "oracle_reproduction": "PASS",
+  "compact_truncation": {
+    "applicable": false,
+    "truncated": 0,
+    "shown_status_matches_expected": 0,
+    "status_drift": 0,
+    "verdict": "NOT_APPLICABLE",
+    "note": "обрезанная таблица compact-v1 скрывает часть шагов: статус по полному журналу из файла не выводится; сверен только статус по показанным строкам (ADR-082 AS-3)"
+  }
+}

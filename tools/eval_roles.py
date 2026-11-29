@@ -45,6 +45,13 @@ CLI::
 ``none``.  Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` и
 ``render_max_chars``.
 
+``--think-budget N`` — режим мысли ADR-086 (0 — не измеряется).  Срез
+``<think>…</think>`` делается единой функцией ``tools/role_think.py``:
+валидаторы R9/R4/R2 получают ``contract_text``, а в блок роли пишутся
+``think_present``/``think_closed``/``think_within_budget`` (порог 0,95 по
+каждому) и ``think_tokens`` p50/p95.  При выключенном режиме эти поля —
+``NOT_MEASURED``, а не 0: нули нельзя читать как провал формата.
+
 **Стоп-правила приёмки (ADR-082 §6, AD-11).** Приёмка роли существует только
 на объявленном объёме: ``--n >= --min-n`` (по умолчанию 150) и столько же
 фактически измеренных ответов.  Если сервер не поднялся (``/health`` не
@@ -85,6 +92,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import role_render
+import role_think
+
+#: Единая реализация среза мысли (ADR-086, миссия W2-3 п. 4): тот же объект
+#: функции, что у фасада и RL, — второй реализации в эвале нет.
+strip_think = role_think.strip_think
 
 SCHEMA = "axiom-role-acceptance/1"
 #: Версия промпта фасада: компактный рендер — часть контракта входа (ADR-082 §3).
@@ -456,6 +468,7 @@ def build_pins(
         "expected_decode_guard": guard_expected,
         "server_role_max_tokens": int(args.role_max_tokens),
         "server_no_repeat_ngram": int(args.no_repeat_ngram),
+        "server_think_budget": int(getattr(args, "think_budget", 0)),
         "request_max_tokens": DEFAULT_MAX_TOKENS,
         "render": args.render,
         "timeout_seconds": float(args.timeout),
@@ -1445,6 +1458,118 @@ def latency_passed(latency: dict[str, Any], timeout_secs: float) -> Optional[boo
 
 
 # ---------------------------------------------------------------------------
+# Блок мысли (ADR-086): срез перед валидатором и поля отчёта
+# ---------------------------------------------------------------------------
+
+
+def slice_think_content(
+    content: str,
+    think_budget: int,
+    tokenizer: Optional[Any] = None,
+) -> tuple[str, Optional[dict[str, Any]]]:
+    """Срезать мысль ровно той же функцией, что фасад и RL (``role_think``).
+
+    Возврат ``(contract_text, think_info)``; ``think_info is None`` — режим
+    мысли выключен (``think_budget == 0``) либо маркера нет.  Валидаторы
+    ролей получают ``contract_text``; сырые ответы в отчёт не уходят.
+    """
+    budget = int(think_budget)
+    if budget <= 0 or not content:
+        return content, None
+    slice_ = strip_think(content, tokenizer=tokenizer)
+    if slice_.thought is None:
+        return content, None
+    return slice_.contract_text, {
+        "present": True,
+        "closed": bool(slice_.closed),
+        "think_tokens": int(slice_.think_tokens),
+        "within_budget": role_think.within_think_budget(slice_, budget),
+    }
+
+
+def attach_think_metrics(
+    block: dict[str, Any],
+    samples: list[dict[str, Any]],
+    *,
+    think_budget: int,
+    tokenizer_used: bool,
+) -> None:
+    """Поля ``think_*`` в блок роли и учёт порогов ADR-086 п. 7а.
+
+    При ``think_budget == 0`` поля — ``NOT_MEASURED`` (а не 0): режим мысли
+    не измерялся, и нули нельзя читать как провал формата.  При включённом
+    бюджете: ``think_present`` — доля ходов с мыслью от всех записей;
+    ``think_closed``/``think_within_budget`` — доли от присутствующих мыслей
+    (нет ни одной — ``NOT_MEASURED``).  Пороги 0,95 применяются к вердикту
+    блока, только когда режим включён.
+    """
+    budget = int(think_budget)
+    block["think_budget"] = budget
+    if budget <= 0:
+        block["think_present"] = STATUS_NOT_MEASURED
+        block["think_closed"] = STATUS_NOT_MEASURED
+        block["think_within_budget"] = STATUS_NOT_MEASURED
+        block["think_passed"] = STATUS_NOT_MEASURED
+        block["think_tokens"] = {
+            "p50": None,
+            "p95": None,
+            "n": 0,
+            "measure": STATUS_NOT_MEASURED,
+        }
+        block["think_thresholds"] = {
+            "present": role_think.THINK_ACCEPTANCE_THRESHOLD,
+            "closed": role_think.THINK_ACCEPTANCE_THRESHOLD,
+            "within_budget": role_think.THINK_ACCEPTANCE_THRESHOLD,
+        }
+        return
+
+    total = len(samples)
+    thoughts = [
+        sample["think"]
+        for sample in samples
+        if isinstance(sample.get("think"), dict) and sample["think"].get("present")
+    ]
+    present = _ratio(len(thoughts), total)
+    if thoughts:
+        closed = _ratio(
+            sum(1 for item in thoughts if item.get("closed")), len(thoughts)
+        )
+        within = _ratio(
+            sum(1 for item in thoughts if item.get("within_budget")),
+            len(thoughts),
+        )
+    else:
+        closed = STATUS_NOT_MEASURED
+        within = STATUS_NOT_MEASURED
+    token_lengths = [int(item.get("think_tokens", 0)) for item in thoughts]
+    block["think_present"] = present
+    block["think_closed"] = closed
+    block["think_within_budget"] = within
+    block["think_tokens"] = {
+        "p50": _percentile(token_lengths, 0.50),
+        "p95": _percentile(token_lengths, 0.95),
+        "n": len(token_lengths),
+        "measure": "tokenizer" if tokenizer_used else "proxy(len/4)",
+    }
+    block["think_thresholds"] = {
+        "present": role_think.THINK_ACCEPTANCE_THRESHOLD,
+        "closed": role_think.THINK_ACCEPTANCE_THRESHOLD,
+        "within_budget": role_think.THINK_ACCEPTANCE_THRESHOLD,
+    }
+    numeric = all(
+        isinstance(value, float) for value in (present, closed, within)
+    )
+    think_passed = bool(
+        numeric
+        and present >= role_think.THINK_ACCEPTANCE_THRESHOLD
+        and closed >= role_think.THINK_ACCEPTANCE_THRESHOLD
+        and within >= role_think.THINK_ACCEPTANCE_THRESHOLD
+    )
+    block["think_passed"] = think_passed
+    block["passed"] = bool(block.get("passed") and think_passed)
+
+
+# ---------------------------------------------------------------------------
 # Сбор ответов: живой сервер или офлайн-кассета
 # ---------------------------------------------------------------------------
 
@@ -1586,6 +1711,8 @@ def collect_samples(
     render_max_chars: int = DEFAULT_RENDER_MAX_CHARS,
     max_runtime: float = 0.0,
     state: Optional[dict[str, Any]] = None,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
 ) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], Optional[int]]:
     """Собрать ответы по всем ролям; вернуть samples, latency и seed сервера.
 
@@ -1649,6 +1776,13 @@ def collect_samples(
                 }
                 if response["seed"] is not None and server_seed is None:
                     server_seed = int(response["seed"])
+            # ADR-086: валидаторы видят контракт, а не сырой текст с мыслью.
+            content = response["content"]
+            think_info: Optional[dict[str, Any]] = None
+            if think_budget > 0 and not response.get("error"):
+                content, think_info = slice_think_content(
+                    content, int(think_budget), think_tokenizer
+                )
             # Латентность отказа (503/таймаут) — не измерение декода: иначе
             # прогон из 50 мгновенных 503 «проходит» порог TTFT (наблюдалось
             # в acceptance-50-guard.json).  Считаем только успешные ответы.
@@ -1657,10 +1791,11 @@ def collect_samples(
             role_samples.append(
                 {
                     "id": record["id"],
-                    "content": response["content"],
+                    "content": content,
                     "error": response.get("error"),
                     "expected": record["meta"]["expected"],
                     "user_text": user_text,
+                    "think": think_info,
                 }
             )
         samples[role] = role_samples
@@ -1783,6 +1918,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="пин --no-repeat-ngram сервера (0 — бан выключен)",
     )
     parser.add_argument(
+        "--think-budget",
+        type=int,
+        default=0,
+        help="бюджет блока мысли сервера (ADR-086 п. 4): 0 — режим мысли "
+             "не измеряется (поля отчёта NOT_MEASURED); 32, 64, …, 256 — "
+             "валидация контракта по срезу, пороги формата 0,95",
+    )
+    parser.add_argument(
         "--expect-golden-sha256",
         default=None,
         help="ожидаемый sha256 golden (AD-4/AD-11): несовпадение — "
@@ -1854,6 +1997,17 @@ def main(argv: Optional[list[str]] = None) -> int:
             raise InputError("--warmup-timeout должен быть > 0")
         if args.max_runtime < 0:
             raise InputError("--max-runtime должен быть >= 0")
+        try:
+            args.think_budget = role_think.validate_think_budget(args.think_budget)
+        except ValueError as exc:
+            raise InputError(str(exc)) from exc
+        # Точный счёт токенов мысли — если задан --tokenizer и он читается;
+        # иначе честная прокси-мера len/4 (пишется в отчёт).
+        think_tokenizer = (
+            role_think.load_tokenizer(args.tokenizer)
+            if args.think_budget > 0
+            else None
+        )
         roles = _parse_roles(args.roles)
         if args.decode_guard is None:
             args.decode_guard = expected_decode_guard(roles) or "none"
@@ -2008,6 +2162,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                     render_max_chars=DEFAULT_RENDER_MAX_CHARS,
                     max_runtime=args.max_runtime,
                     state=runtime_state,
+                    think_budget=int(args.think_budget),
+                    think_tokenizer=think_tokenizer,
                 )
                 if runtime_state.get("runtime_exhausted"):
                     stop_rules.append(
@@ -2043,6 +2199,14 @@ def main(argv: Optional[list[str]] = None) -> int:
                     samples["r2"],
                     subject="keyword_baseline" if offline else "model",
                 )
+            # ADR-086 п. 7а: формат мысли — часть вердикта, но только когда
+            # режим включён.  Валидаторы роли уже получили contract_text.
+            attach_think_metrics(
+                block,
+                samples[role],
+                think_budget=int(args.think_budget),
+                tokenizer_used=think_tokenizer is not None,
+            )
             roles_out[role.upper()] = block
             role_verdicts.append(bool(block["passed"]))
 
@@ -2139,6 +2303,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             "min_n": int(args.min_n),
             "volume_fixed": MIN_ACCEPTANCE_N,
         }
+        if args.think_budget > 0:
+            thresholds["think"] = {
+                "present": role_think.THINK_ACCEPTANCE_THRESHOLD,
+                "closed": role_think.THINK_ACCEPTANCE_THRESHOLD,
+                "within_budget": role_think.THINK_ACCEPTANCE_THRESHOLD,
+                "budget": int(args.think_budget),
+            }
 
         report = {
             "schema": SCHEMA,
@@ -2155,6 +2326,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             "n_requested": int(args.n),
             "n_min": int(args.min_n),
             "requested_roles": [role.upper() for role in roles],
+            "think_budget": int(args.think_budget),
+            "think_token_counter": (
+                "tokenizer"
+                if think_tokenizer is not None
+                else ("proxy(len/4)" if args.think_budget > 0 else STATUS_NOT_MEASURED)
+            ),
             "scope": scope,
             "status": run_status,
             "acceptance_status": acceptance_status,

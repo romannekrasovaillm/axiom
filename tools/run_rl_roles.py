@@ -78,6 +78,13 @@ fail-closed (``optimizer_no_token_ids``), а не «тихий ноль».
 (``valid_r9_contract``, ``valid_r4_item``, ``valid_r2_call`` и их извлечения)
 — без масштабирования награды и без судейской модели (ADR-084 §4, ADR-085 §11).
 
+**Блок мысли** (``--think-budget N``, ADR-086; 0 — выключено) — перед
+валидатором награды тот же срез ``tools/role_think.py``, что у фасада и
+эвала: проверяется ``contract_text``, незакрытая мысль даёт штраф −1,0,
+закрытая сверх бюджета — −0,5; остальная награда роли не меняется.
+``stop_reason``/гейт входа считаются по тому же срезу.  При ``N=0``
+поведение прежнее, поля режима мысли в журнал не добавляются.
+
 CLI::
 
     python3 tools/run_rl_roles.py \\
@@ -117,6 +124,10 @@ for _entry in (str(CASE_DIR), str(CASE_DIR / "tools")):
         sys.path.insert(0, _entry)
 
 import eval_roles  # noqa: E402  (механические валидаторы ролей)
+import role_think  # noqa: E402  (единый срез блока мысли, ADR-086)
+
+#: Тот же объект функции среза, что у фасада и эвала (миссия W2-3 п. 4).
+strip_think = role_think.strip_think
 
 #: Схема журнала стадии (ADR-085 §9).
 JOURNAL_SCHEMA = "axiom-rl-roles-journal/2"
@@ -308,7 +319,12 @@ def replacement_prompt(
 
 
 def classify_stop_reason(
-    content: str, *, truncated: bool = False, timed_out: bool = False
+    content: str,
+    *,
+    truncated: bool = False,
+    timed_out: bool = False,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
 ) -> str:
     """Класс завершения роллаута по факту.
 
@@ -320,7 +336,12 @@ def classify_stop_reason(
         return "timeout"
     if truncated:
         return "max_tokens"
-    parsed_ok, _ = eval_roles.parse_content(content)
+    contract_text = content
+    if int(think_budget) > 0:
+        slice_ = strip_think(content, tokenizer=think_tokenizer)
+        if slice_.thought is not None:
+            contract_text = slice_.contract_text
+    parsed_ok, _ = eval_roles.parse_content(contract_text)
     return "eos" if parsed_ok else "parse_error"
 
 
@@ -460,6 +481,8 @@ def grade_content(
     expected: Any,
     user_text: str,
     stop_reason: str,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
 ) -> tuple[float, bool]:
     """Оценка роллаута ВСЕГДА, затем grade-then-clamp по ``stop_reason``.
 
@@ -467,7 +490,20 @@ def grade_content(
     не выигрывает от упора в лимит, но отрицательный сигнал сохраняется
     (плоский ноль за обрезку не применяется, ADR-085 §3).
     """
-    parsed_ok, parsed = eval_roles.parse_content(content)
+    budget = int(think_budget)
+    contract_text = content
+    think_penalty = 0.0
+    if budget > 0:
+        slice_ = strip_think(content, tokenizer=think_tokenizer)
+        if slice_.thought is not None:
+            contract_text = slice_.contract_text
+            if not slice_.closed:
+                # ADR-086 п. 7а: закрытость обязательна.  Контракта после
+                # незакрытого маркера нет — штраф поверх нулевой базы.
+                think_penalty = role_think.THINK_PENALTY_UNCLOSED
+            elif int(slice_.think_tokens) > budget:
+                think_penalty = role_think.THINK_PENALTY_OVER_BUDGET
+    parsed_ok, parsed = eval_roles.parse_content(contract_text)
     if role == "r9":
         reward = reward_r9(parsed, parsed_ok, expected, user_text)
     elif role == "r4":
@@ -476,6 +512,7 @@ def grade_content(
         reward = reward_r2(parsed, parsed_ok, expected, user_text)
     else:  # pragma: no cover — роль валидируется на входе
         raise StageError(f"роль {role!r} не поддерживается")
+    reward = round(float(reward) + think_penalty, 6)
     clamped = stop_reason in CLAMPED_STOP_REASONS
     if clamped:
         reward = min(reward, 0.0)
@@ -676,13 +713,41 @@ class GroupResult:
     generated_rollouts: int
 
 
-def has_contract_shape(role: str, content: str) -> bool:
+def _contract_text_for_reward(
+    content: str,
+    think_budget: int,
+    think_tokenizer: Optional[Any] = None,
+) -> str:
+    """Срез мысли перед механическим валидатором (ADR-086, единая функция)."""
+    if int(think_budget) <= 0:
+        return content
+    slice_ = strip_think(content, tokenizer=think_tokenizer)
+    if slice_.thought is None:
+        return content
+    return slice_.contract_text
+
+
+def has_contract_shape(
+    role: str,
+    content: str,
+    *,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
+) -> bool:
     """Форма контракта роли: ``{"status"`` / ``[`` / ``{"name"`` или ``null``."""
-    stripped = content.lstrip()
+    stripped = _contract_text_for_reward(
+        content, think_budget, think_tokenizer
+    ).lstrip()
     return any(stripped.startswith(opening) for opening in CONTRACT_OPENINGS[role])
 
 
-def is_role_json_valid(role: str, content: str) -> bool:
+def is_role_json_valid(
+    role: str,
+    content: str,
+    *,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
+) -> bool:
     """Валидный JSON контракта роли — тот же разбор, что в награде роли.
 
     ``eval_roles.parse_content`` (строгий JSON и ничего вокруг) плюс допуск
@@ -691,7 +756,9 @@ def is_role_json_valid(role: str, content: str) -> bool:
     ``valid_r2_call``.  Скелет ``{"status":{"status":{`` форму контракта
     проходит (``has_contract_shape`` — префикс), но здесь даёт False.
     """
-    parsed_ok, parsed = eval_roles.parse_content(content)
+    parsed_ok, parsed = eval_roles.parse_content(
+        _contract_text_for_reward(content, think_budget, think_tokenizer)
+    )
     if not parsed_ok:
         return False
     if role == "r9":
@@ -1384,6 +1451,8 @@ def generate_group(
     step: int,
     attempt: int,
     prompt_index: int,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
 ) -> list[Rollout]:
     """Сгенерировать и оценить группу из ``K`` роллаутов промпта."""
     specs = list(
@@ -1398,10 +1467,20 @@ def generate_group(
     rollouts: list[Rollout] = []
     for spec in specs:
         stop_reason = classify_stop_reason(
-            spec.content, truncated=spec.truncated, timed_out=spec.timed_out
+            spec.content,
+            truncated=spec.truncated,
+            timed_out=spec.timed_out,
+            think_budget=think_budget,
+            think_tokenizer=think_tokenizer,
         )
         reward, clamped = grade_content(
-            prompt.role, spec.content, prompt.expected, prompt.user_text, stop_reason
+            prompt.role,
+            spec.content,
+            prompt.expected,
+            prompt.user_text,
+            stop_reason,
+            think_budget=think_budget,
+            think_tokenizer=think_tokenizer,
         )
         kls = per_token_kl(spec.logprobs_new, spec.ref_logprobs)
         rollouts.append(
@@ -1459,6 +1538,8 @@ def collect_group(
             step=step,
             attempt=attempt,
             prompt_index=prompt_index,
+            think_budget=int(getattr(args, "think_budget", 0)),
+            think_tokenizer=getattr(args, "think_tokenizer_obj", None),
         )
         attempts += 1
         generated_total += len(rollouts)
@@ -2755,6 +2836,8 @@ def evaluate_golden(
     seed: int,
     limit: int,
     step_label: int = 0,
+    think_budget: int = 0,
+    think_tokenizer: Optional[Any] = None,
 ) -> dict[str, Any]:
     """Замер на golden тем же механическим валидатором (n = min(limit, |golden|))."""
     subset = list(golden)[: max(0, min(limit, len(golden)))]
@@ -2767,10 +2850,13 @@ def evaluate_golden(
             )
         )
         spec = specs[0] if specs else RolloutSpec(content="")
-        parsed_ok, _ = eval_roles.parse_content(spec.content)
+        content = _contract_text_for_reward(
+            spec.content, int(think_budget), think_tokenizer
+        )
+        parsed_ok, _ = eval_roles.parse_content(content)
         samples.setdefault(prompt.role, []).append(
             {
-                "content": spec.content,
+                "content": content,
                 "expected": prompt.expected,
                 "user_text": prompt.user_text,
                 "error": None if parsed_ok else "parse_error",
@@ -2960,15 +3046,27 @@ def compute_pre_rl_gate(
             step=-1,
             attempt=0,
             prompt_index=index,
+            think_budget=int(getattr(args, "think_budget", 0)),
+            think_tokenizer=getattr(args, "think_tokenizer_obj", None),
         )
         groups_total += 1
         if not is_constant_group([rollout.reward for rollout in rollouts]):
             non_constant += 1
         for rollout in rollouts:
             contract_total += 1
-            if has_contract_shape(prompt.role, rollout.content):
+            if has_contract_shape(
+                prompt.role,
+                rollout.content,
+                think_budget=int(getattr(args, "think_budget", 0)),
+                think_tokenizer=getattr(args, "think_tokenizer_obj", None),
+            ):
                 contract_hits += 1
-            if is_role_json_valid(prompt.role, rollout.content):
+            if is_role_json_valid(
+                prompt.role,
+                rollout.content,
+                think_budget=int(getattr(args, "think_budget", 0)),
+                think_tokenizer=getattr(args, "think_tokenizer_obj", None),
+            ):
                 json_valid_hits += 1
             if rollout.spec.context_tokens is not None:
                 contexts.append(float(rollout.spec.context_tokens) / float(args.max_len))
@@ -3486,6 +3584,14 @@ def run_stage(
     started = time.time()
     repo_root = Path(args.repo_root).resolve() if args.repo_root else CASE_DIR
     out_dir = resolve_input(args.out, repo_root)
+    # Точный счёт токенов мысли — если задан --tokenizer (ADR-086 п. 4);
+    # без него срез использует честную прокси-меру len/4.
+    raw_tokenizer = getattr(args, "tokenizer", None)
+    args.think_tokenizer_obj = (
+        role_think.load_tokenizer(resolve_input(raw_tokenizer, repo_root))
+        if int(getattr(args, "think_budget", 0)) > 0 and raw_tokenizer
+        else None
+    )
     step_records: list[dict[str, Any]] = []
     golden_history: list[dict[str, Any]] = []
     golden_before: Optional[dict[str, Any]] = None
@@ -3596,6 +3702,8 @@ def run_stage(
             seed=args.seed,
             limit=args.eval_n,
             step_label=step_label,
+            think_budget=int(getattr(args, "think_budget", 0)),
+            think_tokenizer=getattr(args, "think_tokenizer_obj", None),
         )
         if optimizer_obj is not None and golden:
             result["policy"] = optimizer_obj.evaluate_policy(golden)
@@ -3971,6 +4079,12 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--grad-clip не может быть отрицательным")
     if int(getattr(args, "pad_bucket", 0)) < 0:
         parser.error("--pad-bucket не может быть отрицательным")
+    try:
+        args.think_budget = role_think.validate_think_budget(
+            getattr(args, "think_budget", 0)
+        )
+    except ValueError as exc:
+        parser.error(f"--think-budget: {exc}")
     if getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S) <= 0.0:
         parser.error("--http-timeout должен быть > 0")
     if getattr(args, "reload_timeout", DEFAULT_RELOAD_TIMEOUT_S) <= 0.0:
@@ -4048,6 +4162,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tokenizer", default=None,
                         help="путь к tokenizer.model: словарь для масок allowed "
                              "при --objective masked_pg")
+    parser.add_argument("--think-budget", type=int, default=0,
+                        help="бюджет блока мысли «<think>…</think>» (ADR-086 п. 4): "
+                             "0 — блок запрещён (прежнее поведение); 32, 64, …, "
+                             "256 — срез мысли перед наградой, штраф за "
+                             "незакрытость/превышение бюджета")
     parser.add_argument("--schema", default=None,
                         help=f"схема контракта ролей для масок masked_pg "
                              f"(по умолчанию {DEFAULT_ROLE_SCHEMA})")

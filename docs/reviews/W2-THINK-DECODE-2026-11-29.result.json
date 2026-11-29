@@ -1,0 +1,77 @@
+{
+  "schema": "spine/swarm-instance-result/v1",
+  "task": "offer-58",
+  "profile": "cc-impl-1",
+  "role": "implementation",
+  "status": "complete",
+  "mission": ".arch/swarm/MISSION-2026-11-29-wave2.md",
+  "line": "W2-3",
+  "decisions": ["ADR-086", "ADR-083", "ADR-084"],
+  "summary": "Единый срез блока мысли (tools/role_think.py) внедрён в фасад (--think-budget: свободный текст до </think>, принудительное закрытие на бюджете, затем маска роли), эвал (валидация по contract_text, поля think_present/think_closed/think_within_budget и think_tokens p50/p95, NOT_MEASURED при режиме 0) и RL (срез перед валидатором награды, штрафы -1.0/-0.5, thought отдельно в кассете, id не меняются). GPU не использовался.",
+  "report": "docs/reviews/W2-THINK-DECODE-2026-11-29.ru.md",
+  "files": [
+    "tools/role_think.py",
+    "env/pocket_server.py",
+    "tools/eval_roles.py",
+    "tools/run_rl_roles.py",
+    "tools/gen_rollouts.py",
+    "env/tests/test_think_decode.py",
+    "tools/tests/test_role_think.py",
+    "tools/tests/test_eval_roles_think.py",
+    "tools/tests/test_run_rl_roles_think.py",
+    "tools/tests/test_gen_rollouts_think.py",
+    "docs/reviews/W2-THINK-DECODE-2026-11-29.ru.md"
+  ],
+  "tests": {
+    "new_think_tests": {
+      "command": "pytest env/tests/test_think_decode.py tools/tests/test_role_think.py tools/tests/test_eval_roles_think.py tools/tests/test_run_rl_roles_think.py tools/tests/test_gen_rollouts_think.py -q",
+      "passed": 52,
+      "failed": 0
+    },
+    "touched_scope": {
+      "passed": 275,
+      "skipped": 22,
+      "failed": 1,
+      "failure": "test_case_dir_scan_is_tracked_only_and_fast — git недоступен в песочнице (fallback check_reward_isolation)"
+    },
+    "env_tests_full": {
+      "passed": 221,
+      "skipped": 39,
+      "xfailed": 4,
+      "failed": 3,
+      "failures": [
+        "test_r1_workspace_ruleset (долг снимка CONSTRAINTS: C-050…C-058)",
+        "test_corruption_semantic::test_claim_inversion_invisible_to_structural_gates (glob списком в снимке)"
+      ]
+    },
+    "tools_tests_full": {
+      "note": "в песочнице нет jax/git: красные только в модулях SFT/претрейна/сенсоров и двух collection-error a4 (git rev-parse); целевые наборы W2-3 зелёные",
+      "targeted_passed": 193
+    },
+    "reward_isolation": {
+      "command": "python3 tools/check_reward_isolation.py",
+      "exit": 0,
+      "verdict": "PASS",
+      "violations": 0,
+      "warning": "SCAN-FALLBACK-FILESYSTEM (git недоступен)"
+    }
+  },
+  "acceptance": {
+    "think_plus_contract_valid": true,
+    "unclosed_thought_detected": true,
+    "over_budget_thought_detected": true,
+    "think_budget_zero_regression": true,
+    "reward_isolation_green": true,
+    "report": true,
+    "commit": "выполняет контур приёмки (git из песочницы недоступен)",
+    "json_contract": true
+  },
+  "notes": [
+    "evaluate_r2 не менялся (W2-2); срез применяется к samples до валидатора.",
+    "Хуки журнала W2-1 не трогались.",
+    "tools/gen_rollouts.py добавлен как единственный писатель кассеты: thought отдельно, content/response_ids без изменений.",
+    "Без --tokenizer think_tokens считается прокси len/4; источник меры фиксируется в отчёте.",
+    "GPU-прогон не выполнялся (AD-7).",
+    ".arch-handoff/result.json недоступен для записи: каталог смонтирован read-only в песочнице; JSON-контракт продублирован в docs/reviews/W2-THINK-DECODE-2026-11-29.result.json."
+  ]
+}

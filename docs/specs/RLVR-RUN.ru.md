@@ -27,10 +27,11 @@ export JAX_COMPILATION_CACHE_DIR=$HOME/gb10-shared/jax-compile-cache
   --ckpt <каталог чекпойнта SFT роли> \
   --tokenizer-dir ~/gb10-shared/datasets/axiom-slice-v1/tokenizer \
   --host 127.0.0.1 --port 8099 --max-len 4096 --seed 1337 \
-  --prompt-format tokens --decode-guard r9 --no-repeat-ngram 4 --role-max-tokens 256
+  --prompt-format tokens --decode-guard r9 --no-repeat-ngram 4 --role-max-tokens 256 \
+  --return-ids
 ```
 
-`--prompt-format tokens` — канон `chat-v1` (ADR-083); `--decode-guard r9` — структура гарантирована декодером, семантика свободна (ADR-084 §3a).
+`--prompt-format tokens` — канон `chat-v1` (ADR-083); `--decode-guard r9` — структура гарантирована декодером, семантика свободна (ADR-084 §3a). `--return-ids` — верхнеуровневые `prompt_ids`/`response_ids` в non-stream теле (и `return_ids: true` в `/health`): без них шаг оптимизатора невозможен.
 
 ## 3. Гейт входа (ADR-084 §2) — до любой генерации кассеты
 
@@ -40,7 +41,7 @@ python tools/gen_rollouts.py --gate-only \
   --prompts data/r9-train.jsonl --role r9 --prompts 8 --group-size 8 --seed 1337
 ```
 
-Пороги (не подкручиваются): `contract_shape ≥ 0,9`, `reward_std ≥ 0,2` (доля групп с непустой дисперсией), `overflow_p95 ≤ 1,0`, `decode_toks ≥ 90`. **FAIL любого — стоп**: правится грамматика/данные, а не порог.
+Пороги (не подкручиваются): `contract_shape ≥ 0,9`, `reward_std ≥ 0,2` (доля групп с непустой дисперсией), `overflow_p95 ≤ 1,0`, `decode_toks ≥ 90`, `json_valid ≥ 0,2` — доля роллаутов пробы с валидным JSON контракта роли (тот же разбор, что в награде роли; ADR-084 §2, критичная находка F1). Пятая метрика входит в вердикт гейта стадии (`run_rl_roles.compute_pre_rl_gate`): скелет `{"status":{"status":{` проходит `contract_shape` по префиксу, но обязан валить гейт по `json_valid=0`. **FAIL любого — стоп**: правится грамматика/данные, а не порог.
 
 ## 4. Кассета роллаутов
 
@@ -49,8 +50,10 @@ python tools/gen_rollouts.py \
   --base-url http://127.0.0.1:8099/v1 --model axiom-arch-slice \
   --prompts data/r9-train.jsonl --role r9 \
   --group-size 8 --prompts 32 --temperature 1.0 --max-new-tokens 256 \
-  --seed 1337 --out evidence/rl-roles-r9/rollouts.jsonl --resume
+  --seed 1337 --out evidence/rl-roles-r9/rollouts.jsonl --resume --require-ids
 ```
+
+`--require-ids` — fail-closed: если ответ фасада не несёт `prompt_ids` и `response_ids`, генератор останавливается с причиной «фасад запущен без --return-ids: шаг оптимизатора невозможен» и ненулевым кодом. С id обе колонки пишутся верхними полями записи кассеты; журнал и `--gate-only` несут `ids_present`/`records_with_ids`.
 
 Ожидаемый объём: 32 промпта × 8 = 256 роллаутов; при 3–5 с на роллаут — 13–21 мин. Кассета append-only, `--resume` докатывает недостающие пары `(prompt_id, sample_index)`.
 
@@ -65,6 +68,7 @@ python tools/run_rl_roles.py \
   --role r9 --group-size 8 --prompts-per-step 4 --steps 20 \
   --temperature 1.0 --beta 0 --loss-fn clipped_is --clip-ratio 0.2 \
   --drop-constant-groups on --max-group-resamples 3 \
+  --pad-bucket 64 \
   --eval-every 10 --eval-n 50 --seed 1337 \
   --sft-checkpoint <путь> --sft-tree-hash <tree_hash> \
   --tokenizer-hash <sha256> --budget-gpu-hours 1.5 \
@@ -95,3 +99,4 @@ python tools/eval_roles.py --base-url http://127.0.0.1:8099/v1 --model axiom-arc
 - `tools/run_rl_roles.py` реализует **алгоритмический слой** и потребляет кассету; генератор роллаутов — отдельный инструмент (`ROLLOUT-GEN`), шаг оптимизатора подключается носителем `net/` (ADR-085 §«Результат реализации»).
 - GPU занят обучением v2d параллельной сессии (AD-7): RLVR-прогон не запускается до его завершения или явной координации.
 - Скорость декода на 40M-базе 90–130 ток/с: бюджет роллаутов считать от неё, а не от «целевых» 300.
+- Роллаут под грамматикой 38 ток/с (медиана) ниже порога гейта 90 -> до ускорения guard роллауты идут без маски, при T=1 (evidence/runs/eval-v2d/acceptance-r9-150-compact.json).

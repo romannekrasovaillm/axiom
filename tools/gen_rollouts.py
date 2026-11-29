@@ -28,7 +28,13 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
 
     {prompt_id, attempt, sample_index, content, stop_reason, truncated,
      timed_out, context_tokens, latency_ms, completion_tokens,
-     tokens_per_sec, seed, finish_reason, error}
+     tokens_per_sec, seed, finish_reason, error[, prompt_ids, response_ids]}
+
+``prompt_ids``/``response_ids`` — верхние поля записи, когда фасад запущен с
+``--return-ids`` и ответ несёт оба массива (списки int; иначе поля
+отсутствуют, запись прежняя).  ``--require-ids`` — fail-closed: ответ без
+обоих массивов останавливает прогон с причиной «фасад запущен без
+--return-ids: шаг оптимизатора невозможен» и ненулевым кодом.
 
 ``stop_reason``: ``eos`` при ``finish_reason == "stop"``; ``max_tokens`` при
 ``"length"``; ``timeout`` — запрос не уложился в ``--timeout``;
@@ -51,7 +57,9 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
 ``ok``, ``errors{timeout,http,parse}``, ``stop_reason_histogram``,
 ``context_tokens_p95``, ``latency_ms_p50/p95``, ``server_guard`` (значения
 заголовков ``x-axiom-decode-guard``/``x-axiom-prompt-format``, если есть),
-``wall_clock_s``, ``status``.  Пути в журнале — относительные или ``~/…``
+``ids_present`` (все записанные этой командой роллауты несут
+``prompt_ids``/``response_ids``), ``records_with_ids`` (сколько записано с
+id), ``wall_clock_s``, ``status``.  Пути в журнале — относительные или ``~/…``
 (C-054), абсолютных домашних путей нет.
 
 Гейт входа ADR-084 §2 — отдельная команда ``--gate-only``: по одной пробе на
@@ -60,18 +68,20 @@ sample_index)``.  ``attempt`` — номер групповой попытки (
 валидаторов), ``decode_toks`` (медиана ``completion_tokens/latency``),
 ``overflow_p95`` (p95 ``usage.prompt_tokens/max_len``) и печатает вердикт
 PASS/FAIL с порогами 0,9 / 0,2 / 90 ток/с / 1,0.  В кассету не пишет ничего.
+Отчёт несёт ``ids_present``/``records_with_ids`` — отдал ли фасад токенные
+id (``--return-ids``); без id шаг оптимизатора невозможен.
 
 CLI::
 
     python3 tools/gen_rollouts.py --base-url http://127.0.0.1:8099/v1 \\
         --model axiom-arch-slice --prompts data/r9-train.jsonl --role r9 \\
         --group-size 8 --num-prompts 32 --temperature 1.0 \\
-        --max-new-tokens 256 --seed 1337 [--attempt 0] \\
+        --max-new-tokens 256 --seed 1337 [--attempt 0] [--require-ids] \\
         --out evidence/rl-roles-r9/rollouts.jsonl [--timeout 120] [--resume]
 
     python3 tools/gen_rollouts.py --base-url http://127.0.0.1:8099/v1 \\
         --model axiom-arch-slice --prompts data/r9-train.jsonl --role r9 \\
-        --group-size 8 --gate-only
+        --group-size 8 --gate-only [--require-ids]
 
 Код возврата: 0 — генерация исполнена (включая штатные отказы отдельных
 запросов: они записаны в кассету как ``timeout``/``parse_error`` и не
@@ -177,6 +187,35 @@ def _parse_float(value: Any) -> Optional[float]:
     return result if math.isfinite(result) else None
 
 
+#: Причина fail-closed ответа без токенных id (``--require-ids``).
+REQUIRE_IDS_REASON = "фасад запущен без --return-ids: шаг оптимизатора невозможен"
+
+
+def _id_list(value: Any) -> Optional[list[int]]:
+    """Токенные id из ответа фасада: непустой список int без bool, иначе None.
+
+    Пустой/чужой список — это отсутствие id, а не данные: шаг оптимизатора
+    на пустых id всё равно не работает, поэтому ``--require-ids`` должен
+    отказывать честно здесь.
+    """
+    if not isinstance(value, (list, tuple)):
+        return None
+    result: list[int] = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, int):
+            return None
+        result.append(int(item))
+    return result or None
+
+
+def require_ids(result: dict[str, Any], required: bool) -> None:
+    """``--require-ids``: ответ без обоих массивов id — остановка прогона."""
+    if not required:
+        return
+    if result.get("prompt_ids") is None or result.get("response_ids") is None:
+        raise GeneratorError(REQUIRE_IDS_REASON)
+
+
 def _failure(
     error_class: str, message: str, elapsed: float
 ) -> dict[str, Any]:
@@ -191,6 +230,8 @@ def _failure(
         "error_class": error_class,
         "decode_guard": None,
         "prompt_format": None,
+        "prompt_ids": None,
+        "response_ids": None,
     }
 
 
@@ -291,6 +332,15 @@ def chat_once(
         or (body.get("x_axiom_decode_guard") if isinstance(body, dict) else None),
         "prompt_format": headers.get("x-axiom-prompt-format")
         or (body.get("x_axiom_prompt_format") if isinstance(body, dict) else None),
+        # ``--return-ids`` фасада: верхний уровень тела; нет/пусто — None.
+        "prompt_ids": (
+            _id_list(body.get("prompt_ids")) if isinstance(body, dict) else None
+        ),
+        "response_ids": (
+            _id_list(body.get("response_ids", body.get("gen_ids")))
+            if isinstance(body, dict)
+            else None
+        ),
     }
 
 
@@ -332,7 +382,7 @@ def build_record(
         tokens_per_sec = round(
             float(completion_tokens) / (latency_ms / 1000.0), 3
         )
-    return {
+    record = {
         "prompt_id": prompt_id,
         "attempt": int(attempt),
         "sample_index": int(sample_index),
@@ -348,6 +398,15 @@ def build_record(
         "finish_reason": finish_reason,
         "error": result.get("error"),
     }
+    # Верхние поля id — только когда фасад их отдал (--return-ids): без id
+    # запись прежняя, поля отсутствуют.
+    prompt_ids = result.get("prompt_ids")
+    response_ids = result.get("response_ids")
+    if prompt_ids:
+        record["prompt_ids"] = [int(token) for token in prompt_ids]
+    if response_ids:
+        record["response_ids"] = [int(token) for token in response_ids]
+    return record
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +562,7 @@ def build_journal(
     attempts_total: int,
     resumed: int,
     ok: int,
+    records_with_ids: int,
     errors: dict[str, int],
     histogram: dict[str, int],
     contexts: Sequence[float],
@@ -535,6 +595,10 @@ def build_journal(
         "attempts_total": int(attempts_total),
         "resumed": int(resumed),
         "ok": int(ok),
+        "ids_present": bool(
+            attempts_total > 0 and records_with_ids == attempts_total
+        ),
+        "records_with_ids": int(records_with_ids),
         "errors": {
             "timeout": int(errors.get("timeout", 0)),
             "http": int(errors.get("http", 0)),
@@ -610,6 +674,7 @@ def run_generation(
     }
     attempts_total = 0
     ok = 0
+    records_with_ids = 0
 
     with out_path.open("a", encoding="utf-8") as handle:
         for record in records:
@@ -637,6 +702,7 @@ def run_generation(
                     max_new_tokens=args.max_new_tokens,
                     timeout=args.timeout,
                 )
+                require_ids(result, bool(args.require_ids))
                 cassette_record = build_record(
                     prompt_id=prompt_id,
                     attempt=attempt,
@@ -651,6 +717,11 @@ def run_generation(
                 handle.flush()
                 keys.add(key)
                 attempts_total += 1
+                if (
+                    cassette_record.get("prompt_ids")
+                    and cassette_record.get("response_ids")
+                ):
+                    records_with_ids += 1
                 histogram[cassette_record["stop_reason"]] = (
                     histogram.get(cassette_record["stop_reason"], 0) + 1
                 )
@@ -683,6 +754,7 @@ def run_generation(
         attempts_total=attempts_total,
         resumed=resumed,
         ok=ok,
+        records_with_ids=records_with_ids,
         errors=errors,
         histogram=histogram,
         contexts=contexts,
@@ -726,6 +798,7 @@ def run_gate_only(
     probe = records[:GATE_PROBE_PROMPTS]
     contract_hits = 0
     contract_total = 0
+    records_with_ids = 0
     non_constant = 0
     groups_total = 0
     contexts: list[float] = []
@@ -756,7 +829,13 @@ def run_gate_only(
                 result=result,
                 request_seed=request_seed,
             )
+            require_ids(result, bool(args.require_ids))
             contract_total += 1
+            if (
+                cassette_record.get("prompt_ids")
+                and cassette_record.get("response_ids")
+            ):
+                records_with_ids += 1
             if run_rl_roles.has_contract_shape(
                 args.role, cassette_record["content"]
             ):
@@ -806,6 +885,10 @@ def run_gate_only(
         "reward_std": reward_std,
         "decode_toks": decode_toks,
         "overflow_p95": round(overflow_p95, 6) if overflow_p95 is not None else None,
+        "ids_present": bool(
+            contract_total > 0 and records_with_ids == contract_total
+        ),
+        "records_with_ids": int(records_with_ids),
         "passed": passed,
         "thresholds": {
             "contract_shape": run_rl_roles.GATE_CONTRACT_SHAPE,
@@ -962,6 +1045,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--gate-only",
         action="store_true",
         help="только гейт входа ADR-084 §2; кассета не пишется",
+    )
+    parser.add_argument(
+        "--require-ids",
+        action="store_true",
+        help=(
+            "fail-closed: ответ фасада без prompt_ids/response_ids "
+            "останавливает прогон (фасад должен быть запущен с --return-ids)"
+        ),
     )
     parser.add_argument("--json", action="store_true", help="печать результата в JSON")
     parser.add_argument(

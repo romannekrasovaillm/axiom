@@ -65,7 +65,11 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   (``role``, ``guard``, ``finish_reason``, ``completion_tokens``) — в stderr;
 * ``--decode-guard != none`` вместе с ``--stub`` — 400 ``invalid_request``
   с текстом «guard требует реальной модели»: заглушка не маскирует
-  отсутствие грамматики.
+  отсутствие грамматики;
+* ``--return-ids`` — в non-stream JSON-ответе верхнего уровня отдаются
+  ``prompt_ids``/``response_ids``: ровно те id, что поданы в модель и выданы
+  моделью (пустые id — поля не добавляются); ``/health`` получает
+  ``"return_ids": true``.  Без флага тело ответа и health прежние побайтово.
 """
 
 from __future__ import annotations
@@ -1419,13 +1423,19 @@ def _resolve_params_dir(ckpt: Path) -> Path:
 
 
 class _Generation(NamedTuple):
-    """Результат генерации: текст, токены, усечение и причина стопа guard'а."""
+    """Результат генерации: текст, токены, усечение, причина стопа и id.
+
+    ``prompt_ids``/``response_ids`` — ровно те id, что поданы в модель и
+    выданы моделью (для ``--stub`` id не считаются — пустые кортежи).
+    """
 
     text: str
     prompt_tokens: int
     completion_tokens: int
     truncated: bool
     finish_reason: str
+    prompt_ids: tuple[int, ...] = ()
+    response_ids: tuple[int, ...] = ()
 
 
 class PocketModel:
@@ -1445,6 +1455,7 @@ class PocketModel:
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
+        return_ids: bool = False,
     ) -> None:
         self.seed = int(seed)
         self.max_len = int(max_len)
@@ -1453,6 +1464,8 @@ class PocketModel:
         self.ckpt = ckpt
         self.tokenizer_dir = tokenizer_dir
         self.decode_guard = str(decode_guard)
+        #: ``--return-ids``: отдавать токенные id в non-stream теле и health.
+        self.return_ids = bool(return_ids)
         if prompt_format not in PROMPT_FORMATS:
             raise ValueError(
                 f"prompt_format={prompt_format!r}: ожидается {'|'.join(PROMPT_FORMATS)}"
@@ -1644,7 +1657,14 @@ class PocketModel:
         if guard != "none":
             new_tokens = min(new_tokens, int(self.role_max_tokens))
         if new_tokens <= 0:
-            return _Generation("", len(prompt_ids), 0, False, FINISH_MAX_TOKENS)
+            return _Generation(
+                "",
+                len(prompt_ids),
+                0,
+                False,
+                FINISH_MAX_TOKENS,
+                prompt_ids=tuple(int(token) for token in prompt_ids),
+            )
 
         grammar: Optional[RoleJsonGrammar] = None
         ban_fn: Any = None
@@ -1716,7 +1736,13 @@ class PocketModel:
                 % (guard, guard, finish_reason, len(out_ids))
             )
         return _Generation(
-            text, len(prompt_ids), len(out_ids), truncated, finish_reason
+            text,
+            len(prompt_ids),
+            len(out_ids),
+            truncated,
+            finish_reason,
+            prompt_ids=tuple(int(token) for token in prompt_ids),
+            response_ids=tuple(int(token) for token in out_ids),
         )
 
 
@@ -1843,6 +1869,8 @@ class PocketApp:
             "decode_guard": guard,
             "guard_finish_reason": generation.finish_reason,
             "prompt_format": getattr(self.model, "prompt_format", "text"),
+            "prompt_ids": tuple(generation.prompt_ids),
+            "response_ids": tuple(generation.response_ids),
         }
 
     def chat(self, payload: Any) -> dict[str, Any]:
@@ -1876,6 +1904,16 @@ class PocketApp:
             body["x_axiom_finish_reason"] = result["guard_finish_reason"]
         if result["prompt_format"] == "tokens":
             body["x_axiom_prompt_format"] = result["prompt_format"]
+        if getattr(self.model, "return_ids", False):
+            # ``--return-ids``: id — верхний уровень тела; пустые не добавляются.
+            if result["prompt_ids"]:
+                body["prompt_ids"] = [
+                    int(token) for token in result["prompt_ids"]
+                ]
+            if result["response_ids"]:
+                body["response_ids"] = [
+                    int(token) for token in result["response_ids"]
+                ]
         return body
 
     def chat_stream(
@@ -2049,15 +2087,15 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 — имя метода HTTP
         path = self.path.split("?", 1)[0]
         if path == "/health":
-            self._send_json(
-                200,
-                {
-                    "status": "ok",
-                    "model": MODEL_NAME,
-                    "loaded": bool(self.app.model.loaded),
-                    "seed": int(self.app.default_seed),
-                },
-            )
+            health: dict[str, Any] = {
+                "status": "ok",
+                "model": MODEL_NAME,
+                "loaded": bool(self.app.model.loaded),
+                "seed": int(self.app.default_seed),
+            }
+            if getattr(self.app.model, "return_ids", False):
+                health["return_ids"] = True
+            self._send_json(200, health)
             return
         if path == "/v1/models":
             self._send_json(
@@ -2140,6 +2178,7 @@ def create_server(
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
+    return_ids: bool = False,
 ) -> PocketHTTPServer:
     """Собрать сервер без запуска (тесты поднимают его в потоке)."""
     model = PocketModel(
@@ -2154,6 +2193,7 @@ def create_server(
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
+        return_ids=return_ids,
     )
     app = PocketApp(model, default_seed=seed)
     return PocketHTTPServer((host, port), app)
@@ -2208,6 +2248,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--schema",
         default=DEFAULT_SCHEMA_PATH,
         help="схема контракта ролей ($defs r9_contract/r4_findings/r2_call)",
+    )
+    parser.add_argument(
+        "--return-ids",
+        action="store_true",
+        help="отдавать prompt_ids/response_ids в non-stream теле ответа и "
+             "return_ids в /health (по умолчанию выключено — прежнее тело)",
     )
     return parser
 
@@ -2269,6 +2315,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,
+        return_ids=bool(args.return_ids),
     )
     host, port = server.server_address[0], server.server_address[1]
     log_line = (

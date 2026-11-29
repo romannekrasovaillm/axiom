@@ -110,8 +110,10 @@ def ok_body(
     finish_reason: str = "stop",
     prompt_tokens: int = 100,
     completion_tokens: int = 8,
+    prompt_ids: Optional[list[int]] = None,
+    response_ids: Optional[list[int]] = None,
 ) -> dict[str, Any]:
-    return {
+    body: dict[str, Any] = {
         "id": "stub-completion",
         "object": "chat.completion",
         "created": 0,
@@ -130,6 +132,12 @@ def ok_body(
         },
         "x_axiom_seed": payload.get("seed"),
     }
+    # ``--return-ids`` фасада: id — верхний уровень тела.
+    if prompt_ids is not None:
+        body["prompt_ids"] = list(prompt_ids)
+    if response_ids is not None:
+        body["response_ids"] = list(response_ids)
+    return body
 
 
 Responder = Callable[[dict[str, Any], BaseHTTPRequestHandler], Any]
@@ -216,6 +224,14 @@ def r9_responder(payload: dict[str, Any], handler: Any) -> Any:
             "x-axiom-prompt-format": "tokens",
         },
     )
+
+
+def ids_responder(payload: dict[str, Any], handler: Any) -> Any:
+    """Фасад с ``--return-ids``: тот же ответ плюс токенные id верхнего уровня."""
+    status, body, headers = r9_responder(payload, handler)
+    body["prompt_ids"] = [101, 102, 103]
+    body["response_ids"] = [201, 202, 203, 204, 205]
+    return status, body, headers
 
 
 def gen_argv(
@@ -917,3 +933,121 @@ def test_gate_only_prints_four_metrics_and_fails_without_shape(tmp_path, capsys)
         )
     assert "contract_shape=0.00" in captured.out
     assert "verdict=FAIL" in captured.out
+
+
+# --------------------------------------------------------------------------- #
+# 12. Токенные id фасада (--return-ids): кассета, журнал, --require-ids
+# --------------------------------------------------------------------------- #
+
+
+def test_ids_written_to_cassette_and_journal(tmp_path):
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    out = tmp_path / "rollouts" / "rollouts.jsonl"
+    with StubServer(ids_responder) as server:
+        code = gen.main(gen_argv(server, train, out, "--group-size", "2"))
+    assert code == 0
+
+    records = read_cassette(out)
+    assert len(records) == 2
+    for record in records:
+        assert record["prompt_ids"] == [101, 102, 103]
+        assert record["response_ids"] == [201, 202, 203, 204, 205]
+        assert all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in record["prompt_ids"] + record["response_ids"]
+        )
+
+    journal = json.loads(
+        (out.parent / "gen-journal.json").read_text(encoding="utf-8")
+    )
+    assert journal["ids_present"] is True
+    assert journal["records_with_ids"] == 2
+
+    # Читатель стадии видит id в RolloutSpec — без них шаг оптимизатора
+    # упал бы fail-closed с optimizer_no_token_ids.
+    provider = rl.CassetteProvider.from_jsonl(out)
+    prompts = rl.load_prompts(train, ["r9"])
+    specs = provider.generate(
+        prompts[0], 2, seed=0, step=0, attempt=0, prompt_index=0
+    )
+    assert all(spec.prompt_ids == (101, 102, 103) for spec in specs)
+    assert all(
+        spec.response_ids == (201, 202, 203, 204, 205) for spec in specs
+    )
+
+
+def test_require_ids_without_ids_fails_closed(tmp_path, capsys):
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    out = tmp_path / "rollouts" / "rollouts.jsonl"
+    with StubServer(r9_responder) as server:  # без id
+        code = gen.main(
+            gen_argv(server, train, out, "--group-size", "1", "--require-ids")
+        )
+    captured = capsys.readouterr()
+    assert code != 0
+    assert "фасад запущен без --return-ids: шаг оптимизатора невозможен" in (
+        captured.err
+    )
+    assert not out.exists() or out.stat().st_size == 0
+
+
+def test_without_require_ids_and_without_ids_cassette_is_unchanged(tmp_path):
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    out = tmp_path / "rollouts" / "rollouts.jsonl"
+    with StubServer(r9_responder) as server:  # без id и без --require-ids
+        code = gen.main(gen_argv(server, train, out, "--group-size", "2"))
+    assert code == 0
+
+    records = read_cassette(out)
+    assert len(records) == 2
+    for record in records:
+        assert "prompt_ids" not in record
+        assert "response_ids" not in record
+    journal = json.loads(
+        (out.parent / "gen-journal.json").read_text(encoding="utf-8")
+    )
+    assert journal["ids_present"] is False
+    assert journal["records_with_ids"] == 0
+
+
+def test_gate_only_reports_ids_presence(tmp_path, capsys):
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    with StubServer(ids_responder) as server:
+        gen.main(
+            gen_argv(
+                server, train, None, "--group-size", "1", "--gate-only", "--json"
+            )
+        )
+    gate = json.loads(capsys.readouterr().out)
+    assert gate["ids_present"] is True
+    assert gate["records_with_ids"] == gate["rollouts"] > 0
+
+    with StubServer(r9_responder) as server:  # без id
+        gen.main(
+            gen_argv(
+                server, train, None, "--group-size", "1", "--gate-only", "--json"
+            )
+        )
+    gate = json.loads(capsys.readouterr().out)
+    assert gate["ids_present"] is False
+    assert gate["records_with_ids"] == 0
+
+
+def test_gate_only_require_ids_without_ids_fails_closed(tmp_path, capsys):
+    train = write_jsonl(tmp_path / "prompts.jsonl", [r9_record("p0")])
+    with StubServer(r9_responder) as server:
+        code = gen.main(
+            gen_argv(
+                server,
+                train,
+                None,
+                "--group-size", "1",
+                "--gate-only",
+                "--require-ids",
+            )
+        )
+    captured = capsys.readouterr()
+    assert code != 0
+    assert "фасад запущен без --return-ids: шаг оптимизатора невозможен" in (
+        captured.err
+    )

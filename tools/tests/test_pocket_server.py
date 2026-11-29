@@ -470,3 +470,122 @@ def test_server_starts_on_free_port_and_stops_cleanly() -> None:
         thread.join(timeout=5)
     assert not thread.is_alive()
     assert port > 0
+
+
+# ---------------------------------------------------------------------------
+# --return-ids: id на верхнем уровне non-stream тела и return_ids в /health
+# ---------------------------------------------------------------------------
+
+
+def _serve_in_thread(server):
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_address[1]}"
+    return thread, base_url
+
+
+@pytest.fixture()
+def return_ids_server():
+    """Сервер с ``return_ids=True``; id подставлены поверх stub-генерации.
+
+    JAX/чекпоинта в тестах нет, поэтому реальные id ``--return-ids`` взять
+    неоткуда: подменяем только ``_Generation`` (id — ровно то, что отдаёт
+    флаг), сам путь HTTP/JSON остаётся боевым.
+    """
+    server = pocket_server.create_server(
+        host="127.0.0.1", port=0, seed=1337, max_len=512, stub=True,
+        return_ids=True,
+    )
+    real_generate = server.app.model.generate
+
+    def generate_with_ids(
+        messages, tools, *, temperature, top_p, max_tokens, seed
+    ):
+        generation = real_generate(
+            messages,
+            tools,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+            seed=seed,
+        )
+        return generation._replace(
+            prompt_ids=(11, 12, 13), response_ids=(21, 22, 23, 24)
+        )
+
+    server.app.model.generate = generate_with_ids
+    thread, base_url = _serve_in_thread(server)
+    try:
+        yield base_url
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive(), "поток сервера не остановился"
+
+
+def test_return_ids_flag_puts_ids_in_body_and_health(return_ids_server: str) -> None:
+    status, health, _ = _request(return_ids_server + "/health")
+    assert status == 200
+    assert health["return_ids"] is True
+    assert health["status"] == "ok"
+
+    status, body, _ = _chat(
+        return_ids_server,
+        {"messages": [{"role": "user", "content": "привет"}]},
+    )
+    assert status == 200
+    assert body["prompt_ids"] == [11, 12, 13]
+    assert body["response_ids"] == [21, 22, 23, 24]
+    for key in ("prompt_ids", "response_ids"):
+        assert isinstance(body[key], list)
+        assert all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in body[key]
+        )
+    # Прежняя форма ответа не сдвинулась.
+    assert body["object"] == "chat.completion"
+    assert body["choices"][0]["message"]["content"]
+
+
+def test_return_ids_flag_keeps_empty_ids_out_of_body() -> None:
+    """``--stub`` id не считает: флаг включён, а пустые поля не добавляются."""
+    server = pocket_server.create_server(
+        host="127.0.0.1", port=0, seed=1337, max_len=512, stub=True,
+        return_ids=True,
+    )
+    thread, base_url = _serve_in_thread(server)
+    try:
+        status, body, _ = _chat(
+            base_url, {"messages": [{"role": "user", "content": "привет"}]}
+        )
+        assert status == 200
+        assert "prompt_ids" not in body
+        assert "response_ids" not in body
+        status, health, _ = _request(base_url + "/health")
+        assert status == 200 and health["return_ids"] is True
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive()
+
+
+def test_without_return_ids_body_and_health_have_no_new_fields(
+    stub_server: str,
+) -> None:
+    status, health, _ = _request(stub_server + "/health")
+    assert status == 200
+    # Полное равенство прежнему health: поле return_ids не появляется.
+    assert health == {
+        "status": "ok",
+        "model": "axiom-arch-slice",
+        "loaded": True,
+        "seed": 1337,
+    }
+    status, body, _ = _chat(
+        stub_server, {"messages": [{"role": "user", "content": "привет"}]}
+    )
+    assert status == 200
+    for key in ("prompt_ids", "response_ids", "x_axiom_return_ids"):
+        assert key not in body

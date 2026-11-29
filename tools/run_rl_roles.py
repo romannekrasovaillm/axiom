@@ -122,6 +122,10 @@ GATE_CONTRACT_SHAPE = 0.9
 GATE_REWARD_STD = 0.2
 GATE_DECODE_TOKS = 90.0
 
+#: Пятая метрика гейта входа (ADR-084 §2; критичная находка F1 приёмки
+#: 28.11): доля роллаутов пробы с валидным JSON контракта роли — порог 0,2.
+GATE_JSON_VALID = 0.2
+
 #: Путь сметы стадии (AD-8/C-041).
 BUDGET_PLAN = "evidence/budget/axiom-rl-roles-v1.json"
 
@@ -609,6 +613,27 @@ def has_contract_shape(role: str, content: str) -> bool:
     """Форма контракта роли: ``{"status"`` / ``[`` / ``{"name"`` или ``null``."""
     stripped = content.lstrip()
     return any(stripped.startswith(opening) for opening in CONTRACT_OPENINGS[role])
+
+
+def is_role_json_valid(role: str, content: str) -> bool:
+    """Валидный JSON контракта роли — тот же разбор, что в награде роли.
+
+    ``eval_roles.parse_content`` (строгий JSON и ничего вокруг) плюс допуск
+    контракта роли, которым живёт механическая награда: r9 — полный
+    ``valid_r9_contract``, r4 — список пунктов, r2 — ``null`` или
+    ``valid_r2_call``.  Скелет ``{"status":{"status":{`` форму контракта
+    проходит (``has_contract_shape`` — префикс), но здесь даёт False.
+    """
+    parsed_ok, parsed = eval_roles.parse_content(content)
+    if not parsed_ok:
+        return False
+    if role == "r9":
+        return bool(eval_roles.valid_r9_contract(parsed))
+    if role == "r4":
+        return isinstance(parsed, list)
+    if role == "r2":
+        return bool(eval_roles.valid_r2_call(parsed))
+    return False  # pragma: no cover — роль валидируется на входе
 
 
 def _int_tuple(value: Any, *, source: str) -> tuple[int, ...]:
@@ -1124,6 +1149,37 @@ def aggregate_loss(
 # Шаг оптимизатора поверх носителя net/ (ADR-085 §1, §5; finding-34)
 # ---------------------------------------------------------------------------
 
+#: Токен правого паддинга шага оптимизатора (``--pad-bucket``).
+PAD_ID = 0
+
+
+def padded_length(n: int, pad_bucket: int) -> int:
+    """``T = ceil(n / pad_bucket) * pad_bucket``; ``pad_bucket <= 0`` — без паддинга."""
+    n = int(n)
+    bucket = int(pad_bucket)
+    if bucket <= 0:
+        return n
+    return ((n + bucket - 1) // bucket) * bucket
+
+
+def pad_token_ids(
+    prompt_ids: Sequence[int],
+    response_ids: Sequence[int],
+    pad_bucket: int = 0,
+) -> tuple[list[int], int, int, int]:
+    """Правый паддинг ``prompt + response`` до бакета.
+
+    Возврат ``(ids, n_prompt, n_resp, T)``: ``T - (n_prompt + n_resp)``
+    токенов ``PAD_ID`` в хвосте.  Причинная модель на реальных позициях от
+    хвостового паддинга не зависит; ``pad_bucket <= 0`` — вход как раньше.
+    """
+    prompt = [int(value) for value in prompt_ids]
+    response = [int(value) for value in response_ids]
+    n = len(prompt) + len(response)
+    total = padded_length(n, pad_bucket)
+    ids = prompt + response + [PAD_ID] * (total - n)
+    return ids, len(prompt), len(response), total
+
 
 class JaxPolicyBackend:
     """Носитель шага: ``net/model.py``, ``net/optimizer.py``, ``net/checkpoint.py``.
@@ -1140,7 +1196,7 @@ class JaxPolicyBackend:
 
     name = "net/"
 
-    def __init__(self, cfg: Any) -> None:
+    def __init__(self, cfg: Any, pad_bucket: int = 0) -> None:
         import jax_preflight  # stdlib-only; XLA-лимит ДО import jax (ADR-041)
 
         jax_preflight.ensure_mem_fraction()
@@ -1154,6 +1210,8 @@ class JaxPolicyBackend:
         self.jax = jax
         self.jnp = jnp
         self.cfg = cfg
+        #: ``--pad-bucket``: правый паддинг входа до бакета (0 — выключено).
+        self.pad_bucket = max(0, int(pad_bucket))
         self.vocab_size = int(cfg.vocab_size)
         self._model = model_mod
         self._checkpoint = checkpoint_mod
@@ -1161,9 +1219,7 @@ class JaxPolicyBackend:
         self._loss_grad_fn = None
         self._loss_grad_key: Optional[tuple[float, str]] = None
         self._step_fn = None
-        self._logprobs_fn = jax.jit(
-            self._logprobs_impl, static_argnums=(2, 3)
-        )
+        self._logprobs_fn = jax.jit(self._logprobs_impl)
 
     # -- параметры и состояние -------------------------------------------
 
@@ -1182,19 +1238,30 @@ class JaxPolicyBackend:
     # -- лог-вероятности и лосс ----------------------------------------
 
     def _ids(self, prompt_ids: Sequence[int], response_ids: Sequence[int]):
-        prompt = [int(value) for value in prompt_ids]
-        response = [int(value) for value in response_ids]
-        ids = self.jnp.asarray([prompt + response], dtype=self.jnp.int32)
-        return ids, len(prompt), len(response)
+        """``(ids, n_prompt, n_resp, T)``: правый паддинг до ``pad_bucket``."""
+        ids, n_prompt, n_resp, total = pad_token_ids(
+            prompt_ids, response_ids, self.pad_bucket
+        )
+        return (
+            self.jnp.asarray([ids], dtype=self.jnp.int32),
+            n_prompt,
+            n_resp,
+            total,
+        )
 
-    def _logprobs_impl(self, params, ids, n_prompt: int, n_resp: int):
-        """``(logp ответа, энтропия по позициям ответа)`` одной моделью.
+    def _logprobs_impl(self, params, ids):
+        """``(logp следующего токена, энтропия)`` по всем позициям ``(T-1,)``.
+
+        Массивы полной длины, не зависящие от ``n_prompt``: срез ответа
+        делает Python-код вне jit (``picked_all[n_prompt-1 : n_prompt-1+
+        n_resp]``).  Поэтому ``n_prompt``/``n_resp`` — не static-аргументы jit:
+        компиляций столько, сколько различных ``T`` (с ``--pad-bucket`` —
+        бакетов, не роллаутов).
 
         ``chunk_size`` поднимается до длины входа (как в RL-смоуке):
         паддинг нулями в KDA-backward даёт NaN на нулевых строках, а чанк,
         равный длине, паддинга не создаёт и семантику не меняет.
         """
-        del n_prompt  # длина промпта уже сидит в ``ids``; нужна для среза
         logits = self._model.forward(
             params,
             self.cfg,
@@ -1204,15 +1271,13 @@ class JaxPolicyBackend:
         )
         logp_all = self.jax.nn.log_softmax(logits[:, :-1], axis=-1)
         targets = ids[:, 1:]
-        picked = self.jnp.take_along_axis(
+        picked_all = self.jnp.take_along_axis(
             logp_all, targets[..., None], axis=-1
         )[0, :, 0]
-        response_logp = picked[-n_resp:]
-        response_logp_all = logp_all[0, -n_resp:, :]
-        entropy = -self.jnp.sum(
-            self.jnp.exp(response_logp_all) * response_logp_all, axis=-1
+        entropy_all = -self.jnp.sum(
+            self.jnp.exp(logp_all[0]) * logp_all[0], axis=-1
         )
-        return response_logp, entropy
+        return picked_all, entropy_all
 
     def logprobs(
         self, params, prompt_ids: Sequence[int], response_ids: Sequence[int]
@@ -1220,25 +1285,36 @@ class JaxPolicyBackend:
         """Лог-вероятности и энтропия токенов ответа (без градиента)."""
         if not response_ids:
             return [], []
-        ids, n_prompt, n_resp = self._ids(prompt_ids, response_ids)
-        logp, entropy = self._logprobs_fn(params, ids, n_prompt, n_resp)
+        ids, n_prompt, n_resp, _total = self._ids(prompt_ids, response_ids)
+        picked_all, entropy_all = self._logprobs_fn(params, ids)
+        start = n_prompt - 1
+        end = start + n_resp
+        logp = picked_all[start:end]
+        entropy = entropy_all[start:end]
         return [float(value) for value in logp], [float(value) for value in entropy]
 
     def _make_loss_grad(self, clip_ratio: float, loss_fn: str):
         jax = self.jax
         jnp = self.jnp
 
-        def loss_impl(
-            params, ids, logp_old, token_adv, inv_total, n_prompt: int, n_resp: int
-        ):
-            logp_new, entropy = self._logprobs_impl(
-                params, ids, n_prompt, n_resp
-            )
-            ratios = jnp.exp(logp_new - logp_old)
+        def loss_impl(params, ids, logp_old, token_adv, mask, inv_total):
+            """Лосс по полным ``(T-1,)`` массивам: реальные позиции — по mask.
+
+            ``logp_old``/``token_adv`` уже разложены по позициям ответа
+            (нули вне них), ``mask`` — 1.0 на позициях ответа и 0.0 на
+            паддинге: вклад паддинга в objective и entropy равен нулю,
+            ``clipped_count`` считает только позиции с mask=1, нормировка
+            ``inv_total`` — прежнее общее число реальных токенов батча.
+            """
+            logp_new_all, entropy_all = self._logprobs_impl(params, ids)
+            ratios = jnp.exp(logp_new_all - logp_old)
             outside = jnp.logical_or(
                 ratios < 1.0 - clip_ratio, ratios > 1.0 + clip_ratio
             )
-            clipped_count = jnp.sum(outside.astype(jnp.float32))
+            real = mask > 0.0
+            clipped_count = jnp.sum(
+                jnp.logical_and(outside, real).astype(jnp.float32)
+            )
             if loss_fn == "importance_sampling":
                 objective = ratios * token_adv
             else:
@@ -1246,18 +1322,18 @@ class JaxPolicyBackend:
                     ratios, 1.0 - clip_ratio, 1.0 + clip_ratio
                 )
                 objective = jnp.minimum(ratios * token_adv, clipped * token_adv)
+            objective = objective * mask
             loss = -jnp.sum(objective) * inv_total
             return loss, (
-                jnp.sum(entropy),
+                jnp.sum(entropy_all * mask),
                 clipped_count,
-                jnp.sum(ratios),
-                jnp.sum(jnp.asarray(token_adv) * logp_new),
+                jnp.sum(ratios * mask),
+                jnp.sum(token_adv * logp_new_all),
             )
 
-        return jax.jit(
-            jax.value_and_grad(loss_impl, argnums=0, has_aux=True),
-            static_argnums=(5, 6),
-        )
+        # Статические аргументы — только замыкание (clip_ratio, loss_fn);
+        # форма T — единственная причина перекомпиляции (--pad-bucket её квантует).
+        return jax.jit(jax.value_and_grad(loss_impl, argnums=0, has_aux=True))
 
     def loss_and_grad(
         self,
@@ -1271,7 +1347,7 @@ class JaxPolicyBackend:
         loss_fn: str,
     ) -> tuple[float, Any, dict[str, float]]:
         """Лосс и градиент одного роллаута (вклад в батч-лосс шага)."""
-        ids, n_prompt, n_resp = self._ids(prompt_ids, response_ids)
+        ids, n_prompt, n_resp, total = self._ids(prompt_ids, response_ids)
         if n_resp <= 0:
             raise StageError("оптимизатор: пустой ответ (нет токенов для лосса)")
         if len(logp_old) != n_resp or len(token_advantages) != n_resp:
@@ -1285,11 +1361,25 @@ class JaxPolicyBackend:
         if self._loss_grad_fn is None or self._loss_grad_key != key:
             self._loss_grad_fn = self._make_loss_grad(float(clip_ratio), str(loss_fn))
             self._loss_grad_key = key
-        logp_old_arr = self.jnp.asarray(logp_old, dtype=self.jnp.float32)
-        adv_arr = self.jnp.asarray(token_advantages, dtype=self.jnp.float32)
+        # Позиции ответа в полном (T-1,) диапазоне: n_prompt-1 .. n_prompt-1+n_resp;
+        # паддинг — нули и mask=0 (правый хвост).
+        pad = total - (n_prompt + n_resp)
+        head = [0.0] * (n_prompt - 1)
+        logp_old_arr = self.jnp.asarray(
+            head + [float(value) for value in logp_old] + [0.0] * pad,
+            dtype=self.jnp.float32,
+        )
+        adv_arr = self.jnp.asarray(
+            head + [float(value) for value in token_advantages] + [0.0] * pad,
+            dtype=self.jnp.float32,
+        )
+        mask_arr = self.jnp.asarray(
+            head + [1.0] * n_resp + [0.0] * pad,
+            dtype=self.jnp.float32,
+        )
         inv_total = self.jnp.asarray(1.0 / float(total_tokens), dtype=self.jnp.float32)
         (loss, aux), grads = self._loss_grad_fn(
-            params, ids, logp_old_arr, adv_arr, inv_total, n_prompt, n_resp
+            params, ids, logp_old_arr, adv_arr, mask_arr, inv_total
         )
         entropy_sum, clipped_count, ratio_sum, pg_sum = aux
         return (
@@ -1412,14 +1502,17 @@ class PolicyOptimizer:
         params: Any = None,
         checkpoint: Optional[Path] = None,
         policy_init: Optional[str] = None,
+        pad_bucket: int = 0,
     ) -> None:
         if backend is None:
             if cfg is None:
                 raise StageError("PolicyOptimizer: нужен cfg носителя или backend")
-            backend = JaxPolicyBackend(cfg)
+            backend = JaxPolicyBackend(cfg, pad_bucket=int(pad_bucket))
         self.backend = backend
         self.cfg = cfg if cfg is not None else getattr(backend, "cfg", None)
         self.vocab_size = int(getattr(backend, "vocab_size", 0))
+        #: ``--pad-bucket``: правый паддинг входа шага (0 — выключено).
+        self.pad_bucket = max(0, int(pad_bucket))
         self.seed = int(seed)
         self.lr = float(lr)
         self.clip_ratio = float(clip_ratio)
@@ -1745,6 +1838,7 @@ def build_optimizer(
         kl_discount=float(getattr(args, "kl_discount", 0.0)),
         checkpoint=checkpoint,
         policy_init=str(getattr(args, "policy_init", "checkpoint")),
+        pad_bucket=int(getattr(args, "pad_bucket", 0)),
     )
 
 
@@ -1993,11 +2087,14 @@ def compute_pre_rl_gate(
     ``contract_shape`` — доля роллаутов с формой контракта роли;
     ``reward_std`` — доля проб-групп с непустой дисперсией награды;
     ``overflow_p95`` — p95 отношения контекста к ``--max-len`` (None — не измерено);
-    ``decode_toks`` — медиана ток/с (None — не измерено).
+    ``decode_toks`` — медиана ток/с (None — не измерено);
+    ``json_valid`` — доля роллаутов с валидным JSON контракта роли (тот же
+    разбор, что в механической награде; ADR-084 §2, порог 0,2).
     """
     probe = list(prompts)[: max(1, min(args.prompts_per_step, len(prompts)))]
     contract_hits = 0
     contract_total = 0
+    json_valid_hits = 0
     non_constant = 0
     groups_total = 0
     contexts: list[float] = []
@@ -2020,11 +2117,14 @@ def compute_pre_rl_gate(
             contract_total += 1
             if has_contract_shape(prompt.role, rollout.content):
                 contract_hits += 1
+            if is_role_json_valid(prompt.role, rollout.content):
+                json_valid_hits += 1
             if rollout.spec.context_tokens is not None:
                 contexts.append(float(rollout.spec.context_tokens) / float(args.max_len))
             if rollout.spec.tokens_per_sec is not None:
                 speeds.append(float(rollout.spec.tokens_per_sec))
     contract_shape = round(contract_hits / contract_total, 6) if contract_total else 0.0
+    json_valid = round(json_valid_hits / contract_total, 6) if contract_total else 0.0
     reward_std = round(non_constant / groups_total, 6) if groups_total else 0.0
     overflow_p95 = _percentile(contexts, 0.95)
     decode_toks: Optional[float] = None
@@ -2044,24 +2144,29 @@ def compute_pre_rl_gate(
         and overflow_p95 <= 1.0
         and decode_toks is not None
         and decode_toks >= GATE_DECODE_TOKS
+        and json_valid >= GATE_JSON_VALID
     )
     return {
         "contract_shape": contract_shape,
         "reward_std": reward_std,
         "overflow_p95": round(overflow_p95, 6) if overflow_p95 is not None else None,
         "decode_toks": decode_toks,
+        "json_valid": json_valid,
         "passed": passed,
         "thresholds": {
             "contract_shape": GATE_CONTRACT_SHAPE,
             "reward_std": GATE_REWARD_STD,
             "overflow_p95_max": 1.0,
             "decode_toks_min": GATE_DECODE_TOKS,
+            "json_valid_min": GATE_JSON_VALID,
         },
         "definitions": (
             "contract_shape — доля проб-роллаутов с формой контракта; "
             "reward_std — доля проб-групп с непустой дисперсией награды "
             "(ADR-084 §2: ≥0.2 при группе 8); overflow_p95 — p95 "
-            "контекст/max_len; decode_toks — медиана ток/с"
+            "контекст/max_len; decode_toks — медиана ток/с; json_valid — "
+            "доля проб-роллаутов с валидным JSON контракта роли "
+            "(ADR-084 §2: ≥0.2; тот же разбор, что в награде роли)"
         ),
     }
 
@@ -2332,6 +2437,7 @@ def run_stage(
         "reward_std": 0.0,
         "overflow_p95": None,
         "decode_toks": None,
+        "json_valid": 0.0,
         "passed": False,
         "note": "гейт не измерен",
     }
@@ -2373,6 +2479,7 @@ def run_stage(
             "grad_clip": optimizer_obj.grad_clip,
             "beta": optimizer_obj.beta,
             "kl_discount": optimizer_obj.kl_discount,
+            "pad_bucket": int(getattr(optimizer_obj, "pad_bucket", 0)),
             "steps_updated": optimizer_obj.steps_updated,
             "tokens_updated": optimizer_obj.tokens_updated,
             "tree_hash_before": optimizer_obj.tree_hash_before,
@@ -2428,7 +2535,8 @@ def run_stage(
                 f"contract_shape={gate['contract_shape']}, "
                 f"reward_std={gate['reward_std']}, "
                 f"overflow_p95={gate['overflow_p95']}, "
-                f"decode_toks={gate['decode_toks']}"
+                f"decode_toks={gate['decode_toks']}, "
+                f"json_valid={gate['json_valid']}"
             )
 
         if optimizer_obj is None and str(getattr(args, "optimizer", "off")) == "on":
@@ -2641,6 +2749,8 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--checkpoint-every не может быть отрицательным")
     if getattr(args, "grad_clip", 0.0) < 0.0:
         parser.error("--grad-clip не может быть отрицательным")
+    if int(getattr(args, "pad_bucket", 0)) < 0:
+        parser.error("--pad-bucket не может быть отрицательным")
     if getattr(args, "http_timeout", DEFAULT_HTTP_TIMEOUT_S) <= 0.0:
         parser.error("--http-timeout должен быть > 0")
 
@@ -2696,6 +2806,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="чекпойнт каждые N шагов (0 — только финальный)")
     parser.add_argument("--grad-clip", type=float, default=0.0,
                         help="клип глобальной нормы градиента (0 — выключен)")
+    parser.add_argument("--pad-bucket", type=int, default=0,
+                        help="правый паддинг входа шага до бакета T (0 — выключено, "
+                             "прежнее поведение; живой прогон — 64)")
     parser.add_argument("--loss-fn", choices=LOSS_FNS, default="clipped_is",
                         help="объектив: clipped_is (по умолчанию) или importance_sampling")
     parser.add_argument("--clip-ratio", type=float, default=0.2,

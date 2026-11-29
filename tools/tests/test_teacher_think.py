@@ -15,7 +15,12 @@
 * (д) ``--resume`` не перегенерирует готовые записи и докатывает только
   недостающие;
 * (е) отказ учителя (HTTP 500) — запись без ``think`` и честная ошибка в
-  журнале, без «тихой» пустой мысли.
+  журнале, без «тихой» пустой мысли;
+* (ж) ответ Anthropic-формата (локальный прокси без ``choices``): thinking+text
+  — принят text-блок (thinking в мысль не попадает), только thinking — reject
+  ``empty_teacher_text``; ``--extra-body`` добавляет поля в тело запроса и
+  пишется в карточку как ``request_extra``; список блоков в OpenAI-поле
+  ``content`` тоже принимается.
 """
 
 from __future__ import annotations
@@ -159,6 +164,21 @@ def static_responder(content: str) -> Responder:
         return 200, ok_body(payload, content)
 
     return respond
+
+
+def anthropic_body(
+    payload: dict[str, Any], blocks: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Тело Anthropic-формата (как у прокси): нет ``choices``, есть ``content``."""
+    return {
+        "id": "stub-teacher-message",
+        "type": "message",
+        "role": "assistant",
+        "model": payload.get("model", "stub-teacher"),
+        "content": blocks,
+        "stop_reason": "end_turn",
+        "usage": {"input_tokens": 100, "output_tokens": 12},
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -668,3 +688,117 @@ def test_teacher_http_500_leaves_record_without_think_and_honest_error(tmp_path)
     assert card["accepted"] == 0
     assert card["rejected_by_reason"] == {"teacher_http_error": 1}
     assert card["status"] == "failed"
+
+
+# --------------------------------------------------------------------------- #
+# (ж) Anthropic-формат ответа прокси и --extra-body
+# --------------------------------------------------------------------------- #
+
+
+def test_anthropic_response_with_thinking_and_text_accepted(tmp_path):
+    """Прокси отвечает без ``choices``: мысль — text-блок, thinking не в счёт."""
+    record = r2_record()
+    input_path = write_jsonl(tmp_path / "in.jsonl", [record])
+    out_dir = tmp_path / "out"
+    private_thinking = "Служебное рассуждение модели, не являющееся мыслью."
+
+    def anthropic(payload: dict[str, Any]) -> tuple[int, Any]:
+        return 200, anthropic_body(
+            payload,
+            [
+                {"type": "thinking", "thinking": private_thinking, "signature": ""},
+                {"type": "text", "text": GOOD_R2_THOUGHT},
+            ],
+        )
+
+    with StubTeacher(anthropic) as server:
+        code = tt.main(teacher_argv(server, input_path, out_dir, "r2"))
+
+    assert code == 0
+    output = output_records(out_dir)[0]
+    assert output["think"] == GOOD_R2_THOUGHT
+    assert private_thinking not in json.dumps(output, ensure_ascii=False)
+    teacher = output["meta"]["teacher"]
+    assert teacher["accepted"] is True
+    assert teacher["reject_reason"] is None
+    assert teacher["attempts"] == 1
+
+
+def test_anthropic_response_with_only_thinking_rejected_empty_teacher_text(tmp_path):
+    """Одни thinking-блоки — не «тихая пустая мысль», а честный reject."""
+    record = r2_record()
+    input_path = write_jsonl(tmp_path / "in.jsonl", [record])
+    out_dir = tmp_path / "out"
+
+    def thinking_only(payload: dict[str, Any]) -> tuple[int, Any]:
+        return 200, anthropic_body(
+            payload,
+            [
+                {
+                    "type": "thinking",
+                    "thinking": "Рассуждаю, но текстового ответа не выдаю.",
+                    "signature": "",
+                }
+            ],
+        )
+
+    with StubTeacher(thinking_only) as server:
+        code = tt.main(teacher_argv(server, input_path, out_dir, "r2"))
+        assert len(server.payloads()) == 1, "ответ без текста не переспрашивается"
+
+    assert code == 1
+    output = output_records(out_dir)[0]
+    assert "think" not in output, "тихой пустой мысли быть не должно"
+    teacher = output["meta"]["teacher"]
+    assert teacher["accepted"] is False
+    assert teacher["reject_reason"] == "empty_teacher_text"
+    assert teacher["attempts"] == 1
+    assert output_card(out_dir)["rejected_by_reason"] == {"empty_teacher_text": 1}
+
+
+def test_extra_body_fields_reach_request_and_card(tmp_path):
+    """``--extra-body`` дополняет тело запроса; карточка пишет request_extra."""
+    record = r2_record()
+    input_path = write_jsonl(tmp_path / "in.jsonl", [record])
+    out_dir = tmp_path / "out"
+    extra = '{"thinking": {"type": "disabled"}}'
+
+    with StubTeacher(static_responder(GOOD_R2_THOUGHT)) as server:
+        code = tt.main(
+            teacher_argv(
+                server, input_path, out_dir, "r2", "--extra-body", extra
+            )
+        )
+        payloads = server.payloads()
+
+    assert code == 0
+    assert len(payloads) == 1
+    payload = payloads[0]
+    assert payload["thinking"] == {"type": "disabled"}
+    assert payload["model"] == "stub-teacher"
+    assert payload["messages"], "штатные поля тела запроса не потеряны"
+    assert output_records(out_dir)[0]["meta"]["teacher"]["accepted"] is True
+    assert output_card(out_dir)["request_extra"] == {"thinking": {"type": "disabled"}}
+
+
+def test_openai_content_block_list_accepted(tmp_path):
+    """OpenAI-поле content списком блоков: text принимается, thinking — нет."""
+    record = r2_record()
+    input_path = write_jsonl(tmp_path / "in.jsonl", [record])
+    out_dir = tmp_path / "out"
+
+    def blocks_responder(payload: dict[str, Any]) -> tuple[int, Any]:
+        body = ok_body(payload, "")
+        body["choices"][0]["message"]["content"] = [
+            {"type": "thinking", "thinking": "черновик", "signature": ""},
+            {"type": "text", "text": GOOD_R2_THOUGHT},
+        ]
+        return 200, body
+
+    with StubTeacher(blocks_responder) as server:
+        code = tt.main(teacher_argv(server, input_path, out_dir, "r2"))
+
+    assert code == 0
+    output = output_records(out_dir)[0]
+    assert output["think"] == GOOD_R2_THOUGHT
+    assert output["meta"]["teacher"]["accepted"] is True

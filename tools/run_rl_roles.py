@@ -23,6 +23,19 @@
 * **KL в преимуществах** — при ``--beta > 0`` KL против SFT-политики
   добавляется к преимуществам как ``β·(avg_kl − per_token_kl)``; отдельного
   KL-члена лосса нет (ADR-085 §6);
+* **замороженный якорь** (итерация №2, 29.11) — при ``--beta > 0`` и
+  ``--optimizer on`` оптимизатор хранит ``ref_params`` — немедленную копию
+  стартовой политики (SFT-чекпойнт), которая не обновляется.  Перед каждым
+  обновлением ``ref_logprobs`` роллаутов шага считаются под ``ref_params``
+  (та же маска, что в целевой функции: ``masked_pg`` — ``logp_raw − logZ``,
+  ``clipped_is`` — как ``logp_new``) и кладутся в ``spec.ref_logprobs``;
+  кассетные ``ref_logprobs`` не пересчитываются.  Журнал шага — ``ref_kl_mean``,
+  шапка — ``anchor {enabled, beta, ref_tree_hash}``;
+* **стоп по падению golden** (итерация №2) — ``--stop-rule-steps N``
+  (default 20) заменяет константу порога, ``--stop-on-drop-tolerance X``
+  (default 0.0): при ``X > 0`` падение ``status_match`` больше ``X`` на любом
+  golden-замере после шага ``≥ N`` останавливает прогон статусом
+  ``stopped_golden_drop``; при ``X = 0`` действует прежнее ``stopped_no_delta``;
 * **MinViableGroup** — группа жизнеспособна, если валидных роллаутов
   (не ``parse_error``/``timeout``) ≥ ``ceil(K/2)``; шаг без жизнеспособных
   групп останавливает прогон со статусом ``no_viable_groups`` (ADR-085 §8);
@@ -73,13 +86,14 @@ CLI::
         --out evidence/rl-roles --steps 20
 
 Код возврата: 0 — прогон исполнен (включая штатные остановки
-``stopped_no_delta``/``no_viable_groups``); 1 — отказ/сбой (гейт входа,
-отсутствующий вход, ошибка) — журнал пишется всегда.
+``stopped_no_delta``/``stopped_golden_drop``/``no_viable_groups``); 1 —
+отказ/сбой (гейт входа, отсутствующий вход, ошибка) — журнал пишется всегда.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -135,8 +149,14 @@ CONTRACT_OPENINGS: dict[str, tuple[str, ...]] = {
     "r2": ('{"name"', "null"),
 }
 
-#: Стоп-правило golden: проверяется после 20 шагов (ADR-085 §10).
+#: Дефолт ``--stop-rule-steps``: стоп-правило golden проверяется после
+#: 20 шагов (ADR-085 §10); флаг заменяет константу.
 STOP_RULE_STEPS = 20
+
+#: Дефолт ``--stop-on-drop-tolerance``: 0.0 — прежнее правило
+#: ``stopped_no_delta`` (дельта ≤ 0 после порога), > 0 — стоп по падению
+#: golden ``stopped_golden_drop`` (итерация №2, 29.11).
+STOP_ON_DROP_TOLERANCE = 0.0
 
 #: Порог гейта входа: форма контракта и дисперсия награды (ADR-084 §2).
 GATE_CONTRACT_SHAPE = 0.9
@@ -1598,6 +1618,7 @@ class JaxPolicyBackend:
         self._loss_grad_fn = None
         self._loss_grad_key: Optional[tuple[float, str]] = None
         self._masked_loss_grad_fn = None
+        self._masked_logprobs_fn = None
         self._step_fn = None
         self._logprobs_fn = jax.jit(self._logprobs_impl)
 
@@ -1614,6 +1635,12 @@ class JaxPolicyBackend:
 
     def tree_hash(self, params) -> str:
         return self._checkpoint.tree_hash(params)
+
+    def clone_params(self, params):
+        """Немедленная копия дерева параметров (якорь ``ref_params``)."""
+        return self.jax.tree_util.tree_map(
+            lambda leaf: self.jnp.array(leaf), params
+        )
 
     # -- лог-вероятности и лосс ----------------------------------------
 
@@ -1896,6 +1923,75 @@ class JaxPolicyBackend:
             },
         )
 
+    def _make_masked_logprobs(self):
+        """``logp_raw − logZ_allowed`` по позициям (якорь ``masked_pg``).
+
+        Та же формула, что у лосса ``masked_pg``: на позиции ``t``
+        ``logp_raw(a_t) − logsumexp_{v∈allowed(s_t)} logp_raw(v)``.  Служит
+        ``ref_logprobs`` под замороженными ``ref_params`` (KL к якорю).
+        """
+        jax = self.jax
+        jnp = self.jnp
+
+        def logprobs_impl(params, ids, allowed):
+            logits = self._model.forward(
+                params,
+                self.cfg,
+                ids,
+                chunk_size=max(int(ids.shape[1]), 1),
+                grad_ckpt_policy=str(
+                    getattr(self.cfg, "grad_ckpt_policy", "none")
+                ),
+            )
+            logp_all = jax.nn.log_softmax(logits[:, :-1], axis=-1)[0]
+            masked_logp_all = jnp.where(
+                allowed, logp_all, jnp.asarray(-jnp.inf, dtype=logp_all.dtype)
+            )
+            log_z = jax.nn.logsumexp(masked_logp_all, axis=-1)
+            targets = ids[0, 1:]
+            picked = jnp.take_along_axis(
+                logp_all, targets[:, None], axis=-1
+            )[:, 0]
+            return picked - log_z
+
+        return jax.jit(logprobs_impl)
+
+    def masked_logprobs(
+        self,
+        params,
+        prompt_ids: Sequence[int],
+        response_ids: Sequence[int],
+        allowed_mask: Sequence[Sequence[bool]],
+    ) -> list[float]:
+        """Лог-вероятности ответа под маской ``allowed`` (без градиента).
+
+        Тот же контракт маски, что у :meth:`masked_loss_and_grad`: строки —
+        позиции ответа, позиции головы промпта и паддинга all-True и не
+        входят в результат.
+        """
+        import numpy as np  # noqa: PLC0415 — только для masked_pg
+
+        if not response_ids:
+            return []
+        ids, n_prompt, n_resp, total = self._ids(prompt_ids, response_ids)
+        allowed_rows = np.ones((total - 1, self.vocab_size), dtype=np.bool_)
+        for index, row in enumerate(allowed_mask):
+            values = np.asarray(row, dtype=np.bool_).reshape(-1)
+            if values.shape[0] != self.vocab_size:
+                raise StageError(
+                    "оптимизатор: строка allowed-маски не совпадает со словарём "
+                    f"({values.shape[0]} != {self.vocab_size})"
+                )
+            allowed_rows[n_prompt - 1 + index] = values
+        if self._masked_logprobs_fn is None:
+            self._masked_logprobs_fn = self._make_masked_logprobs()
+        values = self._masked_logprobs_fn(
+            params, ids, self.jnp.asarray(allowed_rows)
+        )
+        start = n_prompt - 1
+        end = start + n_resp
+        return [float(value) for value in values[start:end]]
+
     # -- арифметика дерева и обновление ---------------------------------
 
     def add_grads(self, total, grads):
@@ -2055,9 +2151,79 @@ class PolicyOptimizer:
         self.state = backend.init_state(self.params)
         self.tree_hash_before = self.tree_hash()
         self.tree_hash_after = self.tree_hash_before
+        #: Замороженный якорь (итерация №2, 29.11): при ``--beta > 0`` —
+        #: немедленная копия стартовой политики (SFT-чекпойнт), которая не
+        #: обновляется; ``ref_logprobs`` шага считаются под ней.  При
+        #: ``--beta 0`` якоря нет (прежнее поведение и цена).
+        self.ref_params = (
+            self._clone_params(self.params) if self.beta > 0.0 else None
+        )
+        self.ref_tree_hash = (
+            self.backend.tree_hash(self.ref_params)
+            if self.ref_params is not None
+            else None
+        )
         self.steps_updated = 0
         self.tokens_updated = 0
         self.history: list[dict[str, Any]] = []
+
+    # -- замороженный якорь ---------------------------------------------
+
+    def _clone_params(self, params):
+        """Копия дерева параметров: ``clone_params`` носителя или deepcopy."""
+        clone = getattr(self.backend, "clone_params", None)
+        if callable(clone):
+            return clone(params)
+        return copy.deepcopy(params)
+
+    def anchor_block(self) -> dict[str, Any]:
+        """Шапка журнала: состояние якоря KL (``--beta > 0``)."""
+        return {
+            "enabled": self.ref_params is not None,
+            "beta": self.beta,
+            "ref_tree_hash": self.ref_tree_hash,
+        }
+
+    def _anchor_logprobs(
+        self, params, rollout: Rollout, allowed_mask: Any = None
+    ) -> list[float]:
+        """Лог-вероятности ответа под ``params`` (маска целевой функции)."""
+        prompt_ids = tuple(rollout.spec.prompt_ids)
+        response_ids = tuple(rollout.spec.response_ids)
+        if self.objective == "masked_pg":
+            if allowed_mask is None:
+                allowed_mask = self._allowed_mask(rollout)
+            return [
+                float(value)
+                for value in self.backend.masked_logprobs(
+                    params, prompt_ids, response_ids, allowed_mask
+                )
+            ]
+        logp, _entropy = self.backend.logprobs(
+            params, prompt_ids, response_ids
+        )
+        return [float(value) for value in logp]
+
+    def _anchor_token_kls(
+        self, rollout: Rollout, allowed_mask: Any = None
+    ) -> list[float]:
+        """``kl_t = logp_policy − logp_ref`` против якоря (ADR-085 §6).
+
+        ``ref_logprobs`` из записи (кассета) не пересчитываются; иначе
+        считаются под ``ref_params`` и кладутся в ``spec.ref_logprobs``.
+        """
+        ref_logprobs = [float(value) for value in rollout.spec.ref_logprobs]
+        if not ref_logprobs:
+            ref_logprobs = self._anchor_logprobs(
+                self.ref_params, rollout, allowed_mask
+            )
+            rollout.spec.ref_logprobs = tuple(ref_logprobs)
+        policy_logprobs = self._anchor_logprobs(
+            self.params, rollout, allowed_mask
+        )
+        token_kls = per_token_kl(policy_logprobs, ref_logprobs)
+        rollout.token_kls = token_kls
+        return token_kls
 
     # -- идентификаторы --------------------------------------------------
 
@@ -2119,11 +2285,19 @@ class PolicyOptimizer:
     def step_groups(
         self, groups: Sequence[GroupResult], *, step: int
     ) -> dict[str, Any]:
-        """Один шаг обновления по жизнеспособным группам роллаутов."""
+        """Один шаг обновления по жизнеспособным группам роллаутов.
+
+        При включённом якоре (``--beta > 0``) KL каждого роллаута считается
+        до обновления: ``kl_t = logp_policy − logp_ref`` под ``ref_params``
+        (``spec.ref_logprobs``; кассетные значения не пересчитываются).
+        """
         items: list[tuple[Rollout, list[float]]] = []
+        allowed_masks: dict[int, Any] = {}
         skipped_no_ids = 0
         skipped_too_few = 0
         groups_updated = 0
+        ref_kl_sum = 0.0
+        ref_kl_tokens = 0
         for group in groups:
             if not group.viable:
                 continue
@@ -2137,10 +2311,20 @@ class PolicyOptimizer:
             advantages = group_advantages([r.reward for r in eligible])
             groups_updated += 1
             for rollout, advantage in zip(eligible, advantages):
-                if rollout.token_kls:
+                token_kls = list(rollout.token_kls)
+                if self.ref_params is not None:
+                    allowed_mask = None
+                    if self.objective == "masked_pg":
+                        allowed_mask = self._allowed_mask(rollout)
+                        allowed_masks[id(rollout)] = allowed_mask
+                    token_kls = self._anchor_token_kls(rollout, allowed_mask)
+                    ref_kl_sum += sum(token_kls)
+                    ref_kl_tokens += len(token_kls)
+                    rollout.token_kls = token_kls
+                if token_kls:
                     token_advantages = kl_adjusted_token_advantages(
                         advantage,
-                        rollout.token_kls,
+                        token_kls,
                         beta=self.beta,
                         kl_discount=self.kl_discount,
                     )
@@ -2164,6 +2348,7 @@ class PolicyOptimizer:
                 "groups_updated": 0,
                 "skipped_groups_no_ids": skipped_no_ids,
                 "skipped_groups_too_few": skipped_too_few,
+                "ref_kl_mean": None,
             }
         total_tokens = sum(len(r.spec.response_ids) for r, _ in items)
         grads_total = None
@@ -2178,7 +2363,9 @@ class PolicyOptimizer:
             prompt_ids = tuple(rollout.spec.prompt_ids)
             response_ids = tuple(rollout.spec.response_ids)
             if self.objective == "masked_pg":
-                allowed_mask = self._allowed_mask(rollout)
+                allowed_mask = allowed_masks.get(id(rollout))
+                if allowed_mask is None:
+                    allowed_mask = self._allowed_mask(rollout)
                 loss, grads, aux = self.backend.masked_loss_and_grad(
                     self.params,
                     prompt_ids,
@@ -2256,6 +2443,13 @@ class PolicyOptimizer:
             "groups_updated": groups_updated,
             "skipped_groups_no_ids": skipped_no_ids,
             "skipped_groups_too_few": skipped_too_few,
+            # Средний per-token KL роллаутов шага к замороженному якорю; при
+            # --beta 0 якоря нет — метрики нет (None).
+            "ref_kl_mean": (
+                round(ref_kl_sum / ref_kl_tokens, 8)
+                if self.ref_params is not None and ref_kl_tokens
+                else (0.0 if self.ref_params is not None else None)
+            ),
             "lr": self.lr,
         }
         self.history.append(metrics)
@@ -2530,6 +2724,7 @@ def run_step(
         record["grad_norm"] = optimizer_metrics.get("grad_norm")
         record["ratio_mean"] = optimizer_metrics.get("ratio_mean")
         record["pg_loss"] = optimizer_metrics.get("pg_loss")
+        record["ref_kl_mean"] = optimizer_metrics.get("ref_kl_mean")
         record["optimizer_status"] = optimizer_metrics.get("status")
         record["optimizer_updated_rollouts"] = optimizer_metrics.get(
             "rollouts_updated"
@@ -2611,17 +2806,34 @@ def golden_stop_rule(
     *,
     steps_executed: int,
     threshold_steps: int = STOP_RULE_STEPS,
+    tolerance: float = STOP_ON_DROP_TOLERANCE,
 ) -> dict[str, Any]:
-    """Стоп-правило: после 20 шагов дельта ``status_match`` ≤ 0 — стоп."""
-    rule = (
-        f"ADR-085 §10: после {threshold_steps} шагов дельта status_match на "
-        "golden ≤ 0 — остановка (stopped_no_delta)"
-    )
+    """Стоп-правило golden после ``threshold_steps`` шагов.
+
+    ``tolerance == 0`` — прежнее правило ADR-085 §10: дельта
+    ``status_match`` ≤ 0 — стоп ``stopped_no_delta``.  ``tolerance > 0`` —
+    стоп по падению golden (итерация №2): ``дельта < −tolerance`` —
+    ``stopped_golden_drop`` с номером шага; падение в пределах допуска —
+    ``continue`` (правило «дельта ≤ 0» не действует).
+    """
+    tolerance = float(tolerance)
+    if tolerance > 0.0:
+        rule = (
+            "стоп по падению golden (итерация №2): после шага ≥ "
+            f"{threshold_steps} дельта status_match < −{tolerance} — "
+            "остановка (stopped_golden_drop)"
+        )
+    else:
+        rule = (
+            f"ADR-085 §10: после {threshold_steps} шагов дельта status_match на "
+            "golden ≤ 0 — остановка (stopped_no_delta)"
+        )
     if before is None or after is None:
         return {
             "evaluated": False,
             "decision": "not_evaluated",
             "rule": rule,
+            "tolerance": tolerance,
             "reason": "golden или замер golden недоступен: дельта не измерена",
         }
     delta = round(float(after["status_match"]) - float(before["status_match"]), 6)
@@ -2632,8 +2844,39 @@ def golden_stop_rule(
             "threshold_steps": threshold_steps,
             "steps_executed": steps_executed,
             "delta": delta,
+            "tolerance": tolerance,
             "rule": rule,
             "reason": f"шагов {steps_executed} < {threshold_steps}: стоп-правило не применяется",
+        }
+    if tolerance > 0.0:
+        if delta < -tolerance:
+            return {
+                "evaluated": True,
+                "decision": "stop",
+                "status": "stopped_golden_drop",
+                "threshold_steps": threshold_steps,
+                "steps_executed": steps_executed,
+                "step": steps_executed,
+                "delta": delta,
+                "tolerance": tolerance,
+                "rule": rule,
+                "reason": (
+                    f"дельта status_match {delta} < −{tolerance} на шаге "
+                    f"{steps_executed} — остановка (stopped_golden_drop)"
+                ),
+            }
+        return {
+            "evaluated": True,
+            "decision": "continue",
+            "threshold_steps": threshold_steps,
+            "steps_executed": steps_executed,
+            "delta": delta,
+            "tolerance": tolerance,
+            "rule": rule,
+            "reason": (
+                f"падение status_match {delta} в пределах допуска "
+                f"−{tolerance} — обучение продолжается"
+            ),
         }
     if delta <= 0:
         return {
@@ -2643,8 +2886,11 @@ def golden_stop_rule(
             "threshold_steps": threshold_steps,
             "steps_executed": steps_executed,
             "delta": delta,
+            "tolerance": tolerance,
             "rule": rule,
-            "reason": "дельта status_match не положительна после 20 шагов",
+            "reason": (
+                f"дельта status_match не положительна после {threshold_steps} шагов"
+            ),
         }
     return {
         "evaluated": True,
@@ -2652,6 +2898,7 @@ def golden_stop_rule(
         "threshold_steps": threshold_steps,
         "steps_executed": steps_executed,
         "delta": delta,
+        "tolerance": tolerance,
         "rule": rule,
         "reason": "дельта status_match положительна — обучение допустимо",
     }
@@ -2870,6 +3117,7 @@ def build_journal(
     warnings: Optional[Sequence[str]] = None,
     sampler: Optional[dict[str, Any]] = None,
     golden_eval: Optional[dict[str, Any]] = None,
+    anchor: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Собрать журнал ``axiom-rl-roles-journal/2`` с гигиеной путей (C-054)."""
     generated_groups = sum(record.get("generated_groups", 0) for record in step_records)
@@ -2920,6 +3168,15 @@ def build_journal(
         "clip_ratio": float(args.clip_ratio),
         "beta": float(args.beta),
         "kl_discount": float(args.kl_discount),
+        "anchor": (
+            anchor
+            if anchor is not None
+            else {
+                "enabled": False,
+                "beta": float(args.beta),
+                "ref_tree_hash": None,
+            }
+        ),
         "drop_constant_groups": args.drop_constant_groups,
         "max_group_resamples": int(args.max_group_resamples),
         "eval_every": int(args.eval_every),
@@ -2969,6 +3226,15 @@ def build_journal(
             ),
             "kl_sample_train_mean": (
                 "средний per-token KL (logp_policy − logp_ref) по токенам ответов"
+            ),
+            "anchor": (
+                "замороженная копия стартовой политики (ref_params): enabled "
+                "при --beta > 0 и шаге оптимизатора; ref_tree_hash — tree_hash "
+                "якоря (обязан совпадать с tree_hash_before)"
+            ),
+            "ref_kl_mean": (
+                "средний per-token KL (logp_policy − logp_ref) роллаутов шага "
+                "к замороженному якорю; None — якоря нет (--beta 0)"
             ),
             "reward_mean_first_last": (
                 "средняя награда (после клампа) по роллаутам финальных групп "
@@ -3043,6 +3309,7 @@ def build_journal(
                 "mask_term_mean": record.get("mask_term_mean"),
                 "entropy_masked": record.get("entropy_masked"),
                 "logp_old_masked": record.get("logp_old_masked"),
+                "ref_kl_mean": record.get("ref_kl_mean"),
                 "policy_tree_hash": record.get("policy_tree_hash"),
                 "reload": record.get("reload"),
                 "optimizer_status": record.get("optimizer_status"),
@@ -3239,7 +3506,19 @@ def run_stage(
         "passed": False,
         "note": "гейт не измерен",
     }
-    stop_rule = golden_stop_rule(None, None, steps_executed=0)
+    stop_rule_steps = int(
+        getattr(args, "stop_rule_steps", STOP_RULE_STEPS)
+    )
+    stop_on_drop_tolerance = float(
+        getattr(args, "stop_on_drop_tolerance", STOP_ON_DROP_TOLERANCE)
+    )
+    stop_rule = golden_stop_rule(
+        None,
+        None,
+        steps_executed=0,
+        threshold_steps=stop_rule_steps,
+        tolerance=stop_on_drop_tolerance,
+    )
     code = 1
     steps_executed = 0
     failure_status: Optional[str] = None
@@ -3447,18 +3726,44 @@ def run_stage(
             # Golden-замер идёт ПОСЛЕ перезагрузки: дельта «до/после» меряется
             # на текущей политике фасада (в on-policy режиме — уже θ_k).
             if golden is not None and steps_executed % args.eval_every == 0:
-                golden_history.append(_golden_eval(steps_executed))
+                evaluation = _golden_eval(steps_executed)
+                golden_history.append(evaluation)
+                # Стоп по падению golden (итерация №2): при
+                # --stop-on-drop-tolerance > 0 — на каждом golden-замере
+                # после шага ≥ N.  При допуске 0 прежнее правило применяется
+                # только в конце прогона (поведение не меняется).
+                if stop_on_drop_tolerance > 0.0 and status == "ok":
+                    drop_rule = golden_stop_rule(
+                        golden_before,
+                        evaluation,
+                        steps_executed=steps_executed,
+                        threshold_steps=stop_rule_steps,
+                        tolerance=stop_on_drop_tolerance,
+                    )
+                    if drop_rule.get("decision") == "stop":
+                        stop_rule = drop_rule
+                        status = str(drop_rule["status"])
+                        break
         if golden is not None and (
             not golden_history or golden_history[-1]["step"] != steps_executed
         ):
             golden_history.append(_golden_eval(steps_executed))
         golden_after = golden_history[-1] if golden_history else None
         stop_rule = golden_stop_rule(
-            golden_before, golden_after, steps_executed=steps_executed
+            golden_before,
+            golden_after,
+            steps_executed=steps_executed,
+            threshold_steps=stop_rule_steps,
+            tolerance=stop_on_drop_tolerance,
         )
         if status == "ok" and stop_rule.get("decision") == "stop":
-            status = "stopped_no_delta"
-        if status in ("ok", "stopped_no_delta", "no_viable_groups"):
+            status = str(stop_rule.get("status") or "stopped_no_delta")
+        if status in (
+            "ok",
+            "stopped_no_delta",
+            "stopped_golden_drop",
+            "no_viable_groups",
+        ):
             code = 0
         else:
             code = 1
@@ -3499,7 +3804,12 @@ def run_stage(
                         error = sanitize_message(
                             "чекпойнт политики не записан: " + str(exc)
                         )
-                    if status in ("ok", "stopped_no_delta", "no_viable_groups"):
+                    if status in (
+                        "ok",
+                        "stopped_no_delta",
+                        "stopped_golden_drop",
+                        "no_viable_groups",
+                    ):
                         status = "checkpoint_failed"
                     code = 1
         if optimizer_obj is not None:
@@ -3551,6 +3861,15 @@ def run_stage(
             ),
             "n": (golden_after or golden_before or {}).get("n", 0),
         }
+        anchor_info = (
+            optimizer_obj.anchor_block()
+            if optimizer_obj is not None
+            else {
+                "enabled": False,
+                "beta": float(getattr(args, "beta", 0.0)),
+                "ref_tree_hash": None,
+            }
+        )
         journal = build_journal(
             args,
             repo_root=repo_root,
@@ -3572,6 +3891,7 @@ def run_stage(
             warnings=warnings_list,
             sampler=sampler,
             golden_eval=golden_eval_info,
+            anchor=anchor_info,
         )
         write_journal(out_dir, journal)
     return journal, code
@@ -3635,6 +3955,16 @@ def validate_config(parser: argparse.ArgumentParser, args: argparse.Namespace) -
         parser.error("--max-group-resamples не может быть отрицательным")
     if args.eval_every < 1:
         parser.error("--eval-every должен быть ≥ 1")
+    if int(getattr(args, "stop_rule_steps", STOP_RULE_STEPS)) < 1:
+        parser.error("--stop-rule-steps должен быть ≥ 1")
+    tolerance = float(
+        getattr(args, "stop_on_drop_tolerance", STOP_ON_DROP_TOLERANCE)
+    )
+    if tolerance < 0.0 or not math.isfinite(tolerance):
+        parser.error(
+            "--stop-on-drop-tolerance должен быть конечным и ≥ 0 "
+            "(0 — прежнее правило stopped_no_delta)"
+        )
     if getattr(args, "checkpoint_every", 0) < 0:
         parser.error("--checkpoint-every не может быть отрицательным")
     if getattr(args, "grad_clip", 0.0) < 0.0:
@@ -3686,7 +4016,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--top-p", type=float, default=0.95)
     parser.add_argument("--max-new-tokens", type=int, default=160)
     parser.add_argument("--beta", type=float, default=0.0,
-                        help="вес KL в преимуществах (0 — выключен, ADR-085 §6)")
+                        help="вес KL в преимуществах (0 — выключен, ADR-085 §6); "
+                             "при > 0 с --optimizer on якорь ref_params — копия "
+                             "стартовой политики, ref_logprobs считаются под ней")
     parser.add_argument("--kl-discount", type=float, default=0.0,
                         help="дисконт будущих KL-сумм (0 — без дисконта)")
     parser.add_argument("--lr", type=float, default=1e-4, help="пиковый LR")
@@ -3739,6 +4071,15 @@ def build_parser() -> argparse.ArgumentParser:
                         help="замер golden каждые N шагов (ADR-085 §10)")
     parser.add_argument("--eval-n", type=int, default=50,
                         help="n golden-замера: min(50, |golden|)")
+    parser.add_argument("--stop-rule-steps", type=int, default=STOP_RULE_STEPS,
+                        help="порог стоп-правила golden в шагах (ADR-085 §10; "
+                             "по умолчанию 20)")
+    parser.add_argument("--stop-on-drop-tolerance", type=float,
+                        default=STOP_ON_DROP_TOLERANCE,
+                        help="допуск падения golden: при > 0 падение status_match "
+                             "больше допуска после порога шагов останавливает "
+                             "прогон (stopped_golden_drop); 0 — прежнее правило "
+                             "stopped_no_delta")
     parser.add_argument("--max-len", type=int, default=8192,
                         help="раскладка chat-v1: лимит контекста для overflow_p95")
     parser.add_argument("--preflight-gate", choices=("on", "off"), default="on",

@@ -616,6 +616,10 @@ def test_golden_inline_eval_and_stop_rule(tmp_path):
     assert journal["stop_rule"]["decision"] == "stop"
     assert journal["stop_rule"]["delta"] == 0.0
     assert [entry["step"] for entry in journal["golden_history"]] == [10, 20]
+    # Default-флаги стоп-правила: прежнее поведение (порог 20, допуск 0).
+    assert journal["steps"] == 20
+    assert journal["stop_rule"]["threshold_steps"] == 20
+    assert journal["stop_rule"]["tolerance"] == 0.0
 
 
 def test_stop_rule_thresholds():
@@ -630,6 +634,143 @@ def test_stop_rule_thresholds():
     assert early["decision"] == "not_applicable"
     absent = rl.golden_stop_rule(None, None, steps_executed=20)
     assert absent["decision"] == "not_evaluated"
+
+
+# --------------------------------------------------------------------------- #
+# Итерация №2 (29.11): флаги стоп-правила и стоп по падению golden
+# --------------------------------------------------------------------------- #
+
+
+def test_stop_rule_flags_defaults():
+    args = rl.parse_args([])
+    assert args.stop_rule_steps == 20
+    assert args.stop_on_drop_tolerance == 0.0
+
+
+def test_golden_stop_rule_tolerance_semantics():
+    before = {"status_match": 0.5}
+    dropped = rl.golden_stop_rule(
+        before,
+        {"status_match": 0.35},
+        steps_executed=1,
+        threshold_steps=1,
+        tolerance=0.1,
+    )
+    assert dropped["decision"] == "stop"
+    assert dropped["status"] == "stopped_golden_drop"
+    assert dropped["step"] == 1
+    assert dropped["delta"] == pytest.approx(-0.15)
+    assert dropped["tolerance"] == 0.1
+
+    # Падение в пределах допуска — продолжение, правило «дельта ≤ 0» не действует.
+    within = rl.golden_stop_rule(
+        before,
+        {"status_match": 0.45},
+        steps_executed=1,
+        threshold_steps=1,
+        tolerance=0.1,
+    )
+    assert within["decision"] == "continue"
+
+    # tolerance = 0 — прежнее правило: дельта ≤ 0 → stopped_no_delta.
+    legacy = rl.golden_stop_rule(
+        before,
+        {"status_match": 0.45},
+        steps_executed=1,
+        threshold_steps=1,
+        tolerance=0.0,
+    )
+    assert legacy["decision"] == "stop"
+    assert legacy["status"] == "stopped_no_delta"
+
+    # До порога шагов правило не применяется и при явном допуске.
+    early = rl.golden_stop_rule(
+        before,
+        {"status_match": 0.0},
+        steps_executed=0,
+        threshold_steps=1,
+        tolerance=0.1,
+    )
+    assert early["decision"] == "not_applicable"
+
+
+def _dropping_golden_provider(drop_after: int = 1):
+    """Golden-замеры: первые ``drop_after`` — complete, дальше — blocked.
+
+    Тренировочные роллауты не константны (complete / не-JSON), поэтому
+    группы жизнеспособны, а падение даёт только golden.
+    """
+    state = {"golden": 0}
+
+    def factory(prompt, k, attempt, calls):
+        if k == 1:  # golden-замер
+            state["golden"] += 1
+            content = (
+                r9_content("complete")
+                if state["golden"] <= drop_after
+                else r9_content("blocked")
+            )
+            return [rl.RolloutSpec(content=content)]
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete") if index % 2 == 0 else "не json"
+            )
+            for index in range(k)
+        ]
+
+    return factory
+
+
+def test_stop_on_drop_tolerance_stops_after_first_step(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = make_args(
+        tmp_path,
+        train,
+        golden=golden,
+        group_size=2,
+        prompts_per_step=1,
+        steps=5,
+        eval_every=1,
+        stop_rule_steps=1,
+        stop_on_drop_tolerance=0.1,
+    )
+    journal, code = rl.run_stage(
+        args, provider=ScriptedProvider(_dropping_golden_provider())
+    )
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "stopped_golden_drop"
+    assert journal["steps"] == 1
+    assert journal["golden_before"]["status_match"] == 1.0
+    assert journal["golden_after"]["status_match"] == 0.0
+    assert journal["stop_rule"]["decision"] == "stop"
+    assert journal["stop_rule"]["status"] == "stopped_golden_drop"
+    assert journal["stop_rule"]["step"] == 1
+    assert journal["stop_rule"]["delta"] == pytest.approx(-1.0)
+    assert [entry["step"] for entry in journal["golden_history"]] == [1]
+
+
+def test_stop_on_drop_tolerance_runs_all_steps_without_drop(tmp_path):
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = make_args(
+        tmp_path,
+        train,
+        golden=golden,
+        group_size=2,
+        prompts_per_step=1,
+        steps=3,
+        eval_every=1,
+        stop_rule_steps=1,
+        stop_on_drop_tolerance=0.1,
+    )
+    journal, code = rl.run_stage(args, provider=ScriptedProvider(stable_provider))
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["steps"] == 3
+    assert [entry["step"] for entry in journal["golden_history"]] == [1, 2, 3]
+    assert journal["stop_rule"]["decision"] == "continue"
+    assert journal["stop_rule"]["tolerance"] == 0.1
 
 
 def test_journal_written_on_absence(tmp_path):
@@ -1327,3 +1468,145 @@ def test_masked_pg_requires_tokenizer_for_optimizer(tmp_path: Path) -> None:
     )
     with pytest.raises(rl.StageError, match="tokenizer"):
         rl.build_optimizer(args, tmp_path, cfg=cfg)
+
+
+# --------------------------------------------------------------------------- #
+# Итерация №2: якорь ToyBackend (identity-маска) в журнале стадии
+# --------------------------------------------------------------------------- #
+
+
+def test_toy_anchor_masked_pg_identity_mask_journal(tmp_path: Path) -> None:
+    """β>0: якорь ToyBackend с identity-маской; шапка anchor и ref_kl_mean.
+
+    ``--beta > 0`` включает ``ref_params`` (копию стартовой политики):
+    ``ref_logprobs`` считаются под ней, ``ref_kl_mean`` шага пишется в
+    журнал, а ``ref_tree_hash`` совпадает с ``tree_hash_before``.
+    """
+    from test_run_rl_roles_optimizer import ToyBackend
+
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    golden = write_jsonl(tmp_path / "golden.jsonl", [r9_record("g0")])
+    args = rl.parse_args(
+        [
+            "--train", str(train),
+            "--golden", str(golden),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--checkpoint-dir", "checkpoint",
+            "--preflight-gate", "off",
+            "--group-size", "2",
+            "--prompts-per-step", "1",
+            "--steps", "2",
+            "--eval-every", "1",
+            "--optimizer", "on",
+            "--policy-init", "random",
+            "--objective", "masked_pg",
+            "--beta", "0.1",
+            "--lr", "0.1",
+        ]
+    )
+
+    def identity_mask(rollout):
+        return [[True] * 32 for _ in rollout.spec.response_ids]
+
+    optimizer = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32),
+        seed=7,
+        lr=0.1,
+        beta=0.1,
+        objective="masked_pg",
+        mask_fn=identity_mask,
+    )
+
+    def provider_factory(prompt, k, attempt, calls):
+        specs = []
+        for index in range(k):
+            content = r9_content("complete") if index % 2 == 0 else "не json"
+            specs.append(
+                rl.RolloutSpec(
+                    content=content,
+                    prompt_ids=(1, 2, 3),
+                    response_ids=(4 + index, 5, 6),
+                )
+            )
+        return specs
+
+    journal, code = rl.run_stage(
+        args,
+        provider=ScriptedProvider(provider_factory),
+        optimizer=optimizer,
+    )
+    assert code == 0, journal.get("error")
+    assert journal["status"] == "ok"
+    assert journal["anchor"] == {
+        "enabled": True,
+        "beta": 0.1,
+        "ref_tree_hash": journal["optimizer"]["tree_hash_before"],
+    }
+    metrics = optimizer.history
+    assert len(metrics) == 2
+    # Первый шаг: политика совпадает с якорем — KL ровно ноль.
+    assert metrics[0]["ref_kl_mean"] == pytest.approx(0.0, abs=1e-9)
+    for metric in metrics:
+        assert metric["ref_kl_mean"] is not None
+        assert math.isfinite(metric["ref_kl_mean"])
+    assert [entry["ref_kl_mean"] for entry in journal["step_history"]] == [
+        metric["ref_kl_mean"] for metric in metrics
+    ]
+    # Якорь не сдвинулся после шагов; веса политики — сдвинулись.
+    assert optimizer.ref_tree_hash == journal["optimizer"]["tree_hash_before"]
+    assert optimizer.backend.tree_hash(optimizer.ref_params) == (
+        journal["optimizer"]["tree_hash_before"]
+    )
+    assert (
+        journal["optimizer"]["tree_hash_after"]
+        != journal["optimizer"]["tree_hash_before"]
+    )
+
+
+def test_anchor_disabled_without_beta(tmp_path: Path) -> None:
+    """β=0: якоря нет — anchor.enabled false, ref_kl_mean шагов None."""
+    from test_run_rl_roles_optimizer import ToyBackend
+
+    train = write_jsonl(tmp_path / "train.jsonl", [r9_record("p0")])
+    args = rl.parse_args(
+        [
+            "--train", str(train),
+            "--repo-root", str(tmp_path),
+            "--out", "out",
+            "--checkpoint-dir", "checkpoint",
+            "--preflight-gate", "off",
+            "--group-size", "2",
+            "--prompts-per-step", "1",
+            "--steps", "1",
+            "--optimizer", "on",
+            "--policy-init", "random",
+        ]
+    )
+    optimizer = rl.PolicyOptimizer(
+        backend=ToyBackend(vocab_size=32), seed=7, lr=0.1
+    )
+
+    def provider_factory(prompt, k, attempt, calls):
+        return [
+            rl.RolloutSpec(
+                content=r9_content("complete") if index % 2 == 0 else "не json",
+                prompt_ids=(1, 2, 3),
+                response_ids=(4 + index, 5, 6),
+            )
+            for index in range(k)
+        ]
+
+    journal, code = rl.run_stage(
+        args,
+        provider=ScriptedProvider(provider_factory),
+        optimizer=optimizer,
+    )
+    assert code == 0, journal.get("error")
+    assert journal["anchor"] == {
+        "enabled": False,
+        "beta": 0.0,
+        "ref_tree_hash": None,
+    }
+    assert optimizer.ref_params is None
+    assert journal["step_history"][0]["ref_kl_mean"] is None

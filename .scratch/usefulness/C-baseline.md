@@ -5,11 +5,11 @@
 
 ## 1. Какие модели обслуживают ArchSpine сейчас
 
-- Действующий конфиг: `/home/roman/.config/arch-ml/config.toml` — `default_model = "deepseek"` (:1), `deepseek-flash` (:5), `deepseek-v4-pro` (:22), GigaChat-2-Pro/Max/3-Ultra (:39/:51/:63 — банковский контур), `glm-5.2` (:76), `glm-4.7` (:91), `glm-5.3` (:112), `glm-5.3-flash` (:133), `glm-4.5-air` (:151), `glm-4.7-flash` (:166), `k3` (:180), `k3.1-pro` (:189), `k3.1-pro-highspeed` (:198); прокси GLM `127.0.0.1:12080`.
+- Действующий конфиг: `~/.config/arch-ml/config.toml` — `default_model = "deepseek"` (:1), `deepseek-flash` (:5), `deepseek-v4-pro` (:22), GigaChat-2-Pro/Max/3-Ultra (:39/:51/:63 — банковский контур), `glm-5.2` (:76), `glm-4.7` (:91), `glm-5.3` (:112), `glm-5.3-flash` (:133), `glm-4.5-air` (:151), `glm-4.7-flash` (:166), `k3` (:180), `k3.1-pro` (:189), `k3.1-pro-highspeed` (:198); прокси GLM `127.0.0.1:12080`.
 - Публичный образец: `archspine/config.example.toml:15-224` — та же карта + `openrouter/google/gemini-4-neon` (:221-224), пресеты GigaChat с OAuth.
 - Внешний «сильный» харнесс тоже на deepseek: `[harnesses.claude-code]` `--model deepseek-flash` (:318-319), `ANTHROPIC_MODEL/…SONNET_MODEL = deepseek-flash` (:346-347), роутер `127.0.0.1:18791` (:345). Anthropic-моделей в живом контуре нет.
-- Журналы сессий `/home/roman/.arch-ml/sessions/*.jsonl` — **633 файла**, реплик по `"model"`: deepseek-flash **10819**, glm-5.3-flash 3656, glm-5.3 620, k3 429, k3.1-pro-highspeed 403, deepseek-v4-flash 191 → моно-культура deepseek ≈73%.
-- Судейство: `/home/roman/axiom/reports/agentic/*.json` — **9/9** `judge_model == author_model == deepseek-flash`, standing «отчёта квалификации модели 'deepseek-flash' нет» (напр. `adr_quality--ADR-064-…json`), `escalation.to_human: true`.
+- Журналы сессий `~/.arch-ml/sessions/*.jsonl` — **633 файла**, реплик по `"model"`: deepseek-flash **10819**, glm-5.3-flash 3656, glm-5.3 620, k3 429, k3.1-pro-highspeed 403, deepseek-v4-flash 191 → моно-культура deepseek ≈73%.
+- Судейство: `~/axiom/reports/agentic/*.json` — **9/9** `judge_model == author_model == deepseek-flash`, standing «отчёта квалификации модели 'deepseek-flash' нет» (напр. `adr_quality--ADR-064-…json`), `escalation.to_human: true`.
 
 ## 2. Измеренные результаты R2/R9/R4 на этих моделях — НЕТ; что есть вместо
 

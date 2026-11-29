@@ -1,7 +1,7 @@
 # Роли pocket-модели в ArchSpine: что она делает, а что не делает никогда
 
 - Дата: 2026-11-22 · Статус: Proposed (`ADR-070`, правки по ADR-071) · Модель: **AXIOM-arch 195,9M / 44,3M active, vocab 48K**
-- Харнесс: `archspine` v0.8.8 (бинарь `spine`), исходники `/home/roman/spine-bank-private/src/**`
+- Харнесс: `archspine` v0.8.8 (бинарь `spine`), исходники `~/spine-bank-private/src/**`
 - Источники: `.scratch/archspine-roles/1..8-*.md` (+ `roles.json`, `integration.yaml`, `risks.yaml`, `acceptance.json`)
 
 ## 1. Главное: харнесс спроектирован так, чтобы модель не решала

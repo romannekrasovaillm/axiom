@@ -92,6 +92,15 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   продолжает декод под грамматикой контракта.  Маркеры — обычный текст,
   словарь не меняется.  ``/health`` в этом режиме отдаёт ``think_budget``;
   при 0 ответ и health прежние побайтово.
+* ``--role-render {none,compact-v1}`` (по умолчанию ``none`` — прежнее
+  поведение побайтово) — рендер входа ролей **до** сериализации chat-v1:
+  к входным ``messages`` применяется ``tools/role_render.py::render_compact``
+  (та же функция и тот же ``max_chars``, что у клиента эвала и сборщика
+  данных; ADR-082 §3, находка train/serve skew 29.11).  Раскладка чата
+  (``--prompt-format tokens``, ADR-083) не меняется: рендерятся только
+  содержимые ходов, порядок/EOS/BOS — прежние.  ``/health`` всегда отдаёт
+  ``role_render`` — по нему оператор приёмки сверяет фактический режим
+  фасада (пин значением, а не декларацией).
 """
 
 from __future__ import annotations
@@ -133,13 +142,17 @@ try:
 except ImportError:  # pragma: no cover — запуск скриптом: sys.path[0] = env/
     from role_prompt import build_prompt_ids
 
-#: Блок мысли (ADR-086): срез и маркеры — одна реализация для фасада, эвала
-#: и RL (``tools/role_think.py``).  Модуль stdlib-only; путь ``tools/``
-#: добавляется так же, как для ``build_sft_mix`` при загрузке чекпойнта.
+#: Общие stdlib-only модули ``tools/`` фасада: блок мысли (ADR-086,
+#: ``role_think`` — одна реализация среза для фасада, эвала и RL) и
+#: единственный рендерер входа ролей (ADR-082 §3, ``role_render`` — тот же
+#: модуль, что у клиента эвала и сборщика данных).  Путь ``tools/``
+#: добавляется так же, как для ``build_sft_mix`` при загрузке чекпойнта;
+#: на уровне модуля эти импорты не тянут JAX/Orbax.
 _TOOLS_DIR = str(REPO_ROOT / "tools")
 if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 import role_think  # noqa: E402  (путь добавлен выше)
+import role_render as role_render_mod  # noqa: E402
 
 strip_think = role_think.strip_think
 THINK_OPEN = role_think.THINK_OPEN
@@ -148,6 +161,9 @@ THINK_CLOSE = role_think.THINK_CLOSE
 #: Форматы промпта: ``text`` — прежний ``build_prompt`` побайтово; ``tokens`` —
 #: ids в раскладке SFT (BOS, EOS-разделители ходов, ADR-083).
 PROMPT_FORMATS = ("text", "tokens")
+
+#: Режимы рендера входа ролей до сериализации (ADR-082 §3).
+ROLE_RENDERS = ("none", role_render_mod.RENDER_ID)
 
 #: Контракт выхода роли (ADR-082 §2): режимы --decode-guard, потолок выхода,
 #: схема роли и наблюдаемые причины остановки guard-декода.
@@ -238,15 +254,40 @@ def render_tool_catalog(tools: list[dict[str, Any]]) -> str:
     )
 
 
+def apply_role_render(
+    messages: list[dict[str, Any]], role_render: str = "none"
+) -> list[dict[str, Any]]:
+    """Рендер входа ролей до сериализации: ``none`` — identity (ADR-082 §3).
+
+    Вызывается **до** ``prepare_messages``/``build_prompt_ids`` — форма входа
+    в модель та же, что у клиента эвала и сборщика данных: одна функция
+    (``tools/role_render.render_compact``) и один ``max_chars`` по умолчанию.
+    Неизвестный идентификатор — ошибка конфигурации, а не тихий ``none``.
+    """
+    if role_render not in ROLE_RENDERS:
+        raise ValueError(
+            f"role_render={role_render!r}: ожидается {'|'.join(ROLE_RENDERS)}"
+        )
+    if role_render == "none":
+        return messages
+    return role_render_mod.render_compact(messages)
+
+
 def prepare_messages(
-    messages: list[dict[str, Any]], tools: Any = None
+    messages: list[dict[str, Any]],
+    tools: Any = None,
+    role_render: str = "none",
 ) -> list[dict[str, str]]:
     """Сообщения запроса с каталогом ``tools[]`` в системном сообщении.
 
     Общий путь для ``text`` (``build_prompt``) и ``tokens``
     (``build_prompt_ids``): в ``tokens`` каталог оказывается в system-ходе
     **до** токенизации, поэтому R2 не теряет схемы инструментов.
+
+    Рендер ``compact-v1`` применяется к входным ``messages`` до каталога
+    инструментов и до токенизации; ``none`` — прежний путь побайтово.
     """
+    messages = apply_role_render(messages, role_render)
     normalized = normalize_tools(tools)
     catalog = render_tool_catalog(normalized)
     prepared: list[dict[str, str]] = []
@@ -264,29 +305,22 @@ def prepare_messages(
     return prepared
 
 
-def build_prompt(messages: list[dict[str, Any]], tools: Any = None) -> str:
+def build_prompt(
+    messages: list[dict[str, Any]],
+    tools: Any = None,
+    role_render: str = "none",
+) -> str:
     """Детерминированный промпт ``<|role|>content`` + завершающий assistant-тег.
 
     Каталог ``tools[]`` дописывается в системное сообщение (первое, если оно
     есть; иначе вставляется синтетическое system-сообщение в начало).  Это
     единственная добавка к сообщениям запроса — фиксированная и проверяемая.
+
+    ``role_render`` — тот же рендер входа, что у ``prepare_messages``:
+    применяется до сборки текста, поэтому ``--role-render compact-v1``
+    меняет только содержимое user-ходов, а не раскладку чата.
     """
-    normalized = normalize_tools(tools)
-    catalog = render_tool_catalog(normalized)
-
-    prepared: list[dict[str, str]] = []
-    for index, message in enumerate(messages):
-        item = {
-            "role": str(message["role"]),
-            "content": str(message["content"]),
-        }
-        if index == 0 and item["role"] == "system" and catalog:
-            item["content"] += catalog
-            catalog = ""
-        prepared.append(item)
-    if catalog:
-        prepared.insert(0, {"role": "system", "content": catalog.lstrip("\n")})
-
+    prepared = prepare_messages(messages, tools, role_render=role_render)
     parts = [f"<|{item['role']}|>{item['content']}" for item in prepared]
     parts.append("<|assistant|>")
     return "\n".join(parts)
@@ -1764,6 +1798,7 @@ class PocketModel:
         tokenizer_dir: Optional[Path] = None,
         decode_guard: str = "none",
         prompt_format: str = "text",
+        role_render: str = "none",
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
@@ -1803,6 +1838,12 @@ class PocketModel:
                 "доступен только text (заглушка не токенизирует канон)"
             )
         self.prompt_format = str(prompt_format)
+        #: ``--role-render``: рендер входа ролей до сериализации (ADR-082 §3).
+        if role_render not in ROLE_RENDERS:
+            raise ValueError(
+                f"role_render={role_render!r}: ожидается {'|'.join(ROLE_RENDERS)}"
+            )
+        self.role_render = str(role_render)
         self.role_max_tokens = int(role_max_tokens)
         self.no_repeat_ngram = int(no_repeat_ngram)
         if schema_path is None:
@@ -1955,7 +1996,7 @@ class PocketModel:
         разрешает только ``eos``.
         """
         guard = self.decode_guard
-        prompt = build_prompt(messages, tools)
+        prompt = build_prompt(messages, tools, role_render=self.role_render)
         if self.stub:
             if guard != "none":
                 raise PocketError(
@@ -1982,7 +2023,9 @@ class PocketModel:
         if self.prompt_format == "tokens":
             _eos = int(getattr(tokenizer, "eos_id", 2))
             prompt_ids = build_prompt_ids(
-                tokenizer, prepare_messages(messages, tools), eos_id=_eos
+                tokenizer,
+                prepare_messages(messages, tools, role_render=self.role_render),
+                eos_id=_eos,
             )
         else:
             prompt_ids = tokenizer.encode(prompt)
@@ -2515,6 +2558,11 @@ class _Handler(BaseHTTPRequestHandler):
                 health["return_ids"] = True
             if getattr(model, "guard_temperature", "zero") == "request":
                 health["guard_temperature"] = "request"
+            # Фактический режим рендера входа ролей (ADR-082 §3): по нему
+            # эвал сверяет заявленный режим и пишет значение в отчёт.
+            health["role_render"] = str(
+                getattr(model, "role_render", "none")
+            )
             # Идентификатор весов и параметры сэмплера: до загрузки — null,
             # после — фактические значения (проверка on-policy перезагрузки).
             ckpt = getattr(model, "ckpt", None)
@@ -2609,6 +2657,7 @@ def create_server(
     tokenizer_dir: Optional[str | Path] = None,
     decode_guard: str = "none",
     prompt_format: str = "text",
+    role_render: str = "none",
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
@@ -2626,6 +2675,7 @@ def create_server(
         tokenizer_dir=Path(tokenizer_dir) if tokenizer_dir is not None else None,
         decode_guard=decode_guard,
         prompt_format=prompt_format,
+        role_render=role_render,
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
@@ -2656,6 +2706,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--prompt-format", choices=PROMPT_FORMATS, default="tokens",
         help="раскладка входа: tokens — канон chat-v1 (BOS, EOS-разделители "
              "ходов, ADR-083); text — прежний build_prompt побайтово",
+    )
+    parser.add_argument(
+        "--role-render",
+        choices=ROLE_RENDERS,
+        default="none",
+        help="рендер входа ролей до сериализации: none — прежнее поведение "
+             "побайтово (по умолчанию); compact-v1 — плоская таблица журнала "
+             "той же функцией role_render.render_compact (ADR-082 §3)",
     )
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
@@ -2773,6 +2831,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         tokenizer_dir=args.tokenizer_dir,
         decode_guard=args.decode_guard,
         prompt_format=args.prompt_format,
+        role_render=args.role_render,
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,
@@ -2785,6 +2844,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         f"pocket_server: http://{host}:{port} model={MODEL_NAME} "
         f"seed={args.seed} stub={bool(args.stub)} "
         f"prompt_format={args.prompt_format} "
+        f"role_render={args.role_render} "
         f"loaded={bool(server.app.model.loaded)}"
     )
     if args.decode_guard != "none" or args.no_repeat_ngram:

@@ -43,10 +43,20 @@ CLI::
 (jsonl ``{id, content}``; необязательные ``ttft_ms``/``call_seconds``/
 ``completion_tokens`` включают расчёт латентности): сервер не нужен.
 
-``--render {none,compact-v1}`` — рендер сообщений после ``request_messages``
-и перед отправкой (``tools/role_render.py``, ADR-082 §3); по умолчанию
-``none``.  Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` и
-``render_max_chars``.
+``--render {none,compact-v1,facade}`` — режим рендера входа ролей
+(``tools/role_render.py``, ADR-082 §3):
+
+* ``none`` (по умолчанию) — клиент не рендерит; фасад обязан не рендерить
+  (сверка с ``/health.role_render``);
+* ``compact-v1`` — клиент рендерит ``messages`` после ``request_messages``
+  и перед отправкой; фасад обязан быть в том же режиме (иначе отказ, а не
+  тихое расхождение заявленного и фактического рендера);
+* ``facade`` — клиент **не** рендерит: фактический режим берётся из
+  ``/health.role_render`` и пишется в отчёт значением.  Требует живого
+  фасада, который это поле отдаёт.
+
+Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` (фактический
+режим), ``render_requested``, ``render_source`` и ``render_max_chars``.
 
 ``--think-budget N`` — режим мысли ADR-086 (0 — не измеряется).  Срез
 ``<think>…</think>`` делается единой функцией ``tools/role_think.py``:
@@ -109,7 +119,9 @@ SCHEMA = "axiom-role-acceptance/1"
 PROMPT_VERSION = "chat-v1"
 #: Потолок user-сообщения после рендера; фиксируется в отчёте.
 DEFAULT_RENDER_MAX_CHARS = role_render.DEFAULT_MAX_CHARS
-SUPPORTED_RENDERS = ("none", role_render.RENDER_ID)
+SUPPORTED_RENDERS = ("none", role_render.RENDER_ID, "facade")
+#: Режимы, которые фасад может отдавать в ``/health.role_render``.
+SERVER_RENDERS = ("none", role_render.RENDER_ID)
 ROLE_CONTRACT = "axiom/role-sft-v1"
 SUPPORTED_ROLES = ("r9", "r4", "r2")
 STATUS_ENUM = {"complete", "partial", "blocked"}
@@ -775,12 +787,40 @@ def apply_render(
     *,
     max_chars: int = DEFAULT_RENDER_MAX_CHARS,
 ) -> list[dict[str, str]]:
-    """Рендер входа перед отправкой: ``none`` — identity, иначе compact-v1."""
-    if render == "none":
+    """Рендер входа перед отправкой: ``none``/``facade`` — identity, иначе compact-v1.
+
+    ``facade`` — режим «рендерит сервер»: клиент отправляет исходные
+    сообщения, фактический рендер берётся из ``/health.role_render`` и
+    сверяется в ``main`` до сбора ответов.
+    """
+    if render in ("none", "facade"):
         return messages
     if render == role_render.RENDER_ID:
         return role_render.render_compact(messages, max_chars=max_chars)
     raise InputError(f"рендер {render!r} не поддерживается ({SUPPORTED_RENDERS})")
+
+
+def server_role_render(health: Optional[dict[str, Any]]) -> Optional[str]:
+    """``/health.role_render`` живого фасада; ``None`` — поле не отдано.
+
+    ``None`` означает фасад ревизии до ADR-082 §3-фикса: он рендер не
+    применяет, то есть фактический режим — ``none``.  Для ``--render facade``
+    отсутствие поля — отказ: фактическое значение неизвестно, а не «none по
+    догадке».
+    """
+    if not health or not health.get("ok"):
+        return None
+    data = health.get("data")
+    if not isinstance(data, dict):
+        return None
+    raw = data.get("role_render")
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or raw not in SERVER_RENDERS:
+        raise InputError(
+            f"/health.role_render={raw!r} не из {SERVER_RENDERS}"
+        )
+    return raw
 
 
 # ---------------------------------------------------------------------------
@@ -2424,6 +2464,11 @@ def main(argv: Optional[list[str]] = None) -> int:
                     "возможна только для R2 (keyword-база); ролям R9/R4 "
                     "нужны ответы сервера или кассеты"
                 )
+        if args.render == "facade" and not live:
+            raise InputError(
+                "--render facade требует живого фасада (--base-url без "
+                "--stub-responses): фактический режим берётся из /health"
+            )
         scope = (
             "keyword_baseline"
             if offline
@@ -2437,6 +2482,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         pins["golden"]["records_by_role"] = {
             role.upper(): len(selected.get(role, [])) for role in roles
         }
+        render_effective = args.render
+        render_source = (
+            "facade_unresolved" if args.render == "facade" else "cli"
+        )
         stop_rules: list[dict[str, str]] = []
 
         # -- предполётные стоп-правила: до дорогих запросов ------------------
@@ -2513,6 +2562,33 @@ def main(argv: Optional[list[str]] = None) -> int:
                             "(каждый ответ был бы 503)",
                         )
                     )
+                # Сверка заявленного рендера с фактическим (ADR-082 §3,
+                # урок «пины — значения, а не декларации»): отказ до
+                # дорогих запросов, а не тихое расхождение в отчёте.
+                server_render = server_role_render(health)
+                if args.render == "facade":
+                    if server_render is None:
+                        raise InputError(
+                            "--render facade: /health не отдаёт role_render — "
+                            "фактический рендер фасада неизвестен"
+                        )
+                    render_effective = server_render
+                    render_source = "facade_health"
+                else:
+                    # Поле не отдано — фасад ревизии до рендера в фасаде,
+                    # фактический режим none (обратная совместимость).
+                    actual = server_render if server_render is not None else "none"
+                    if actual != args.render:
+                        raise InputError(
+                            f"--render {args.render}: /health.role_render="
+                            f"{actual} — заявленный и фактический рендер "
+                            "расходятся (не тихое расхождение); используйте "
+                            "--render facade или выровняйте --role-render фасада"
+                        )
+
+        pins["render"] = render_effective
+        pins["render_requested"] = args.render
+        pins["render_source"] = render_source
 
         can_collect = True
         if live:
@@ -2714,7 +2790,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         report = {
             "schema": SCHEMA,
             "prompt_version": PROMPT_VERSION,
-            "render": args.render,
+            "render": render_effective,
+            "render_requested": args.render,
+            "render_source": render_source,
             "render_max_chars": DEFAULT_RENDER_MAX_CHARS,
             "generated_at": datetime.now(timezone.utc)
             .replace(microsecond=0)
@@ -2777,6 +2855,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         sys.stdout.write(
             f"eval_roles: scope={scope} status={run_status} "
             f"acceptance={acceptance_status} "
+            f"render={render_effective} "
             f"reasons={','.join(reasons) if reasons else 'none'} "
             f"n={report['n']}/{args.min_n}\n"
         )

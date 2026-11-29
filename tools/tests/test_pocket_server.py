@@ -176,6 +176,7 @@ def test_health_and_models(stub_server: str) -> None:
         "model": "axiom-arch-slice",
         "loaded": True,
         "seed": 1337,
+        "role_render": "none",
         # Идентификатор весов: у --stub весов нет, поэтому tree_hash null;
         # параметры сэмплера — значения CLI.  --ckpt не задан → поля ckpt нет.
         "tree_hash": None,
@@ -587,6 +588,7 @@ def test_without_return_ids_body_and_health_have_no_new_fields(
         "model": "axiom-arch-slice",
         "loaded": True,
         "seed": 1337,
+        "role_render": "none",
         "tree_hash": None,
         "no_repeat_ngram": 0,
         "role_max_tokens": 512,

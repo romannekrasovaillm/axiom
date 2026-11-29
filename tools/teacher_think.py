@@ -14,6 +14,12 @@
 Учитель ходит только по HTTP в OpenAI-совместимый
 ``POST {base_url}/chat/completions`` (без сторонних зависимостей; способ
 запроса — как в ``tools/eval_roles.py`` и ``tools/gen_rollouts.py``).
+Ответ принимается в двух форматах: OpenAI (``choices[0].message.content`` —
+строка или список блоков ``{type:"text", text}``) и Anthropic (верхний
+``content`` — список блоков; ``thinking`` игнорируются, текст — склейка
+``text``-блоков через перевод строки).  Ответ без текста — честный отказ
+``empty_teacher_text``, а не пустая мысль.  ``--extra-body JSON`` дополняет
+тело запроса и пишется в карточку как ``request_extra``.
 Тексты промптов живут в файле (по умолчанию — ``docs/specs/
 THINK-DATA.delta.md``, блоки ``<!-- think-prompt:r2 -->`` /
 ``<!-- think-prompt:r9 -->``), ``prompt_version = think-v1``.
@@ -56,8 +62,8 @@ THINK-DATA.delta.md``, блоки ``<!-- think-prompt:r2 -->`` /
 чинится от оборванной строки, уже принятые записи сохраняются, отвергнутые
 перезапрашиваются. Журнал (выходной jsonl) дописывается после каждой
 записи. Каталог ``--out`` несёт ``teacher-think.jsonl`` и ``card.json``
-(источник с sha256, модель, accepted/rejected по причинам, токены учителя,
-длина мысли p50/p95, throughput записей/ч).
+(источник с sha256, модель, request_extra, accepted/rejected по причинам,
+токены учителя, длина мысли p50/p95, throughput записей/ч).
 
 CLI::
 
@@ -66,7 +72,8 @@ CLI::
         --base-url http://127.0.0.1:8099/v1 --model axiom-teacher \\
         --out evidence/teacher-think-r9 [--temperature 0.3] \\
         [--max-tokens 220] [--concurrency 4] [--timeout 120] [--limit N] \\
-        [--seed 1337] [--resume] [--max-think-chars 700] [--json]
+        [--seed 1337] [--extra-body JSON] [--resume] \\
+        [--max-think-chars 700] [--json]
 
 Код возврата: 0 — прогон исполнен и хотя бы одна запись принята (или все
 записи уже были приняты при ``--resume``); 1 — исполнен, но ни одна запись
@@ -161,10 +168,16 @@ STEP_AFTER_WORD_RE = re.compile(
 #: Токены, среди которых эвристика ищет «будущие» цифры/идентификаторы.
 ID_TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁё0-9_][A-Za-zА-Яа-яЁё0-9_.-]*")
 
-#: Причины отказа транспорта — повтор запроса не помогает, запись честно
-#: остаётся без мысли.
+#: Причины отказа учителя, которые не переспрашиваются: транспорт (HTTP,
+#: таймаут, неразобранное тело) и ответ без текста.  Повтор такому отказу не
+#: помогает, запись честно остаётся без мысли.
 TRANSPORT_REASONS = frozenset(
-    {"teacher_http_error", "teacher_timeout", "teacher_parse_error"}
+    {
+        "teacher_http_error",
+        "teacher_timeout",
+        "teacher_parse_error",
+        "empty_teacher_text",
+    }
 )
 
 
@@ -318,6 +331,48 @@ def render_teacher_messages(
 # ---------------------------------------------------------------------------
 
 
+def _blocks_text(blocks: Sequence[Any]) -> str:
+    """Текст блоков ``{type: "text", text}``, склеенный через перевод строки.
+
+    Блоки прочих видов (``thinking`` и т. п.) и блоки без строкового ``text``
+    игнорируются: рассуждение модели не подменяет ответ учителя.
+    """
+    parts = [
+        block["text"]
+        for block in blocks
+        if isinstance(block, dict)
+        and block.get("type") == "text"
+        and isinstance(block.get("text"), str)
+    ]
+    return "\n".join(parts)
+
+
+def extract_teacher_text(body: dict[str, Any]) -> tuple[Optional[str], Optional[str]]:
+    """Текст ответа учителя: сначала OpenAI-формат, иначе Anthropic-формат.
+
+    Возврат ``(text, problem)``.  ``problem is None`` — текст получен;
+    ``"missing"`` — в теле нет ни ``choices[0].message.content`` (строка или
+    список блоков), ни верхнего списка блоков ``content``; ``"empty"`` —
+    блоки есть, но текстовых среди них нет или текст пуст (одни ``thinking``
+    ответом учителя не считаются).  Пустая строка OpenAI-контента, как и
+    раньше, отдаётся верификации мысли, а не превращается в отказ разбора.
+    """
+    choices = body.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        message = choices[0].get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str):
+            return content, None
+        if isinstance(content, list):
+            text = _blocks_text(content)
+            return (text, None) if text.strip() else (None, "empty")
+    blocks = body.get("content")
+    if isinstance(blocks, list):
+        text = _blocks_text(blocks)
+        return (text, None) if text.strip() else (None, "empty")
+    return None, "missing"
+
+
 def chat_once(
     *,
     base_url: str,
@@ -327,16 +382,21 @@ def chat_once(
     max_tokens: int,
     seed: int,
     timeout: float,
+    extra_body: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """``POST {base_url}/chat/completions``; отказ классифицируется.
 
     ``error_class``: ``timeout`` — не уложились в ``--timeout``; ``http`` —
-    HTTP 4xx/5xx или сетевой отказ; ``parse`` — тело не разобрано или нет
-    ``choices[0].message.content``.  Тело HTTP-ошибки (до 300 символов)
-    сохраняется в ``error`` — причина отказа честно попадает в журнал.
+    HTTP 4xx/5xx или сетевой отказ; ``parse`` — тело не разобрано или в нём
+    нет ни ``choices[0].message.content``, ни Anthropic-блоков ``content``;
+    ``empty_text`` — блоки ответа есть, но текста в них нет (например,
+    только ``thinking``).  Тело HTTP-ошибки (до 300 символов) сохраняется
+    в ``error`` — причина отказа честно попадает в журнал.  ``extra_body``
+    дополняет тело запроса (live-подбор параметров, например отключения
+    thinking).
     """
     url = str(base_url).rstrip("/") + "/chat/completions"
-    payload = {
+    payload: dict[str, Any] = {
         "model": str(model),
         "messages": messages,
         "temperature": float(temperature),
@@ -344,6 +404,8 @@ def chat_once(
         "seed": int(seed),
         "stream": False,
     }
+    if extra_body:
+        payload.update(extra_body)
     request = urllib.request.Request(
         url,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -382,13 +444,23 @@ def chat_once(
         body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         return _chat_failure("parse", f"ответ учителя не JSON: {exc}", elapsed)
-    choices = body.get("choices") if isinstance(body, dict) else None
-    first = choices[0] if isinstance(choices, list) and choices else None
-    message = first.get("message") if isinstance(first, dict) else None
-    content = message.get("content") if isinstance(message, dict) else None
-    if not isinstance(content, str):
-        return _chat_failure("parse", "в ответе нет choices[0].message.content", elapsed)
-    usage = body.get("usage") if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        return _chat_failure("parse", "ответ учителя не JSON-объект", elapsed)
+    content, problem = extract_teacher_text(body)
+    if problem == "empty":
+        return _chat_failure(
+            "empty_text",
+            "empty_teacher_text: в ответе нет непустых блоков type=text",
+            elapsed,
+        )
+    if problem is not None:
+        return _chat_failure(
+            "parse",
+            "в ответе нет ни choices[0].message.content, ни Anthropic-блоков content",
+            elapsed,
+        )
+    assert content is not None  # problem is None ⇒ текст получен
+    usage = body.get("usage")
     completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
     if isinstance(completion_tokens, bool) or not isinstance(completion_tokens, int):
         completion_tokens = None
@@ -690,19 +762,24 @@ def process_record(
             max_tokens=args.max_tokens,
             seed=args.seed,
             timeout=args.timeout,
+            extra_body=args.extra_body,
         )
         if result.get("completion_tokens") is not None:
             tokens += int(result["completion_tokens"])
             tokens_measured += 1
         if result.get("error") is not None:
             error_class = str(result.get("error_class") or "http")
-            category = {
-                "timeout": "teacher_timeout",
-                "parse": "teacher_parse_error",
-            }.get(error_class, "teacher_http_error")
+            if error_class == "empty_text":
+                reason = "empty_teacher_text"
+            else:
+                category = {
+                    "timeout": "teacher_timeout",
+                    "parse": "teacher_parse_error",
+                }.get(error_class, "teacher_http_error")
+                reason = f"{category}: {result['error']}"
             outcome = Outcome(
                 think=None,
-                reason=f"{category}: {result['error']}",
+                reason=reason,
                 attempts=attempts,
                 warning=False,
                 tokens=tokens,
@@ -1038,6 +1115,7 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "max_tokens": int(args.max_tokens),
         "max_think_chars": int(args.max_think_chars),
         "seed": int(args.seed),
+        "request_extra": dict(args.extra_body),
         "concurrency": int(args.concurrency),
         "source": {
             "path": portable_path(input_path),
@@ -1116,6 +1194,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument(
+        "--extra-body",
+        default="{}",
+        help="JSON-объект полей, добавляемых в тело запроса учителя "
+        "(например, '{\"thinking\": {\"type\": \"disabled\"}}'); "
+        "пишется в карточку как request_extra",
+    )
+    parser.add_argument(
         "--limit", type=int, default=None, help="взять не больше N записей роли"
     )
     parser.add_argument(
@@ -1145,6 +1230,13 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--limit должен быть >= 1")
     if args.max_think_chars < 1:
         parser.error("--max-think-chars должен быть >= 1")
+    try:
+        extra_body = json.loads(args.extra_body) if args.extra_body.strip() else {}
+    except json.JSONDecodeError as exc:
+        parser.error(f"--extra-body не JSON: {exc}")
+    if not isinstance(extra_body, dict):
+        parser.error("--extra-body должен быть JSON-объектом")
+    args.extra_body = extra_body
     return args
 
 

@@ -1,0 +1,995 @@
+#!/usr/bin/env python3
+"""OpenAI-совместимый локальный шлюз к сессиям инстанса ArchSpine UI (ADR-086).
+
+Учитель ``tools/teacher_think.py`` умеет ходить на любой OpenAI-совместимый
+адрес (``--base-url``).  Этот инструмент поднимает такой адрес на
+``127.0.0.1:--port`` и переводит ``POST /v1/chat/completions`` в ход сессии
+другого инстанса ArchSpine UI: билет SSE → подписка на ``events`` → сообщение
+→ ожидание ``turn_done``.
+
+Протокол инстанса (снят с JavaScript интерфейса 29.11.2026):
+
+* авторизация — заголовок ``X-Spine-Token``; токен читается из файла
+  ``--token-file`` (по умолчанию ``~/.arch-harness/state/spine-ui-39937.token``,
+  права 600) и не попадает ни в код, ни в логи, ни в ответы шлюза, ни в тесты;
+* ``GET /api/state`` → ``{default_workspace, models: {default, models}}``;
+* ``POST /api/sessions`` ``{workspace}`` — точный состав полей сервер
+  подсказывает текстом ошибки 400 (пробрасывается в отчёт ``--probe``);
+* ``POST /api/sessions/{id}/model`` ``{name}``;
+  ``POST /api/sessions/{id}/messages`` ``{text}``;
+  ``POST /api/sessions/{id}/cancel``;
+* ``GET /api/sse-ticket`` → билет; ``GET /api/sessions/{id}/events?ticket=…`` —
+  SSE; ``data:``-строки — JSON с полем ``type`` (``hello``,
+  ``scheduler_state``, ``tool_start``, ``tool_end``, ``turn_done``,
+  ``gate_check``, …); ``turn_done`` несёт ``answer`` и ``status``;
+  ``status == "cancelled"`` — не ответ.
+
+Поведение шлюза:
+
+* текст запроса — конкатенация ``messages`` (system, затем остальные;
+  разделитель — пустая строка);
+* пул из ``--sessions`` сессий, каждая создаётся лениво; при создании
+  отправляется ``--mode-command`` (по умолчанию ``/mode free``) обычным
+  сообщением; модель — поле ``model`` запроса, иначе ``--model``, иначе
+  ``models.default`` из ``/api/state`` (смена — ``POST /model``);
+* ответ — ``answer`` из ``turn_done``; ``usage`` — оценка по символам/4 с
+  пометкой ``x_usage_estimated: true``;
+* сессия переиспользуется, история накапливается; ``--fresh-session-each``
+  создаёт новую сессию на каждый запрос;
+* ``--timeout`` — на ход: при таймауте сессия отменяется (``/cancel``) и
+  пересоздаётся; ошибки инстанса → HTTP 502 с текстом причины без токена;
+* лог — без тел сообщений и без токена.
+
+CLI::
+
+    python3 tools/teacher_spine_ui.py serve [--port 8766] [--spine-url URL] …
+    python3 tools/teacher_spine_ui.py --probe [--model ИМЯ]
+    python3 tools/teacher_spine_ui.py --selftest   # без сети: SSE-парсер
+
+Зависимости — только stdlib (urllib/http.server/threading).  GPU не нужен.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import queue
+import stat
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, Callable, Iterable, Iterator, Optional
+
+#: Адрес прослушивания шлюза (наружу не выставляется).
+DEFAULT_HOST = "127.0.0.1"
+#: Порт шлюза по умолчанию.
+DEFAULT_PORT = 8766
+#: Базовый URL инстанса ArchSpine UI (без ключей в адресе).
+DEFAULT_SPINE_URL = "http://127.0.0.1:39937"
+#: Файл токена инстанса; права 600, в репозиторий не попадает.
+DEFAULT_TOKEN_FILE = "~/.arch-harness/state/spine-ui-39937.token"
+#: Workspace сессий по умолчанию.
+DEFAULT_WORKSPACE = "/tmp/spine-teacher"
+#: Слеш-команда режима; отправляется обычным сообщением при создании сессии.
+DEFAULT_MODE_COMMAND = "/mode free"
+#: Размер пула сессий по умолчанию.
+DEFAULT_SESSIONS = 2
+#: Таймаут одного хода, секунды.
+DEFAULT_TIMEOUT = 300.0
+#: Заголовок авторизации инстанса.
+TOKEN_HEADER = "X-Spine-Token"
+#: Путь OpenAI-совместимого чата.
+CHAT_PATH = "/v1/chat/completions"
+#: Пробный запрос для ``--probe``.
+PROBE_PROMPT = "Ответь ровно: ОК"
+#: Потолок тела запроса шлюза (сообщения учителя короткие).
+MAX_REQUEST_BYTES = 8 * 1024 * 1024
+#: Сколько символов тела ошибки инстанса сохранять в причине.
+ERROR_BODY_LIMIT = 2000
+#: Размер порции чтения SSE.
+SSE_READ_SIZE = 4096
+
+#: Фикстура ``--selftest``: полный ход (hello → tool_start → tool_end → answer).
+SELFTEST_FIXTURE = (
+    b'data: {"type":"hello","session":"selftest"}\n\n'
+    b'data: {"type":"tool_start","tool":"probe"}\n\n'
+    b'data: {"type":"tool_end","tool":"probe","status":"ok"}\n\n'
+    b'data: {"type":"turn_done","answer":"\xd0\x9e\xd0\x9a","status":"ok"}\n\n'
+)
+#: Фикстура ``--selftest``: отменённый ход не является ответом.
+SELFTEST_CANCELLED = b'data: {"type":"turn_done","answer":"","status":"cancelled"}\n\n'
+
+_LOG_LOCK = threading.Lock()
+
+
+def _default_log(message: str) -> None:
+    """Журнал шлюза: только служебные сообщения, без тел и токена."""
+    with _LOG_LOCK:
+        print(f"[teacher-spine-ui] {message}", file=sys.stderr, flush=True)
+
+
+class SpineUIError(RuntimeError):
+    """Базовая ошибка шлюза (внешний контракт — HTTP 502/400)."""
+
+
+class ConfigError(SpineUIError):
+    """Отказ конфигурации (токен-файл, аргументы) — шлюз не стартует."""
+
+
+class SpineError(SpineUIError):
+    """Ошибка инстанса или протокола: ответ шлюза — HTTP 502."""
+
+
+class TurnTimeout(SpineError):
+    """Ход не завершился за ``--timeout``; сессия отменяется и пересоздаётся."""
+
+
+class TurnCancelled(SpineError):
+    """``turn_done`` со ``status == "cancelled"`` — ответа нет."""
+
+
+# ---------------------------------------------------------------------------
+# Токен, редактирование, оценка
+# ---------------------------------------------------------------------------
+
+
+def redact(text: str, token: str) -> str:
+    """Убрать значение токена из произвольного текста (лог/ответ/причина)."""
+    if token:
+        return text.replace(token, "***")
+    return text
+
+
+def read_token(token_file: str) -> str:
+    """Прочитать ``X-Spine-Token`` из файла; значение не логируется."""
+    expanded = os.path.expanduser(str(token_file))
+    try:
+        token = Path(expanded).read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        reason = exc.strerror or str(exc)
+        raise ConfigError(f"токен-файл не читается: {token_file}: {reason}") from exc
+    if not token:
+        raise ConfigError(f"токен-файл пуст: {token_file}")
+    return token
+
+
+def warn_token_permissions(
+    token_file: str, log: Callable[[str], None] = _default_log
+) -> None:
+    """Предупреждение, если токен-файл читается группой/другими (ожидаются 600)."""
+    try:
+        mode = stat.S_IMODE(os.stat(os.path.expanduser(str(token_file))).st_mode)
+    except OSError:
+        return
+    if mode & 0o077:
+        log(f"warning: {token_file}: права {mode:04o}, ожидаются 600")
+
+
+def estimate_tokens(text: str) -> int:
+    """Оценка токенов по символам/4 (без токенизатора, помечается в ответе)."""
+    return len(text) // 4
+
+
+def models_from_state(state: Any) -> tuple[Optional[str], list[str]]:
+    """``(models.default, models.models)`` из ``/api/state``; терпимо к форме."""
+    if not isinstance(state, dict):
+        return None, []
+    models = state.get("models")
+    if isinstance(models, dict):
+        default = models.get("default")
+        names = models.get("models")
+        listed = (
+            [str(name) for name in names if isinstance(name, str)]
+            if isinstance(names, list)
+            else []
+        )
+        text = default.strip() if isinstance(default, str) else ""
+        return (text or None), listed
+    if isinstance(models, list):
+        listed = [str(name) for name in models if isinstance(name, str)]
+        return (listed[0] if listed else None), listed
+    return None, []
+
+
+def render_messages(messages: Any) -> str:
+    """Текст запроса: system-сообщения, затем остальные, через пустую строку."""
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("messages обязателен и должен быть непустым списком")
+    system: list[str] = []
+    rest: list[str] = []
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict):
+            raise ValueError(f"messages[{index}] должен быть объектом")
+        content = message.get("content")
+        if content is None:
+            content = ""
+        if not isinstance(content, str):
+            raise ValueError(f"messages[{index}].content должен быть строкой")
+        if str(message.get("role") or "") == "system":
+            system.append(content)
+        else:
+            rest.append(content)
+    return "\n\n".join(system + rest)
+
+
+# ---------------------------------------------------------------------------
+# SSE: разбор потока и извлечение ответа хода
+# ---------------------------------------------------------------------------
+
+
+def iter_sse_data(chunks: Iterable[bytes]) -> Iterator[str]:
+    """Собрать ``data:``-блоки SSE из произвольных байтовых порций.
+
+    Событие завершается пустой строкой; несколько ``data:``-строк склеиваются
+    переводом строки; комментарии (``:``) и прочие поля пропускаются; порции
+    могут резать поток где угодно, включая многобайтные символы.
+    """
+    data_lines: list[str] = []
+    buffer = b""
+    for chunk in chunks:
+        if not chunk:
+            continue
+        buffer += chunk
+        while True:
+            newline = buffer.find(b"\n")
+            if newline < 0:
+                break
+            raw, buffer = buffer[:newline], buffer[newline + 1 :]
+            if raw.endswith(b"\r"):
+                raw = raw[:-1]
+            line = raw.decode("utf-8", errors="replace")
+            if not line:
+                if data_lines:
+                    yield "\n".join(data_lines)
+                    data_lines = []
+                continue
+            if line.startswith(":"):
+                continue
+            field, _, value = line.partition(":")
+            if value.startswith(" "):
+                value = value[1:]
+            if field == "data":
+                data_lines.append(value)
+    if data_lines:
+        yield "\n".join(data_lines)
+
+
+def parse_sse_event(data: str) -> Optional[dict[str, Any]]:
+    """JSON-событие инстанса; не-JSON и объекты без строкового ``type`` — None."""
+    try:
+        value = json.loads(data)
+    except json.JSONDecodeError:
+        return None
+    if isinstance(value, dict) and isinstance(value.get("type"), str):
+        return value
+    return None
+
+
+def turn_answer(events: Iterable[dict[str, Any]]) -> str:
+    """Дождаться ``turn_done`` и вернуть ``answer``; cancelled — не ответ."""
+    for event in events:
+        if event.get("type") != "turn_done":
+            continue
+        if str(event.get("status") or "") == "cancelled":
+            raise TurnCancelled("turn_done: status=cancelled")
+        answer = event.get("answer")
+        return "" if answer is None else str(answer)
+    raise SpineError("SSE-поток завершился без turn_done")
+
+
+def _read_available(response: Any, size: int = SSE_READ_SIZE) -> bytes:
+    """Прочитать доступные байты, не дожидаясь заполнения буфера.
+
+    ``HTTPResponse.read(n)`` ждёт n байт, поэтому для SSE нужен ``read1``
+    (одно чтение из сокета); ``read`` — запасной путь для иных потоков.
+    """
+    read1 = getattr(response, "read1", None)
+    if callable(read1):
+        return read1(size)
+    return response.read(size)
+
+
+def _response_chunks(response: Any, deadline: float) -> Iterator[bytes]:
+    """Порции SSE до закрытия потока; дедлайн хода проверяется перед чтением."""
+    while True:
+        if time.monotonic() >= deadline:
+            raise TurnTimeout("дедлайн хода истёк до turn_done")
+        chunk = _read_available(response)
+        if not chunk:
+            return
+        yield chunk
+
+
+# ---------------------------------------------------------------------------
+# Клиент инстанса ArchSpine UI
+# ---------------------------------------------------------------------------
+
+
+class SpineClient:
+    """Тонкий HTTP-клиент инстанса; токен живёт только в памяти процесса."""
+
+    def __init__(
+        self, base_url: str, token: str, timeout: float = DEFAULT_TIMEOUT
+    ) -> None:
+        if not token:
+            raise ConfigError("пустой токен инстанса")
+        self.base_url = str(base_url).rstrip("/")
+        self.timeout = float(timeout)
+        self._token = token
+
+    def redact(self, text: str) -> str:
+        return redact(text, self._token)
+
+    def _headers(self, accept: str = "application/json") -> dict[str, str]:
+        return {TOKEN_HEADER: self._token, "Accept": accept}
+
+    @staticmethod
+    def _opener() -> urllib.request.OpenerDirector:
+        # Прокси-переменные окружения не наследуются (C-011): ходим только
+        # на явно заданный адрес инстанса.
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    def _url(self, path: str) -> str:
+        return self.base_url + path
+
+    @staticmethod
+    def _read_error_body(exc: urllib.error.HTTPError) -> str:
+        try:
+            raw = exc.read(ERROR_BODY_LIMIT)
+        except OSError:
+            return str(exc.reason)
+        text = raw.decode("utf-8", errors="replace").strip()
+        return text or str(exc.reason)
+
+    def _request_json(
+        self, method: str, path: str, payload: Optional[dict[str, Any]] = None
+    ) -> dict[str, Any]:
+        headers = self._headers()
+        data: Optional[bytes] = None
+        if payload is not None:
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            headers["Content-Type"] = "application/json; charset=utf-8"
+        request = urllib.request.Request(
+            self._url(path), data=data, headers=headers, method=method
+        )
+        try:
+            with self._opener().open(request, timeout=self.timeout) as response:
+                raw = response.read()
+        except urllib.error.HTTPError as exc:
+            detail = self._read_error_body(exc)
+            raise SpineError(
+                self.redact(f"инстанс: HTTP {exc.code} на {path}: {detail}")
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise SpineError(
+                self.redact(
+                    f"инстанс недоступен ({path}): {_transport_reason(exc)}"
+                )
+            ) from exc
+        if not raw.strip():
+            return {}
+        try:
+            value = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise SpineError(
+                self.redact(f"инстанс: не JSON в ответе {path}: {exc}")
+            ) from exc
+        if not isinstance(value, dict):
+            raise SpineError(self.redact(f"инстанс: ответ {path} не объект JSON"))
+        return value
+
+    def state(self) -> dict[str, Any]:
+        return self._request_json("GET", "/api/state")
+
+    def create_session(self, workspace: str) -> str:
+        value = self._request_json(
+            "POST", "/api/sessions", {"workspace": workspace}
+        )
+        for container in (value, value.get("session")):
+            if not isinstance(container, dict):
+                continue
+            for key in ("id", "session_id"):
+                candidate = container.get(key)
+                if isinstance(candidate, str) and candidate:
+                    return candidate
+        raise SpineError(
+            "POST /api/sessions: в ответе нет идентификатора сессии (id/session_id)"
+        )
+
+    @staticmethod
+    def _session_path(session_id: str, suffix: str) -> str:
+        quoted = urllib.parse.quote(str(session_id), safe="")
+        return f"/api/sessions/{quoted}/{suffix}"
+
+    def set_model(self, session_id: str, name: str) -> None:
+        self._request_json(
+            "POST", self._session_path(session_id, "model"), {"name": name}
+        )
+
+    def send_message(self, session_id: str, text: str) -> None:
+        self._request_json(
+            "POST", self._session_path(session_id, "messages"), {"text": text}
+        )
+
+    def cancel(self, session_id: str) -> None:
+        self._request_json("POST", self._session_path(session_id, "cancel"), {})
+
+    def sse_ticket(self) -> str:
+        value = self._request_json("GET", "/api/sse-ticket")
+        ticket = value.get("ticket")
+        if not isinstance(ticket, str) or not ticket:
+            raise SpineError("GET /api/sse-ticket: в ответе нет ticket")
+        return ticket
+
+    def open_events(self, session_id: str, ticket: str) -> Any:
+        """Открыть SSE-поток сессии; вызывающий обязан закрыть ответ."""
+        path = (
+            self._session_path(session_id, "events")
+            + "?ticket="
+            + urllib.parse.quote(str(ticket), safe="")
+        )
+        request = urllib.request.Request(
+            self._url(path), headers=self._headers("text/event-stream"), method="GET"
+        )
+        try:
+            return self._opener().open(request, timeout=self.timeout)
+        except urllib.error.HTTPError as exc:
+            detail = self._read_error_body(exc)
+            raise SpineError(
+                self.redact(f"инстанс: HTTP {exc.code} на events: {detail}")
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise SpineError(
+                self.redact(f"инстанс: SSE недоступен: {_transport_reason(exc)}")
+            ) from exc
+
+
+def _transport_reason(exc: BaseException) -> str:
+    if isinstance(exc, urllib.error.URLError):
+        return str(exc.reason)
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    return f"{type(exc).__name__}: {exc}"
+
+
+# ---------------------------------------------------------------------------
+# Шлюз: пул сессий, ход, OpenAI-ответ
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class GatewayConfig:
+    """Параметры шлюза (без токена: он передаётся отдельно и не хранится)."""
+
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+    spine_url: str = DEFAULT_SPINE_URL
+    token_file: str = DEFAULT_TOKEN_FILE
+    workspace: str = DEFAULT_WORKSPACE
+    mode_command: str = DEFAULT_MODE_COMMAND
+    model: Optional[str] = None
+    sessions: int = DEFAULT_SESSIONS
+    timeout: float = DEFAULT_TIMEOUT
+    fresh_session_each: bool = False
+
+
+@dataclass
+class Session:
+    """Сессия инстанса и последняя выставленная в ней модель."""
+
+    session_id: str
+    model: Optional[str] = None
+
+
+class _Slot:
+    """Ячейка пула: пустая (``session is None``) или занятая сессией."""
+
+    __slots__ = ("session",)
+
+    def __init__(self) -> None:
+        self.session: Optional[Session] = None
+
+
+class SpineGateway:
+    """Перевод ``chat/completions`` в ход сессии инстанса ArchSpine UI."""
+
+    def __init__(
+        self,
+        config: GatewayConfig,
+        token: str,
+        *,
+        client: Optional[SpineClient] = None,
+        log: Optional[Callable[[str], None]] = None,
+    ) -> None:
+        if int(config.sessions) < 1:
+            raise ConfigError("--sessions должен быть >= 1")
+        self.config = config
+        self._token = token
+        self._log_sink = log if log is not None else _default_log
+        self._client = (
+            client
+            if client is not None
+            else SpineClient(config.spine_url, token, config.timeout)
+        )
+        self._slots: queue.Queue[_Slot] = queue.Queue()
+        for _ in range(int(config.sessions)):
+            self._slots.put(_Slot())
+        self._default_model: Optional[str] = None
+        self._model_lock = threading.Lock()
+
+    def log(self, message: str) -> None:
+        """Служебная строка журнала; токен вырезается даже из чужих текстов."""
+        self._log_sink(redact(message, self._token))
+
+    # -- сессии ------------------------------------------------------------
+
+    def _resolve_model(self, requested: Any) -> str:
+        """Поле ``model`` запроса → ``--model`` → ``models.default``."""
+        if isinstance(requested, str) and requested.strip():
+            return requested.strip()
+        if self.config.model:
+            return self.config.model
+        with self._model_lock:
+            if self._default_model is None:
+                default, _ = models_from_state(self._client.state())
+                if not default:
+                    raise SpineError(
+                        "/api/state: models.default пуст — укажите --model"
+                    )
+                self._default_model = default
+            return self._default_model
+
+    def _run_turn(self, session: Session, text: str) -> str:
+        """Один ход: билет → SSE → сообщение → ``turn_done.answer``."""
+        deadline = time.monotonic() + float(self.config.timeout)
+        ticket = self._client.sse_ticket()
+        response = self._client.open_events(session.session_id, ticket)
+        try:
+            self._client.send_message(session.session_id, text)
+            return self._read_turn(response, deadline)
+        finally:
+            try:
+                response.close()
+            except OSError:
+                pass
+
+    def _read_turn(self, response: Any, deadline: float) -> str:
+        try:
+            for data in iter_sse_data(_response_chunks(response, deadline)):
+                event = parse_sse_event(data)
+                if event is None or event.get("type") != "turn_done":
+                    continue
+                if str(event.get("status") or "") == "cancelled":
+                    raise TurnCancelled("turn_done: status=cancelled")
+                answer = event.get("answer")
+                return "" if answer is None else str(answer)
+        except TimeoutError as exc:
+            raise TurnTimeout(
+                f"нет turn_done за {float(self.config.timeout):g} с"
+            ) from exc
+        except OSError as exc:
+            raise SpineError(
+                f"SSE-поток оборван без turn_done: {type(exc).__name__}: {exc}"
+            ) from exc
+        raise SpineError("SSE-поток закрылся без turn_done")
+
+    def _cancel_and_drop(self, slot: _Slot, session: Optional[Session]) -> None:
+        """Таймаут: отменить ход на инстансе и вернуть ячейку пула пустой."""
+        if session is not None:
+            try:
+                self._client.cancel(session.session_id)
+            except SpineUIError as exc:
+                self.log(f"cancel failed for session {session.session_id}: {exc}")
+        slot.session = None
+
+    # -- запрос ------------------------------------------------------------
+
+    def complete(self, payload: Any) -> dict[str, Any]:
+        """Обработать один ``chat/completions``; ошибки — исключениями шлюза."""
+        if not isinstance(payload, dict):
+            raise ValueError("тело запроса должно быть JSON-объектом")
+        prompt = render_messages(payload.get("messages"))
+        started = time.monotonic()
+        slot: Optional[_Slot] = None
+        session: Optional[Session] = None
+        try:
+            model = self._resolve_model(payload.get("model"))
+            slot = self._slots.get()
+            session = slot.session
+            if session is None:
+                session = Session(
+                    self._client.create_session(self.config.workspace)
+                )
+                slot.session = session  # видна обработчику таймаута
+                if self.config.mode_command:
+                    self._run_turn(session, self.config.mode_command)
+            if session.model != model:
+                self._client.set_model(session.session_id, model)
+                session.model = model
+            answer = self._run_turn(session, prompt)
+        except TurnTimeout as exc:
+            if slot is not None:
+                self._cancel_and_drop(slot, session)
+            self.log(f"chat timeout ({float(self.config.timeout):g}s): {exc}")
+            raise SpineError(
+                f"таймаут хода {float(self.config.timeout):g} с: "
+                "сессия отменена и будет пересоздана"
+            ) from exc
+        except TurnCancelled as exc:
+            self.log(f"chat cancelled: {exc}")
+            raise SpineError(
+                "инстанс вернул turn_done со status=cancelled: ответа нет"
+            ) from exc
+        except SpineUIError as exc:
+            self.log(f"chat error: {exc}")
+            raise
+        finally:
+            if slot is not None:
+                if self.config.fresh_session_each:
+                    slot.session = None
+                self._slots.put(slot)
+        elapsed = time.monotonic() - started
+        self.log(
+            f"chat ok model={model} prompt_chars={len(prompt)} "
+            f"answer_chars={len(answer)} elapsed={elapsed:.2f}s"
+        )
+        return self._completion(model, answer, prompt)
+
+    @staticmethod
+    def _completion(model: str, answer: str, prompt: str) -> dict[str, Any]:
+        prompt_tokens = estimate_tokens(prompt)
+        completion_tokens = estimate_tokens(answer)
+        return {
+            "id": f"chatcmpl-spine-{uuid.uuid4().hex}",
+            "object": "chat.completion",
+            "created": int(time.time()),
+            "model": model,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": answer},
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+            },
+            "x_usage_estimated": True,
+        }
+
+
+# ---------------------------------------------------------------------------
+# HTTP-сервер шлюза
+# ---------------------------------------------------------------------------
+
+
+def _error_body(message: str, kind: str) -> dict[str, Any]:
+    return {"error": {"message": message, "type": kind}}
+
+
+def make_http_server(
+    gateway: SpineGateway, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT
+) -> ThreadingHTTPServer:
+    """Поднять ``ThreadingHTTPServer`` шлюза (``port=0`` — эфемерный порт)."""
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "teacher-spine-ui/1"
+        sys_version = ""
+        protocol_version = "HTTP/1.0"
+
+        def do_POST(self) -> None:  # noqa: N802 — контракт http.server
+            path = urllib.parse.urlsplit(self.path).path
+            if path != CHAT_PATH:
+                self._send_json(
+                    404,
+                    _error_body(
+                        f"неизвестный путь {path}; ожидается {CHAT_PATH}",
+                        "invalid_request_error",
+                    ),
+                )
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if length < 0 or length > MAX_REQUEST_BYTES:
+                self._send_json(
+                    400,
+                    _error_body("некорректный Content-Length", "invalid_request_error"),
+                )
+                return
+            raw = self.rfile.read(length) if length else b""
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                self._send_json(
+                    400,
+                    _error_body(f"тело не JSON: {exc}", "invalid_request_error"),
+                )
+                return
+            try:
+                result = gateway.complete(payload)
+            except ValueError as exc:
+                self._send_json(
+                    400, _error_body(str(exc), "invalid_request_error")
+                )
+            except SpineUIError as exc:
+                gateway.log(f"http 502: {exc}")
+                self._send_json(502, _error_body(str(exc), "spine_ui_error"))
+            except Exception as exc:  # noqa: BLE001 — граница HTTP-сервера
+                gateway.log(f"http 500: {type(exc).__name__}: {exc}")
+                self._send_json(
+                    500, _error_body("внутренняя ошибка шлюза", "internal_error")
+                )
+            else:
+                self._send_json(200, result)
+
+        def do_GET(self) -> None:  # noqa: N802 — контракт http.server
+            self._send_json(
+                404,
+                _error_body(
+                    f"шлюз принимает только POST {CHAT_PATH}",
+                    "invalid_request_error",
+                ),
+            )
+
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            # Журнал ведёт шлюз; стандартный access-log выключен (пути с
+            # query, например ticket, в лог не попадают).
+            return
+
+        def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    httpd = ThreadingHTTPServer((host, int(port)), Handler)
+    httpd.daemon_threads = True
+    return httpd
+
+
+# ---------------------------------------------------------------------------
+# CLI: serve / --probe / --selftest
+# ---------------------------------------------------------------------------
+
+
+def _config_from_args(args: argparse.Namespace) -> GatewayConfig:
+    return GatewayConfig(
+        host=args.host,
+        port=args.port,
+        spine_url=args.spine_url,
+        token_file=args.token_file,
+        workspace=args.workspace,
+        mode_command=args.mode_command,
+        model=args.model,
+        sessions=args.sessions,
+        timeout=args.timeout,
+        fresh_session_each=args.fresh_session_each,
+    )
+
+
+def serve(args: argparse.Namespace) -> int:
+    """Поднять шлюз и обслуживать запросы до Ctrl+C."""
+    try:
+        token = read_token(args.token_file)
+    except ConfigError as exc:
+        print(f"[teacher-spine-ui] error: {exc}", file=sys.stderr)
+        return 2
+    warn_token_permissions(args.token_file)
+    config = _config_from_args(args)
+    gateway = SpineGateway(config, token)
+    try:
+        httpd = make_http_server(gateway, config.host, config.port)
+    except OSError as exc:
+        print(
+            f"[teacher-spine-ui] error: не удалось занять "
+            f"{config.host}:{config.port}: {exc}",
+            file=sys.stderr,
+        )
+        return 2
+    host, port = httpd.server_address[:2]
+    gateway.log(
+        f"слушает http://{host}:{port}{CHAT_PATH} → инстанс {config.spine_url}; "
+        f"сессий {int(config.sessions)}, таймаут {float(config.timeout):g} с, "
+        f"mode-command {config.mode_command!r}"
+    )
+    try:
+        httpd.serve_forever(poll_interval=0.2)
+    except KeyboardInterrupt:
+        gateway.log("остановлен по сигналу")
+    finally:
+        httpd.server_close()
+    return 0
+
+
+def probe(args: argparse.Namespace) -> int:
+    """Напечатать ``models`` из ``/api/state`` и пробный ответ инстанса."""
+    try:
+        token = read_token(args.token_file)
+        warn_token_permissions(args.token_file)
+        config = _config_from_args(args)
+        client = SpineClient(config.spine_url, token, config.timeout)
+        state = client.state()
+        print(json.dumps({"models": state.get("models")}, ensure_ascii=False))
+        default_model, _ = models_from_state(state)
+        model = config.model or default_model
+        gateway = SpineGateway(config, token, client=client)
+        result = gateway.complete(
+            {
+                "model": model,
+                "messages": [{"role": "user", "content": PROBE_PROMPT}],
+            }
+        )
+        content = result["choices"][0]["message"]["content"]
+        print(f"[probe] model={model}")
+        print(f"[probe] answer={content}")
+        return 0
+    except (ConfigError, SpineUIError, ValueError) as exc:
+        print(f"[teacher-spine-ui] probe error: {exc}", file=sys.stderr)
+        return 1
+
+
+def selftest() -> int:
+    """Без сети: внутренний SSE-парсер на фикстуре полного хода."""
+    try:
+        events = [
+            event
+            for event in (
+                parse_sse_event(data) for data in iter_sse_data([SELFTEST_FIXTURE])
+            )
+            if event is not None
+        ]
+        types = [str(event.get("type")) for event in events]
+        if types != ["hello", "tool_start", "tool_end", "turn_done"]:
+            raise AssertionError(f"порядок событий: {types}")
+        if turn_answer(events) != "ОК":
+            raise AssertionError("answer из turn_done не извлечён")
+        pieces = [
+            SELFTEST_FIXTURE[:17],
+            SELFTEST_FIXTURE[17:64],
+            SELFTEST_FIXTURE[64:],
+        ]
+        split_events = [
+            event
+            for event in (
+                parse_sse_event(data) for data in iter_sse_data(pieces)
+            )
+            if event is not None
+        ]
+        if turn_answer(split_events) != "ОК":
+            raise AssertionError("парсер неустойчив к разбиению потока на порции")
+        cancelled = [
+            event
+            for event in (
+                parse_sse_event(data) for data in iter_sse_data([SELFTEST_CANCELLED])
+            )
+            if event is not None
+        ]
+        try:
+            turn_answer(cancelled)
+        except TurnCancelled:
+            pass
+        else:
+            raise AssertionError("turn_done со status=cancelled принят как ответ")
+        print(
+            "selftest: ok (SSE hello → tool_start → tool_end → turn_done, "
+            "answer=ОК; cancelled отклонён)"
+        )
+        return 0
+    except Exception as exc:  # noqa: BLE001 — selftest возвращает код, не стек
+        print(f"selftest: FAIL: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="teacher_spine_ui.py",
+        description=(
+            "OpenAI-совместимый локальный шлюз к сессиям инстанса ArchSpine UI "
+            "(учитель ADR-086)"
+        ),
+    )
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="serve",
+        choices=("serve",),
+        help="режим работы (по умолчанию serve)",
+    )
+    parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="напечатать models из /api/state и один пробный ответ",
+    )
+    parser.add_argument(
+        "--selftest",
+        action="store_true",
+        help="без сети: прогнать внутренний SSE-парсер на фикстуре",
+    )
+    parser.add_argument("--host", default=DEFAULT_HOST, help="адрес прослушивания")
+    parser.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help="порт шлюза (default 8766)"
+    )
+    parser.add_argument(
+        "--spine-url",
+        "--instance-url",
+        dest="spine_url",
+        default=DEFAULT_SPINE_URL,
+        help="базовый URL инстанса ArchSpine UI",
+    )
+    parser.add_argument(
+        "--token-file",
+        default=DEFAULT_TOKEN_FILE,
+        help=(
+            "файл X-Spine-Token "
+            "(по умолчанию ~/.arch-harness/state/spine-ui-39937.token, права 600)"
+        ),
+    )
+    parser.add_argument(
+        "--workspace", default=DEFAULT_WORKSPACE, help="workspace сессий инстанса"
+    )
+    parser.add_argument(
+        "--mode-command",
+        default=DEFAULT_MODE_COMMAND,
+        help="слеш-команда режима при создании сессии (пусто — не отправлять)",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="модель по умолчанию (иначе models.default из /api/state)",
+    )
+    parser.add_argument(
+        "--sessions", type=int, default=DEFAULT_SESSIONS, help="размер пула сессий"
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=DEFAULT_TIMEOUT, help="таймаут хода, с"
+    )
+    parser.add_argument(
+        "--fresh-session-each",
+        action="store_true",
+        help="новая сессия на каждый запрос (история не накапливается)",
+    )
+    return parser
+
+
+def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
+    parser = build_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.probe and args.selftest:
+        parser.error("--probe и --selftest взаимоисключающие")
+    if not 0 <= args.port <= 65535:
+        parser.error("--port должен быть в 0..65535")
+    if args.sessions < 1:
+        parser.error("--sessions должен быть >= 1")
+    if args.timeout <= 0:
+        parser.error("--timeout должен быть > 0")
+    return args
+
+
+def main(argv: Optional[Iterable[str]] = None) -> int:
+    args = parse_args(argv)
+    if args.selftest:
+        return selftest()
+    if args.probe:
+        return probe(args)
+    return serve(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

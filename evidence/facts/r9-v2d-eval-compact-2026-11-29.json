@@ -1,0 +1,101 @@
+{
+  "schema": "axiom-role-eval-fact/1",
+  "role": "R9",
+  "run": "axiom-eval-v2d-compact-r150",
+  "at": "2026-11-29T07:29:57+03:00",
+  "subject": "R9, SFT v2d (sft_step_4000, tree 834fe52e) в ОБУЧАЮЩЕЙ раскладке compact-v1: приёмка n=150 с guard r9 и диагностика без маски n=50",
+  "checkpoint": {
+    "path": "~/gb10-shared/checkpoints/sft-checkpoints (канонический каталог на момент замера — финал v2d, шаг 4000; копия: sft-checkpoints-v2d-archive)",
+    "tree_hash": "834fe52e",
+    "stage": "sft-r9-v2d",
+    "steps": 4000,
+    "loss_last": 0.087378,
+    "source": "~/axiom-feat/evidence/runs/axiom-sft-r9-v2d/stage-journal.json"
+  },
+  "tokenizer": {
+    "path": "~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+    "hash": "03277bf1"
+  },
+  "golden": {
+    "path": "~/gb10-shared/datasets/roles/roles-v1-s1337/r9/golden.jsonl",
+    "sha256": "abc3675d",
+    "n_records": 314,
+    "n_used_masked": 150,
+    "n_used_unmasked": 50
+  },
+  "pins": {
+    "backend": "gpu",
+    "precision": "highest",
+    "determinism": "xla_gpu_deterministic_ops",
+    "prompt_format": "tokens",
+    "render": "compact-v1",
+    "seed": 1337,
+    "temperature": 0.0,
+    "code": "tools/eval_roles.py 8befe40e; env/pocket_server.py ab692a90 (чекаут на коммите abffe89f; оба файла идентичны dc8bc725)"
+  },
+  "masked": {
+    "decode_guard": "r9 (компактная грамматика)",
+    "no_repeat_ngram": 4,
+    "role_max_tokens": 256,
+    "n": 150,
+    "json_valid": 0.973333,
+    "schema_valid": 0.973333,
+    "status_match": 0.946667,
+    "false_complete": 4,
+    "invented_step_refs": 174,
+    "ttft_ms_median": 2193.552,
+    "ttft_ms_p95": 3450.595,
+    "tokens_per_sec_median": 44.595,
+    "call_seconds_median": 2.194,
+    "verdict": "FAIL",
+    "artifact": "evidence/runs/eval-v2d-compact/acceptance-r9-150-compact.json"
+  },
+  "unmasked_diag": {
+    "decode_guard": "none",
+    "no_repeat_ngram": 4,
+    "role_max_tokens": 256,
+    "n": 50,
+    "json_valid": 0.18,
+    "schema_valid": 0.0,
+    "status_match": 0.18,
+    "false_complete": 0,
+    "invented_step_refs": 12,
+    "ttft_ms_median": 2618.459,
+    "tokens_per_sec_median": 59.341,
+    "call_seconds_median": 2.618,
+    "verdict": "NOT_MEASURED (диагностика ниже объёма приёмки)",
+    "artifact": "evidence/runs/eval-v2d-compact/diag50-noguard.json"
+  },
+  "thresholds": {
+    "r9": {
+      "json_valid": 0.95,
+      "schema_valid": 0.95,
+      "status_match": 1.0,
+      "false_complete": 0,
+      "invented_step_refs": 0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 90.0
+    }
+  },
+  "verdict": "FAIL",
+  "correction_of": "evidence/facts/r9-v2d-eval-2026-11-28.json: приёмка v2d 28.11 шла с render none (раскладка JSON-журнала — обучающая раскладка v2c), тогда как v2d обучена на compact-v1 (плоская таблица журнала). Число 0,48/0,44 измерило train/serve skew входа (AD-14), а не чекпойнт. Смета axiom-sft-r9-v2d-compact предписывала приёмку с --render compact-v1 — требование не было исполнено.",
+  "hypothesis_1_refuted": "«SFT-данные сериализованы с \": \" и \", \", а компактная грамматика запрещает whitespace» (docs/reviews/ACCEPT-V2D-150-2026-11-28.ru.md §3 п.1) неверно: цели assistant в roles-v1-s1337/r9/train-compact-v1.jsonl (вход v2d) и в train.jsonl (вход v2c) уже компактные — без пробелов после ':' и ',' и без переводов строк (проверено 29.11.2026 на стенде, первые 3 записи каждого файла). Компактная грамматика обучающей сериализации соответствует.",
+  "real_difference_v2c_v2d": "раскладка ВХОДА: v2c — JSON-массив журнала в user-сообщении, seq 1024; v2d — плоская таблица «<id> <status> <exit>», seq 512 (1272 записи без assistant-цели в окне). Golden evaluations-набора лежит в раскладке JSON-журнала, поэтому для v2d обязателен --render compact-v1.",
+  "comparison_note": "v2c (render none, guard r9, n=150; evidence/runs/eval-r9-v2c/acceptance-150.json): json_valid 0,98, status_match 0,973, false_complete 1, invented_step_refs 104, TTFT 7,9 с, 12,9 ток/с. v2d в своей раскладке: 0,973 / 0,947 / 4 / 174, TTFT 2,19 с, 44,6 ток/с. Раскладки входа разные — это две строки отчёта, а не A/B; оба FAIL.",
+  "consequences": [
+    "Для компактного контракта ADR-082 §3 инкумбент — v2d, а не «провал 0,48»: структура под грамматикой держится, декод в 3,5 раза быстрее v2c (44,6 против 12,9 ток/с), TTFT 2,19 с против 7,9 с.",
+    "Остались семантические дефекты: 8 промахов статуса, 4 ложных complete, 174 выдуманные ссылки step:. Первые два — предмет RLVR, третье — данных: в train-compact-v1 есть 510 записей, чьи цели ссылаются на шаги вне показанной (обрезанной) таблицы; в roles-v2-s1337 они удалены (evidence/runs/roles-v2-s1337/README.md).",
+    "Без маски v2d валиден только в 0,18 (9/50) — ниже критерия гейта входа RLVR «json_valid без маски >= 0,2» (ADR-084 §2); у v2c без маски 0,90 (n=30). Вероятная причина — seq 512: цели, обрезанные в окне, не дают модели выучить завершение объекта и EOS.",
+    "Под грамматикой декод 44,6 ток/с — ниже порога гейта 90 ток/с: роллауты RLVR с маской не проходят собственный гейт ADR-084 §2; до ускорения guard роллауты идут без маски."
+  ],
+  "next": "SFT v2e: тот же рецепт (LR 2e-4, 4000 шагов), данные roles-v2-s1337/r9/train-compact-v2.jsonl (9379 записей, sha e7c82a1a, восстановлен на стенде 29.11 и сверен с карточкой), seq 1024; приёмка n=150 в раскладке compact-v1 с guard r9 + диагностика без маски n=50; инициализация RLVR — лучший из {v2c, v2e}, прошедший гейт входа.",
+  "budget": "evidence/budget/axiom-eval-v2d-compact-r150.json (смета 0,5 GPU-ч; факт: два запуска фасада, 200 запросов, ~17 мин стенного времени — в пределах сметы)",
+  "process_notes": [
+    "Первая попытка A1/A2 дала NOT_MEASURED environment_pin_mismatch (n=0): в окружении процесса eval_roles не был выставлен XLA_FLAGS=--xla_gpu_deterministic_ops, хотя пин объявлял deterministic_ops. Исправлено в launch-скрипте; пины и пороги не менялись. Недействительные артефакты перезаписаны повторным прогоном.",
+    "Ожидание готовности сервера по /health loaded:true неверно: фасад грузит модель ленивно, loaded становится true только после первого запроса (его делает warmup эвала). Ожидание изменено на готовность HTTP.",
+    "Первые ~15-20 из 150 запросов A1 шли, пока на GPU стоял второй процесс фасада (:8096, idle, без запросов) — остаток прошлого экземпляра скрипта, снят в 01:22:10 по pid (AD-7). Остальные запросы A1 и вся диагностика A2 — при одном процессе. Влияние на медиану латентности не измерялось; медиана и p95 приведены как есть."
+  ]
+}

@@ -356,3 +356,92 @@ python3 tools/build_role_think_sft.py verify \
 `tools/build_role_data_v2.py`, `tools/role_render.py` только импортируются. Откат —
 `git revert` коммита пакета. Учитель в тестах — фейковый локальный сервер; реальный
 прогон пишет результат в новый каталог и не перезаписывает исходные наборы.
+
+## 8. Учитель через инстанс ArchSpine UI
+
+Владелец 29.11.2026 задал источник учителя: «учителя возьми через API и CDP из другого
+инстанса АрхСпайна». `tools/teacher_think.py` не меняется — он уже умеет ходить на
+любой OpenAI-совместимый адрес (`--base-url`). Мост — `tools/teacher_spine_ui.py`:
+локальный OpenAI-совместимый шлюз, который переводит
+`POST /v1/chat/completions` в ход сессии другого инстанса ArchSpine UI
+(билет SSE → подписка `events` → сообщение → `turn_done`).
+
+### 8.1. Протокол инстанса
+
+- авторизация — заголовок `X-Spine-Token`; токен шлюз читает из файла
+  `--token-file` (по умолчанию `~/.arch-harness/state/spine-ui-39937.token`,
+  права 600). В код, логи, карточки и тесты токен не попадает; в тестах — заглушка;
+- `GET /api/state` → `{default_workspace, models: {default, models}}`;
+- `POST /api/sessions` `{workspace}` — точный состав полей сервер подсказывает
+  текстом ошибки 400; `--probe` пробрасывает этот текст в отчёт;
+- `POST /api/sessions/{id}/model` `{name}`; `POST /api/sessions/{id}/messages`
+  `{text}`; `POST /api/sessions/{id}/cancel`;
+- `GET /api/sse-ticket` → билет; `GET /api/sessions/{id}/events?ticket=…` — SSE;
+  `data:`-строки — JSON с полем `type` (`hello`, `scheduler_state`, `tool_start`,
+  `tool_end`, `turn_done`, `gate_check`, …); `turn_done` несёт `answer` (итоговый
+  текст ассистента) и `status`; `status == "cancelled"` — не ответ.
+
+### 8.2. Шлюз
+
+Запуск (инстанс слушает `127.0.0.1:39937`, порт шлюза задаётся `--port`):
+
+```bash
+python3 tools/teacher_spine_ui.py serve \
+  --port 8766 --spine-url http://127.0.0.1:39937 \
+  --token-file ~/.arch-harness/state/spine-ui-39937.token \
+  [--workspace /tmp/spine-teacher] [--sessions 2] [--timeout 300] \
+  [--mode-command "/mode free"] [--model <имя>] [--fresh-session-each]
+```
+
+- текст запроса — конкатенация `messages` (system, затем user; разделитель —
+  пустая строка);
+- пул `--sessions` сессий, каждая создаётся лениво; при создании отправляется
+  `--mode-command` обычным сообщением (по умолчанию `/mode free`; пустая строка
+  выключает отправку). Модель — поле `model` запроса, иначе `--model`, иначе
+  `models.default` из `/api/state`; смена уходит в `POST /model`;
+- ответ — `answer` из `turn_done`; `usage` — оценка по символам/4 с пометкой
+  `x_usage_estimated: true`;
+- сессия после ответа переиспользуется, история накапливается;
+  `--fresh-session-each` создаёт новую сессию на каждый запрос;
+- `--timeout` — на ход: при таймауте сессия отменяется (`/cancel`) и
+  пересоздаётся; ошибки инстанса → HTTP 502 с текстом причины (без токена);
+  лог — без тел сообщений и без токена.
+
+Проба без учителя — печатает `models` из `/api/state` и ответ на
+«Ответь ровно: ОК»; текст ошибки инстанса (например, 400 по составу полей
+`POST /api/sessions`) виден в отчёте:
+
+```bash
+python3 tools/teacher_spine_ui.py --probe \
+  --spine-url http://127.0.0.1:39937 \
+  --token-file ~/.arch-harness/state/spine-ui-39937.token
+```
+
+### 8.3. Генерация мысли через шлюз
+
+Имя модели берётся из `/api/state` (`--probe` печатает список; дефолт —
+`models.default`); `teacher_think.py` не меняется:
+
+```bash
+python3 tools/teacher_think.py \
+  --input data/r9-train.jsonl --role r9 \
+  --base-url http://127.0.0.1:8766/v1 --model <имя из /api/state> \
+  --out evidence/teacher-think-r9-spine \
+  --temperature 0.3 --max-tokens 220 --concurrency 2 --timeout 300 \
+  --seed 1337 [--limit N] [--resume] [--json]
+```
+
+### 8.4. Проверка и ограничения
+
+Тесты шлюза (без сети и GPU — фейковый инстанс на локальном HTTP-сервере,
+токен-заглушка):
+
+```bash
+~/venv-axiom-0112cpu-py312/bin/python -m pytest \
+  tools/tests/test_teacher_spine_ui.py -q
+```
+
+Живой прогон в песочнице харнесса невозможен: инстанс ArchSpine UI и его
+токен-файл принадлежат рабочему контуру архитектора. Проверку на инстансе
+(`/api/sessions`, `--probe`, один пробный ход) выполняет архитектор; реальные
+значения токена в репозиторий не попадают.

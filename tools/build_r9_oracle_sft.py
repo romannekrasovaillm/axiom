@@ -184,6 +184,28 @@ def resolve_portable(path: Path | str) -> Path:
     return Path(os.path.expandvars(os.path.expanduser(str(path))))
 
 
+def resolve_declared_golden(root: Path, path_text: str) -> Optional[Path]:
+    """Найти golden, заявленный в манифесте; ``None`` — не найден (verify FAIL).
+
+    ``portable_path`` (C-054) хранит домашние пути как ``$HOME/…``, а чужие
+    абсолютные — только именем файла, поэтому одного развёртывания мало:
+    путь пробуется как есть (абсолютный/``$HOME``), затем рядом с каталогом
+    набора, рядом с его родителем и в текущем каталоге.  Возвращается первый
+    существующий файл; если не найден ни один — ``None``, и проверка падает,
+    а не пропускается.
+    """
+    raw = resolve_portable(path_text)
+    candidates = (
+        [raw]
+        if raw.is_absolute()
+        else [root / raw, root.parent / raw, Path.cwd() / raw]
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     try:
         return eval_roles._read_jsonl(path)
@@ -941,19 +963,32 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
                 result,
             )
     elif declared_golden.get("status") == "ok":
-        paths = [
-            resolve_portable(ref["path"])
-            for ref in declared_golden.get("golden", [])
+        declared_refs = declared_golden.get("golden", [])
+        resolved = [
+            resolve_declared_golden(root, str(ref.get("path", "")))
+            for ref in declared_refs
         ]
-        readable = bool(paths) and all(path.is_file() for path in paths)
-        if not readable:
+        missing = [
+            str(ref.get("path"))
+            for ref, path in zip(declared_refs, resolved)
+            if path is None
+        ]
+        if not declared_refs:
+            checks.add(
+                "golden_intersection_ids_zero",
+                False,
+                "манифест: golden_check.status=ok без списка golden — "
+                "пересечение не измерено",
+            )
+        elif missing:
             checks.add(
                 "golden_intersection_ids_zero",
                 False,
                 "golden из манифеста недоступен для пересчёта: "
-                + ", ".join(str(path) for path in paths),
+                + ", ".join(missing),
             )
         else:
+            paths = [path for path in resolved if path is not None]
             result = golden_intersection(train_ids, paths)
             same_sha = result["golden"] == [
                 {"path": ref["path"], "sha256": ref["sha256"], "records": ref["records"]}

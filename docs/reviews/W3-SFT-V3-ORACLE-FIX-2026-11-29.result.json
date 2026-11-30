@@ -1,0 +1,114 @@
+{
+  "schema": "spine/swarm-instance-result/v1",
+  "task": "offer-74",
+  "profile": "oc-int-2",
+  "role": "integration",
+  "status": "complete",
+  "mission": ".arch/swarm/MISSION-2026-11-29-wave3.md",
+  "line": "W3-5",
+  "decisions": [
+    "ADR-086 п. 6",
+    "ADR-088 поправка (ж)",
+    "ADR-082 §3–§4",
+    "ADR-078",
+    "AD-4",
+    "AD-8",
+    "AD-12"
+  ],
+  "assumptions": [
+    "Исходный коммит a7f463bd в песочнице недоступен: нет объектного хранилища git; инструменты и тесты восстановлены по контрактам репозитория.",
+    "GPU не запускался, смета — файл до запуска (AD-8); боевой прогон вне этой волны.",
+    "Канонический venv в песочнице отсутствует; тесты прогнаны pytest 9.2.0 в локальном CPU-venv.",
+    "Цель набора — минимальный оракульный контракт: пустые списки по построению; invented=0 не считается grounding (ADR-088 ж)."
+  ],
+  "summary": "Починен сборщик оракульных SFT-целей R9: verify стал fail-closed (манифест, sha256/байты/записи, ids, golden∩train, оракул журнала, минимальность цели, префикс v2d). 60/60 тестов трёх модулей, порча одного байта в ids/манифесте/train/golden/карточке и подмена цели с обновлённым sha — FAIL; два прогона build побайтно идентичны; доля пустых списков печатается в карточке; журнал sft_roles проходит check_stage_journal. GPU не запускался. Исходный коммит a7f463bd в песочнице недоступен (нет объектного хранилища git), файлы восстановлены по контрактам репозитория.",
+  "report": "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.ru.md",
+  "files": [
+    "tools/build_r9_oracle_sft.py",
+    "tools/run_sft_r9_oracle.sh",
+    "tools/write_sft_roles_journal.py",
+    "tools/tests/test_build_r9_oracle_sft.py",
+    "tools/tests/test_run_sft_r9_oracle_plan.py",
+    "tools/tests/test_write_sft_roles_journal.py",
+    "evidence/budget/axiom-sft-r9-v3-oracle.json",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.ru.md",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.board.jsonl",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.result.json"
+  ],
+  "changed": [
+    "tools/build_r9_oracle_sft.py",
+    "tools/run_sft_r9_oracle.sh",
+    "tools/write_sft_roles_journal.py",
+    "tools/tests/test_build_r9_oracle_sft.py",
+    "tools/tests/test_run_sft_r9_oracle_plan.py",
+    "tools/tests/test_write_sft_roles_journal.py",
+    "evidence/budget/axiom-sft-r9-v3-oracle.json",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.ru.md",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.board.jsonl",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.result.json"
+  ],
+  "code_sha256": {
+    "tools/build_r9_oracle_sft.py": "a488a5e103f8fccbad3f465c4e0309d4051990db6930ef425db46c9f364f43d8",
+    "tools/run_sft_r9_oracle.sh": "06a453cafac98dc2b300f2fb834558ca145d119030a6bbd22e123d7371029834",
+    "tools/write_sft_roles_journal.py": "3dc9c0d33e17ab11195c6b62328582c86e204d82d1b3215c02f37dacc74f428f",
+    "tools/tests/test_build_r9_oracle_sft.py": "5c06269034b3936d7bcc06a560a640857c0cdef4abf6e3bd5afbcacb1c5ada3a",
+    "tools/tests/test_run_sft_r9_oracle_plan.py": "81cd0a925096bddf175ffb267edaa6b9f7f6bbd74d7e3ed1cb651890115046a3",
+    "tools/tests/test_write_sft_roles_journal.py": "0ed4e3b5aa5a2b6155867969974a35e53814f6abb15079031dbb6126532e8294",
+    "evidence/budget/axiom-sft-r9-v3-oracle.json": "3b6355647b3ac16c90618d086159398a8160fe68f58ee4e5982c895f3558ff8a",
+    "docs/reviews/W3-SFT-V3-ORACLE-FIX-2026-11-29.ru.md": "232e955f69795a83d1b43bfa0127e88bab6645555e6b8ad861fc0d2169af2f6e"
+  },
+  "tests": {
+    "runner": "python3 -m pytest (pytest 9.2.0, локальное CPU-venv; канонический venv в песочнице отсутствует)",
+    "three_modules": {
+      "files": [
+        "tools/tests/test_build_r9_oracle_sft.py",
+        "tools/tests/test_run_sft_r9_oracle_plan.py",
+        "tools/tests/test_write_sft_roles_journal.py"
+      ],
+      "passed": 60,
+      "failed": 0,
+      "collected": 60
+    },
+    "adjacent_one_process": {
+      "files": [
+        "tools/tests/test_build_role_sft.py",
+        "tools/tests/test_build_role_data_v2.py",
+        "tools/tests/test_build_role_think_sft.py",
+        "tools/tests/test_role_oracle.py",
+        "tools/tests/test_check_stage_journal.py",
+        "tools/tests/test_role_render.py"
+      ],
+      "passed": 108,
+      "failed": 0
+    }
+  },
+  "criteria": {
+    "tests_60_of_60": true,
+    "one_byte_ids_fails": true,
+    "one_byte_manifest_fails": true,
+    "one_byte_train_fails": true,
+    "missing_manifest_fails": true,
+    "tampered_target_with_refreshed_sha_fails": true,
+    "two_builds_byte_identical": true,
+    "golden_intersection_train_by_id": 0,
+    "check_stage_journal_synthetic_pass": true,
+    "empty_lists_share_printed": true,
+    "hygiene_c054_c007_c011": "clean"
+  },
+  "git": {
+    "commit": "недоступен: рабочее дерево смонтировано без объектного хранилища git (`.git` указывает на отсутствующий путь); cherry-pick a7f463bd и финальный commit в песочнице невозможны",
+    "commit_message": "offer-74: починка оракульного SFT R9 (fail-closed verify, 60/60)",
+    "changed_paths_only": true
+  },
+  "open_questions": [
+    "Сверить API/имена с исходным a7f463bd: в песочнице нет объектного хранилища git, поэтому точное совпадение с коммитом не доказано.",
+    "Боевой SFT не запускался (AD-7); смета и план готовы, запуск — после влития W3-1.",
+    "Grounding контрольной ноги: пустые списки по построению; invented=0 не является доказательством опоры на журнал (ADR-088 ж)."
+  ],
+  "next": [
+    "Архитектору сверить API/имена с исходным a7f463bd при влитии.",
+    "После влития W3-1 запустить SFT по смете axiom-sft-r9-v3-oracle (отдельное решение, GPU).",
+    "Для честного grounding — вторая нога с непустыми целями (пересборка CPU + SFT GPU)."
+  ],
+  "conflicts_with_prior_decisions": []
+}

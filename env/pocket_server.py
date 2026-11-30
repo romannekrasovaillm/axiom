@@ -101,6 +101,23 @@ user-сообщения и ``<tool_call>`` при наличии ``tools[]``.  �
   содержимые ходов, порядок/EOS/BOS — прежние.  ``/health`` всегда отдаёт
   ``role_render`` — по нему оператор приёмки сверяет фактический режим
   фасада (пин значением, а не декларацией).
+* ``--role-verify {off,report,enforce}`` (по умолчанию ``off`` — прежний
+  ответ побайтово) — верификатор R9 (ADR-088 с поправкой от 29.11,
+  ``env/role_verify.py``): журнал шагов читается из исходных ``messages``
+  **до** ``generate`` (внутри него журнал уже отрендерен), ответ модели
+  сверяется с оракулом после ``compose_message``.  ``report`` — ответ не
+  меняется, в тело пишется ``x_axiom_verifier``; ``enforce`` — обслуживаемый
+  контракт: ``status`` := оракул только при ``status_mismatch``
+  (``status_model`` сохраняется), при ``journal_truncated`` статус — из
+  полного журнала, при ``journal_absent``/``journal_ambiguous``/
+  ``journal_malformed`` статус не трогается, ссылки ``step:<id>`` вне журнала
+  заменяются маркером (``ref_masked_count``).  Тело: ``x_axiom_verifier
+  {mode, codes[], status_model, status_served, overridden, journal_found,
+  ref_masked_count}`` (+ диагностика); только при включённом верификаторе —
+  схема ``role-sft-v1`` и грамматика не меняются.  ``/health`` всегда отдаёт
+  ``role_verify``.  Пределы длины и вложенности user-текста (любой
+  сканирующий путь — верификатор или рендер ``compact-v1``) — 400
+  ``invalid_request``, а не 500.
 """
 
 from __future__ import annotations
@@ -153,6 +170,10 @@ if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 import role_think  # noqa: E402  (путь добавлен выше)
 import role_render as role_render_mod  # noqa: E402
+try:
+    from env import role_verify as role_verify_mod
+except ImportError:  # pragma: no cover — запуск скриптом: sys.path[0] = env/
+    import role_verify as role_verify_mod
 
 strip_think = role_think.strip_think
 THINK_OPEN = role_think.THINK_OPEN
@@ -164,6 +185,9 @@ PROMPT_FORMATS = ("text", "tokens")
 
 #: Режимы рендера входа ролей до сериализации (ADR-082 §3).
 ROLE_RENDERS = ("none", role_render_mod.RENDER_ID)
+
+#: Режимы верификатора R9 (ADR-088): ``off`` — прежний ответ побайтово.
+ROLE_VERIFY_MODES = role_verify_mod.MODES
 
 #: Контракт выхода роли (ADR-082 §2): режимы --decode-guard, потолок выхода,
 #: схема роли и наблюдаемые причины остановки guard-декода.
@@ -1799,6 +1823,7 @@ class PocketModel:
         decode_guard: str = "none",
         prompt_format: str = "text",
         role_render: str = "none",
+        role_verify: str = "off",
         role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
         no_repeat_ngram: int = 0,
         schema_path: Optional[str | Path] = None,
@@ -1844,6 +1869,13 @@ class PocketModel:
                 f"role_render={role_render!r}: ожидается {'|'.join(ROLE_RENDERS)}"
             )
         self.role_render = str(role_render)
+        #: ``--role-verify``: верификатор R9 (ADR-088); off — прежний ответ.
+        if role_verify not in ROLE_VERIFY_MODES:
+            raise ValueError(
+                f"role_verify={role_verify!r}: ожидается "
+                f"{'|'.join(ROLE_VERIFY_MODES)}"
+            )
+        self.role_verify = str(role_verify)
         self.role_max_tokens = int(role_max_tokens)
         self.no_repeat_ngram = int(no_repeat_ngram)
         if schema_path is None:
@@ -2281,6 +2313,27 @@ class PocketApp:
             )
         messages = _validate_messages(payload.get("messages"))
 
+        role_render = str(getattr(self.model, "role_render", "none"))
+        verify_mode = str(getattr(self.model, "role_verify", "off"))
+        if verify_mode not in ROLE_VERIFY_MODES:
+            raise PocketError(
+                400,
+                "invalid_request",
+                f"неизвестный role-verify {verify_mode!r}: {list(ROLE_VERIFY_MODES)}",
+            )
+        request_view = None
+        if verify_mode != "off" or role_render != "none":
+            # Пределы вложенности и длины user-текста — до любого сканирования
+            # (верификатор, рендер compact-v1): 400, а не RecursionError/500.
+            try:
+                role_verify_mod.check_limits(messages)
+            except role_verify_mod.LimitsExceeded as exc:
+                raise PocketError(400, "invalid_request", str(exc)) from exc
+        if verify_mode != "off":
+            # Журнал читается из исходных messages ДО generate: внутри него
+            # журнал уже отрендерен (finding-43, ADR-088 поправка (б)).
+            request_view = role_verify_mod.prepare(messages, render=role_render)
+
         raw_seed = payload.get("seed", self.default_seed)
         if isinstance(raw_seed, bool) or not isinstance(raw_seed, int):
             raise PocketError(400, "invalid_request", "seed должен быть целым")
@@ -2313,6 +2366,14 @@ class PocketApp:
         message, finish_reason = compose_message(text, had_tools=bool(tools))
         if finish_reason == "stop" and truncated:
             finish_reason = "length"
+        verifier = None
+        if request_view is not None:
+            verdict = role_verify_mod.verify(
+                request_view, message["content"], mode=verify_mode
+            )
+            if verdict.content is not None:
+                message["content"] = verdict.content
+            verifier = verdict.extension()
         created = int(time.time())
         completion_id = "chatcmpl-" + hashlib.sha256(
             f"{seed}|{prompt_tokens}|{created}|{text}".encode("utf-8")
@@ -2330,6 +2391,7 @@ class PocketApp:
             "prompt_format": getattr(self.model, "prompt_format", "text"),
             "prompt_ids": tuple(generation.prompt_ids),
             "response_ids": tuple(generation.response_ids),
+            "verifier": verifier,
         }
 
     def chat(self, payload: Any) -> dict[str, Any]:
@@ -2363,6 +2425,10 @@ class PocketApp:
             body["x_axiom_finish_reason"] = result["guard_finish_reason"]
         if result["prompt_format"] == "tokens":
             body["x_axiom_prompt_format"] = result["prompt_format"]
+        if result.get("verifier") is not None:
+            # ADR-088: расширение — только в теле и только при включённом
+            # верификаторе; при off ответ прежний побайтово.
+            body[role_verify_mod.EXTENSION_KEY] = result["verifier"]
         if getattr(self.model, "return_ids", False):
             # ``--return-ids``: id — верхний уровень тела; пустые не добавляются.
             if result["prompt_ids"]:
@@ -2424,16 +2490,20 @@ class PocketApp:
 
         chunks = [
             chunk([{"index": 0, "delta": delta}]),
-            chunk(
-                [
-                    {
-                        "index": 0,
-                        "delta": {},
-                        "finish_reason": result["finish_reason"],
-                    }
-                ]
-            ),
         ]
+        finish_chunk = chunk(
+            [
+                {
+                    "index": 0,
+                    "delta": {},
+                    "finish_reason": result["finish_reason"],
+                }
+            ]
+        )
+        if result.get("verifier") is not None:
+            # ADR-088: решение верификатора едет один раз — в чанке finish.
+            finish_chunk[role_verify_mod.EXTENSION_KEY] = result["verifier"]
+        chunks.append(finish_chunk)
         if include_usage:
             usage_chunk = chunk([])
             usage_chunk["usage"] = {
@@ -2538,7 +2608,8 @@ class _Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         try:
             return json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+            # Глубокая вложенность тела — отказ входа (400), не 500.
             raise PocketError(400, "invalid_request", f"битый JSON: {exc}") from exc
 
     # -- маршруты -----------------------------------------------------------
@@ -2563,6 +2634,9 @@ class _Handler(BaseHTTPRequestHandler):
             health["role_render"] = str(
                 getattr(model, "role_render", "none")
             )
+            # Фактический режим верификатора R9 (ADR-088): пин значением —
+            # эвал сверяет с ним режим из x_axiom_verifier ответов.
+            health["role_verify"] = str(getattr(model, "role_verify", "off"))
             # Идентификатор весов и параметры сэмплера: до загрузки — null,
             # после — фактические значения (проверка on-policy перезагрузки).
             ckpt = getattr(model, "ckpt", None)
@@ -2658,6 +2732,7 @@ def create_server(
     decode_guard: str = "none",
     prompt_format: str = "text",
     role_render: str = "none",
+    role_verify: str = "off",
     role_max_tokens: int = DEFAULT_ROLE_MAX_TOKENS,
     no_repeat_ngram: int = 0,
     schema_path: Optional[str | Path] = None,
@@ -2676,6 +2751,7 @@ def create_server(
         decode_guard=decode_guard,
         prompt_format=prompt_format,
         role_render=role_render,
+        role_verify=role_verify,
         role_max_tokens=role_max_tokens,
         no_repeat_ngram=no_repeat_ngram,
         schema_path=schema_path,
@@ -2714,6 +2790,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="рендер входа ролей до сериализации: none — прежнее поведение "
              "побайтово (по умолчанию); compact-v1 — плоская таблица журнала "
              "той же функцией role_render.render_compact (ADR-082 §3)",
+    )
+    parser.add_argument(
+        "--role-verify",
+        choices=ROLE_VERIFY_MODES,
+        default="off",
+        help="верификатор R9 (ADR-088): off — прежний ответ побайтово "
+             "(по умолчанию); report — ответ не меняется, в тело пишется "
+             "x_axiom_verifier; enforce — статус := оракул при "
+             "status_mismatch, ссылки вне журнала заменяются маркером",
     )
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--max-len", type=int, default=DEFAULT_MAX_LEN)
@@ -2832,6 +2917,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         decode_guard=args.decode_guard,
         prompt_format=args.prompt_format,
         role_render=args.role_render,
+        role_verify=args.role_verify,
         role_max_tokens=args.role_max_tokens,
         no_repeat_ngram=args.no_repeat_ngram,
         schema_path=args.schema,
@@ -2854,6 +2940,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         )
     if args.think_budget > 0:
         log_line += f" think_budget={args.think_budget}"
+    if args.role_verify != "off":
+        log_line += f" role_verify={args.role_verify}"
     sys.stderr.write(log_line + "\n")
     try:
         server.serve_forever()

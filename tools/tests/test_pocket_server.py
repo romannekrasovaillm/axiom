@@ -177,6 +177,8 @@ def test_health_and_models(stub_server: str) -> None:
         "loaded": True,
         "seed": 1337,
         "role_render": "none",
+        # Режим верификатора R9 — всегда значением (ADR-088, offer-70); off — умолчание.
+        "role_verify": "off",
         # Идентификатор весов: у --stub весов нет, поэтому tree_hash null;
         # параметры сэмплера — значения CLI.  --ckpt не задан → поля ckpt нет.
         "tree_hash": None,
@@ -589,6 +591,7 @@ def test_without_return_ids_body_and_health_have_no_new_fields(
         "loaded": True,
         "seed": 1337,
         "role_render": "none",
+        "role_verify": "off",
         "tree_hash": None,
         "no_repeat_ngram": 0,
         "role_max_tokens": 512,

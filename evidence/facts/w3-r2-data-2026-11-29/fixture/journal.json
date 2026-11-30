@@ -1,0 +1,32 @@
+{
+  "schema": "axiom-role-run-journal/1",
+  "tool": "eval_roles",
+  "run_ref": "fixture",
+  "status": "failed",
+  "phase": "write",
+  "reason": "model_not_measured",
+  "started_at": "2026-11-30T03:22:51.981198+00:00",
+  "finished_at": "2026-11-30T03:22:52.018070+00:00",
+  "backend": {
+    "mem_cap_gib": 40.0,
+    "mem_cap_declared": false,
+    "mem_cap_source": "default",
+    "xla_mem_fraction": null,
+    "xla_mem_fraction_declared": false,
+    "xla_mem_fraction_source": "undeclared",
+    "xla_preallocate": true,
+    "xla_preallocate_declared": false,
+    "xla_preallocate_source": "jax_default",
+    "xla_autotune_level": 4,
+    "xla_autotune_declared": false,
+    "xla_autotune_source": "jax_default",
+    "xla_compile_cache": false,
+    "xla_compile_cache_declared": false,
+    "declared": false,
+    "jax_imported": false,
+    "note": "значения — факт os.environ процесса; declared=false/source=jax_default|undeclared означает, что переменная не объявлена, а не что значение применено"
+  },
+  "roles": "r2",
+  "n_requested": 310,
+  "seed": 1337
+}

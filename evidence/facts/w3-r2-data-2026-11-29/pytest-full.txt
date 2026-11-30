@@ -1,0 +1,165 @@
+........................................................................ [  3%]
+...........................................................ss........... [  7%]
+..........................................................s............. [ 11%]
+..........................................s............................. [ 15%]
+........F..............................................................F [ 19%]
+F....................................................................... [ 23%]
+........................................................................ [ 27%]
+.......FFFF.FFFsFF.....F....F........................................... [ 31%]
+...............................................................s........ [ 35%]
+..........................................F...F......................... [ 39%]
+......F..s.s..s...F.s.....F...........................................s. [ 43%]
+...................s.................................................... [ 47%]
+........................................................................ [ 51%]
+........................................................................ [ 55%]
+.................................FFFFF.............FFFF..F..........FFFF [ 59%]
+F...FFFFF............................................................... [ 63%]
+............................F.F..F..FF.FFFF...FF.F.FFF.F...FF.FF.FFF.FFF [ 67%]
+.......s...sss....s.............EEEFE................................... [ 71%]
+........................................................................ [ 75%]
+.....FFFFFF....FFFFFFF.................................................. [ 79%]
+........................................................................ [ 83%]
+.........................................................sssss..ss..s... [ 87%]
+ss........FFF..F.............................................FF........F [ 91%]
+.............F.F........................................................ [ 95%]
+........FF..FFFFFFFFEEFFFFFFEEFFFFFFFFFFFF....FF........................ [ 99%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+../../../state/scope-runtime/cw-impl-1-1796008436043102349-1810871-0/home/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:487
+  /home/roman/.arch-harness/state/scope-runtime/cw-impl-1-1796008436043102349-1810871-0/home/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:487: PytestCacheWarning: cache could not write path /home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-cw-impl-1-18ecb41e7538d5fe-1810871-0/.pytest_cache/v/cache/nodeids: [Errno 30] Read-only file system: '/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-cw-impl-1-18ecb41e7538d5fe-1810871-0/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+../../../state/scope-runtime/cw-impl-1-1796008436043102349-1810871-0/home/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:439
+  /home/roman/.arch-harness/state/scope-runtime/cw-impl-1-1796008436043102349-1810871-0/home/.local/lib/python3.12/site-packages/_pytest/cacheprovider.py:439: PytestCacheWarning: cache could not write path /home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-cw-impl-1-18ecb41e7538d5fe-1810871-0/.pytest_cache/v/cache/lastfailed: [Errno 30] Read-only file system: '/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-cw-impl-1-18ecb41e7538d5fe-1810871-0/.pytest_cache/v/cache/lastfailed'
+    config.cache.set("cache/lastfailed", current_lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tools/tests/test_check_budget_gate.py::test_case_estimates_are_not_stubs
+FAILED tools/tests/test_check_eval_leak.py::test_token_source_detects_window_leak
+FAILED tools/tests/test_check_eval_leak.py::test_token_source_clean_is_green
+FAILED tools/tests/test_check_precision_pinning.py::test_guard_passes_with_pinned_conftest
+FAILED tools/tests/test_check_precision_pinning.py::test_guard_fails_without_pinning
+FAILED tools/tests/test_check_precision_pinning.py::test_guard_fails_with_weakened_policy
+FAILED tools/tests/test_check_precision_pinning.py::test_guard_fails_without_pinning_entry_point
+FAILED tools/tests/test_check_precision_pinning.py::test_gate_profile_without_gpu_fails_not_skips
+FAILED tools/tests/test_check_precision_pinning.py::test_gate_profile_env_marker_matches_cli
+FAILED tools/tests/test_check_precision_pinning.py::test_gate_profile_requires_determinism_flag
+FAILED tools/tests/test_check_precision_pinning.py::test_local_profile_does_not_pin_determinism_flag
+FAILED tools/tests/test_check_precision_pinning.py::test_criterion2_within_threshold_under_pinning
+FAILED tools/tests/test_check_referenced_paths.py::test_real_case_changed_mode_names_planned_artifacts
+FAILED tools/tests/test_check_reward_isolation.py::test_case_dir_scan_is_tracked_only_and_fast
+FAILED tools/tests/test_claims_layer.py::test_lineage_covers_all_documentary_rules
+FAILED tools/tests/test_claims_layer.py::test_triage_covers_all_candidates_no_unresolved
+FAILED tools/tests/test_config_arch124m.py::test_arch_arm_is_the_pilot_composition_at_124m_width
+FAILED tools/tests/test_config_dense124m.py::test_dense_arm_is_the_dense_standard_composition
+FAILED tools/tests/test_cpt_serialize.py::test_t_hom1_home_paths_replaced - A...
+FAILED tools/tests/test_metrics_writer_durability.py::test_log_creates_file_and_read_sees_the_line_immediately
+FAILED tools/tests/test_metrics_writer_durability.py::test_two_logs_are_two_lines_with_schema_kept
+FAILED tools/tests/test_metrics_writer_durability.py::test_log_moves_size_and_mtime
+FAILED tools/tests/test_metrics_writer_durability.py::test_log_flushes_and_fsyncs_each_record
+FAILED tools/tests/test_metrics_writer_durability.py::test_read_survives_truncated_tail_and_returns_whole_lines
+FAILED tools/tests/test_mma_smoke_contract.py::test_cli_requires_output - Ass...
+FAILED tools/tests/test_mma_smoke_contract.py::test_report_structure_and_status
+FAILED tools/tests/test_mma_smoke_contract.py::test_without_gpu_status_is_blocked
+FAILED tools/tests/test_mma_smoke_contract.py::test_cases_flag_and_dtype_reporting
+FAILED tools/tests/test_model_ladder.py::test_ml2_tiny_and_small_match_the_frozen_conftest_presets
+FAILED tools/tests/test_model_ladder.py::test_ml5_parameter_count_is_measured_and_in_the_corridor[tiny]
+FAILED tools/tests/test_model_ladder.py::test_ml5_parameter_count_is_measured_and_in_the_corridor[small]
+FAILED tools/tests/test_model_ladder.py::test_ml5_parameter_count_is_measured_and_in_the_corridor[mid]
+FAILED tools/tests/test_model_ladder.py::test_ml5_the_ladder_is_a_monotone_climb_in_scale
+FAILED tools/tests/test_model_ladder.py::test_ml5_mid_lands_in_the_declared_m2_band
+FAILED tools/tests/test_optimizer_groups.py::test_report_matches_adr048_decision
+FAILED tools/tests/test_optimizer_groups.py::test_legacy_report_restores_muon_for_embedding
+FAILED tools/tests/test_optimizer_groups.py::test_write_artifact_writes_json_and_markdown
+FAILED tools/tests/test_optimizer_groups.py::test_write_artifact_uses_legacy_suffix
+FAILED tools/tests/test_optimizer_groups.py::test_write_artifact_warns_on_unclassified
+FAILED tools/tests/test_preflight.py::test_hf_publish_gate_refused_with_reasons
+FAILED tools/tests/test_preflight.py::test_override_allows_continue_but_records
+FAILED tools/tests/test_preflight.py::test_stage_preflight_enforce_refuses_without_override
+FAILED tools/tests/test_preflight.py::test_preflight_json_output - assert 0 == 1
+FAILED tools/tests/test_prep_pretrain.py::test_t_p1_shard_rotation_and_manifest_hashes
+FAILED tools/tests/test_prep_pretrain.py::test_t_p2_resume_continues_after_crash
+FAILED tools/tests/test_prep_pretrain.py::test_t_p2_resume_reconciles_manifest_counters
+FAILED tools/tests/test_prep_pretrain.py::test_t_p2_restart_starts_over - Mod...
+FAILED tools/tests/test_prep_pretrain.py::test_t_p3_language_license_length_filters
+FAILED tools/tests/test_prep_pretrain.py::test_t_c_source_streams_content_into_shards
+FAILED tools/tests/test_prep_pretrain.py::test_t_c_source_resume_continues_same_source
+FAILED tools/tests/test_prep_pretrain.py::test_t_c_resume_foreign_cursor_is_not_inherited
+FAILED tools/tests/test_prep_pretrain.py::test_t_p4_totals_match_sum_over_records
+FAILED tools/tests/test_prep_pretrain.py::test_t_p4_target_tokens_stops_run
+FAILED tools/tests/test_prep_pretrain.py::test_t_d1_duplicate_documents_are_dropped
+FAILED tools/tests/test_prep_pretrain.py::test_t_d1_code_shard_dedups_tool - ...
+FAILED tools/tests/test_prep_q.py::test_t_q1_quality_filter_thresholds_and_length
+FAILED tools/tests/test_prep_q.py::test_t_q1_w_shard_filter_is_untouched - Mo...
+FAILED tools/tests/test_prep_q.py::test_t_q2_code_reaches_shard_with_markers
+FAILED tools/tests/test_prep_q.py::test_t_q3_mix_share_matches_shard_contents
+FAILED tools/tests/test_prep_q.py::test_t_q3_code_exhaustion_is_reported - Mo...
+FAILED tools/tests/test_prep_q.py::test_t_q4_prior_near_dup_drops_copies - Mo...
+FAILED tools/tests/test_prep_q.py::test_t_q4_prior_dedup_requires_reference
+FAILED tools/tests/test_prep_q.py::test_t_q5_resume_continues_without_loss - ...
+FAILED tools/tests/test_prep_q.py::test_t_q5_foreign_stream_in_same_manifest_is_refused
+FAILED tools/tests/test_prep_q.py::test_t_q5_restart_rebuilds_shards - Module...
+FAILED tools/tests/test_pretrain_tokenizer_override.py::test_absent_tokenizer_falls_back_to_stub
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_legs_differ_only_by_the_policy_flag
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_schema_and_single_variable
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_rejects_base_that_already_sets_the_policy
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_rejects_equal_legs - Mo...
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_rejects_unknown_policy
+FAILED tools/tests/test_remat_policy_ab.py::test_plan_rejects_unavailable_declared_policy
+FAILED tools/tests/test_remat_policy_ab.py::test_compare_equal_budget_and_faster_candidate
+FAILED tools/tests/test_remat_policy_ab.py::test_compare_flags_budget_mismatch
+FAILED tools/tests/test_remat_policy_ab.py::test_compare_flags_token_budget_mismatch
+FAILED tools/tests/test_remat_policy_ab.py::test_cli_plan_prints_and_writes_journal
+FAILED tools/tests/test_remat_policy_ab.py::test_cli_compare_end_to_end - Mod...
+FAILED tools/tests/test_remat_policy_ab.py::test_cli_refuses_unknown_policy_with_code_2
+FAILED tools/tests/test_remat_policy_ab.py::test_cli_run_without_execute_only_prints
+FAILED tools/tests/test_run_sft_smoke_config_path.py::test_config_path_overrides_the_preset
+FAILED tools/tests/test_run_sft_smoke_config_path.py::test_presets_are_unchanged_without_the_flag
+FAILED tools/tests/test_run_sft_smoke_config_path.py::test_stage_vocab_and_qat_overrides_still_apply
+FAILED tools/tests/test_run_sft_smoke_config_path.py::test_config_path_report_is_relative_and_hashed
+FAILED tools/tests/test_sensors_param_count.py::test_selftest_green - ModuleN...
+FAILED tools/tests/test_sensors_param_count.py::test_measure_matches_declaration
+FAILED tools/tests/test_sensors_process_piles.py::test_measure_on_repo - Asse...
+FAILED tools/tests/test_sensors_raw.py::test_probe_cli_raw_on_repo_has_no_failures
+FAILED tools/tests/test_sensors_registry.py::test_project_registry_is_valid
+FAILED tools/tests/test_sft_checkpointing.py::test_periodic_checkpoint_layout_and_final_step
+FAILED tools/tests/test_sft_checkpointing.py::test_no_periodic_checkpoints_without_flag
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_invariant_matches_uninterrupted_run
+FAILED tools/tests/test_sft_checkpointing.py::test_stage_checkpoint_without_cursor_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_stage_checkpoint_without_optimizer_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_step_beyond_target_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_seed_mismatch_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_cursor_missing_required_field_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_stage_resume_structure_mismatch_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_stage_resume_without_params_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_old_cursor_without_data_pins_is_incompatible
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_dataset_change_lists_all_mismatches
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_pool_pin_change_fails_closed[seq_len-128]
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_pool_pin_change_fails_closed[pool_docs-4]
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_pool_pin_change_fails_closed[doc_chars-800]
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_pool_pin_change_fails_closed[shuffle_seed-7]
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_with_changed_dataset_fails_closed
+FAILED tools/tests/test_sft_checkpointing.py::test_allow_data_change_records_fact_in_journal_and_cursor
+FAILED tools/tests/test_sft_checkpointing.py::test_stage_resume_restores_tokenizer_from_cursor
+FAILED tools/tests/test_sft_checkpointing.py::test_resume_to_reached_target_is_a_noop
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p1_l3_full_fields_match_declarative_config
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p1_vocab_substitution_is_the_only_parameter_delta
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p1_qat_flag_follows_run_flag
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p1_report_names_unmapped_fields_and_hashes_config
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p2_small_preset_frozen - Mod...
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p2_tiny_preset_frozen - Modu...
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p2_small_tiny_identical_to_acceptance_conftest
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p2_unknown_preset_still_falls_back_to_small
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p3_verdict_tracks_free_memory
+FAILED tools/tests/test_sft_preset_l3.py::test_t_p3_estimate_counts_params_by_shape
+ERROR tools/tests/test_pretrain_tokenizer_override.py::test_override_loads_corpus_tokenizer
+ERROR tools/tests/test_pretrain_tokenizer_override.py::test_override_hash_mismatch_refuses
+ERROR tools/tests/test_pretrain_tokenizer_override.py::test_override_hash_mismatch_refuses_at_cli
+ERROR tools/tests/test_pretrain_tokenizer_override.py::test_manifest_tamper_refuses
+ERROR tools/tests/test_sft_checkpointing.py::test_stage_resume_tree_hash_mismatch_fails_closed
+ERROR tools/tests/test_sft_checkpointing.py::test_stage_resume_lr_position_mismatch_fails_closed
+ERROR tools/tests/test_sft_checkpointing.py::test_resume_optimizer_state_hash_mismatch_fails_closed
+ERROR tools/tests/test_sft_checkpointing.py::test_allow_data_change_permits_seed_change
+118 failed, 1656 passed, 28 skipped, 2 warnings, 8 errors in 158.10s (0:02:38)
+exit=1

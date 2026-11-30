@@ -1,0 +1,20 @@
+{
+  "select_corrupt": {
+    "exit": 1,
+    "stdout": "select_r2_sft: verify FAIL: sha256 выхода 89843a650220208711d372c52943a2249daeb1c539356b025eaf2620ec0da615 != карточки d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c\nselect_r2_sft: verify FAIL: выход не совпадает с повторным отбором (детерминизм)",
+    "expect_exit": 1
+  },
+  "accept_corrupt": {
+    "exit": 1,
+    "stdout": "build_r2_accept_set: verify FAIL: sha256 accept 0f4e2182bd6b184bcd36afa95d63c9a28bbef1ea7735de0a7d6b6f5c4a7fe1e3 != карточки bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894\nbuild_r2_accept_set: verify FAIL: набор не совпадает с повторной сборкой (детерминизм)",
+    "expect_exit": 1
+  },
+  "select_ok": {
+    "exit": 0,
+    "stdout": "select_r2_sft: verify OK records=600 sha256=d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c"
+  },
+  "accept_ok": {
+    "exit": 0,
+    "stdout": "build_r2_accept_set: verify OK accept=310 refusal=0"
+  }
+}

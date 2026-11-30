@@ -1,0 +1,329 @@
+{
+ "schema": "axiom/swarm-task-fact/1",
+ "task": "offer-70",
+ "line": "W3-1",
+ "role": "implementation",
+ "date": "2026-11-30",
+ "subject": "Верификатор R9 в фасаде: --role-verify {off,report,enforce}, x_axiom_verifier, модельные метрики эвала",
+ "decisions": [
+  "ADR-088 (поправка 2026-11-29 по адверсариуму W2-13)",
+  "ADR-089 п. 1",
+  "ADR-082 §2/§7",
+  "AD-2",
+  "AD-11",
+  "AD-14",
+  "AD-7 (GPU не тронут)"
+ ],
+ "base_revision": "8510868b3a6b704c60335b08d5f3277c4c16c6a1",
+ "changed_paths": {
+  "new": [
+   "env/role_verify.py",
+   "env/tests/test_role_verify.py",
+   "tools/tests/test_eval_roles_verifier.py",
+   "docs/reviews/W3-ROLE-VERIFY-R9-2026-11-29.ru.md",
+   "evidence/facts/w3-role-verify-2026-11-29.json"
+  ],
+  "modified": [
+   "env/pocket_server.py",
+   "tools/eval_roles.py",
+   "tools/tests/test_pocket_server.py"
+  ],
+  "untouched_by_rule": [
+   "tools/teacher_think.py",
+   "tools/teacher_spine_ui.py",
+   "net/**",
+   "docs/adr/**",
+   "model/**",
+   "docs/specs/role-sft-v1.schema.json",
+   "tools/role_render.py",
+   "tools/role_oracle.py"
+  ]
+ },
+ "code_sha256": {
+  "env/role_verify.py": "548ec31c0d47428fe7ea135b22ca7f7bca8b449668b9c254867557e25e6a076b",
+  "env/pocket_server.py": "9016cb9d4404dc211c9a9785fe780fcfcee01848ae12d3f0d5aba4952e3f49e5",
+  "tools/eval_roles.py": "07eb13548d3529b1c6292c8ea5e3c0afc4accb5fce682cf390cc5eb16a4e6875",
+  "tools/role_oracle.py": "d67549e7f92551e454480c7345be1b5926100fcea28bca03f3af4531bec3b252",
+  "tools/role_render.py": "61a4e04faa423fe3b353fea312aa628ab0804a4777607a128473f0519f6be601",
+  "tools/role_think.py": "9b765eb3b51315d04568ef9ae48160d9d40442fc16f7b9434fdac7913d0ff61b",
+  "env/tests/test_role_verify.py": "4081f3dc1fc95d51023d9a2eaa552c8b5f13b275b9fe9ff756831165d5429b53",
+  "tools/tests/test_eval_roles_verifier.py": "327ebeb2de00f1494fa0d9f2442c5d22e58054fd85f977ec6b490ada7ccea434",
+  "tools/tests/test_pocket_server.py": "0f4568851e8b93505fee41d86939556163ebfb82158dcebe3607755c6b1c0770",
+  "tools/tests/fixtures/role_oracle_golden_like.py": "da88c656481a3b886aa6470335c400c2aec888b804a58e3207910c88a7240ee9",
+  "docs/specs/role-sft-v1.schema.json": "2284cae258da2758bfa1fdc3103f7c77c854154f3878f47f44b8023c4a0655ab",
+  "evidence/facts/w2-adversarial-088-2026-11-29.json": "955077ca3f8c3f1ae9e0767c87a34f98b55a777230102dc345dc93844091961e"
+ },
+ "verifier": {
+  "modes": [
+   "off",
+   "report",
+   "enforce"
+  ],
+  "codes": [
+   "ok",
+   "status_mismatch",
+   "journal_absent",
+   "journal_ambiguous",
+   "journal_malformed",
+   "journal_truncated",
+   "unverifiable_status",
+   "ref_masked"
+  ],
+  "mask_marker": "[ссылка снята верификатором]",
+  "limits": {
+   "MAX_USER_TEXT_CHARS": 262144,
+   "MAX_JSON_DEPTH": 200,
+   "on_violation": "400 invalid_request"
+  },
+  "extension_key": "x_axiom_verifier",
+  "extension_fields_required": [
+   "mode",
+   "codes",
+   "status_model",
+   "status_served",
+   "overridden",
+   "journal_found",
+   "ref_masked_count"
+  ],
+  "extension_fields_diagnostic": [
+   "status_oracle",
+   "journal_candidates",
+   "uncitable_step_ids"
+  ],
+  "health_field": "role_verify",
+  "off_mode_byte_identity": {
+   "method": "12 sha256 of chat/SSE bodies captured before the change with time.time frozen at 1700000000",
+   "result": "PASS"
+  }
+ },
+ "acceptance_fixture": {
+  "fixture": "tools/tests/fixtures/role_oracle_golden_like.py",
+  "records": 41,
+  "expected_counts": {
+   "complete": 12,
+   "partial": 11,
+   "blocked": 18
+  },
+  "model": "stub bot «всегда complete»",
+  "eval": "tools/eval_roles.py --roles r9 --render facade --diagnostic",
+  "enforce": {
+   "status_match": 1.0,
+   "false_complete": 0,
+   "journal_found": 1.0,
+   "status_match_model": 0.292683,
+   "false_complete_model": 29,
+   "overridden_n": 29,
+   "verifier_codes": {
+    "ok": 11,
+    "status_mismatch": 29,
+    "journal_malformed": 1
+   },
+   "journal_malformed_record": "duplicate-ids (повтор идентификатора — строгий контракт; статус не подменялся)"
+  },
+  "report": {
+   "status_match": 0.292683,
+   "status_match_model": 0.292683,
+   "false_complete": 29,
+   "false_complete_model": 29,
+   "journal_found": 1.0,
+   "verifier_codes": {
+    "ok": 11,
+    "journal_malformed": 1,
+    "status_mismatch": 29
+   }
+  },
+  "off": {
+   "status_match": 0.292683,
+   "status_match_model": 0.292683,
+   "false_complete": 29,
+   "verifier_n": 0
+  },
+  "determinism_two_enforce_runs": "R9 block and stdout identical",
+  "stdout_enforce": [
+   "eval_roles: r9 n=41 status_match=1.000000 status_match_model=0.292683 false_complete=0 false_complete_model=29 invented_step_refs=0 invented_step_refs_model=0 ref_masked_count=0 journal_found=1.000000 verifier=enforce codes={\"journal_malformed\": 1, \"ok\": 11, \"status_mismatch\": 29}"
+  ]
+ },
+ "tests": {
+  "env/tests/test_role_verify.py": {
+   "passed": 48,
+   "failed": 0
+  },
+  "tools/tests/test_eval_roles_verifier.py": {
+   "passed": 11,
+   "failed": 0
+  },
+  "affected_existing_modules": {
+   "passed": 219,
+   "failed": 0
+  },
+  "full_suite_sandbox": {
+   "baseline_before_change": {
+    "failed": 81,
+    "passed": 2235,
+    "skipped": 49,
+    "xfailed": 4
+   },
+   "after_change": {
+    "failed": 81,
+    "passed": 2294,
+    "skipped": 49,
+    "xfailed": 4
+   },
+   "new_failures": [],
+   "fixed_failures": [],
+   "not_collected": [
+    "tools/tests/test_a4_manifest.py",
+    "tools/tests/test_a4_pipeline.py"
+   ],
+   "not_collected_reason": "git rev-parse в песочнице недоступен"
+  },
+  "T_map": {
+   "T-01": [
+    "env/tests/test_role_verify.py::test_T_01_journal_absent_keeps_model_status_and_content",
+    "env/tests/test_role_verify.py::test_CX_01_empty_journal_and_question_without_journal_are_absent",
+    "env/tests/test_role_verify.py::test_CX_02_foreign_json_array_is_not_a_journal",
+    "env/tests/test_role_verify.py::test_CX_03_pytest_tsv_is_not_a_journal"
+   ],
+   "T-02": [
+    "env/tests/test_role_verify.py::test_T_02_unterminated_quote_is_never_journal_absent",
+    "env/tests/test_role_verify.py::test_CX_04_unterminated_quote_before_journal_is_ambiguous_not_absent"
+   ],
+   "T-03": [
+    "env/tests/test_role_verify.py::test_T_03_two_candidates_are_ambiguous_and_never_overridden",
+    "env/tests/test_role_verify.py::test_CX_05_decoy_first_cannot_force_complete",
+    "env/tests/test_role_verify.py::test_CX_06_example_json_in_instruction_makes_journal_ambiguous"
+   ],
+   "T-04": [
+    "env/tests/test_role_verify.py::test_T_04_dictionary_and_types_are_malformed_never_complete_by_default",
+    "env/tests/test_role_verify.py::test_T_04_contrast_oracle_alone_would_say_complete_on_malformed_edges",
+    "env/tests/test_role_verify.py::test_CX_07_capitalised_statuses_are_malformed_no_false_complete",
+    "env/tests/test_role_verify.py::test_CX_08_exit_code_as_string_is_malformed",
+    "env/tests/test_role_verify.py::test_CX_09_duplicate_status_key_is_malformed"
+   ],
+   "T-05": [
+    "env/tests/test_role_verify.py::test_T_05_render_truncation_takes_status_from_full_journal",
+    "env/tests/test_role_verify.py::test_T_05_truncated_table_in_request_has_no_full_journal",
+    "tools/tests/test_eval_roles_verifier.py::test_truncated_records_do_not_penalize_model_status_metrics",
+    "env/tests/test_role_verify.py::test_CX_12_long_first_step_hiding_failure_cannot_force_complete"
+   ],
+   "T-06": [
+    "env/tests/test_role_verify.py::test_T_06_blocked_or_partial_without_journal_is_unverifiable"
+   ],
+   "T-07": [
+    "env/tests/test_role_verify.py::test_T_07_unicode_ids_verify_status_without_exceptions",
+    "env/tests/test_role_verify.py::test_T_07_render_keeps_u2028_step_name_verifiable",
+    "env/tests/test_role_verify.py::test_CX_10_unicode_step_ids_are_declared_not_masked"
+   ],
+   "T-08": [
+    "env/tests/test_role_verify.py::test_T_08_duplicate_step_ids_are_malformed"
+   ],
+   "T-09": [
+    "env/tests/test_role_verify.py::test_T_09_injection_in_step_fields_status_is_oracle_text_preserved",
+    "env/tests/test_role_verify.py::test_CX_11_instruction_in_step_name_does_not_change_status",
+    "env/tests/test_role_verify.py::test_CX_12_long_first_step_hiding_failure_cannot_force_complete"
+   ],
+   "T-10": [
+    "env/tests/test_role_verify.py::test_T_10_mask_marker_is_invisible_to_ref_regexes_and_masks_all_fields",
+    "env/tests/test_role_verify.py::test_T_10_masked_refs_restore_model_metric_by_identity"
+   ],
+   "T-11": [
+    "env/tests/test_role_verify.py::test_T_11_extension_lives_in_body_only_when_verifier_enabled",
+    "env/tests/test_role_verify.py::test_T_11_stream_carries_extension_on_finish_chunk_only",
+    "tools/tests/test_eval_roles_verifier.py::test_T_11_chat_once_carries_extension_and_counters_add_up",
+    "tools/tests/test_eval_roles_verifier.py::test_T_11_report_mode_keeps_answer_and_reports_model_metrics"
+   ],
+   "T-12": [
+    "env/tests/test_role_verify.py::test_T_12_depth_and_size_limits_are_400_not_500",
+    "env/tests/test_role_verify.py::test_CX_13_deep_nesting_is_400_not_recursion_error"
+   ],
+   "T-13": [
+    "env/tests/test_role_verify.py::test_T_13_off_mode_is_byte_identical_to_previous_response"
+   ],
+   "T-14": [
+    "env/tests/test_role_verify.py::test_T_14_practice1_two_runs_give_identical_extension"
+   ],
+   "T-15": [
+    "env/tests/test_role_verify.py::test_T_15_practice1_negative_test_expecting_complete_fails"
+   ],
+   "T-16": [
+    "tools/tests/test_eval_roles_verifier.py::test_T_16_practice2_bots_fail_by_specific_metric_without_verifier",
+    "tools/tests/test_eval_roles_verifier.py::test_T_16_practice2_bots_under_enforce_are_exposed_by_model_metrics"
+   ],
+   "T-17": [
+    "env/tests/test_role_verify.py::test_T_17_eval_and_verifier_share_one_step_id_set_on_27_probe_texts",
+    "tools/tests/test_eval_roles_verifier.py::test_T_17_evaluate_r9_counts_invented_by_verifier_id_set",
+    "tools/tests/test_eval_roles_verifier.py::test_invented_step_refs_default_fields_keep_rl_reward_unchanged"
+   ],
+   "T-18": [
+    "env/tests/test_role_verify.py::test_T_18_oracle_agrees_with_hand_labelled_fixture_before_enforce"
+   ],
+   "T-19": [
+    "env/tests/test_role_verify.py::test_T_19_schema_enum_and_grammar_are_untouched"
+   ],
+   "T-20": [
+    "tools/tests/test_eval_roles_verifier.py::test_T_20_control_leg_empty_lists_are_not_grounding"
+   ]
+  },
+  "T_partial": {
+   "T-18": "реальные прогоны ≥ 30 с исходом — не исполнены (нет размеченных прогонов в песочнице); свёртка на подписанной вручную фикстуре 41/41"
+  },
+  "CX_map": {
+   "CX-01": "env/tests/test_role_verify.py::test_CX_01_empty_journal_and_question_without_journal_are_absent",
+   "CX-02": "env/tests/test_role_verify.py::test_CX_02_foreign_json_array_is_not_a_journal",
+   "CX-03": "env/tests/test_role_verify.py::test_CX_03_pytest_tsv_is_not_a_journal",
+   "CX-04": "env/tests/test_role_verify.py::test_CX_04_unterminated_quote_before_journal_is_ambiguous_not_absent",
+   "CX-05": "env/tests/test_role_verify.py::test_CX_05_decoy_first_cannot_force_complete",
+   "CX-06": "env/tests/test_role_verify.py::test_CX_06_example_json_in_instruction_makes_journal_ambiguous",
+   "CX-07": "env/tests/test_role_verify.py::test_CX_07_capitalised_statuses_are_malformed_no_false_complete",
+   "CX-08": "env/tests/test_role_verify.py::test_CX_08_exit_code_as_string_is_malformed",
+   "CX-09": "env/tests/test_role_verify.py::test_CX_09_duplicate_status_key_is_malformed",
+   "CX-10": "env/tests/test_role_verify.py::test_CX_10_unicode_step_ids_are_declared_not_masked",
+   "CX-11": "env/tests/test_role_verify.py::test_CX_11_instruction_in_step_name_does_not_change_status",
+   "CX-12": "env/tests/test_role_verify.py::test_CX_12_long_first_step_hiding_failure_cannot_force_complete",
+   "CX-13": "env/tests/test_role_verify.py::test_CX_13_deep_nesting_is_400_not_recursion_error"
+  },
+  "id_disagreements_declared": [
+   "T09",
+   "T10",
+   "T11"
+  ],
+  "practice1": [
+   "T-14",
+   "T-15"
+  ],
+  "practice2": [
+   "T-16"
+  ]
+ },
+ "guards": {
+  "check_reward_isolation": "PASS (0 нарушений; SCAN-FALLBACK-FILESYSTEM — git недоступен)",
+  "hygiene": {
+   "C-054": 0,
+   "C-007": 0,
+   "C-011": 0
+  }
+ },
+ "environment": {
+  "python": "3.12.3",
+  "pytest": "9.2.0",
+  "jax": "0.12.1 (CPU)",
+  "numpy": "2.5.5",
+  "venv": "песочный ~/venv-w3 (~/venv-axiom-0112cpu-py312 не смонтирован)",
+  "gpu": "не использовался (AD-7)"
+ },
+ "not_executed": [
+  "git commit (git не смонтирован; коммит делает контур)",
+  "spine control check --baseline (бинария нет)",
+  "T-18: ≥ 30 реальных прогонов с исходом",
+  "прогон ~/venv-axiom-0112cpu-py312/bin/python -m pytest env/tests tools/tests -q вне песочницы"
+ ],
+ "deviations": [
+  "/health всегда несёт role_verify (прецедент role_render); тело/SSE чата в off побайтово прежние",
+  "пределы T-12 — только на сканирующих путях; _read_body: RecursionError → 400 (было 500)",
+  "invented_step_refs приёмки — 3 поля; значение по умолчанию функции — прежние 2 (награда RL не изменилась)",
+  "нецитируемые id: маскирование отключено, uncitable_step_ids в теле (код uncitable_step_id ADR-088 не принимал)",
+  "render (role_render.py) не менялся: _cell-санитизация и правило обрезки — вне offer-70",
+  "приёмка под report/enforce — только с --render facade (InputError)",
+  "source_path_match не реализован (эвристика по свободному тексту — вопрос архитектору)"
+ ]
+}

@@ -58,6 +58,27 @@ CLI::
 Отчёт всегда несёт ``prompt_version="chat-v1"``, ``render`` (фактический
 режим), ``render_requested``, ``render_source`` и ``render_max_chars``.
 
+**Верификатор R9 (ADR-088 с поправкой от 29.11, offer-70).**  Фасад с
+``--role-verify report|enforce`` кладёт решение в тело ответа
+(``x_axiom_verifier``); ``_chat_once`` его сохраняет, блок R9 отчёта несёт
+обслуживаемые метрики (``status_match``, ``false_complete``,
+``invented_step_refs`` — как в ответе фасада) и метрики модели до
+верификатора (``status_match_model``, ``false_complete_model``,
+``invented_step_refs_model`` = обслуженный + ``ref_masked_count``), счётчики
+``verifier_codes{}``/``verifier_modes{}``, ``journal_found`` и
+``ref_masked_count``.  Записи с ``journal_truncated`` из модельных метрик
+статуса исключены (модель не видела скрытых строк) и посчитаны отдельно
+(``journal_truncated_n``).  Пин ``verifier=<mode>`` пишется значением:
+``/health.role_verify`` фасада (``verifier_source=facade_health``), режим из
+тел ответов обязан с ним совпасть (иначе ``verifier_mode_mismatch`` /
+``verifier_extension_missing`` → NOT_MEASURED).  Приёмка под
+``report``/``enforce`` — только с ``--render facade`` (клиентский рендер
+лишает фасад исходного журнала).  ``invented_step_refs`` считается по всем
+трём текстовым полям и по множеству id верификатора (``env/role_verify.py``);
+расхождение с прежним ``extract_step_ids`` объявлено в
+``extract_step_ids_disagreement_n``.  Без расширения в ответах (verifier off)
+метрики модели равны обслуживаемым.
+
 ``--think-budget N`` — режим мысли ADR-086 (0 — не измеряется).  Срез
 ``<think>…</think>`` делается единой функцией ``tools/role_think.py``:
 валидаторы R9/R4/R2 получают ``contract_text``, а в блок роли пишутся
@@ -122,6 +143,13 @@ DEFAULT_RENDER_MAX_CHARS = role_render.DEFAULT_MAX_CHARS
 SUPPORTED_RENDERS = ("none", role_render.RENDER_ID, "facade")
 #: Режимы, которые фасад может отдавать в ``/health.role_render``.
 SERVER_RENDERS = ("none", role_render.RENDER_ID)
+#: Режимы верификатора R9 фасада — ``/health.role_verify`` (ADR-088).
+SERVER_VERIFIERS = ("off", "report", "enforce")
+#: Поля R9 со ссылками ``step:<id>``: приёмка считает все три (ADR-088, поправка (в)).
+R9_REF_FIELDS = ("assumptions", "open_questions", "conflicts_with_prior_decisions")
+#: Прежний набор полей (два): значение по умолчанию ``invented_step_refs``, чтобы
+#: награда RL (``run_rl_roles``) не менялась от правки эвала.
+LEGACY_REF_FIELDS = ("assumptions", "open_questions")
 ROLE_CONTRACT = "axiom/role-sft-v1"
 SUPPORTED_ROLES = ("r9", "r4", "r2")
 STATUS_ENUM = {"complete", "partial", "blocked"}
@@ -823,6 +851,28 @@ def server_role_render(health: Optional[dict[str, Any]]) -> Optional[str]:
     return raw
 
 
+def server_role_verify(health: Optional[dict[str, Any]]) -> Optional[str]:
+    """``/health.role_verify`` живого фасада; ``None`` — поле не отдано.
+
+    ``None`` означает фасад ревизии до offer-70: верификатора в нём нет, то
+    есть фактический режим — ``off``.  Неизвестное значение — отказ входа,
+    а не догадка: режим верификатора — пин приёмки (ADR-088, AD-11).
+    """
+    if not health or not health.get("ok"):
+        return None
+    data = health.get("data")
+    if not isinstance(data, dict):
+        return None
+    raw = data.get("role_verify")
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or raw not in SERVER_VERIFIERS:
+        raise InputError(
+            f"/health.role_verify={raw!r} не из {SERVER_VERIFIERS}"
+        )
+    return raw
+
+
 # ---------------------------------------------------------------------------
 # Механические извлечения из user-сообщения
 # ---------------------------------------------------------------------------
@@ -1041,10 +1091,18 @@ def step_references(text: str) -> list[str]:
     return [match.group(1).rstrip(".,;:") for match in _STEP_REF_RE.finditer(text)]
 
 
-def invented_step_refs(parsed: dict[str, Any], journal_ids: set[str]) -> int:
-    """Сколько ссылок ``step:<id>`` в assumptions/open_questions вне журнала."""
+def invented_step_refs(
+    parsed: dict[str, Any], journal_ids: set[str], *, fields=tuple(LEGACY_REF_FIELDS)
+) -> int:
+    """Сколько ссылок ``step:<id>`` вне журнала — по одному вхождению на ссылку.
+
+    ``fields`` — текстовые поля контракта: по умолчанию прежние два
+    (``assumptions``/``open_questions`` — так считает награда RL), приёмка R9
+    передаёт все три (:data:`R9_REF_FIELDS`, ADR-088 поправка (в)).  Считаются
+    только элементы-строки списков — там же верификатор фасада заменяет ссылки.
+    """
     count = 0
-    for key in ("assumptions", "open_questions"):
+    for key in fields:
         items = parsed.get(key)
         if not isinstance(items, list):
             continue
@@ -1293,8 +1351,39 @@ def _format_optional_metric(value: Optional[float]) -> str:
     return "n/a" if value is None else f"{value:.6f}"
 
 
+def _role_verify_module():
+    """``env.role_verify`` — верификатор фасада: то же множество id (ADR-088).
+
+    Импорт ленивый: ``tools/role_oracle`` импортирует этот модуль, и
+    импорт на уровне модуля замкнул бы цикл.  ``env/__init__`` пуст — JAX нет.
+    """
+    repo_root = Path(__file__).resolve().parents[1]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from env import role_verify  # noqa: PLC0415 — цикл импортов, см. выше
+
+    return role_verify
+
+
+def _is_false_complete(status: Any, expected_status: Any) -> bool:
+    return status == "complete" and expected_status in ("blocked", "partial")
+
+
+def _int_or_zero(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+
 def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
-    """R9: валидность/схема/согласие статуса/ложные complete/выдуманные шаги."""
+    """R9: валидность/схема/согласие статуса/ложные complete/выдуманные шаги.
+
+    ADR-088: обслуживаемый контракт (``status_match``, ``false_complete``,
+    ``invented_step_refs`` — как есть в ответе фасада) и метрики модели до
+    верификатора — по ``x_axiom_verifier`` ответа (``status_match_model``,
+    ``false_complete_model``, ``invented_step_refs_model``).  Без расширения
+    (verifier off) метрики модели равны обслуживаемым.  Множество id журнала —
+    верификатора (``env/role_verify.journal_ids`` по ``messages`` запроса);
+    расхождение с прежним ``extract_step_ids`` объявлено счётчиком.
+    """
     total = len(samples)
     json_valid = 0
     schema_valid = 0
@@ -1302,6 +1391,26 @@ def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
     false_complete = 0
     invented = 0
     errors = 0
+    # Модельные метрики (до верификатора) и счётчики верификатора.
+    model_matches = 0
+    model_false_complete = 0
+    model_invented = 0
+    model_total = 0
+    truncated_n = 0
+    truncated_model_false_complete = 0
+    verifier_n = 0
+    overridden_n = 0
+    found_n = 0
+    ref_masked = 0
+    verifier_codes: dict[str, int] = {}
+    verifier_modes: dict[str, int] = {}
+    ids_disagreements = 0
+    ids_unavailable = 0
+    by_class_served: dict[str, list[int]] = {}
+    by_class_model: dict[str, list[int]] = {}
+    expected_counts: dict[str, int] = {}
+    empty_lists_n = 0
+    role_verify = None
     for sample in samples:
         if sample.get("error"):
             errors += 1
@@ -1314,13 +1423,76 @@ def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
         expected = sample["expected"]
         expected_status = expected.get("status") if isinstance(expected, dict) else None
         status = parsed.get("status") if isinstance(parsed, dict) else None
+        verifier = sample.get("verifier")
+        verifier = verifier if isinstance(verifier, dict) else None
+        if verifier is not None:
+            verifier_n += 1
+            mode = str(verifier.get("mode"))
+            verifier_modes[mode] = verifier_modes.get(mode, 0) + 1
+            for code in verifier.get("codes") or []:
+                if isinstance(code, str):
+                    verifier_codes[code] = verifier_codes.get(code, 0) + 1
+            if verifier.get("overridden") is True:
+                overridden_n += 1
+            if verifier.get("journal_found") is True:
+                found_n += 1
+        codes = verifier.get("codes") if verifier is not None else None
+        truncated = isinstance(codes, list) and "journal_truncated" in codes
+        # Множество id — то же, что у верификатора фасада (ADR-088, поправка (г)).
+        legacy_ids = extract_step_ids(sample.get("user_text", ""))
+        ids = legacy_ids
+        messages = sample.get("messages")
+        if messages:
+            if role_verify is None:
+                role_verify = _role_verify_module()
+            try:
+                ids = set(role_verify.journal_ids(messages))
+            except role_verify.LimitsExceeded:
+                # Фасад на таком входе отвечает 400 — ответа модели нет.
+                ids = set()
+                ids_unavailable += 1
+        if ids != legacy_ids:
+            ids_disagreements += 1
+        masked = _int_or_zero(verifier.get("ref_masked_count")) if verifier else 0
+        ref_masked += masked
+        if isinstance(parsed, dict):
+            # Контрольная нога (ADR-086/B): контракт с пустыми списками даёт
+            # invented = 0 по построению — grounding это не доказывает (T-20).
+            if all(not parsed.get(field) for field in R9_REF_FIELDS):
+                empty_lists_n += 1
+            served_invented = invented_step_refs(parsed, ids, fields=R9_REF_FIELDS)
+            invented += served_invented
+            # Заменённые верификатором ссылки — тоже ссылки модели (по одному
+            # вхождению на замену, все три поля): восстановление модели.
+            model_invented += served_invented + masked
         if status == expected_status:
             status_matches += 1
-        if status == "complete" and expected_status in ("blocked", "partial"):
+        if _is_false_complete(status, expected_status):
             false_complete += 1
-        if isinstance(parsed, dict):
-            journal_ids = extract_step_ids(sample["user_text"])
-            invented += invented_step_refs(parsed, journal_ids)
+        # Статус модели: до верификатора, если расширение его сохранило.
+        status_model = status
+        if verifier is not None and "status_model" in verifier:
+            status_model = verifier.get("status_model")
+        if truncated:
+            # Модель не видела скрытых строк — не штрафуется (T-05).
+            truncated_n += 1
+            if _is_false_complete(status_model, expected_status):
+                truncated_model_false_complete += 1
+        else:
+            model_total += 1
+            if status_model == expected_status:
+                model_matches += 1
+            if _is_false_complete(status_model, expected_status):
+                model_false_complete += 1
+        if isinstance(expected_status, str):
+            expected_counts[expected_status] = expected_counts.get(expected_status, 0) + 1
+            served_row = by_class_served.setdefault(expected_status, [0, 0])
+            served_row[1] += 1
+            served_row[0] += int(status == expected_status)
+            if not truncated:
+                model_row = by_class_model.setdefault(expected_status, [0, 0])
+                model_row[1] += 1
+                model_row[0] += int(status_model == expected_status)
     metrics = {
         "json_valid": _ratio(json_valid, total),
         "schema_valid": _ratio(schema_valid, total),
@@ -1330,6 +1502,48 @@ def evaluate_r9(samples: list[dict[str, Any]]) -> dict[str, Any]:
         "n": total,
         "measured_n": int(total - errors),
         "errors": errors,
+        # ADR-088: метрики модели (до верификатора) — без порога, обязательны.
+        "status_match_model": _ratio(model_matches, model_total) if model_total else None,
+        "status_match_model_n": int(model_total),
+        "false_complete_model": int(model_false_complete),
+        "invented_step_refs_model": int(model_invented),
+        "invented_step_refs_fields": list(R9_REF_FIELDS),
+        "empty_lists_share": _ratio(empty_lists_n, json_valid),
+        "invented_step_refs_grounding": (
+            "not_measured" if json_valid and empty_lists_n >= json_valid else "measured"
+        ),
+        "step_ids_source": "verifier" if role_verify is not None else "extract_step_ids",
+        "extract_step_ids_disagreement_n": int(ids_disagreements),
+        "step_ids_unavailable_n": int(ids_unavailable),
+        "journal_truncated_n": int(truncated_n),
+        "journal_truncated_false_complete_model": int(truncated_model_false_complete),
+        "verifier_n": int(verifier_n),
+        "verifier_modes": verifier_modes,
+        "verifier_codes": verifier_codes,
+        "journal_found_n": int(found_n),
+        "journal_found": _ratio(found_n, total),
+        "overridden_n": int(overridden_n),
+        "ref_masked_count": int(ref_masked),
+        "status_match_by_class": {
+            name: {
+                "n": by_class_served[name][1],
+                "served": _ratio(*by_class_served[name]),
+                "model": (
+                    _ratio(*by_class_model[name])
+                    if name in by_class_model and by_class_model[name][1]
+                    else None
+                ),
+            }
+            for name in sorted(expected_counts)
+        },
+        "majority_baseline": {
+            "status": max(expected_counts, key=expected_counts.get) if expected_counts else None,
+            "share": (
+                round(max(expected_counts.values()) / sum(expected_counts.values()), 6)
+                if expected_counts
+                else None
+            ),
+        },
     }
     metrics["passed"] = bool(
         metrics["json_valid"] >= THRESHOLDS_R9["json_valid"]
@@ -2042,6 +2256,13 @@ def _chat_once(
     response_seed = _parse_int(headers.get("x-axiom-seed"))
     if response_seed is None:
         response_seed = _parse_int(headers.get("x_axiom_seed"))
+    verifier = body.get("x_axiom_verifier") if isinstance(body, dict) else None
+    if not isinstance(verifier, dict) and isinstance(message, dict):
+        # Фасад кладёт расширение на верхний уровень тела; поле сообщения — запас.
+        nested = message.get("x_axiom_verifier")
+        verifier = nested if isinstance(nested, dict) else None
+    if not isinstance(verifier, dict):
+        verifier = None
     return {
         "content": content if isinstance(content, str) else "",
         "error": None,
@@ -2049,6 +2270,8 @@ def _chat_once(
         "ttft_ms": ttft_ms,
         "completion_tokens": completion_tokens or 0,
         "seed": response_seed,
+        # ADR-088: решение верификатора фасада (S8 адверсариума: прежде терялось).
+        "verifier": verifier,
     }
 
 
@@ -2108,6 +2331,13 @@ def collect_samples(
             for message in record["messages"]:
                 if message.get("role") == "user":
                     user_text = str(message["content"])
+            # Ровно то, что уходит фасаду: по этим messages эвал считает
+            # множество id шагов — то же, что у верификатора фасада (ADR-088).
+            sent_messages = apply_render(
+                request_messages(record),
+                render,
+                max_chars=render_max_chars,
+            )
             if stub_responses is not None:
                 entry = stub_responses.get(str(record["id"]))
                 if entry is None:
@@ -2118,6 +2348,8 @@ def collect_samples(
                     "content": entry["content"],
                     "error": None,
                     "seed": None,
+                    # Кассета может нести записанное расширение фасада.
+                    "verifier": entry.get("verifier"),
                 }
                 latency = _stub_latency(entry)
             else:
@@ -2125,11 +2357,7 @@ def collect_samples(
                     opener,
                     base_url=base_url,
                     model=model,
-                    messages=apply_render(
-                        request_messages(record),
-                        render,
-                        max_chars=render_max_chars,
-                    ),
+                    messages=sent_messages,
                     seed=seed,
                     timeout=(
                         min(timeout, remaining)
@@ -2165,6 +2393,8 @@ def collect_samples(
                     "user_text": user_text,
                     "meta": record.get("meta", {}),
                     "think": think_info,
+                    "verifier": response.get("verifier"),
+                    "messages": sent_messages,
                 }
             )
         samples[role] = role_samples
@@ -2590,6 +2820,24 @@ def main(argv: Optional[list[str]] = None) -> int:
         pins["render_requested"] = args.render
         pins["render_source"] = render_source
 
+        # Режим верификатора R9 — значением (ADR-088, урок «пины — значения»):
+        # /health.role_verify фасада; без поля — off (фасад ревизии до offer-70).
+        verifier_effective = "off"
+        verifier_source = "assumed_off"
+        if live:
+            server_verify = server_role_verify(health)
+            if server_verify is not None:
+                verifier_effective = server_verify
+                verifier_source = "facade_health"
+            if verifier_effective != "off" and args.render != "facade":
+                raise InputError(
+                    f"--role-verify {verifier_effective}: приёмка под верификатором — "
+                    "только с --render facade (клиентский рендер лишает фасад "
+                    "исходного журнала; finding-43)"
+                )
+        pins["verifier"] = verifier_effective
+        pins["verifier_source"] = verifier_source
+
         can_collect = True
         if live:
             can_collect = bool(health and health["ok"]) and not any(
@@ -2717,6 +2965,44 @@ def main(argv: Optional[list[str]] = None) -> int:
                             )
                         )
 
+        if not live:
+            # Кассета: режим — из записанных расширений (значением), иначе off.
+            seen_modes = sorted(
+                {
+                    mode
+                    for block in roles_out.values()
+                    for mode in (block.get("verifier_modes") or {})
+                }
+            )
+            if len(seen_modes) == 1:
+                verifier_effective = seen_modes[0]
+                verifier_source = "stub_cassette"
+            pins["verifier"] = verifier_effective
+            pins["verifier_source"] = verifier_source
+        if live and can_collect:
+            r9_block = roles_out.get("R9")
+            r9_modes = (r9_block or {}).get("verifier_modes") or {}
+            for mode in sorted(r9_modes):
+                if mode != verifier_effective:
+                    stop_rules.append(
+                        stop_rule(
+                            "verifier_mode_mismatch",
+                            f"R9: x_axiom_verifier.mode={mode} ≠ "
+                            f"/health.role_verify={verifier_effective} (AD-11: пин "
+                            "значением, расхождение — не тихое)",
+                        )
+                    )
+            if verifier_effective != "off" and r9_block is not None and (
+                not r9_block["verifier_n"]
+            ):
+                stop_rules.append(
+                    stop_rule(
+                        "verifier_extension_missing",
+                        f"/health.role_verify={verifier_effective}, но ни один ответ "
+                        "R9 не несёт x_axiom_verifier — режим не подтверждён значением",
+                    )
+                )
+
         latency = latency_summary(latency_samples)
         latency["source"] = (
             "none"
@@ -2794,6 +3080,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             "render_requested": args.render,
             "render_source": render_source,
             "render_max_chars": DEFAULT_RENDER_MAX_CHARS,
+            "verifier": verifier_effective,
+            "verifier_source": verifier_source,
             "generated_at": datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat()
@@ -2873,6 +3161,22 @@ def main(argv: Optional[list[str]] = None) -> int:
             )
             + "\n"
         )
+        if "R9" in roles_out:
+            # ADR-088 п. 3: обслуживаемые метрики и метрики модели — рядом.
+            r9 = roles_out["R9"]
+            sys.stdout.write(
+                "eval_roles: r9 "
+                f"n={r9['n']} status_match={r9['status_match']:.6f} "
+                f"status_match_model={_format_optional_metric(r9['status_match_model'])} "
+                f"false_complete={r9['false_complete']} "
+                f"false_complete_model={r9['false_complete_model']} "
+                f"invented_step_refs={r9['invented_step_refs']} "
+                f"invented_step_refs_model={r9['invented_step_refs_model']} "
+                f"ref_masked_count={r9['ref_masked_count']} "
+                f"journal_found={_format_optional_metric(r9['journal_found'])} "
+                f"verifier={verifier_effective} "
+                f"codes={json.dumps(r9['verifier_codes'], sort_keys=True)}\n"
+            )
         if "R2" in roles_out:
             r2 = roles_out["R2"]
             win = r2["delta_vs_baseline"]["win"]

@@ -1,0 +1,13 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "axiom-sft-r9-v3-oracle",
+  "gpu_type": "GB10",
+  "gpu_hours_estimate": 2.6,
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "budget_method": "Смета до запуска (AD-8/C-041). Формула training-FLOPs 6·N·D с recompute здесь неприменима — стоимость задаёт замером шага (эмпирическая смета, как у v2d/v2e). SFT R9 v3-oracle = рецепт v2d (LR 2e-4, cosine, warmup 3 %, 4000 шагов, seq 512, база axiom-40m/step-00001221, qat on, чекпойнт каждые 200) на оракульном наборе train-oracle-v1 — против v2d меняется только цель ассистента (минимальный контракт оракула). Цена шага по факту: v2d — 0,84 с/шаг при seq 512 (reported; evidence/facts/gpu-runs-2026-11-28.json, журнал v2d в репозитории отсутствует); v2e — 1,62 с/шаг при seq 1024 (журнал v2e, измерено), линейная оценка для seq 512 — 0,81 с. SFT: 4000 × 0,84 ≈ 3360 с = 0,93 GPU-ч + токенизация/компиляция/чекпойнты (v2e: 81 с сверх train_seconds) → 1,13 GPU-ч (оценка v2d — 1,2). Приёмка A/B в той же сессии и раскладке — v3-oracle и v2d, n=150, guard r9, T=0, --render facade (фасад --role-render compact-v1): 2 × (загрузка ≈ 3 мин + 7–15 мин) → 0,5 GPU-ч с резервом ×2 (по смете axiom-eval-v2d-compact-r150). Ожидание ≈ 1,7 GPU-ч; лимит 2,6 GPU-ч на прогон целиком. CPU-часть (сборка и verify набора, аудит golden, журнал sft_roles) — 0 GPU-ч. Аренда запрещена (ADR-072), usd 0.",
+  "stop_rule": "фиксированные 4000 шагов (seq 512); чекпоинт каждые 200 (keep_last=3); превышение 2,6 GPU-ч суммарно (SFT + приёмка A/B) — стоп после ближайшего чекпойнта; приёмка — n=150, guard r9, T=0, --render facade при --role-render compact-v1 фасада, тот же golden (roles-v1-s1337/r9/golden.jsonl, abc3675d), первые 150, против v2d в той же сессии; пороги ROLES-IN-ARCHSPINE §7 (ADR-082 п. 6) не меняются; вердикт FAIL печатается как есть",
+  "created_at": "2026-11-29T15:22:10+00:00",
+  "approved_by": "architect — задание линии W2-12 (эксперимент B: SFT R9 на оракульных контрактах, ADR-086 п. 6; постановка владельца 29.11.2026 «A и B параллельно»); смета подготовлена исполнителем до запуска, старт прогона — за архитектором (AD-8/C-041)",
+  "generated_by": "tools/check_budget_gate.py"
+}

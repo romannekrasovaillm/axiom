@@ -1,0 +1,263 @@
+{
+ "schema": "axiom-w2-line-fact/1",
+ "date": "2026-11-29",
+ "line": "W2-12",
+ "experiment": "B — SFT R9 на минимальных оракульных контрактах",
+ "role": "implementation",
+ "gpu_used": false,
+ "subject": "Подготовка эксперимента B без запуска: сборщик набора, смета, план прогона, тесты. Против v2d меняется только цель ассистента.",
+ "status": "prepared_not_committed",
+ "status_detail": {
+  "prepared": true,
+  "gpu_run_executed": false,
+  "committed": false,
+  "commit_blocker": "в песочнице нет git-объектной базы (worktree без .git); файлы переданы списком с sha256"
+ },
+ "changed_vs_v2d": "target only (assistant.content = teacher_think.minimal_r9_contract(build_role_sft.oracle_status(visible journal)))",
+ "reuse": {
+  "oracle_status": "build_role_sft.oracle_status",
+  "journal": "teacher_think.journal_steps",
+  "contract": "teacher_think.minimal_r9_contract (тот же объект функции, что у tools/build_role_think_sft.py — контрольная нога ADR-086)",
+  "render": "role_render.render_compact (неподвижная точка на входе; сырой вход — только через build_role_sft.render_train_prompt с --allow-raw)",
+  "chat_layout": "net.data.message_token_mask — применяется стадией SFT к тем же messages"
+ },
+ "tests": {
+  "runner": "python3 -m unittest (stdlib; pytest и jax в песочнице отсутствуют)",
+  "modules": {
+   "tools/tests/test_build_r9_oracle_sft.py": {
+    "ran": 38,
+    "ok": 38,
+    "skipped": 1
+   },
+   "tools/tests/test_write_sft_roles_journal.py": {
+    "ran": 15,
+    "ok": 15,
+    "skipped": 0
+   },
+   "tools/tests/test_run_sft_r9_oracle_plan.py": {
+    "ran": 7,
+    "ok": 7,
+    "skipped": 0
+   }
+  },
+  "total": {
+   "ran": 60,
+   "ok": 60,
+   "skipped": 1,
+   "seconds": 13.224
+  },
+  "skipped_reason": "test_token_prefix_identical_under_message_token_mask — нужен jax; исполняется в venv кейса",
+  "guards_selftest": {
+   "check_stage_journal --selftest": "7/7",
+   "check_eval_comparability --selftest": "ok"
+  }
+ },
+ "realistic_fixture_run": {
+  "what": "build_role_sft.py на evidence/ репозитория (456 JSON) -> --roles r9 --n-r9 3000 --prompt-format compact -> build_r9_oracle_sft.py build -> verify",
+  "not_canonical_snapshot": true,
+  "train_compact_records": 2905,
+  "golden_records": 95,
+  "oracle_n": 2905,
+  "verify": "PASS (25/25)",
+  "truncated_records": 158,
+  "truncated_share": 0.054389,
+  "label_flips_vs_source": {
+   "count": 60,
+   "blocked->complete": 43,
+   "partial->complete": 17,
+   "in_truncated": 60,
+   "in_untruncated": 0
+  },
+  "input_groups": {
+   "groups": 123,
+   "extra_records": 309,
+   "conflicting_label_groups": 7,
+   "conflicting_label_records": 14
+  },
+  "window_proxy_len4_seq512": {
+   "source_target": {
+    "fits": 2881,
+    "target_cut": 24,
+    "no_target": 0
+   },
+   "oracle_target": {
+    "fits": 2905,
+    "target_cut": 0,
+    "no_target": 0
+   },
+   "target_tokens_p50": {
+    "source": 91,
+    "oracle": 25
+   }
+  },
+  "golden_audit_first150": {
+   "evaluated": 95,
+   "mismatch_label_vs_oracle_raw": 0,
+   "mismatch_label_vs_oracle_compact": 1,
+   "status_match_ceiling_compact": 0.989474
+  },
+  "seconds": {
+   "build_role_sft": 0.99,
+   "oracle_build": 1.65
+  },
+  "cross_check_with_known": {
+   "v1_truncated": "510 из 11 686 (4,36 %) — F-DA-11; здесь 5,44 %",
+   "v1_flips": "144, все в обрезанных — F-DA-11; здесь 60, все в обрезанных",
+   "v1_conflicting_groups": "22 группы / 49 записей — F-DA-11; здесь 7 / 14"
+  }
+ },
+ "plan": {
+  "tool": "tools/run_sft_r9_oracle.sh",
+  "dry_run": {
+   "rc": 0,
+   "stdout_lines": 55,
+   "stderr_lines": 0,
+   "commands_launched": 0,
+   "files_created": 0,
+   "proof": "тест с ловушками на PATH"
+  },
+  "stage_selection": {
+   "--only accept": "без run_sft_smoke.py",
+   "--only sft": "без eval_roles.py"
+  },
+  "exit_codes": {
+   "0": "исполнено и измерено",
+   "2": "аргументы",
+   "3": "лок занят",
+   "4": "карта занята",
+   "5": "вход/набор/рецепт",
+   "6": "SFT/журнал",
+   "7": "смета",
+   "8": "приёмка/сравнимость",
+   "9": "таймаут SFT"
+  },
+  "lock": "~/gb10-shared/.locks/axiom-r9-campaign-20261129.lock (flock -n, fd 9 наследуется нагрузкой)",
+  "sft": {
+   "command": "tools/run_sft_smoke.py --data data/r9-train-oracle-v1.jsonl --out evidence/runs/axiom-sft-r9-v3-oracle --steps 4000 --seq-len 512 --pool-docs <n> --doc-chars 0 --lr 2e-4 --warmup-ratio 0.03 --seed 1337 --config-path net/config-arch195m.json --qat-weights --ckpt-dir ~/gb10-shared/ckpt-v3-oracle/axiom-sft-r9-v3-oracle --save-every 200 --resume-from ~/gb10-shared/checkpoints/axiom-40m/step-00001221 --tokenizer ~/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model --json",
+   "env": {
+    "NET_JAX_BACKEND": "gpu",
+    "JAX_PLATFORMS": "cuda",
+    "JAX_DEFAULT_MATMUL_PRECISION": "highest",
+    "XLA_FLAGS": "--xla_gpu_deterministic_ops"
+   },
+   "timeout_s": 6000,
+   "canonical_checkpoint": "~/gb10-shared/checkpoints/sft-ckpt-v3-oracle"
+  },
+  "acceptance": {
+   "legs": {
+    "A": "v2d ~/gb10-shared/checkpoints/sft-checkpoints tree 834fe52e step 4000",
+    "B": "v3-oracle"
+   },
+   "facade_flags": [
+    "--prompt-format tokens",
+    "--role-render compact-v1",
+    "--decode-guard r9",
+    "--guard-temperature zero",
+    "--no-repeat-ngram 4",
+    "--role-max-tokens 256",
+    "--think-budget 0"
+   ],
+   "eval": "tools/eval_roles.py --render facade --roles r9 --n 150 --min-n 150 --decode-guard r9 --seed 1337 --expect-golden-sha256 abc3675d90f306557dd84959bad12c5e404250f229fc1d480f414d94cc14f6c2",
+   "golden": "roles-v1-s1337/r9/golden.jsonl, первые 150 (как в приёмке v2d)",
+   "comparability": "tools/check_eval_comparability.py --mode ab"
+  },
+  "pre_gpu_gates": [
+   "verify набора + sha файла + golden_check.status == ok (код 5)",
+   "аудит golden (CPU)",
+   "смета preflight (код 7)",
+   "сверка рецепта с журналом v2d, если задан (код 5)",
+   "nvidia-smi util < 10 %, нет процессов SFT/RL/фасада (код 4)",
+   "порт свободен (код 4)",
+   "flock кампании (код 3)"
+  ]
+ },
+ "budget": {
+  "file": "evidence/budget/axiom-sft-r9-v3-oracle.json",
+  "schema": "budget-estimate/v1",
+  "run_ref": "axiom-sft-r9-v3-oracle",
+  "gpu_type": "GB10",
+  "gpu_hours_estimate": 2.6,
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "created_at": "2026-11-29T15:22:10+00:00",
+  "generated_by": "tools/check_budget_gate.py",
+  "preflight": "PASS",
+  "verify": "PASS",
+  "expected_gpu_hours": 1.7,
+  "step_price": {
+   "v2d_seq512_s": 0.84,
+   "v2d_quality": "reported (журнала v2d в репозитории нет)",
+   "v2e_seq1024_s": 1.6206,
+   "v2e_quality": "measured (stage-journal)"
+  },
+  "naming_conflict": {
+   "instructed_file": "evidence/budget/axiom-sft-r9-v3-oracle-2026-11-29.json",
+   "instructed_run_ref": "axiom-sft-r9-v3-oracle",
+   "gate": "tools/check_budget_gate.py verify_run ищет evidence/budget/<run-ref>.json; validate_estimate требует run_ref == имя файла",
+   "evidence": "check_budget_gate.py --preflight axiom-sft-r9-v3-oracle-2026-11-29 -> rc 1 «смета отсутствует: запуск блокирован»",
+   "decision": "файл назван по run_ref (канонический контракт README evidence/budget)"
+  }
+ },
+ "spec_vs_code": [
+  {
+   "item": "--role-verify off фасада",
+   "fact": "флага нет в env/pocket_server.py (build_parser); встречается только в тексте задания",
+   "handling": "в план не включён; «меряем модель» — --think-budget 0, --guard-temperature zero, --role-render compact-v1"
+  },
+  {
+   "item": "seq 512 «как у v2d», источник — журнал v2e",
+   "fact": "журнал v2e: pool.seq_len = 1024; 512 — смета v2d и evidence/facts/gpu-runs-2026-11-28.json",
+   "handling": "план: 512; steps/lr/warmup/save_every/база — из журнала v2e; сверка с журналом v2d флагом --v2d-journal"
+  },
+  {
+   "item": "журнал стадии sft_roles",
+   "fact": "run_sft_smoke.py пишет stage: sft и смету sft-smoke-<дата>; производителя sft_roles в репозитории нет (W2-10 — только проверщик)",
+   "handling": "tools/write_sft_roles_journal.py; на журнале v2e производный журнал PASS у check_stage_journal (предупреждения: scale, determinism_pinned)"
+  },
+  {
+   "item": "пороги «ADR-082 §7»",
+   "fact": "в ADR-082 пороги — Decision п. 6",
+   "handling": "не менялись"
+  }
+ ],
+ "preregistration": {
+  "thresholds": "ROLES-IN-ARCHSPINE §7 / ADR-082 Decision п. 6 — не менялись",
+  "invented_per_answer_max": 0.1,
+  "false_complete_max": 0,
+  "status_match_baseline_v2d": 0.946667,
+  "status_match_half_width": 0.0356,
+  "status_match_min": 0.947,
+  "note": "границы «≈ 0» и «≈ 0,95» — операционализация исполнителя; заменяются архитектором только до запуска",
+  "confound": "оракульная цель короче шаблонной: при seq 512 в окно помещается больше целей, чем у v2d — вклад длины цели не отделим от снятия шаблонных фраз",
+  "floor": "обрезанные рендером golden-записи, где статус не выводим из показанного входа; измеряется audit --first 150 до прочтения результата"
+ },
+ "files_sha256": {
+  "tools/build_r9_oracle_sft.py": "d9179e659395655550e642806678ceeeaa5a292a8f4ab799edc2c3150fed9c54",
+  "tools/write_sft_roles_journal.py": "8006a24000872c14a1c5ebcf95252e8ecdec3e33e1952c397e467d0f1158e78d",
+  "tools/run_sft_r9_oracle.sh": "62cef458c171867038567b3bc04fef344283ee4652530267bd70c5d1e3120799",
+  "tools/tests/test_build_r9_oracle_sft.py": "7cff684da43c1cca898e42b4fa55852b1c19018b563e7d8f23035dc68574a2bc",
+  "tools/tests/test_write_sft_roles_journal.py": "af8d11e2917527948c20a08e90deb8f9b7828829126d168f4cc1610b2fa115e3",
+  "tools/tests/test_run_sft_r9_oracle_plan.py": "25a801f3b892d160c17a2cd0266e0d203b803c36900bc7c90b394742da0d1606",
+  "evidence/budget/axiom-sft-r9-v3-oracle.json": "72d8e4c4797dc622e39742ee248ed14742c229dca31fe8661f618df2dcb3d794",
+  "docs/reviews/W2-SFT-V3-ORACLE-PREP-2026-11-29.ru.md": "c11f81345af9a6714676e9bd8bd491275352b5c04e7184bd421c3ff236cbbb68"
+ },
+ "changed_paths": [
+  "tools/build_r9_oracle_sft.py",
+  "tools/write_sft_roles_journal.py",
+  "tools/run_sft_r9_oracle.sh",
+  "tools/tests/test_build_r9_oracle_sft.py",
+  "tools/tests/test_write_sft_roles_journal.py",
+  "tools/tests/test_run_sft_r9_oracle_plan.py",
+  "evidence/budget/axiom-sft-r9-v3-oracle.json",
+  "evidence/facts/w2-sft-v3-oracle-prep-2026-11-29.json",
+  "docs/reviews/W2-SFT-V3-ORACLE-PREP-2026-11-29.ru.md",
+  "docs/reviews/W2-SFT-V3-ORACLE-PREP-2026-11-29.board.jsonl"
+ ],
+ "limitations": [
+  "коммит не сделан: в песочнице нет git",
+  "токен-уровень идентичности префикса не исполнен здесь (нет jax) — тест пропущен, исполняется в venv кейса",
+  "канонический снапшот и golden не видны из песочницы: сборка на 11 686 записей, перевороты и потолок канонического golden — команды для архитектора",
+  "LR v2d — reported; план сверяет рецепт с журналом v2d, если он задан",
+  "нога A требует чекпойнт v2d на месте"
+ ]
+}

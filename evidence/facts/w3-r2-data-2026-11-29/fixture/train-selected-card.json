@@ -1,0 +1,82 @@
+{
+  "budget_tokens": 8000000,
+  "class_lists": {
+    "file_harness": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "grep",
+      "glob"
+    ],
+    "mode_tool": [
+      "spine_lint",
+      "fitness_check",
+      "adr_new",
+      "mode_status",
+      "kb_search"
+    ]
+  },
+  "class_source": "ADR-070 п.6 (набор схем R2 — пять MCP: fitness_check + 4) и ADR-089 п.3 (spine_lint, fitness_check, adr_new, mode_status, kb_search)",
+  "classes": {
+    "file_harness": {
+      "positives_selected": 100,
+      "positives_total": 100,
+      "tokens_selected": 16130
+    },
+    "mode_tool": {
+      "positives_selected": 40,
+      "positives_total": 40,
+      "tokens_selected": 6070
+    },
+    "other": {
+      "positives_selected": 20,
+      "positives_total": 20,
+      "tokens_selected": 2980
+    }
+  },
+  "created_at": "2026-11-30T03:32:14Z",
+  "dedup": {
+    "duplicates_dropped": 0,
+    "key": "meta.replica_sha256; при отсутствии признака — id (счётчик missing_replica_sha256 в карточке)",
+    "missing_replica_sha256": 600,
+    "prefer": "позитив важнее null; внутри — mode_tool, file_harness, other; затем sha256(seed|id|replica_sha256)",
+    "records_after_dedup": 600
+  },
+  "gates": {
+    "budget_ok": true,
+    "positives_all_selected": true
+  },
+  "input": {
+    "bytes": 676608,
+    "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/golden.jsonl",
+    "records": 600,
+    "sha256": "13a35a2e85bdf6a65bf6deabfbcb4e9dfbcdd30d5e9b2eb7879facb80d6c3afe"
+  },
+  "output": {
+    "bytes": 676608,
+    "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/train-selected.jsonl",
+    "records": 600,
+    "sha256": "d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c"
+  },
+  "schema": "axiom-r2-sft-selection-card/1",
+  "seed": 1337,
+  "selection": {
+    "budget_shortfall": false,
+    "null_selected": 440,
+    "null_skipped_by_budget": 0,
+    "null_total": 440,
+    "order": "positives first (mode_tool, file_harness, other), then null; within class sha256(seed|id|replica_sha256)",
+    "positives_dropped_by_budget": 0,
+    "positives_selected": 160,
+    "positives_total": 160
+  },
+  "token_measure": "len(content)/4: сумма len(content) по messages, деление на 4 (конвенция tools/collect_role_datasets.py)",
+  "tokens": {
+    "budget": 8000000,
+    "null": 63285,
+    "positives": 25180,
+    "selected": 88465,
+    "within_budget": true
+  },
+  "tool": "select_r2_sft"
+}

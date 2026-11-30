@@ -1,0 +1,331 @@
+{
+  "schema": "axiom-role-acceptance/1",
+  "prompt_version": "chat-v1",
+  "render": "none",
+  "render_requested": "none",
+  "render_source": "cli",
+  "render_max_chars": 1200,
+  "generated_at": "2026-11-30T03:22:52Z",
+  "model": "axiom-arch-slice",
+  "seed": 1337,
+  "n": 310,
+  "n_requested": 310,
+  "n_min": 150,
+  "requested_roles": [
+    "R2"
+  ],
+  "think_budget": 0,
+  "think_token_counter": "NOT_MEASURED",
+  "scope": "keyword_baseline",
+  "status": "FAIL",
+  "acceptance_status": "NOT_MEASURED",
+  "verdict": "FAIL",
+  "verdict_scope": "keyword_baseline",
+  "acceptance_eligible": false,
+  "diagnostic": false,
+  "not_measured_reasons": [
+    "model_not_measured"
+  ],
+  "stop_rules": [],
+  "measuring": {
+    "subject": "keyword_baseline",
+    "model_measured": false,
+    "answers_source": "none"
+  },
+  "pins": {
+    "backend": null,
+    "precision": null,
+    "determinism": null,
+    "seed": 1337,
+    "request_seed": 1337,
+    "temperature": 0.0,
+    "model": "axiom-arch-slice",
+    "base_url": null,
+    "server_prompt_format": "tokens",
+    "expected_prompt_format": "tokens",
+    "decode_guard": "r2",
+    "expected_decode_guard": "r2",
+    "server_role_max_tokens": 1024,
+    "server_no_repeat_ngram": 0,
+    "server_think_budget": 0,
+    "request_max_tokens": 1024,
+    "render": "none",
+    "timeout_seconds": 90.0,
+    "max_runtime_seconds": 0.0,
+    "warmup": true,
+    "warmup_timeout_seconds": 600.0,
+    "checkpoint": {
+      "path": null,
+      "tree_hash": null,
+      "sha256": null,
+      "step": null
+    },
+    "tokenizer": null,
+    "tokenizer_sha256": null,
+    "layout": {
+      "prompt_version": "chat-v1",
+      "prompt_format": "tokens",
+      "render": "none",
+      "render_max_chars": 1200
+    },
+    "config": "net/config-arch195m.json",
+    "process_env": {
+      "NET_JAX_BACKEND": null,
+      "JAX_PLATFORMS": null,
+      "JAX_DEFAULT_MATMUL_PRECISION": null,
+      "AXIOM_COMPUTE_DTYPE": null,
+      "XLA_FLAGS": null
+    },
+    "code_sha256": {
+      "tools/eval_roles.py": "0afa39fc68db8a6db0ebb09fa031c84f64c106376b0789ade20de017dadff855",
+      "env/pocket_server.py": "cfa26cf935e6a6ae68e3156c22f505029efc5a1d0aed899c82db7aeda411f1de"
+    },
+    "golden": {
+      "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/accept.jsonl",
+      "sha256": "bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894",
+      "expected_sha256": null,
+      "match": null,
+      "records_by_role": {
+        "R2": 310
+      }
+    },
+    "missing": [
+      "backend",
+      "precision",
+      "determinism",
+      "checkpoint.path",
+      "checkpoint.tree_hash",
+      "tokenizer"
+    ],
+    "complete": false,
+    "identity": {
+      "complete": false,
+      "missing": [
+        "checkpoint.path",
+        "checkpoint.tree_hash",
+        "checkpoint.sha256",
+        "checkpoint.step",
+        "tokenizer_sha256"
+      ]
+    },
+    "render_requested": "none",
+    "render_source": "cli"
+  },
+  "health": null,
+  "roles": {
+    "R2": {
+      "subject": "keyword_baseline",
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "tool_choice_accuracy": 0.464516,
+      "se": 0.028326,
+      "wilson_95": [
+        0.409771,
+        0.52013
+      ],
+      "n": 310,
+      "measured_n": 310,
+      "errors": 0,
+      "null_share": 0.464516,
+      "expected_null_share": 0.483871,
+      "invented_fields": 0,
+      "positives_n": 160,
+      "null_n": 150,
+      "positives_n_mode_tool": 40,
+      "positives_n_file_harness": 100,
+      "positives_n_other": 20,
+      "accuracy_pos_n_mode_tool": 20,
+      "accuracy_pos_n_file_harness": 0,
+      "accuracy_pos_n_other": 0,
+      "accuracy_pos_mode_tool": 0.5,
+      "accuracy_pos_file_harness": 0.0,
+      "accuracy_pos_other": 0.0,
+      "wilson_95_pos_mode_tool": [
+        0.351995,
+        0.648005
+      ],
+      "wilson_95_pos_file_harness": [
+        0.0,
+        0.036993
+      ],
+      "wilson_95_pos_other": [
+        0.0,
+        0.161125
+      ],
+      "classes": {
+        "mode_tool": {
+          "positives_n": 40,
+          "accuracy_pos_n": 20,
+          "accuracy_pos": 0.5,
+          "wilson_95_pos": [
+            0.351995,
+            0.648005
+          ],
+          "underpowered": true
+        },
+        "file_harness": {
+          "positives_n": 100,
+          "accuracy_pos_n": 0,
+          "accuracy_pos": 0.0,
+          "wilson_95_pos": [
+            0.0,
+            0.036993
+          ],
+          "underpowered": true
+        },
+        "other": {
+          "positives_n": 20,
+          "accuracy_pos_n": 0,
+          "accuracy_pos": 0.0,
+          "wilson_95_pos": [
+            0.0,
+            0.161125
+          ],
+          "underpowered": true
+        }
+      },
+      "underpowered": true,
+      "underpowered_by_class": {
+        "mode_tool": true,
+        "file_harness": true,
+        "other": true
+      },
+      "class_source": "ADR-070 п.6 (набор схем R2 — пять MCP: fitness_check + 4) и ADR-089 п.3 (spine_lint, fitness_check, adr_new, mode_status, kb_search)",
+      "class_lists": {
+        "mode_tool": [
+          "spine_lint",
+          "fitness_check",
+          "adr_new",
+          "mode_status",
+          "kb_search"
+        ],
+        "file_harness": [
+          "read_file",
+          "write_file",
+          "edit_file",
+          "grep",
+          "glob"
+        ]
+      },
+      "name_accuracy_pos": 0.5,
+      "name_accuracy_pos_n": 80,
+      "baseline_name_pos": 0.5,
+      "baseline_name_pos_n": 80,
+      "accuracy_pos": 0.125,
+      "accuracy_pos_n": 20,
+      "accuracy_pos_se": 0.026146,
+      "wilson_95_pos": [
+        0.082395,
+        0.18519
+      ],
+      "baseline_pos": 0.125,
+      "baseline_pos_n": 20,
+      "baseline_pos_se": 0.026146,
+      "baseline_pos_wilson_95": [
+        0.082395,
+        0.18519
+      ],
+      "delta_pos": 0.0,
+      "delta_pos_se": 0.036976,
+      "threshold_se_pos": 2.0,
+      "win_pos": null,
+      "win_pos_note": "subject=keyword_baseline: победа над базой не заявляется",
+      "argument_match": 0.125,
+      "argument_match_n": 20,
+      "argument_match_eligible_n": 160,
+      "argument_match_unusable_n": 0,
+      "argument_match_not_recorded_n": 0,
+      "argument_evidence_counts": {
+        "recorded": 120,
+        "recorded_empty": 20,
+        "empty_hash": 20,
+        "not_recorded": 0,
+        "missing": 0,
+        "other": 0
+      },
+      "null_precision": 0.444444,
+      "null_pred_n": 144,
+      "null_correct_n": 64,
+      "pass_criteria": {
+        "schema_valid": true,
+        "positives_n": true,
+        "accuracy_pos": false,
+        "argument_match": true,
+        "argument_match_eligible_n": true,
+        "invented_fields": true,
+        "win_pos": null
+      },
+      "baseline": {
+        "accuracy": 0.464516,
+        "se": 0.028326,
+        "wilson_95": [
+          0.409771,
+          0.52013
+        ],
+        "null_share": 0.464516
+      },
+      "delta_vs_baseline": {
+        "accuracy": 0.0,
+        "se": 0.040059,
+        "threshold_se": 2.0,
+        "win": null,
+        "note": "subject=keyword_baseline: модель не измерялась (нет --base-url/--stub-responses), победа >2 SE не заявляется"
+      },
+      "passed": false,
+      "think_budget": 0,
+      "think_present": "NOT_MEASURED",
+      "think_closed": "NOT_MEASURED",
+      "think_within_budget": "NOT_MEASURED",
+      "think_passed": "NOT_MEASURED",
+      "think_tokens": {
+        "p50": null,
+        "p95": null,
+        "n": 0,
+        "measure": "NOT_MEASURED"
+      },
+      "think_thresholds": {
+        "present": 0.95,
+        "closed": 0.95,
+        "within_budget": 0.95
+      },
+      "status": "FAIL"
+    }
+  },
+  "latency": {
+    "measured": false,
+    "samples": 0,
+    "ttft_ms": {
+      "median": null,
+      "p95": null
+    },
+    "tokens_per_sec": {
+      "median": null,
+      "p95": null
+    },
+    "call_seconds": {
+      "median": null,
+      "p95": null
+    },
+    "source": "none",
+    "failed_calls": 0,
+    "passed": null
+  },
+  "thresholds": {
+    "r2": {
+      "schema_valid": 0.9,
+      "tool_choice_accuracy": 0.8,
+      "invented_fields": 0,
+      "n_min": 150,
+      "win_se": 2.0
+    },
+    "latency": {
+      "tokens_per_sec": 130.0,
+      "ttft_ms": 2000.0,
+      "call_seconds": 90.0
+    },
+    "acceptance": {
+      "min_n": 150,
+      "volume_fixed": 150
+    }
+  }
+}

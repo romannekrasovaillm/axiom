@@ -1,0 +1,341 @@
+{
+  "schema": "axiom/w3-r2-data-evidence/1",
+  "date": "2026-11-30",
+  "mission": "W3-3",
+  "offer": "offer-72",
+  "status": "complete",
+  "changed": [
+    "tools/select_r2_sft.py",
+    "tools/build_r2_accept_set.py",
+    "tools/eval_roles.py",
+    "tools/tests/test_eval_roles.py",
+    "tools/tests/test_select_r2_sft.py",
+    "tools/tests/test_build_r2_accept_set.py",
+    "docs/reviews/W3-R2-DATA-2026-11-29.ru.md",
+    "docs/reviews/W3-R2-DATA-2026-11-29.board.jsonl",
+    "evidence/facts/w3-r2-data-2026-11-29.json",
+    "evidence/facts/w3-r2-data-2026-11-29/"
+  ],
+  "scope_note": "CPU only; real r2-mined-v2 is not mounted in the sandbox; all run numbers are on the deterministic fixture tools/tests/fixtures/r2_mined_v2_sample.py. Stand commands are in the report.",
+  "references": {
+    "adr_089": "docs/adr/ADR-089-rolevaya-model-v2-r2-r4-r9-na-odnom-nositele.md п.3, п.6",
+    "adr_070": "docs/adr/ADR-070-roli-pocket-modeli-v-archspine-r2-r9-r4-pervymi.md п.6",
+    "adr_071": "docs/adr/ADR-071-axiom-arch-195-9m-total-44-3m-active-vocab-48k.md",
+    "roles_spec": "docs/specs/ROLES-IN-ARCHSPINE.ru.md §7",
+    "as_6": "ADR-089 (допущение AS-6): режимных позитивов golden < 150, точность по целевой задаче неизмерима"
+  },
+  "real_corpus_facts": {
+    "corpus": "r2-mined-v2",
+    "train": {
+      "records": 21393,
+      "positives": 6804,
+      "null_share": 0.682,
+      "tokens_len4_approx": 11900000
+    },
+    "golden": {
+      "records": 2186,
+      "positives": 596,
+      "null_share": 0.727
+    },
+    "golden_refusal": {
+      "records": 50
+    },
+    "golden_positives_by_tool": {
+      "read_file": 274,
+      "edit_file": 114,
+      "write_file": 83,
+      "web_fetch": 32,
+      "grep": 17,
+      "web_search": 15,
+      "tool_search": 13,
+      "skill_load": 11,
+      "spine_lint": 10,
+      "subagent_list": 7,
+      "glob": 7,
+      "skill_search": 4,
+      "mode_status": 2,
+      "kb_search": 2,
+      "adr_new": 2,
+      "fitness_check": 2,
+      "discovery_run": 1
+    },
+    "golden_positives_by_class": {
+      "mode_tool": 18,
+      "file_harness": 495,
+      "other": 83
+    },
+    "class_underpowered": {
+      "mode_tool": true,
+      "file_harness": false,
+      "other": true
+    },
+    "real_accept_set_expected": {
+      "records": 746,
+      "positives": 596,
+      "null": 150,
+      "refusal_records": 50
+    }
+  },
+  "class_definition": {
+    "mode_tool": [
+      "spine_lint",
+      "fitness_check",
+      "adr_new",
+      "mode_status",
+      "kb_search"
+    ],
+    "file_harness": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "grep",
+      "glob"
+    ],
+    "other": "all positives outside the two explicit lists above",
+    "source": "ADR-070 п.6 (набор схем R2 — пять MCP: fitness_check + 4) и ADR-089 п.3 (spine_lint, fitness_check, adr_new, mode_status, kb_search)",
+    "code_source": "tools/eval_roles.py: R2_MODE_TOOL_SCHEMAS / R2_FILE_HARNESS_TOOLS / r2_tool_class"
+  },
+  "token_measure": "len(content)/4: сумма len(content) по messages, деление на 4 (конвенция tools/collect_role_datasets.py)",
+  "fixture_run": {
+    "fixture": "tools/tests/fixtures/r2_mined_v2_sample.py",
+    "golden_jsonl": "evidence/facts/w3-r2-data-2026-11-29/fixture/golden.jsonl",
+    "golden_sha256": "13a35a2e85bdf6a65bf6deabfbcb4e9dfbcdd30d5e9b2eb7879facb80d6c3afe",
+    "records": 600,
+    "positives": 160,
+    "null": 440,
+    "selection": {
+      "command": "python3 tools/select_r2_sft.py --input <golden.jsonl> --budget-tokens 8000000 --seed 1337 --out <train-selected.jsonl> --card <train-selected-card.json>",
+      "output": "evidence/facts/w3-r2-data-2026-11-29/fixture/train-selected.jsonl",
+      "output_sha256": "d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c",
+      "records": 600,
+      "tokens_selected": 88465,
+      "budget_tokens": 8000000,
+      "within_budget": true,
+      "positives_selected": 160,
+      "positives_total": 160,
+      "null_selected": 440,
+      "null_total": 440,
+      "duplicates_dropped": 0,
+      "missing_replica_sha256": 600,
+      "classes": {
+        "file_harness": {
+          "positives_selected": 100,
+          "positives_total": 100,
+          "tokens_selected": 16130
+        },
+        "mode_tool": {
+          "positives_selected": 40,
+          "positives_total": 40,
+          "tokens_selected": 6070
+        },
+        "other": {
+          "positives_selected": 20,
+          "positives_total": 20,
+          "tokens_selected": 2980
+        }
+      },
+      "gates": {
+        "budget_ok": true,
+        "positives_all_selected": true
+      }
+    },
+    "accept_set": {
+      "command": "python3 tools/build_r2_accept_set.py --golden <golden.jsonl> --out <accept.jsonl> --out-refusal <accept-refusal.jsonl> --card <accept-card.json> --seed 1337 --min-null 150",
+      "output": "evidence/facts/w3-r2-data-2026-11-29/fixture/accept.jsonl",
+      "output_sha256": "bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894",
+      "records": 310,
+      "positives": 160,
+      "null_selected": 150,
+      "null_pool": 440,
+      "refusal_output": "evidence/facts/w3-r2-data-2026-11-29/fixture/accept-refusal.jsonl",
+      "refusal_records": 0,
+      "refusal_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "classes": {
+        "file_harness": {
+          "positives_n": 100,
+          "records_in_accept": 100
+        },
+        "mode_tool": {
+          "positives_n": 40,
+          "records_in_accept": 40
+        },
+        "other": {
+          "positives_n": 20,
+          "records_in_accept": 20
+        }
+      },
+      "null_in_accept": 150,
+      "gates": {
+        "all_positives_included": true,
+        "golden_refusal_disjoint_by_id": true,
+        "golden_refusal_separate": true,
+        "null_min_met": true
+      },
+      "note": "фикстура не содержит golden_refusal; отдельный выход создан пустым, сборщик проверен тестом на 5 refusal-записях",
+      "class_enum": [
+        "mode_tool",
+        "file_harness",
+        "other"
+      ],
+      "null_class_note": "null-записи несут class=other (catch-all) и kind=null; сводка classes считает только позитивы, null учтён в null_in_accept"
+    }
+  },
+  "v0_keyword_baseline": {
+    "command": "python3 tools/eval_roles.py --golden <accept.jsonl> --roles r2 --n 310 --out <v0-eval.json>",
+    "exit_code": 1,
+    "exit_note": "FAIL ожидаем: keyword-база не набирает accuracy_pos >= 0.80 и не заполняет аргументы",
+    "subject": "keyword_baseline",
+    "n": 310,
+    "positives_n": 160,
+    "null_n": 150,
+    "schema_valid": 1.0,
+    "invented_fields": 0,
+    "accuracy_pos": 0.125,
+    "accuracy_pos_n": 20,
+    "wilson_95_pos": [
+      0.082395,
+      0.18519
+    ],
+    "accuracy_pos_mode_tool": 0.5,
+    "accuracy_pos_file_harness": 0.0,
+    "accuracy_pos_other": 0.0,
+    "positives_n_mode_tool": 40,
+    "positives_n_file_harness": 100,
+    "positives_n_other": 20,
+    "wilson_95_pos_mode_tool": [
+      0.351995,
+      0.648005
+    ],
+    "wilson_95_pos_file_harness": [
+      0.0,
+      0.036993
+    ],
+    "wilson_95_pos_other": [
+      0.0,
+      0.161125
+    ],
+    "argument_match": 0.125,
+    "argument_match_n": 20,
+    "argument_match_eligible_n": 160,
+    "null_precision": 0.444444,
+    "null_pred_n": 144,
+    "null_correct_n": 64,
+    "underpowered": true,
+    "underpowered_by_class": {
+      "mode_tool": true,
+      "file_harness": true,
+      "other": true
+    },
+    "passed": false
+  },
+  "determinism": {
+    "outputs": {
+      "train-selected.jsonl": {
+        "run1": "d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c",
+        "run2": "d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c",
+        "identical": true
+      },
+      "accept.jsonl": {
+        "run1": "bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894",
+        "run2": "bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894",
+        "identical": true
+      },
+      "accept-refusal.jsonl": {
+        "run1": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "run2": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "identical": true
+      }
+    },
+    "cards": {
+      "train-selected-card.json": {
+        "run1_created_at": "2026-11-30T03:32:14Z",
+        "run2_created_at": "2026-11-30T03:32:14Z",
+        "equal_except_created_at": true
+      },
+      "accept-card.json": {
+        "run1_created_at": "2026-11-30T03:32:14Z",
+        "run2_created_at": "2026-11-30T03:32:14Z",
+        "equal_except_created_at": true
+      }
+    }
+  },
+  "verify": {
+    "select_corrupt": {
+      "exit": 1,
+      "stdout": "select_r2_sft: verify FAIL: sha256 выхода 89843a650220208711d372c52943a2249daeb1c539356b025eaf2620ec0da615 != карточки d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c\nselect_r2_sft: verify FAIL: выход не совпадает с повторным отбором (детерминизм)",
+      "expect_exit": 1
+    },
+    "accept_corrupt": {
+      "exit": 1,
+      "stdout": "build_r2_accept_set: verify FAIL: sha256 accept 0f4e2182bd6b184bcd36afa95d63c9a28bbef1ea7735de0a7d6b6f5c4a7fe1e3 != карточки bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894\nbuild_r2_accept_set: verify FAIL: набор не совпадает с повторной сборкой (детерминизм)",
+      "expect_exit": 1
+    },
+    "select_ok": {
+      "exit": 0,
+      "stdout": "select_r2_sft: verify OK records=600 sha256=d6867b43b15952e51d45365ac6d280e76d81791f31b3a7c49459f474b6c7633c"
+    },
+    "accept_ok": {
+      "exit": 0,
+      "stdout": "build_r2_accept_set: verify OK accept=310 refusal=0"
+    }
+  },
+  "tests": {
+    "command": "python3 -m pytest tools/tests/test_eval_roles.py tools/tests/test_select_r2_sft.py tools/tests/test_build_r2_accept_set.py -q",
+    "result": "58 passed",
+    "modules_importing_eval_roles": "187 passed (11 modules: eval_roles, identity, render, think, comparability, R9 A/B, role_oracle, role_think, run_journal, gen_rollouts, build_r4_golden)",
+    "counterexamples": {
+      "always_null": "test_r2_counterexample_always_null_fails — PASS (метрика даёт FAIL)",
+      "empty_arguments": "test_r2_counterexample_correct_name_empty_arguments_fails — PASS",
+      "partial_coverage": "test_r2_counterexample_partial_positive_coverage_fails — PASS"
+    },
+    "full_suite_note": "полный tools/tests в песочнице имеет предсуществующий долг окружения: gitdir отсутствует, numpy/JAX не установлены; снимок 118 failed / 1656 passed / 28 skipped / 8 errors при исключении четырёх несобираемых модулей. Ни один падающий модуль не импортирует изменённый код.",
+    "thresholds_test": "test_r2_thresholds_unchanged_by_class_breakdown — THRESHOLDS_R2 прежние",
+    "reward_isolation": {
+      "command": "python3 tools/check_reward_isolation.py",
+      "exit": 0,
+      "verdict": "PASS",
+      "violations": 0,
+      "note": "SCAN-FALLBACK-FILESYSTEM: git недоступен, гейт не красит"
+    }
+  },
+  "hygiene": {
+    "C-007": {
+      "checked": "docs/reviews/W3-R2-DATA-2026-11-29.ru.md",
+      "forbidden": "C-007 pattern (CONSTRAINTS.yaml)",
+      "hits": 0
+    },
+    "C-054": {
+      "checked": "docs/reviews/W3-R2-DATA-2026-11-29.ru.md (evidence/** исключён правилом)",
+      "forbidden": "/home/(roman|nekrasov).../",
+      "hits": 0
+    },
+    "C-011": {
+      "checked": "новые md/json артефакты",
+      "forbidden": "ключ/секрет >=20 символов",
+      "hits": 0
+    }
+  },
+  "constraints": {
+    "gpu_used": false,
+    "env_touched": false,
+    "teacher_modules_touched": false,
+    "evaluate_r9_or_chat_once_touched": false,
+    "latency_passed_touched": false,
+    "thresholds_r2_unchanged": true,
+    "mixed_accuracy_pos_is_verdict_metric": true,
+    "golden_not_in_train": true,
+    "refusal_separate": true
+  },
+  "stand_commands": [
+    "python3 tools/select_r2_sft.py --input ~/gb10-shared/datasets/r2-mined-v2/train.jsonl --budget-tokens 8000000 --seed 1337 --out ~/gb10-shared/datasets/r2-mined-v2-sft-v3/train-selected.jsonl --card ~/gb10-shared/datasets/r2-mined-v2-sft-v3/train-selected-card.json",
+    "python3 tools/select_r2_sft.py --verify --input ~/gb10-shared/datasets/r2-mined-v2/train.jsonl --out ~/gb10-shared/datasets/r2-mined-v2-sft-v3/train-selected.jsonl --card ~/gb10-shared/datasets/r2-mined-v2-sft-v3/train-selected-card.json",
+    "python3 tools/build_r2_accept_set.py --golden ~/gb10-shared/datasets/r2-mined-v2/golden.jsonl --refusal ~/gb10-shared/datasets/r2-mined-v2/golden_refusal.jsonl --out ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept.jsonl --out-refusal ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept-refusal.jsonl --card ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept-card.json --seed 1337 --min-null 150",
+    "python3 tools/build_r2_accept_set.py --verify --golden ~/gb10-shared/datasets/r2-mined-v2/golden.jsonl --refusal ~/gb10-shared/datasets/r2-mined-v2/golden_refusal.jsonl --out ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept.jsonl --out-refusal ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept-refusal.jsonl --card ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept-card.json",
+    "python3 tools/eval_roles.py --golden ~/gb10-shared/datasets/r2-mined-v2-sft-v3/accept.jsonl --roles r2 --n 746 --out ~/gb10-shared/datasets/r2-mined-v2-sft-v3/v0-accept.json"
+  ],
+  "open_items": [
+    "Реальный r2-mined-v2 не смонтирован в песочнице: числа отбора/приёмки/V0 получены на фикстуре 600 записей.",
+    "AS-6: на реальном golden режимных позитивов 18 (<150), поэтому accuracy_pos_mode_tool underpowered; смешанная accuracy_pos остаётся главной для вердикта.",
+    "Приёмку контура (spine control check --baseline ...) исполняет оркестратор: команда spine в песочнице отсутствует."
+  ]
+}

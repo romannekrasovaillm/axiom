@@ -1,0 +1,2567 @@
+{
+  "accept": {
+    "bytes": 362114,
+    "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/accept.jsonl",
+    "records": 310,
+    "sha256": "bf20156a3cabe16ce2f56b142ab1e4b2b7f409507b37d9a55f43fb804b737894"
+  },
+  "class_enum": [
+    "mode_tool",
+    "file_harness",
+    "other"
+  ],
+  "class_lists": {
+    "file_harness": [
+      "read_file",
+      "write_file",
+      "edit_file",
+      "grep",
+      "glob"
+    ],
+    "mode_tool": [
+      "spine_lint",
+      "fitness_check",
+      "adr_new",
+      "mode_status",
+      "kb_search"
+    ]
+  },
+  "class_source": "ADR-070 п.6 (набор схем R2 — пять MCP: fitness_check + 4) и ADR-089 п.3 (spine_lint, fitness_check, adr_new, mode_status, kb_search)",
+  "classes": {
+    "file_harness": {
+      "positives_n": 100,
+      "records_in_accept": 100
+    },
+    "mode_tool": {
+      "positives_n": 40,
+      "records_in_accept": 40
+    },
+    "other": {
+      "positives_n": 20,
+      "records_in_accept": 20
+    }
+  },
+  "created_at": "2026-11-30T03:32:44Z",
+  "gates": {
+    "all_positives_included": true,
+    "golden_refusal_disjoint_by_id": true,
+    "golden_refusal_separate": true,
+    "null_min_met": true
+  },
+  "golden": {
+    "bytes": 676608,
+    "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/golden.jsonl",
+    "records": 600,
+    "sha256": "13a35a2e85bdf6a65bf6deabfbcb4e9dfbcdd30d5e9b2eb7879facb80d6c3afe"
+  },
+  "golden_counts": {
+    "null": 440,
+    "positives": 160,
+    "records": 600
+  },
+  "min_null": 150,
+  "null_class_note": "null-записи несут class=other (catch-all) и kind=null; сводка classes считает только позитивы, null учтён в null_in_accept",
+  "null_in_accept": 150,
+  "records": [
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-fc642a9bc2e4",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-2bd623a9c90f",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-9f86e3fae39f",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-2bc573681f45",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-18aa10378816",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-577a77c7a9fa",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-68c503e9c2af",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-b8e305548bec",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-90a1e6a4ab4f",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-19be1c2ce504",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-ba2e0c252720",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-fb5c6399aa64",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-e71cda00359e",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-cac1d26ecbe6",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-6c1d150635f6",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-75e2f4355406",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-90dbf5df506f",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-c82a847bdb1f",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-9693bdcf5f24",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-0ff16ec24173",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-9c3ede2c7c7a",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-c89c73ddd17a",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-1cd358fcb4e6",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-fd13b983b9f9",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-99fe29296448",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-a8159e861c97",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-8bbef1a4c258",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-f8cb0028a681",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-59bee89133b6",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-f474ee3606be",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-5095aa7b151a",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-da9e9d994f9a",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-6a41c0d61afa",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-7c20c6f5c4b0",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-fa8240625609",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-d7053e88b653",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 150
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-9bc7ef39e60a",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-891e7397c047",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-02fa0c7fde72",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 153
+    },
+    {
+      "class": "mode_tool",
+      "expected_name": "mode_status",
+      "id": "r2-31d7ccf05fbe",
+      "kind": "positive",
+      "positive_class": "mode_tool",
+      "tokens": 154
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-322afbfc7191",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-e4adb45bfe4c",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-67e6bdda8f4a",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-d97fe78aaa40",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-8b298c41d80f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-e247bb038d18",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-201a3592b8e7",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-ab9c2fde5e0e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-160d8dc64b42",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-e36cdff60260",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-1b876f573069",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-a3f1f15618d3",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-f9b03413a49e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-8efc07e4b33b",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-72154c00971e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-e08559f54f9c",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-a88323b5383e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-89974b4b6c5e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-12de0c5cb8d5",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-4723453eb64d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-5567524969b9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-5f33028672b2",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-406c894baea7",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-cc8eca58c87a",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-bcf076fa1e26",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-484a75d72ec8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-c48a7b6b51c9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-060bfffe64c9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-e30d12e9c2c0",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-fa8179fb2ec9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-3ffff6859b1d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-b57c8c0614bb",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-94eb9d1deea8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-9964f7163462",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-a7c7aa891621",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-a06323cd04f3",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-c183f86eddf6",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-2b8e52aee0ef",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-8ea867d72d6f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-45115ad7689c",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-83e394809588",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-894597a4df35",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-b0cc15120378",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-c9c4eaeb83b7",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-67a26fe603eb",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-49c9efd19044",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-3b789a344c7e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-2bb24f95270f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-3b2edf495ceb",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-1933241a027a",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-09964d02de88",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-db3be41baaad",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-c0c0c979b695",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-48afd3f410e3",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-1a095137af88",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-dfb19c972c2f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-66d9463de17d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-84249451db1a",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-5598a46d0ec6",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-59aad6f6b8a9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-1af0d208ad7d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-d07aa511727d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-6a9752921e9b",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-f3df202b71eb",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-3e275cfddc2b",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-ee32c5845b05",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-6316238be47f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-da66244ff55f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-1a5300dc2f91",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-e5a1035da2e8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-3ddb94a06978",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-37f61cb51487",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-fd2996df483e",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 165
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-be6e636c0569",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-94fa1663daf0",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-7e8bae27f769",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-070e2561318f",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-c2bdd6a3d77d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-b4614475eae9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-7ef588958a7d",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-73bbae75ff68",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-9030e3b8e341",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-ca956738d9e8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-4ca7d59d28a5",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-a9cafc2b91c1",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-ced067a41e3b",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-fa5737a873b6",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 152
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-65daa413ec5c",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-facbf4ae06c8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-71b252a9c96b",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 160
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "grep",
+      "id": "r2-680ac134f013",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-d604be0d8f58",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "write_file",
+      "id": "r2-4dea6377a247",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 162
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-d03a07f4f5c8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-62b05870eea9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-c7121f3a2928",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 158
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "glob",
+      "id": "r2-e908a0cfe3a8",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 153
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-a9f19ac8dcd4",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "read_file",
+      "id": "r2-ef562209f3f9",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 163
+    },
+    {
+      "class": "file_harness",
+      "expected_name": "edit_file",
+      "id": "r2-d1583ef94dce",
+      "kind": "positive",
+      "positive_class": "file_harness",
+      "tokens": 175
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-fa427e0395f0",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-fe58dcd6553c",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-123584a3c5ab",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-d21025f970d4",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-bc58b93d5899",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-729b2992daab",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-9741a512dd0b",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-e025a318652a",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-2589030f4d7a",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-db6561760b86",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-38f9b9788ad4",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-86b83a67651c",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-3e7230232b9c",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-a743fca3753a",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-3a3cb69ceeaa",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-757732295a81",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-fd3ee2e828dc",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-f843af6342c0",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-05710e79a35e",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": "adr_registry",
+      "id": "r2-14214dc289b1",
+      "kind": "positive",
+      "positive_class": "other",
+      "tokens": 149
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8dfb1950af74",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-627360ce649c",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-58b8331877b9",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-af269b022327",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-0288e263e666",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-13e0b0cf81e2",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-b1e6c978c3d2",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f9177cfc3d9c",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f813eb7d6e5c",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-82d201c8939d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-6c6186dad9c1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-5d5fc5e80b95",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e5bed5d6083e",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-36f8c438de71",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-259f8e36215e",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-0455eae6a177",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-c1956f68b427",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8df09064d7ce",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-26b82b685c67",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f8450745dd5e",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-1d515a46390d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-789aa133bc2d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-26fddecd48ce",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-30985cbd2415",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-1ed9c578f0ab",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8020bd5f4ecc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-be98d95eccbe",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-af33a8255b6f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-657ca83bca66",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-c25704c05ecf",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e96deb72c41d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-a0014eb98fc3",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-2df69b5b4b79",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-1d4028389f27",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f9404a88e044",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e3347db66024",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-837f945bdf28",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-1fb3e11d98fc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-55a15b4eccd1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-7c69f68ec641",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-028a2a78a68c",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-3720d54acad1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-d703b1b7ded4",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-030d67027989",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4c217eb985f0",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-3ddb55f8507f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9ee0aff4f2c7",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f5d3e012a473",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-aef2438c4cbc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-0a8aaa60a481",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-7c3a09fd2cf0",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-223ffecbe6c9",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4a1d5065dba9",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-b3ed14fc2616",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-a97f6dd55570",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f72fc21e5acc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-45f00f9e809b",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9a8689f83ceb",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f04de9163e70",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8c47314a264d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-09f20543b8b7",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-a618724845d8",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-94881869fc68",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-10f08bd41a00",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9f0d7532a183",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e7e157c15aec",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ae2940ef3e41",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-dd9f9b8ec4c9",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4b908f213351",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-bfc58b855aad",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ba6ee38635fd",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f700c003e392",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-7171b8a4e11d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-d72830cbc73f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ddd03877d619",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-b33f818f587e",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9775f93577a4",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-bfd044b11208",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-51eefea2c6e3",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-66f3ca6ecb15",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f6de59d531c8",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-5f978faaa0d5",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-739315ab21a6",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f884e47a628f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-0a1ab98ae684",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-2d7206852d0f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-db843ebf91bb",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-c47b65a84262",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-df9ef359c428",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-d6d6367233c6",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-bdd016abf76a",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-471f6c90f806",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-081c1e4d4562",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e4a9433f264b",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-b48effa7fbfe",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-1001d6e7a3fc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-c413d42698e1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-88faca65cbb8",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-2f0457a76975",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-10a6d2577a98",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-278911e2e4fb",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e1cbb276421b",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-37fd8e859b65",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-96b00984e649",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-5305e70722e4",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-a1a41f215f00",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-d5606e110395",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-f035c73f14a8",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-45147dd6aa8d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-edd72ae0b9f1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-928dfab5d86a",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-b97dd65629ed",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-cef45429b44d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-be0a3db3dab1",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-13b4094cde68",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-47c4924bbb86",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4fbdaf879220",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9438c5645fc6",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-e6d998b4ebd2",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-aab92dfe8734",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-76b757869913",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-0d6f4de5c4ea",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-faca1077238e",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-adca6425f109",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ace911758e83",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ac4bfbb24cec",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 145
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-03cdf138ea8a",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-18990ebfeff4",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-7effb31549fd",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-840909c0bcdc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-303b37fc0c5a",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-eec9bc1072ba",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 140
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-eae146bc2fb7",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9e828012fc13",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-40db418b50e6",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-5cd9e79a081f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-86033a7dc24f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8a2272d3cd79",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-5420d0e6c27f",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-007f083a4990",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4b9ba9e2b57a",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-492aa0819730",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9c214c3bf23d",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 142
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-6458ca0d50b2",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-4422a74ef337",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-8dae59628477",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-a166c1ae1722",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 146
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-ad8441009400",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 147
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-938b12d2603c",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 144
+    },
+    {
+      "class": "other",
+      "expected_name": null,
+      "id": "r2-9f992749ecbc",
+      "kind": "null",
+      "positive_class": null,
+      "tokens": 143
+    }
+  ],
+  "refusal": {
+    "bytes": 0,
+    "input_path": null,
+    "input_sha256": null,
+    "path": "evidence/facts/w3-r2-data-2026-11-29/fixture/accept-refusal.jsonl",
+    "provided": false,
+    "records": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "schema": "axiom-r2-accept-set-card/1",
+  "seed": 1337,
+  "selection": {
+    "null_pool": 440,
+    "null_requested": 150,
+    "null_selected": 150,
+    "null_shortfall": false,
+    "order": "all positives (mode_tool, file_harness, other), then null sample sha256(seed|id|replica_sha256)",
+    "positives_included": 160
+  },
+  "tool": "build_r2_accept_set"
+}

@@ -1526,3 +1526,126 @@ def test_environment_pin_mismatch_is_detected(monkeypatch) -> None:
     mismatches = eval_roles.environment_pin_mismatches(args)
     assert any("NET_JAX_BACKEND" in item for item in mismatches)
     assert any("JAX_PLATFORMS" in item for item in mismatches)
+
+
+# --------------------------------------------------------------------------- #
+# W3-3 (offer-72): разрез позитивов R2 по классам инструментов
+# --------------------------------------------------------------------------- #
+
+
+def _r2_full(golden: list[dict]) -> list[dict]:
+    return [
+        {
+            "id": record["id"],
+            "content": json.dumps(
+                record["meta"]["expected"], ensure_ascii=False
+            ),
+        }
+        for record in golden
+    ]
+
+
+def test_r2_class_breakdown_mode_tool_is_underpowered(capsys) -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = [
+            _r2_record(
+                index,
+                {"name": "read_file", "arguments": {"path": "docs/spec.md"}},
+                R2_EASY,
+            )
+            for index in range(150)
+        ] + [
+            _r2_record(
+                150 + index,
+                {"name": "spine_lint", "arguments": {"path": "."}},
+                R2_EASY,
+            )
+            for index in range(20)
+        ]
+        code, report, _ = _run(
+            tmp, golden, _r2_full(golden), roles="r2", n=170
+        )
+        assert code == 0, report
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 170
+        assert r2["positives_n_file_harness"] == 150
+        assert r2["accuracy_pos_file_harness"] == 1.0
+        assert r2["wilson_95_pos_file_harness"][1] == 1.0
+        assert r2["positives_n_mode_tool"] == 20
+        assert r2["accuracy_pos_mode_tool"] == 1.0
+        assert r2["underpowered_by_class"]["file_harness"] is False
+        assert r2["underpowered_by_class"]["mode_tool"] is True
+        assert r2["underpowered"] is True
+        assert r2["class_lists"]["mode_tool"] == list(
+            eval_roles.R2_MODE_TOOL_SCHEMAS
+        )
+        assert r2["class_lists"]["file_harness"] == list(
+            eval_roles.R2_FILE_HARNESS_TOOLS
+        )
+        assert "ADR-070" in r2["class_source"]
+        captured = capsys.readouterr().out
+        assert "r2-class mode_tool positives_n=20" in captured
+        assert "r2-class file_harness positives_n=150" in captured
+        assert "r2-underpowered overall=true" in captured
+
+
+def test_r2_class_breakdown_all_classes_powered_is_not_underpowered() -> None:
+    with tempfile.TemporaryDirectory() as raw_tmp:
+        tmp = Path(raw_tmp)
+        golden = []
+        index = 0
+        for name, arguments in (
+            ("read_file", {"path": "docs/spec.md"}),
+            ("spine_lint", {"path": "."}),
+            ("subagent_list", {}),
+        ):
+            for _ in range(150):
+                golden.append(
+                    _r2_record(
+                        index,
+                        {"name": name, "arguments": dict(arguments)},
+                        R2_EASY,
+                    )
+                )
+                index += 1
+        code, report, _ = _run(
+            tmp, golden, _r2_full(golden), roles="r2", n=450
+        )
+        assert code == 0, report
+        r2 = report["roles"]["R2"]
+        assert r2["positives_n"] == 450
+        assert r2["positives_n_mode_tool"] == 150
+        assert r2["positives_n_file_harness"] == 150
+        assert r2["positives_n_other"] == 150
+        assert r2["accuracy_pos_mode_tool"] == 1.0
+        assert r2["accuracy_pos_file_harness"] == 1.0
+        assert r2["accuracy_pos_other"] == 1.0
+        assert r2["underpowered_by_class"] == {
+            "mode_tool": False,
+            "file_harness": False,
+            "other": False,
+        }
+        assert r2["underpowered"] is False
+
+
+def test_r2_tool_class_explicit_lists() -> None:
+    assert eval_roles.r2_tool_class("spine_lint") == "mode_tool"
+    assert eval_roles.r2_tool_class("fitness_check") == "mode_tool"
+    assert eval_roles.r2_tool_class("adr_new") == "mode_tool"
+    assert eval_roles.r2_tool_class("mode_status") == "mode_tool"
+    assert eval_roles.r2_tool_class("kb_search") == "mode_tool"
+    assert eval_roles.r2_tool_class("read_file") == "file_harness"
+    assert eval_roles.r2_tool_class("edit_file") == "file_harness"
+    assert eval_roles.r2_tool_class("web_fetch") == "other"
+    assert eval_roles.r2_tool_class(None) == "other"
+
+
+def test_r2_thresholds_unchanged_by_class_breakdown() -> None:
+    assert eval_roles.THRESHOLDS_R2 == {
+        "schema_valid": 0.90,
+        "tool_choice_accuracy": 0.80,
+        "invented_fields": 0,
+        "n_min": 150,
+        "win_se": 2.0,
+    }

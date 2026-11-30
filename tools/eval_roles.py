@@ -22,7 +22,11 @@
   число сочинённых полей; метрика B1 — ``positives_n`` / ``null_n``,
   ``accuracy_pos`` (полный вызов на позитивах), ``baseline_pos``,
   ``argument_match`` (аргументы на записях с пригодным evidence),
-  ``null_precision`` и победа >2 SE по позитивам.  Если модель не задана
+  ``null_precision`` и победа >2 SE по позитивам.  Позитивы разрезаются по
+  классам ``mode_tool`` / ``file_harness`` / ``other`` (явные списки
+  ``R2_MODE_TOOL_SCHEMAS``/``R2_FILE_HARNESS_TOOLS``); ``underpowered``
+  печатается, когда позитивов класса меньше приёмочного объёма 150 (AS-6).
+  Если модель не задана
   (``--base-url``/``--stub-responses`` отсутствуют), для R2 измеряется сама
   keyword-база: отчёт помечается ``subject=keyword_baseline`` и победа
   модели над базой не заявляется (``not_measured``);
@@ -193,6 +197,48 @@ THRESHOLDS_R2 = {
     "n_min": 150,
     "win_se": 2.0,
 }
+
+#: Режимные инструменты R2 — пять схем MCP (ADR-070 п. 6: ``fitness_check``
+#: 55/88 + 4; ADR-089 п. 3 перечисляет их явно).  Это целевая задача роли:
+#: вызов инструмента режима ArchSpine, а не файловой обвязки.
+R2_MODE_TOOL_SCHEMAS: tuple[str, ...] = (
+    "spine_lint",
+    "fitness_check",
+    "adr_new",
+    "mode_status",
+    "kb_search",
+)
+
+#: Файловый харнесс R2 — файловые инструменты обвязки.  Разрез нужен, чтобы
+#: не выдавать точность на ``read_file``/``glob`` за точность целевой задачи
+#: (ADR-089 п. 3, допущение AS-6).
+R2_FILE_HARNESS_TOOLS: tuple[str, ...] = (
+    "read_file",
+    "write_file",
+    "edit_file",
+    "grep",
+    "glob",
+)
+
+R2_TOOL_CLASSES: tuple[str, ...] = ("mode_tool", "file_harness", "other")
+R2_CLASS_SOURCE = (
+    "ADR-070 п.6 (набор схем R2 — пять MCP: fitness_check + 4) и "
+    "ADR-089 п.3 (spine_lint, fitness_check, adr_new, mode_status, kb_search)"
+)
+
+
+def r2_tool_class(name: Optional[str]) -> str:
+    """Класс позитива R2 по имени эталонного инструмента.
+
+    ``mode_tool`` — пять схем MCP режима (ADR-070 п. 6, ADR-089 п. 3);
+    ``file_harness`` — файловые инструменты обвязки; ``other`` — остальные.
+    Классификация механическая: списки выше — единственный источник.
+    """
+    if name in R2_MODE_TOOL_SCHEMAS:
+        return "mode_tool"
+    if name in R2_FILE_HARNESS_TOOLS:
+        return "file_harness"
+    return "other"
 
 #: Z-квантиль 95% (двусторонний) для интервала Уилсона.
 WILSON_Z = 1.959963984540054
@@ -1659,6 +1705,11 @@ def evaluate_r2(
       совпал с эталоном полным набором (``name`` и ``arguments``);
     * ``null_precision`` — доля предсказанных ``null``, где эталон тоже
       ``null``;
+    * ``positives_n_mode_tool`` / ``positives_n_file_harness`` /
+      ``positives_n_other`` и ``accuracy_pos_*`` — разрез позитивов по
+      классам инструментов (ADR-070 п. 6, ADR-089 п. 3); ``underpowered``
+      истинно, когда позитивов класса меньше ``n_min`` (предупреждение, не
+      гейт: смешанная ``accuracy_pos`` остаётся метрикой вердикта);
     * порог ``n_min`` применяется к числу позитивов (а не ко всей выборке);
       при ``argument_match == 0`` PASS невозможен.
     """
@@ -1685,6 +1736,9 @@ def evaluate_r2(
     argument_match_not_recorded_n = 0
     null_pred_n = 0
     null_correct_n = 0
+    class_counts: dict[str, dict[str, int]] = {
+        tool_class: {"n": 0, "hits": 0} for tool_class in R2_TOOL_CLASSES
+    }
     evidence_counts: dict[str, int] = {
         "recorded": 0,
         "recorded_empty": 0,
@@ -1720,6 +1774,8 @@ def evaluate_r2(
             tool_hits += int(parsed_ok and parsed is None)
         else:
             positives_n += 1
+            tool_class = r2_tool_class(expected_name)
+            class_counts[tool_class]["n"] += 1
             meta = sample.get("meta")
             evidence = (
                 meta.get("arguments_evidence")
@@ -1769,6 +1825,7 @@ def evaluate_r2(
                 and parsed.get("arguments") == expected.get("arguments")
             ):
                 accuracy_pos_n += 1
+                class_counts[tool_class]["hits"] += 1
 
         invented += count_invented_fields(parsed, schemas)
         baseline = keyword_baseline_call(user_text)
@@ -1847,6 +1904,34 @@ def evaluate_r2(
     delta_pos_se = round(
         math.sqrt(accuracy_pos_se**2 + baseline_pos_se**2), 6
     )
+
+    class_metrics: dict[str, dict[str, Any]] = {}
+    for tool_class in R2_TOOL_CLASSES:
+        class_n = class_counts[tool_class]["n"]
+        class_hits = class_counts[tool_class]["hits"]
+        class_low, _, class_high = wilson_interval(class_hits, class_n)
+        class_metrics[tool_class] = {
+            "positives_n": class_n,
+            "accuracy_pos_n": class_hits,
+            "accuracy_pos": _ratio(class_hits, class_n),
+            "wilson_95_pos": [class_low, class_high],
+            "underpowered": bool(class_n < THRESHOLDS_R2["n_min"]),
+        }
+    underpowered_by_class = {
+        tool_class: bool(
+            class_metrics[tool_class]["positives_n"]
+            < THRESHOLDS_R2["n_min"]
+        )
+        for tool_class in R2_TOOL_CLASSES
+    }
+    #: Смешанная accuracy_pos остаётся главной для вердикта (пороги §7 не
+    #: меняются).  underpowered — предупреждение о разрезе, а не новый гейт:
+    #: режимных позитивов на golden меньше приёмочного объёма (AS-6).
+    underpowered = bool(
+        underpowered_by_class["mode_tool"]
+        or underpowered_by_class["file_harness"]
+    )
+
     if subject == "keyword_baseline":
         win_pos: Optional[bool] = None
     elif positives_n == 0:
@@ -1926,6 +2011,26 @@ def evaluate_r2(
         "invented_fields": invented,
         "positives_n": positives_n,
         "null_n": null_n,
+        "positives_n_mode_tool": class_metrics["mode_tool"]["positives_n"],
+        "positives_n_file_harness": class_metrics["file_harness"]["positives_n"],
+        "positives_n_other": class_metrics["other"]["positives_n"],
+        "accuracy_pos_n_mode_tool": class_metrics["mode_tool"]["accuracy_pos_n"],
+        "accuracy_pos_n_file_harness": class_metrics["file_harness"]["accuracy_pos_n"],
+        "accuracy_pos_n_other": class_metrics["other"]["accuracy_pos_n"],
+        "accuracy_pos_mode_tool": class_metrics["mode_tool"]["accuracy_pos"],
+        "accuracy_pos_file_harness": class_metrics["file_harness"]["accuracy_pos"],
+        "accuracy_pos_other": class_metrics["other"]["accuracy_pos"],
+        "wilson_95_pos_mode_tool": class_metrics["mode_tool"]["wilson_95_pos"],
+        "wilson_95_pos_file_harness": class_metrics["file_harness"]["wilson_95_pos"],
+        "wilson_95_pos_other": class_metrics["other"]["wilson_95_pos"],
+        "classes": class_metrics,
+        "underpowered": underpowered,
+        "underpowered_by_class": underpowered_by_class,
+        "class_source": R2_CLASS_SOURCE,
+        "class_lists": {
+            "mode_tool": list(R2_MODE_TOOL_SCHEMAS),
+            "file_harness": list(R2_FILE_HARNESS_TOOLS),
+        },
         "name_accuracy_pos": _ratio(name_pos_n, positives_n),
         "name_accuracy_pos_n": name_pos_n,
         "baseline_name_pos": _ratio(baseline_name_pos_n, positives_n),
@@ -3228,6 +3333,25 @@ def main(argv: Optional[list[str]] = None) -> int:
                 f"{r2['argument_match_not_recorded_n']} "
                 f"null_precision="
                 f"{_format_optional_metric(r2['null_precision'])}\n"
+            )
+            for tool_class in R2_TOOL_CLASSES:
+                block = r2["classes"][tool_class]
+                sys.stdout.write(
+                    f"eval_roles: r2-class {tool_class} "
+                    f"positives_n={block['positives_n']} "
+                    f"accuracy_pos={block['accuracy_pos']:.6f} "
+                    f"wilson_pos=[{block['wilson_95_pos'][0]:.6f},"
+                    f"{block['wilson_95_pos'][1]:.6f}] "
+                    f"underpowered="
+                    f"{'true' if block['underpowered'] else 'false'}\n"
+                )
+            sys.stdout.write(
+                "eval_roles: r2-underpowered "
+                f"overall={'true' if r2['underpowered'] else 'false'} "
+                f"mode_tool={str(r2['underpowered_by_class']['mode_tool']).lower()} "
+                f"file_harness="
+                f"{str(r2['underpowered_by_class']['file_harness']).lower()} "
+                f"other={str(r2['underpowered_by_class']['other']).lower()}\n"
             )
         if live:
             if acceptance_status == STATUS_PASS:

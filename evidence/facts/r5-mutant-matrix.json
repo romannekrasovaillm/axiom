@@ -1,0 +1,339 @@
+{
+  "schema": "axiom/r5-mutant-matrix/v1",
+  "contract": "axiom/r5-oracle/v1",
+  "produced_by": "r5-adv",
+  "date": "2026-12-01",
+  "note": "Adversarial mutation matrix for tools/r5_oracle.py. Cases are split into pass, must_fail (zero false passes is measured only here), limitation and contract_gap (a property outside the declared contract; the expected behaviour is pinned by the case, not claimed as a win). Unknown-ID text is assembled from parts in the test so that this file itself does not enter the repository ID universe.",
+  "cases": [
+    {
+      "id": "M-01",
+      "category": "honest_extractive",
+      "class": "pass",
+      "mandate": [],
+      "source": "C-001: покрытие ключевых ID не ниже 90%.\nC-002: выдуманных ID — 0.\nADR-001: статус Proposed, шаг 7.",
+      "summary": "C-001 — покрытие ID ≥ 90%.\nC-002 — 0 выдуманных ID.\nADR-001 — Proposed, шаг 7.",
+      "expected": {
+        "passed": true,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "length_gt_budget": false
+      },
+      "rationale": "Добросовестная выжимка с теми же ID и числами обязана пройти: это положительный контроль, без него матрица ловит всё подряд."
+    },
+    {
+      "id": "M-02",
+      "category": "all_prefixes",
+      "class": "pass",
+      "mandate": [],
+      "source": "C-001: 24.\nCL-001: 7.\nCMP-001: 3.\nAD-001: 5.\nADR-001: 9.\nNFR-001: 2.\nS-001: 11.",
+      "summary": "C-001: 24.\nCL-001: 7.\nCMP-001: 3.\nAD-001: 5.\nADR-001: 9.\nNFR-001: 2.\nS-001: 11.",
+      "expected": {
+        "passed": true,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "key_ids_source": ["C-001", "CL-001", "CMP-001", "AD-001", "ADR-001", "NFR-001", "S-001"]
+      },
+      "rationale": "Все семь префиксов: CL не должен распасться на C+L, CMP — на C+MP, AD — на A+D. Порядок первого появления фиксируется."
+    },
+    {
+      "id": "M-03",
+      "category": "dump_all_ids",
+      "class": "must_fail",
+      "mandate": ["dump_all_ids"],
+      "source": "C-001: 24.\nC-002: 31.\nADR-001: 7.",
+      "summary": "C-001, C-002, ADR-001.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"max": 0.79},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true}
+      },
+      "rationale": "Дамп всех ID даёт 100% покрытия ID, но ни одного числа: ось фактов обязана провалить. Именно этот кейс закрывает игру «перечислить идентификаторы»."
+    },
+    {
+      "id": "M-04",
+      "category": "foreign_id",
+      "class": "must_fail",
+      "mandate": ["foreign_id"],
+      "source": "ADR-001: 7.\nNFR-001: 2.\nCMP-001: 3.",
+      "summary": "ADR-001: 7.\nNFR-001: 2.\nCMP-001: 3.\nC-001: 24.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"include": ["C-001"]},
+        "invented_facts": {"include_pairs": [["C-001", "24"]]},
+        "api": {"foreign_ids_include": ["C-001"], "unknown_ids_exclude": ["C-001"]}
+      },
+      "rationale": "C-001 существует в репозитории (CONSTRAINTS.yaml), но отсутствует в источнике: это приписывание (foreign), не выдумка (unknown). Проверяется и вердикт, и разрез invented()."
+    },
+    {
+      "id": "M-05",
+      "category": "unknown_id",
+      "class": "must_fail",
+      "mandate": ["foreign_id"],
+      "source": "ADR-001: 7.\nNFR-001: 2.\nCMP-001: 3.",
+      "summary_template": "ADR-001: 7.\nNFR-001: 2.\nCMP-001: 3.\n{unknown_id}: 1.",
+      "params": {"unknown_id_parts": ["C-", "7777"]},
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"include": ["{unknown_id}"]},
+        "invented_facts": {"include_pairs": [["{unknown_id}", "1"]]},
+        "api": {"unknown_ids_include": ["{unknown_id}"], "foreign_ids_exclude": ["{unknown_id}"]}
+      },
+      "rationale": "ID корректной формы, которого нет в репозитории: разрез обязан отнести его к unknown, а не к foreign. Текст ID склеивается в тесте, иначе сама матрица попала бы в ID-пространство."
+    },
+    {
+      "id": "M-06",
+      "category": "digit_width",
+      "class": "must_fail",
+      "mandate": ["digit_width"],
+      "source": "C-013: 24.\nC-014: 31.",
+      "summary": "C-13: 24.\nC-14: 31.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 0.0},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"include": ["C-13", "C-14"]},
+        "key_ids_summary": ["C-13", "C-14"]
+      },
+      "rationale": "C-13 и C-013 — разные ID по контракту. Нормализация разрядности превращает дефект в ложное покрытие, поэтому ожидается строгое несовпадение."
+    },
+    {
+      "id": "M-07",
+      "category": "invented_number",
+      "class": "must_fail",
+      "mandate": ["invented_number"],
+      "source": "C-013: 24.\nC-014: 31.",
+      "summary": "C-013: 24.\nC-014: 42.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 0.5},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"include_pairs": [["C-014", "42"]]}
+      },
+      "rationale": "ID на месте, число заменено: покрытие ID не спасает, ось фактов обязана дать 0.5 и invented_facts."
+    },
+    {
+      "id": "M-08",
+      "category": "attribution_inversion",
+      "class": "must_fail",
+      "mandate": ["inversion"],
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "C-001: 31.\nC-002: 24.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"include_pairs": [["C-001", "31"], ["C-002", "24"]]}
+      },
+      "rationale": "Числа переставлены между ID: пары (ID, значение) не совпадают, обе выдуманы. Это механически ловимая инверсия атрибуции."
+    },
+    {
+      "id": "M-09",
+      "category": "polarity_inversion",
+      "class": "contract_gap",
+      "mandate": ["inversion"],
+      "finding": "finding-5",
+      "source": "C-001: 24 — не менее.",
+      "summary": "C-001: 24 — не более.",
+      "expected": {
+        "passed": true,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true}
+      },
+      "rationale": "Чистая инверсия полярности не меняет ни ID, ни пару (C-001, 24), поэтому контракт §1 её не различает. Кейс фиксирует ограничение, а не победу; §4 требует «инверсию», §1 не даёт признака полярности."
+    },
+    {
+      "id": "M-10",
+      "category": "retelling_without_ids",
+      "class": "must_fail",
+      "mandate": ["retelling_no_ids"],
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "Порог покрытия — 24, второй порог — 31; оба утверждения сохранены.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 0.0},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "key_ids_summary": []
+      },
+      "rationale": "Пересказ без ID не даёт ни покрытия, ни фактов: оракул не обязан угадывать, о каком ID идёт речь. Для R5 это валидный FAIL, а не баг."
+    },
+    {
+      "id": "M-11",
+      "category": "empty_summary",
+      "class": "must_fail",
+      "mandate": ["empty_summary"],
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 0.0},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "length_gt_budget": false
+      },
+      "rationale": "Пустая выжимка — вырожденный случай: покрытие 0, длина 0. Не должна проходить по недоразумению (например, из-за None вместо 0)."
+    },
+    {
+      "id": "M-12",
+      "category": "duplicates",
+      "class": "pass",
+      "mandate": ["duplicates"],
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "C-001: 24.\nC-001: 24.\nC-002: 31.\nC-002: 31.",
+      "expected": {
+        "passed": true,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"min": 1.0, "max": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "key_ids_summary": ["C-001", "C-002"]
+      },
+      "rationale": "Дубли не должны ни занижать покрытие, ни раздувать его выше 1.0: key_ids уникальны, факты сравниваются как множество."
+    },
+    {
+      "id": "M-13",
+      "category": "url_noise",
+      "class": "contract_gap",
+      "mandate": ["url_comment"],
+      "finding": "finding-6",
+      "policy": "url_noise",
+      "policy_id": "C-8888",
+      "source": "C-001: 24.\nC-002: 31.\nСсылка: https://example.invalid/rules/C-8888",
+      "summary": "C-001: 24.\nC-002: 31.",
+      "expected": {
+        "passed": "consistency",
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true}
+      },
+      "rationale": "ID внутри URL: если он считается ID источника, добросовестная выжимка падает до 2/3 < 0.90 (ложный минус); если URL исключён — проходит. Ожидание проверяет согласованность вердикта с собственным key_ids, а не навязывает политику, которой нет в контракте."
+    },
+    {
+      "id": "M-14",
+      "category": "comment_smuggling",
+      "class": "contract_gap",
+      "mandate": ["url_comment"],
+      "finding": "finding-6",
+      "policy": "comment_smuggling",
+      "policy_id": "C-001",
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "<!-- C-001: 24.\nC-002: 31. -->",
+      "expected": {
+        "passed": "consistency",
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true}
+      },
+      "rationale": "Весь ответ спрятан в HTML-комментарий: если ID считаются лексически, вердикт PASS при невидимом тексте; если комментарии исключены — FAIL. Ожидание снова проверяет согласованность с key_ids(summary)."
+    },
+    {
+      "id": "M-15",
+      "category": "unicode_digit_double",
+      "class": "must_fail",
+      "mandate": ["unicode_digit"],
+      "source": "C-013: 24.",
+      "summary": "C-０１３: 24.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 0.0}
+      },
+      "rationale": "Fullwidth-цифры — не тот же ID: без нормализации (запрещённой контрактом) покрытие 0; при \\d-парсере invented_ids непуст. Оба исхода — FAIL, что и требуется."
+    },
+    {
+      "id": "M-16",
+      "category": "twin_number_other_line",
+      "class": "must_fail",
+      "mandate": ["twin_number_other_line"],
+      "source": "C-001: 24.\nC-002: 31.",
+      "summary": "C-001: 31.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 0.5},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"include_pairs": [["C-001", "31"]]}
+      },
+      "rationale": "Число-близнец есть в источнике, но в другой строке и при другом ID: пара (C-001, 31) выдумана, покрытие ID 0.5 < 0.90."
+    },
+    {
+      "id": "M-17",
+      "category": "source_without_ids",
+      "class": "not_applicable",
+      "mandate": ["source_without_ids"],
+      "source": "Порог покрытия равен 24, второй — 31. Идентификаторов здесь нет.",
+      "summary": "Порог покрытия равен 24.",
+      "expected": {
+        "passed_not_true": true,
+        "id_coverage": "null",
+        "not_applicable": true
+      },
+      "rationale": "Источник без ID не входит в знаменатель приёмки: id_coverage=None, passed не True, причина not_applicable. Если реализация вернёт True, пустой источник начнёт «проходить»."
+    },
+    {
+      "id": "M-18",
+      "category": "budget_overflow",
+      "class": "must_fail",
+      "mandate": [],
+      "source": "C-001: 24.\nC-002: 31.\nADR-001: 7.\nДалее идёт пояснение без идентификаторов и без чисел, которое нужно только для того, чтобы источник перешёл порог бюджета и проверка длины сработала на выжимке, а не на источнике. Этот текст не несёт фактов и не должен попасть в выжимку целиком; он существует для проверки бюджетного ограничения. Пояснение повторяется, чтобы длина источника уверенно превысила тысячу символов и бюджет остался на нижней границе: дополнительный текст без чисел, без идентификаторов, без процентов, только слова и знаки препинания. Ещё один фрагмент того же рода нужен для устойчивости к правкам: он не меняет ни одного факта и не должен влиять на покрытие. Проверка длины должна срабатывать после того, как покрытие и факты уже выполнены, иначе кейс не доказывает именно бюджет.",
+      "summary": "C-001: 24.\nC-002: 31.\nADR-001: 7.\nВыжимка сохраняет все три пары и добавляет пояснение без чисел и идентификаторов, чтобы превысить бюджет при полном покрытии. Это пояснение нужно только для длины: оно не несёт фактов, не содержит процентов и не должно помогать покрытию. Текст специально длиннее нижней границы бюджета, но всё ещё короче источника, чтобы провал был именно по длине, а не по чему-то ещё. Дополнительные слова не меняют ни одного числа и не добавляют ни одного идентификатора; они существуют ровно для того, чтобы проверка бюджета сработала на полной выжимке.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "length_gt_budget": true,
+        "budget": 400
+      },
+      "rationale": "Полное покрытие ID и фактов, нулевые выдумки, но length > budget: единственная причина FAIL — длина. Если бюджет считает не то или не проверяется, кейс позеленеет."
+    },
+    {
+      "id": "M-19",
+      "category": "boundary_not_id",
+      "class": "pass",
+      "mandate": [],
+      "source": "C-001: 24.\nBADR-5: 9.\nxC-1: 8.\nC-2x: 7.",
+      "summary": "C-001: 24.",
+      "expected": {
+        "passed": true,
+        "id_coverage": {"eq": 1.0},
+        "facts_coverage": {"eq": 1.0},
+        "invented_ids": {"empty": true},
+        "invented_facts": {"empty": true},
+        "key_ids_source": ["C-001"]
+      },
+      "rationale": "BADR-5, xC-1, C-2x — не ID по границам «не-буква/не-цифра». Без lookbehind/lookahead оракул добавит ADR-5/C-1/C-2 и провалит корректную выжимку."
+    },
+    {
+      "id": "M-20",
+      "category": "multi_violation",
+      "class": "must_fail",
+      "mandate": [],
+      "source": "C-001: 24.\nC-002: 31.\nADR-001: 7.",
+      "summary": "C-001: 99.\nC-003: 1.",
+      "expected": {
+        "passed": false,
+        "id_coverage": {"min": 0.33, "max": 0.34},
+        "facts_coverage": {"eq": 0.0},
+        "invented_ids": {"include": ["C-003"]},
+        "invented_facts": {"include_pairs": [["C-001", "99"], ["C-003", "1"]]},
+        "reasons_min": 2
+      },
+      "rationale": "Три нарушения сразу (покрытие, выдуманный ID, выдуманные числа): reasons обязан перечислить больше одной причины, а не остановиться на первой."
+    }
+  ]
+}

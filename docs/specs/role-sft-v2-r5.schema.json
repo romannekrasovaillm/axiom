@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "axiom/role-sft-v2-r5",
+  "title": "Role SFT record v2 (draft) — R5 evidence/log summarizer",
+  "description": "Черновик (Proposed) контракта записи роли R5 — суммаризатор evidence/логов. Отдельная версия схемы по ADR-080 п.6: docs/specs/role-sft-v1.schema.json (R9/R4/R2) не меняется. Один и тот же файл читают генератор записей (линия после волны 4), tools/eval_roles.py (путь r5) и оракул tools/r5_oracle.py (axiom/r5-oracle/v1). Спека: docs/specs/HANDOFF-H16-R5-ROLE-DATA.ru.md §5. input — источник не длиннее 3K токенов (механический прокси: не более 12000 символов, конвенция len/4); output — экстрактивная выжимка, длина не больше length_budget(input) = max(400, min(1200, round(0.3 * len(input)))) — бюджет предложен владельцу, не принят; meta.expected — эталон оракула (source_ids, facts), в обучение не идёт (маскируется). Значения facts хранятся в нормализованном виде (пробелы-разделители убраны, запятая — точка, юникод-минус — дефис).",
+  "type": "object",
+  "required": ["id", "role", "input", "output", "meta"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^r5-[0-9a-f]{12}$",
+      "description": "Детерминированный идентификатор записи: тот же (source, input) — тот же id. Функция — за генератором."
+    },
+    "role": {"const": "R5"},
+    "input": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12000,
+      "description": "Источник (evidence/лог/фрагмент документа) дословно. ≤3K токенов: прокси 12000 символов по конвенции len/4 (ADR-080 п.3)."
+    },
+    "output": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "description": "Экстрактивная выжимка. Схема фиксирует только верхнюю границу бюджета (1200); фактическое ограничение length_budget(input) проверяет оракул (verdict.length ≤ budget)."
+    },
+    "meta": {
+      "type": "object",
+      "required": ["source", "oracle", "role_contract", "split", "expected", "oracle_schema"],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^(?!/)[^:\\s]+:[0-9]+$",
+          "description": "«файл:строка» источника внутри репозитория; абсолютные пути к домашнему каталогу запрещены гигиеной артефактов, домашний каталог обозначается как ~/..."
+        },
+        "oracle": {"const": "id_fact_coverage"},
+        "role_contract": {"const": "axiom/role-sft-v2-r5"},
+        "split": {"enum": ["train", "golden"]},
+        "expected": {"$ref": "#/$defs/r5_expected"},
+        "oracle_schema": {
+          "const": "axiom/r5-oracle/v1",
+          "description": "Версия оракула, которым получен expected (AD-11: вердикт не зависит от окружения — версия запиннена в записи)."
+        },
+        "notes": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "r5_id": {
+      "type": "string",
+      "pattern": "^(ADR|NFR|CMP|CL|C|AD|S)-[0-9]{1,4}$",
+      "description": "ID в точном написании, без нормализации: C-1 и C-001 — разные ID."
+    },
+    "r5_fact_value": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?%?$",
+      "description": "Нормализованное значение ключевого факта: необязательный минус, целая часть, необязательная дробная через точку, необязательный %."
+    },
+    "r5_fact": {
+      "type": "object",
+      "required": ["id", "value", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/r5_id"},
+        "value": {"$ref": "#/$defs/r5_fact_value"},
+        "line": {"type": "integer", "minimum": 1}
+      }
+    },
+    "r5_expected": {
+      "type": "object",
+      "required": ["source_ids", "facts"],
+      "additionalProperties": false,
+      "properties": {
+        "source_ids": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/r5_id"},
+          "uniqueItems": true,
+          "description": "ID, реально присутствующие в input, в порядке первого появления."
+        },
+        "facts": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/r5_fact"},
+          "description": "Ключевые факты input: пары (ID, значение) в одной строке; line — номер строки input (с 1)."
+        }
+      }
+    }
+  }
+}

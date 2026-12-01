@@ -1,0 +1,95 @@
+{
+ "ts": "20261201T083807",
+ "steps": [
+  {
+   "name": "oracle-selftest",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python tools/r5_oracle.py --selftest",
+   "exit": 0,
+   "ms": 44,
+   "tail": [
+    "      \"got\": \"fail:id_coverage,facts_coverage,invented_ids,invented_facts\"",
+    "    },",
+    "    {",
+    "      \"name\": \"duplicate_ids_are_counted_once\",",
+    "      \"expected\": \"pass\",",
+    "      \"got\": \"pass\"",
+    "    },",
+    "    {",
+    "      \"name\": \"fact_value_normalization_matches\",",
+    "      \"expected\": \"pass\",",
+    "      \"got\": \"pass\"",
+    "    },",
+    "    {",
+    "      \"name\": \"unicode_lookalikes_are_not_ids\",",
+    "      \"expected\": \"pass\",",
+    "      \"got\": \"pass\"",
+    "    },",
+    "    {",
+    "      \"name\": \"cross_line_attribution_inversion_fails\",",
+    "      \"expected\": \"fail:facts_coverage,invented_facts\",",
+    "      \"got\": \"fail:facts_coverage,invented_facts\"",
+    "    }",
+    "  ],",
+    "  \"passed\": true",
+    "}"
+   ],
+   "stderr_tail": []
+  },
+  {
+   "name": "pytest-r5-oracle",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_oracle.py -q",
+   "exit": 0,
+   "ms": 898,
+   "tail": [
+    "...........................................................              [100%]",
+    "59 passed in 0.49s"
+   ],
+   "stderr_tail": []
+  },
+  {
+   "name": "pytest-r5-mutants",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_mutants.py -q",
+   "exit": 0,
+   "ms": 442,
+   "tail": [
+    "......................................................                   [100%]",
+    "54 passed in 0.14s"
+   ],
+   "stderr_tail": []
+  },
+  {
+   "name": "pytest-r5-schema",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_schema_draft.py -q",
+   "exit": 0,
+   "ms": 418,
+   "tail": [
+    "...........................................s.                            [100%]",
+    "44 passed, 1 skipped in 0.11s"
+   ],
+   "stderr_tail": []
+  },
+  {
+   "name": "pytest-domain-r9-r4-r2",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_eval_roles.py tools/tests/test_build_role_sft.py -q",
+   "exit": 0,
+   "ms": 3514,
+   "tail": [
+    ".....................................................................    [100%]",
+    "69 passed in 3.19s"
+   ],
+   "stderr_tail": []
+  },
+  {
+   "name": "baseline-measure",
+   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python evidence/swarm-r5-demo/measure_baseline.py",
+   "exit": 0,
+   "ms": 193,
+   "tail": [
+    "n_docs=139 n_at_ceiling=139 passed=139 id_median=1.0 facts_median=1.0 invented_ids=0 invented_facts=0",
+    "sha256(body)= 9c60a8088d83650d2f759e7acb00bbf8e247e57c33be7562278a4481b6f39d20",
+    "written: evidence/facts/r5-baseline-2026-12-01.json"
+   ],
+   "stderr_tail": []
+  }
+ ]
+}

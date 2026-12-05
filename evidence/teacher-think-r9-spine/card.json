@@ -1,0 +1,51 @@
+{
+ "schema": "axiom-teacher-think-card/1",
+ "status": "ok",
+ "role": "r9",
+ "prompt_version": "think-v1",
+ "model": "deepseek-flash",
+ "base_url": "http://127.0.0.1:8766/v1",
+ "temperature": 0.3,
+ "max_tokens": 220,
+ "max_think_chars": 700,
+ "seed": 1337,
+ "request_extra": {},
+ "concurrency": 3,
+ "source": {
+  "path": "$HOME/gb10-shared/datasets/roles/roles-v1-s1337/r9/train.jsonl",
+  "sha256": "878fb2fd308dfba5587c089a4da4eccd2b6ed26dcb84ca3ef5e3c36f8dc75e36",
+  "records": 11686,
+  "selected": 11686
+ },
+ "prompts": {
+  "path": "$HOME/axiom/docs/specs/THINK-DATA.delta.md",
+  "sha256": "e11f86de37b6156d0755bf5d5db69d88688791726e11491eb62e45ad3a259d4a",
+  "prompt_version": "think-v1"
+ },
+ "output": {
+  "path": "evidence/teacher-think-r9-spine/teacher-think.jsonl",
+  "sha256": "9803c98a3b989b8f47bebf70d041ecee120834ce5fd21208f1a20b3bb19ca86b",
+  "records": 11686
+ },
+ "records_in": 11686,
+ "resumed": 20,
+ "processed": 11666,
+ "accepted": 1442,
+ "rejected": 10224,
+ "rejected_by_reason": {
+  "empty_think": 556,
+  "meta_language": 14,
+  "r9_unknown_step_ref": 44,
+  "teacher_http_error": 9610
+ },
+ "teacher_tokens": 101420,
+ "teacher_tokens_responses": 2695,
+ "think_chars": {
+  "p50": 258,
+  "p95": 361
+ },
+ "hindsight_warnings": 502,
+ "throughput_records_per_hour": 3126.241,
+ "wall_clock_s": 13433.897,
+ "started_at": "2026-11-29T15:37:35.332466+00:00"
+}

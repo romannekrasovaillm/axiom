@@ -1,0 +1,15 @@
+{
+  "tasks": [],
+  "contracts": [
+    {
+      "id": "mission-input",
+      "version": 1
+    }
+  ],
+  "budget": {
+    "max_parallel": 2,
+    "max_task_runs": 4,
+    "max_total_ms": 3600000,
+    "team_max_runs": {}
+  }
+}

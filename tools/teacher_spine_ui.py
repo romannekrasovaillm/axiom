@@ -39,10 +39,23 @@
   уровня); SSE реплеит историю сессии с начала, поэтому ``turn_done``
   прошлых ходов игнорируются; нет ``item.id`` в ответе на сообщение —
   fail-closed (ошибка), нет совпадающего ``turn_done`` до дедлайна —
-  таймаут хода; ``usage`` — оценка по символам/4 с пометкой
+  таймаут хода; ``turn_done`` со ``status: failed`` (провайдер отказал,
+  например HTTP 402) — ошибка хода, а не пустой ответ;
+* ``usage`` — реальные токены хода из события ``stats`` инстанса (следует
+  сразу за ``turn_done``: ``x_usage_estimated: false``); нет ``stats`` за
+  короткое ожидание — оценка по символам/4 с пометкой
   ``x_usage_estimated: true``;
-* сессия переиспользуется, история накапливается; ``--fresh-session-each``
-  создаёт новую сессию на каждый запрос;
+* по умолчанию новая сессия на каждый запрос (``--fresh-session-each``):
+  история не накапливается, сессия удаляется на инстансе
+  (``DELETE /api/sessions/{id}``).  ``--reuse-session`` переиспользует
+  сессии пула — только для диалогов; при ``--reuse-session`` сессия, чей
+  контекст превысил ``--max-context-tokens``, пересоздаётся (29.11.2026:
+  накопление истории в переиспользуемой сессии стоило ~769 млн токенов за
+  один прогон учителя);
+* предохранитель: ``--max-consecutive-failures`` неудачных ходов подряд
+  (таймаут, отмена, ``status: failed``, отказ инстанса) размыкают цепь —
+  запросы получают HTTP 503 ``circuit_open`` без обращения к инстансу; одна
+  проба пропускается после ``--circuit-cooldown`` секунд;
 * ``--timeout`` — на ход: при таймауте сессия отменяется (``/cancel``) и
   пересоздаётся; ошибки инстанса → HTTP 502 с текстом причины без токена;
 * лог — без тел сообщений и без токена.
@@ -91,6 +104,15 @@ DEFAULT_MODE_COMMAND = "/mode free"
 DEFAULT_SESSIONS = 2
 #: Таймаут одного хода, секунды.
 DEFAULT_TIMEOUT = 300.0
+#: Потолок контекста сессии в режиме ``--reuse-session``, токены (по ``stats``);
+#: превысившая сессия пересоздаётся.  Промпт учителя — единицы тысяч токенов.
+DEFAULT_MAX_CONTEXT_TOKENS = 131072
+#: Неудачных ходов подряд до размыкания цепи (0 — предохранитель выключен).
+DEFAULT_MAX_CONSECUTIVE_FAILURES = 5
+#: Пауза после размыкания, за которую инстанс/провайдер успевают восстановиться, с.
+DEFAULT_CIRCUIT_COOLDOWN = 60.0
+#: Ожидание события ``stats`` после ``turn_done``, с (инстанс шлёт его сразу).
+STATS_WAIT_S = 5.0
 #: Заголовок авторизации инстанса.
 TOKEN_HEADER = "X-Spine-Token"
 #: Путь OpenAI-совместимого чата.
@@ -152,6 +174,18 @@ class TurnTimeout(SpineError):
 
 class TurnCancelled(SpineError):
     """``turn_done`` со ``status == "cancelled"`` — ответа нет."""
+
+
+class TurnFailed(SpineError):
+    """``turn_done`` со ``status == "failed"``: инстанс не получил ответ модели.
+
+    Например, провайдер вернул HTTP 402 (Insufficient Balance).  Это не
+    «пустой ответ»: вызов не удался, и заказчик обязан увидеть отказ.
+    """
+
+
+class CircuitOpenError(SpineUIError):
+    """Цепь разомкнута: слишком много неудачных ходов подряд (HTTP 503)."""
 
 
 # ---------------------------------------------------------------------------
@@ -356,14 +390,30 @@ def turns_match(expected: str, actual: Optional[str]) -> bool:
     return expected == actual or _bare_turn_id(expected) == _bare_turn_id(actual)
 
 
-def turn_answer(
-    events: Iterable[dict[str, Any]], expected_turn: Optional[str] = None
-) -> str:
-    """Дождаться ``turn_done`` ожидаемого хода и вернуть ``answer``.
+class _Deadline:
+    """Изменяемый дедлайн чтения SSE: после ``turn_done`` укорачивается до ``stats_wait``."""
 
-    ``turn_done`` чужих ходов (реплей истории при подписке на SSE) и события
-    без идентификатора пропускаются; cancelled у ожидаемого хода — не ответ.
-    ``expected_turn is None`` — без корреляции (только для фикстур selftest).
+    __slots__ = ("value",)
+
+    def __init__(self, value: float) -> None:
+        self.value = float(value)
+
+
+@dataclass
+class TurnResult:
+    """Ответ хода и реальные токены из ``stats`` (``usage is None`` — инстанс не прислал)."""
+
+    answer: str
+    usage: Optional[dict[str, Any]] = None
+
+
+def _await_turn_done(
+    events: Iterable[dict[str, Any]], expected_turn: Optional[str]
+) -> dict[str, Any]:
+    """Событие ``turn_done`` ожидаемого хода; чужие ходы (реплей) пропускаются.
+
+    ``cancelled`` и ``failed`` у ожидаемого хода — не ответ, а исключение:
+    инстанс не получил ответ модели (например, провайдер вернул HTTP 402).
     """
     for event in events:
         if event.get("type") != "turn_done":
@@ -372,15 +422,74 @@ def turn_answer(
             expected_turn, event_turn_id(event)
         ):
             continue
-        if str(event.get("status") or "") == "cancelled":
+        status = str(event.get("status") or "")
+        if status == "cancelled":
             raise TurnCancelled("turn_done: status=cancelled")
-        answer = event.get("answer")
-        return "" if answer is None else str(answer)
+        if status == "failed":
+            detail = str(event.get("error") or "").strip()
+            raise TurnFailed(
+                "инстанс: ход не исполнен (turn_done status=failed)"
+                + (f": {detail}" if detail else " (без текста ошибки)")
+            )
+        return event
     if expected_turn is not None:
         raise SpineError(
             f"SSE-поток завершился без turn_done принятого хода {expected_turn}"
         )
     raise SpineError("SSE-поток завершился без turn_done")
+
+
+def turn_answer(
+    events: Iterable[dict[str, Any]], expected_turn: Optional[str] = None
+) -> str:
+    """Дождаться ``turn_done`` ожидаемого хода и вернуть ``answer``.
+
+    ``turn_done`` чужих ходов (реплей истории при подписке на SSE) и события
+    без идентификатора пропускаются; cancelled и failed у ожидаемого хода —
+    не ответ (исключение).  ``expected_turn is None`` — без корреляции
+    (только для фикстур selftest).
+    """
+    answer = _await_turn_done(events, expected_turn).get("answer")
+    return "" if answer is None else str(answer)
+
+
+def _int_or_none(value: Any) -> Optional[int]:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return int(value)
+
+
+def usage_from_stats(stats: Any) -> Optional[dict[str, Any]]:
+    """Токены хода из ``stats`` инстанса; ``None`` — чисел нет.
+
+    ``turn_cost`` — сумма по всем запросам модели в ходе (то, что оплачено);
+    ``prompt_tokens_last`` — размер последнего запроса (текущий контекст);
+    ``cached_tokens_last`` — часть промпта из KV-кэша (``None`` — провайдер
+    не сообщил).
+    """
+    if not isinstance(stats, dict):
+        return None
+    cost = stats.get("turn_cost")
+    cost = cost if isinstance(cost, dict) else {}
+    prompt = _int_or_none(cost.get("prompt_tokens"))
+    completion = _int_or_none(cost.get("completion_tokens"))
+    if prompt is None and completion is None:
+        return None
+    return {
+        "prompt_tokens": int(prompt or 0),
+        "completion_tokens": int(completion or 0),
+        "llm_calls": int(_int_or_none(cost.get("llm_calls")) or 0),
+        "context_tokens": _int_or_none(stats.get("prompt_tokens_last")),
+        "cached_tokens": _int_or_none(stats.get("cached_tokens_last")),
+    }
+
+
+def turn_usage(events: Iterable[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """Первое событие ``stats`` после ``turn_done`` → токены хода; ``None`` — нет."""
+    for event in events:
+        if event.get("type") == "stats":
+            return usage_from_stats(event.get("stats"))
+    return None
 
 
 def _read_available(response: Any, size: int = SSE_READ_SIZE) -> bytes:
@@ -395,15 +504,30 @@ def _read_available(response: Any, size: int = SSE_READ_SIZE) -> bytes:
     return response.read(size)
 
 
-def _response_chunks(response: Any, deadline: float) -> Iterator[bytes]:
-    """Порции SSE до закрытия потока; дедлайн хода проверяется перед чтением."""
+def _response_chunks(response: Any, deadline: _Deadline) -> Iterator[bytes]:
+    """Порции SSE до закрытия потока; изменяемый дедлайн проверяется перед чтением."""
     while True:
-        if time.monotonic() >= deadline:
-            raise TurnTimeout("дедлайн хода истёк до turn_done")
+        if time.monotonic() >= deadline.value:
+            raise TurnTimeout("дедлайн чтения SSE истёк")
         chunk = _read_available(response)
         if not chunk:
             return
         yield chunk
+
+
+def _set_read_timeout(response: Any, seconds: float) -> None:
+    """Сокетное ожидание чтения SSE (объекты ``http.client`` CPython).
+
+    После ``turn_done`` ожидание ``stats`` должно быть коротким и не зависеть
+    от полного таймаута хода; иной объект потока — без изменений.
+    """
+    sock = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+    setter = getattr(sock, "settimeout", None)
+    if callable(setter):
+        try:
+            setter(max(0.1, float(seconds)))
+        except OSError:
+            pass
 
 
 # ---------------------------------------------------------------------------
@@ -522,6 +646,11 @@ class SpineClient:
     def cancel(self, session_id: str) -> None:
         self._request_json("POST", self._session_path(session_id, "cancel"), {})
 
+    def delete_session(self, session_id: str) -> None:
+        """``DELETE /api/sessions/{id}``: закрыть сессию на инстансе (409 — ход активен)."""
+        quoted = urllib.parse.quote(str(session_id), safe="")
+        self._request_json("DELETE", f"/api/sessions/{quoted}", {})
+
     def sse_ticket(self) -> str:
         value = self._request_json("GET", "/api/sse-ticket")
         ticket = value.get("ticket")
@@ -578,7 +707,18 @@ class GatewayConfig:
     model: Optional[str] = None
     sessions: int = DEFAULT_SESSIONS
     timeout: float = DEFAULT_TIMEOUT
-    fresh_session_each: bool = False
+    #: Новая сессия на каждый запрос (история не накапливается).  По умолчанию:
+    #: переиспользование сессии в пакетном учителе стоило ~769 млн токенов
+    #: за прогон 29.11.2026 (контекст рос с 12K до 518K токенов на сессию).
+    fresh_session_each: bool = True
+    #: Потолок контекста сессии для ``fresh_session_each=False``, токены.
+    max_context_tokens: int = DEFAULT_MAX_CONTEXT_TOKENS
+    #: Неудачных ходов подряд до размыкания цепи (0 — выключено).
+    max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES
+    #: Пауза до пробного запроса после размыкания, с.
+    circuit_cooldown: float = DEFAULT_CIRCUIT_COOLDOWN
+    #: Ожидание ``stats`` после ``turn_done``, с (0 — только оценка).
+    stats_wait: float = STATS_WAIT_S
 
 
 @dataclass
@@ -624,10 +764,73 @@ class SpineGateway:
             self._slots.put(_Slot())
         self._default_model: Optional[str] = None
         self._model_lock = threading.Lock()
+        self._circuit_lock = threading.Lock()
+        self._circuit_failures = 0
+        self._circuit_opened_at: Optional[float] = None
+        self._circuit_probe = False
+        self._circuit_last_error = ""
 
     def log(self, message: str) -> None:
         """Служебная строка журнала; токен вырезается даже из чужих текстов."""
         self._log_sink(redact(message, self._token))
+
+    # -- предохранитель ------------------------------------------------------
+
+    def _circuit_allow(self) -> None:
+        """Пропустить запрос или отказать (503), пока цепь разомкнута.
+
+        После ``circuit_cooldown`` пропускается ровно одна проба: пока она
+        летит, остальные запросы получают отказ.
+        """
+        limit = int(self.config.max_consecutive_failures)
+        if limit <= 0:
+            return
+        with self._circuit_lock:
+            if self._circuit_opened_at is None:
+                return
+            wait = (
+                self._circuit_opened_at
+                + float(self.config.circuit_cooldown)
+                - time.monotonic()
+            )
+            if wait > 0 or self._circuit_probe:
+                raise CircuitOpenError(
+                    f"circuit open: {self._circuit_failures} неудачных ходов подряд "
+                    f"(порог {limit}); "
+                    + ("проба уже выполняется" if self._circuit_probe else f"следующая проба через {wait:.0f} с")
+                    + f"; последняя ошибка: {self._circuit_last_error}"
+                )
+            self._circuit_probe = True
+            notice = "circuit half-open: пропускаю пробный запрос"
+        self.log(notice)
+
+    def _circuit_success(self) -> None:
+        with self._circuit_lock:
+            self._circuit_failures = 0
+            self._circuit_opened_at = None
+            self._circuit_probe = False
+
+    def _circuit_failure(self, message: str) -> None:
+        """Учесть неудачный ход; при достижении порога — разомкнуть цепь."""
+        limit = int(self.config.max_consecutive_failures)
+        if limit <= 0:
+            return
+        with self._circuit_lock:
+            self._circuit_failures += 1
+            self._circuit_last_error = message[:300]
+            probe = self._circuit_probe
+            self._circuit_probe = False
+            if self._circuit_failures < limit:
+                return
+            first = self._circuit_opened_at is None
+            self._circuit_opened_at = time.monotonic()
+            notice = (
+                f"circuit open после {self._circuit_failures} неудачных ходов подряд: "
+                f"{self._circuit_last_error}"
+                if first or not probe
+                else f"circuit open: проба неудачна ({self._circuit_last_error})"
+            )
+        self.log(notice)
 
     # -- сессии ------------------------------------------------------------
 
@@ -647,8 +850,8 @@ class SpineGateway:
                 self._default_model = default
             return self._default_model
 
-    def _run_turn(self, session: Session, text: str) -> str:
-        """Один ход: билет → SSE → сообщение → ``turn_done`` своего хода."""
+    def _run_turn(self, session: Session, text: str) -> TurnResult:
+        """Один ход: билет → SSE → сообщение → ``turn_done`` своего хода → ``stats``."""
         deadline = time.monotonic() + float(self.config.timeout)
         ticket = self._client.sse_ticket()
         response = self._client.open_events(session.session_id, ticket)
@@ -661,17 +864,34 @@ class SpineGateway:
             except OSError:
                 pass
 
-    def _read_turn(self, response: Any, deadline: float, turn_id: str) -> str:
+    def _read_turn(self, response: Any, deadline: float, turn_id: str) -> TurnResult:
+        limit = _Deadline(deadline)
         try:
             events = (
                 event
                 for event in (
                     parse_sse_event(data)
-                    for data in iter_sse_data(_response_chunks(response, deadline))
+                    for data in iter_sse_data(_response_chunks(response, limit))
                 )
                 if event is not None
             )
-            return turn_answer(events, turn_id)
+            done = _await_turn_done(events, turn_id)
+            answer = done.get("answer")
+            answer = "" if answer is None else str(answer)
+            # ``stats`` идёт сразу за ``turn_done``; ждём недолго и не роняем
+            # ответ, если инстанс его не прислал (остаётся оценка).
+            if float(self.config.stats_wait) > 0.0:
+                limit.value = min(deadline, time.monotonic() + float(self.config.stats_wait))
+                _set_read_timeout(response, limit.value - time.monotonic())
+                try:
+                    usage = turn_usage(events)
+                except (TurnTimeout, TimeoutError, OSError):
+                    usage = None
+            else:
+                usage = None
+            return TurnResult(answer, usage)
+        except TurnTimeout:
+            raise
         except TimeoutError as exc:
             raise TurnTimeout(
                 f"нет turn_done хода {turn_id} за {float(self.config.timeout):g} с"
@@ -691,6 +911,28 @@ class SpineGateway:
                 self.log(f"cancel failed for session {session.session_id}: {exc}")
         slot.session = None
 
+    def _delete_session(self, session: Optional[Session]) -> None:
+        """Закрыть сессию на инстансе (best effort): свежие сессии не копятся."""
+        if session is None:
+            return
+        try:
+            self._client.delete_session(session.session_id)
+        except SpineUIError as exc:
+            self.log(f"delete failed for session {session.session_id}: {exc}")
+
+    def _context_over(self, usage: Optional[dict[str, Any]]) -> Optional[int]:
+        """Контекст сессии превысил ``max_context_tokens`` — вернуть его размер."""
+        cap = int(self.config.max_context_tokens)
+        if cap <= 0 or not usage:
+            return None
+        context = usage.get("context_tokens")
+        if context is None:
+            context = usage.get("prompt_tokens")
+        context = _int_or_none(context)
+        if context is not None and context > cap:
+            return context
+        return None
+
     # -- запрос ------------------------------------------------------------
 
     def complete(self, payload: Any) -> dict[str, Any]:
@@ -699,8 +941,10 @@ class SpineGateway:
             raise ValueError("тело запроса должно быть JSON-объектом")
         prompt = render_messages(payload.get("messages"))
         started = time.monotonic()
+        self._circuit_allow()
         slot: Optional[_Slot] = None
         session: Optional[Session] = None
+        drop_session = self.config.fresh_session_each
         try:
             model = self._resolve_model(payload.get("model"))
             slot = self._slots.get()
@@ -715,39 +959,95 @@ class SpineGateway:
             if session.model != model:
                 self._client.set_model(session.session_id, model)
                 session.model = model
-            answer = self._run_turn(session, prompt)
+            result = self._run_turn(session, prompt)
+            over = self._context_over(result.usage)
+            if over is not None:
+                drop_session = True
+                self.log(
+                    f"session {session.session_id} dropped: контекст {over} > "
+                    f"--max-context-tokens {int(self.config.max_context_tokens)}"
+                )
         except TurnTimeout as exc:
+            drop_session = True
             if slot is not None:
                 self._cancel_and_drop(slot, session)
+            self._circuit_failure(f"timeout: {exc}")
             self.log(f"chat timeout ({float(self.config.timeout):g}s): {exc}")
             raise SpineError(
                 f"таймаут хода {float(self.config.timeout):g} с: "
                 "сессия отменена и будет пересоздана"
             ) from exc
         except TurnCancelled as exc:
+            drop_session = True
+            self._circuit_failure(f"cancelled: {exc}")
             self.log(f"chat cancelled: {exc}")
             raise SpineError(
                 "инстанс вернул turn_done со status=cancelled: ответа нет"
             ) from exc
+        except TurnFailed as exc:
+            self._circuit_failure(f"failed: {exc}")
+            self.log(f"chat failed: {exc}")
+            raise
         except SpineUIError as exc:
+            drop_session = True
+            self._circuit_failure(f"instance: {exc}")
             self.log(f"chat error: {exc}")
             raise
         finally:
             if slot is not None:
-                if self.config.fresh_session_each:
+                if drop_session:
+                    self._delete_session(session)
                     slot.session = None
                 self._slots.put(slot)
+        self._circuit_success()
         elapsed = time.monotonic() - started
+        usage = result.usage
         self.log(
-            f"chat ok model={model} prompt_chars={len(prompt)} "
-            f"answer_chars={len(answer)} elapsed={elapsed:.2f}s"
+            f"chat {'ok' if result.answer else 'empty'} model={model} "
+            f"prompt_chars={len(prompt)} answer_chars={len(result.answer)} "
+            f"elapsed={elapsed:.2f}s "
+            + (
+                f"prompt_tokens={usage['prompt_tokens']} "
+                f"completion_tokens={usage['completion_tokens']} "
+                f"llm_calls={usage['llm_calls']} usage=real"
+                if usage
+                else "usage=estimated"
+            )
         )
-        return self._completion(model, answer, prompt)
+        return self._completion(model, result.answer, prompt, usage)
 
     @staticmethod
-    def _completion(model: str, answer: str, prompt: str) -> dict[str, Any]:
-        prompt_tokens = estimate_tokens(prompt)
-        completion_tokens = estimate_tokens(answer)
+    def _completion(
+        model: str,
+        answer: str,
+        prompt: str,
+        usage: Optional[dict[str, Any]] = None,
+    ) -> dict[str, Any]:
+        if usage:
+            prompt_tokens = int(usage["prompt_tokens"])
+            completion_tokens = int(usage["completion_tokens"])
+            cached = usage.get("cached_tokens")
+            estimated = False
+        else:
+            prompt_tokens = estimate_tokens(prompt)
+            completion_tokens = estimate_tokens(answer)
+            cached = None
+            estimated = True
+        usage_block: dict[str, Any] = {
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "total_tokens": prompt_tokens + completion_tokens,
+        }
+        if usage:
+            usage_block["completion_tokens_details"] = {
+                "llm_calls": int(usage["llm_calls"])
+            }
+        if cached is not None:
+            usage_block["prompt_tokens_details"] = {"cached_tokens": int(cached)}
+            usage_block["prompt_cache_hit_tokens"] = int(cached)
+            usage_block["prompt_cache_miss_tokens"] = max(
+                0, prompt_tokens - int(cached)
+            )
         return {
             "id": f"chatcmpl-spine-{uuid.uuid4().hex}",
             "object": "chat.completion",
@@ -760,12 +1060,11 @@ class SpineGateway:
                     "finish_reason": "stop",
                 }
             ],
-            "usage": {
-                "prompt_tokens": prompt_tokens,
-                "completion_tokens": completion_tokens,
-                "total_tokens": prompt_tokens + completion_tokens,
-            },
-            "x_usage_estimated": True,
+            "usage": usage_block,
+            "x_usage_estimated": estimated,
+            "x_context_tokens": (
+                usage.get("context_tokens") if usage else prompt_tokens
+            ),
         }
 
 
@@ -824,6 +1123,9 @@ def make_http_server(
                 self._send_json(
                     400, _error_body(str(exc), "invalid_request_error")
                 )
+            except CircuitOpenError as exc:
+                gateway.log(f"http 503: {exc}")
+                self._send_json(503, _error_body(str(exc), "circuit_open"))
             except SpineUIError as exc:
                 gateway.log(f"http 502: {exc}")
                 self._send_json(502, _error_body(str(exc), "spine_ui_error"))
@@ -882,6 +1184,10 @@ def _config_from_args(args: argparse.Namespace) -> GatewayConfig:
         sessions=args.sessions,
         timeout=args.timeout,
         fresh_session_each=args.fresh_session_each,
+        max_context_tokens=args.max_context_tokens,
+        max_consecutive_failures=args.max_consecutive_failures,
+        circuit_cooldown=args.circuit_cooldown,
+        stats_wait=args.stats_wait,
     )
 
 
@@ -908,7 +1214,9 @@ def serve(args: argparse.Namespace) -> int:
     gateway.log(
         f"слушает http://{host}:{port}{CHAT_PATH} → инстанс {config.spine_url}; "
         f"сессий {int(config.sessions)}, таймаут {float(config.timeout):g} с, "
-        f"mode-command {config.mode_command!r}"
+        f"{'свежая сессия на запрос' if config.fresh_session_each else 'переиспользование сессий (потолок контекста ' + str(int(config.max_context_tokens)) + ')'}, "
+        f"предохранитель {int(config.max_consecutive_failures)} неудачных ходов / "
+        f"пауза {float(config.circuit_cooldown):g} с, mode-command {config.mode_command!r}"
     )
     try:
         httpd.serve_forever(poll_interval=0.2)
@@ -1090,8 +1398,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--fresh-session-each",
-        action="store_true",
-        help="новая сессия на каждый запрос (история не накапливается)",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="новая сессия на каждый запрос, история не накапливается (по умолчанию)",
+    )
+    parser.add_argument(
+        "--reuse-session",
+        dest="fresh_session_each",
+        action="store_false",
+        default=argparse.SUPPRESS,
+        help="переиспользовать сессии пула (диалог); история накапливается "
+        "до --max-context-tokens",
+    )
+    parser.add_argument(
+        "--max-context-tokens",
+        type=int,
+        default=DEFAULT_MAX_CONTEXT_TOKENS,
+        help="потолок контекста сессии при --reuse-session, токены (0 — без потолка)",
+    )
+    parser.add_argument(
+        "--max-consecutive-failures",
+        type=int,
+        default=DEFAULT_MAX_CONSECUTIVE_FAILURES,
+        help="неудачных ходов подряд до размыкания цепи — HTTP 503 (0 — выключено)",
+    )
+    parser.add_argument(
+        "--circuit-cooldown",
+        type=float,
+        default=DEFAULT_CIRCUIT_COOLDOWN,
+        help="пауза до пробного запроса после размыкания, с",
+    )
+    parser.add_argument(
+        "--stats-wait",
+        type=float,
+        default=STATS_WAIT_S,
+        help="ожидание stats после turn_done для реального usage, с (0 — оценка)",
     )
     return parser
 
@@ -1107,6 +1448,14 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--sessions должен быть >= 1")
     if args.timeout <= 0:
         parser.error("--timeout должен быть > 0")
+    if args.max_context_tokens < 0:
+        parser.error("--max-context-tokens должен быть >= 0")
+    if args.max_consecutive_failures < 0:
+        parser.error("--max-consecutive-failures должен быть >= 0")
+    if args.circuit_cooldown < 0:
+        parser.error("--circuit-cooldown должен быть >= 0")
+    if args.stats_wait < 0:
+        parser.error("--stats-wait должен быть >= 0")
     return args
 
 

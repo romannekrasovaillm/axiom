@@ -1,113 +1,112 @@
 schema: spine/swarm-profiles/v1
-# Реестр роя на миссию «научить Axiom роли» (28.11.2026).
-# allow_paths расширены под фактические зоны миссии: декод (env/), данные (data/),
-# факты и прогоны (evidence/). Зоны решений (docs/adr, ARCHITECTURE-SPINE.md) закрыты.
-# Каждый профиль — один слот; клоны с тем же адаптером дают параллельность по ролям.
 profiles:
-- id: cc-impl-1
-  adapter: openclaw
+- id: r5-oracle
+  adapter: claude-code
   role: implementation
   acceptance: repository_gate
-  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  custom_instructions: |
+    Твоя линия — W4-1 «Оракул R5» (§1 и §4 файла миссии). Пишешь ровно два файла:
+    tools/r5_oracle.py по контракту §1 и tools/tests/test_r5_oracle.py; отчёт — docs/reviews/W4-R5-ORACLE.ru.md.
+    Имена функций, поля словарей и семантика §1 — предмет сверки оппонента и верификатора: не расширяй и не сокращай их.
+    Порядок: контракт → selftest по 6 обязательным мутантам §1 → pytest своего файла → отчёт с командой, кодом возврата и числами.
+    Не трогай tools/eval_roles.py, tools/build_role_sft.py, docs/specs/**, CONSTRAINTS.yaml.
+  allow_paths:
+  - tools/**
+  - docs/reviews/**
+  - evidence/facts/**
   max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: cc-impl-2
-  adapter: openclaw
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900
+    max_runs: 1
+- id: r5-spec
+  adapter: hermes
   role: implementation
   acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
+  custom_instructions: |
+    Твоя линия — W4-2 «Спека H16 и черновик ADR» (§2 и §4 файла миссии). Пишешь:
+    docs/specs/HANDOFF-H16-R5-ROLE-DATA.ru.md по образцу docs/specs/HANDOFF-H15-R2-ROLE-DATA.ru.md (структура §1–§7),
+    docs/specs/role-sft-v2-r5.schema.json (черновик схемы записи R5), docs/reviews/ADR-DRAFT-R5-role-sft-v2.ru.md
+    (черновик ADR, статус Proposed: подпись владельца не подразумевается), tools/tests/test_r5_schema_draft.py
+    (проверка примера записи без внешних зависимостей), отчёт docs/reviews/W4-R5-SPEC.ru.md.
+    Пороги §3 файла миссии переписываешь дословно, не «улучшаешь». В docs/adr не пишешь — это контур контроля.
+  allow_paths:
+  - docs/specs/**
+  - docs/reviews/**
+  - tools/tests/**
   max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: cc-gpu
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**, evidence/budget/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 7200, idle_timeout_secs: 1200}
-- id: qw-adv-1
-  adapter: openclaw
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900
+    max_runs: 1
+- id: r5-adv
+  adapter: qwen-code
   role: adversarial
   acceptance: repository_gate
-  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**]
+  custom_instructions: |
+    Твоя линия — W4-3 «Оппонент» (§4 файла миссии). Ты не переписываешь реализацию, а доказываешь, что приёмка
+    играбельна или нет: evidence/facts/r5-mutant-matrix.json (≥12 случаев с полем expected на случай),
+    tools/tests/test_r5_mutants.py (импортирует tools/r5_oracle.py, требует нулевого ложного пропуска),
+    docs/reviews/W4-R5-ADVERSARIAL.ru.md с находками file:line и контрпримерами.
+    Ищи: дамп всех ID, приписанный чужой ID, разрядность (C-1 против C-001), выдуманное число, инверсию утверждения,
+    пересказ без ID, пустую выжимку, дубли, ID внутри URL/комментария, юникод-двойник цифры, число-близнец в другой строке, источник без ID.
+    Каждую находку публикуй на Board сразу (swarm_board_publish), не только в финале.
+  allow_paths:
+  - tools/tests/**
+  - evidence/facts/**
+  - docs/reviews/**
   max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: qw-adv-2
-  adapter: openclaw
-  role: adversarial
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900
+    max_runs: 1
+- id: r5-eval
+  adapter: codewhale
+  role: implementation
   acceptance: repository_gate
-  allow_paths: [tools/**, data/**, docs/reviews/**, evidence/facts/**]
+  custom_instructions: |
+    Твоя линия — W4-4 «Замер и приёмка» (§3 и §5 файла миссии), фаза 2: в дереве уже влит оракул tools/r5_oracle.py.
+    Пишешь tools/measure_r5_baseline.py (корпус ≥100 источников, база-экстрактор, покрытие/факты/выдумки/SE, два прогона → sha256),
+    путь r5 в tools/eval_roles.py ТОЛЬКО новыми named-функциями (evaluate_r5, парсер, отчёт; чужие роли не трогать),
+    tools/tests/test_eval_roles_r5.py, evidence/facts/r5-baseline-<дата>.json, отчёт docs/reviews/W4-R5-EVAL.ru.md.
+    Требование §3: победа над базой >2 SE или честно win_over_baseline=not_won. Числа — только из вывода команд.
+  allow_paths:
+  - tools/**
+  - evidence/facts/**
+  - docs/reviews/**
   max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: oc-int-1
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900
+- id: r5-ver
+  adapter: kimi-code
+  role: verification
+  acceptance: repository_gate
+  custom_instructions: |
+    Твоя линия — W4-5 «Верификация» (§5 файла миссии). Ты не правишь чужой код: независимо прогоняешь команды
+    (tools/r5_oracle.py --selftest, pytest tools/tests/test_r5_*.py, tools/measure_r5_baseline.py, путь r5 в eval_roles),
+    сверяешь числа в отчётах с выводом, проверяешь что пороги §3 не подменены и что замер не no-op,
+    пишешь evidence/facts/r5-verify-<дата>.json и docs/reviews/W4-R5-VERIFY.ru.md. Каждая строка: команда → код возврата → число.
+    Расхождение — finding на Board, а не молчаливая правка.
+  allow_paths:
+  - docs/reviews/**
+  - evidence/facts/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900
+- id: r5-int
   adapter: openclaw
   role: integration
   acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**]
+  custom_instructions: |
+    Твоя линия — W4-6 «Интеграция и сводный отчёт» (§5 файла миссии). Сводишь результат фаз в docs/reviews/W4-R5-REPORT.ru.md:
+    что сделано, какие числа из каких файлов, что не сделано и почему, порядок влития веток, остаток для владельца
+    (подпись ADR, SFT-бюджет, будущая GPU-волна). Ссылки — путями и id находок Board. Общий PASS без evidence не заявляешь.
+  allow_paths:
+  - docs/reviews/**
+  - evidence/facts/**
   max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: oc-int-2
-  adapter: openclaw
-  role: integration
-  acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/budget/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: hm-impl-1
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: th-impl-1
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [tools/**, data/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: cw-impl-1
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: sp-spine-1
-  adapter: openclaw
-  role: spine
-  acceptance: repository_gate
-  allow_paths: [docs/reviews/**, evidence/facts/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 3600, idle_timeout_secs: 900}
-- id: km-ver-1
-  adapter: openclaw
-  role: verification
-  acceptance: repository_gate
-  allow_paths: [docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: km-ver-2
-  adapter: openclaw
-  role: verification
-  acceptance: repository_gate
-  allow_paths: [docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
-- id: rl-impl-1
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [net/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 7200, idle_timeout_secs: 1200}
-# Волна 2 (29.11): рендер compact-v1 в фасаде (offer-65, finding-39) — отдельный слот с env/**,
-# пока cc-impl-1 занят линией W2-3 (декодер/<think>) в том же файле pocket_server.py.
-- id: cc-impl-3
-  adapter: openclaw
-  role: implementation
-  acceptance: repository_gate
-  allow_paths: [env/**, tools/**, docs/reviews/**, evidence/facts/**, evidence/runs/**]
-  max_concurrent_runs: 1
-  budgets: {timeout_secs: 5400, idle_timeout_secs: 900}
+  budgets:
+    timeout_secs: 5400
+    idle_timeout_secs: 900

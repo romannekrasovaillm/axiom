@@ -20,7 +20,13 @@
   — принят text-блок (thinking в мысль не попадает), только thinking — reject
   ``empty_teacher_text``; ``--extra-body`` добавляет поля в тело запроса и
   пишется в карточку как ``request_extra``; список блоков в OpenAI-поле
-  ``content`` тоже принимается.
+  ``content`` тоже принимается;
+* (з) бюджет AD-8: ``usage`` обоих форматов попадает в карточку; запрос дороже
+  ``--max-prompt-tokens-per-call`` (агент с накопленной историей вместо
+  учителя) останавливает прогон — ``teacher_over_budget`` + ``run_stopped``
+  для остальных без обращения к учителю; серия отказов —
+  ``teacher_errors_streak``; суммарный потолок — остановка после превышения;
+  ``--base-url`` по умолчанию — прокси харнессов.
 """
 
 from __future__ import annotations
@@ -635,12 +641,18 @@ def test_resume_reasks_only_rejected_records(tmp_path):
         return 200, ok_body(payload, GOOD_R2_THOUGHT)
 
     with StubTeacher(flaky) as server:
-        assert tt.main(teacher_argv(server, input_path, out_dir, "r2")) == 0
+        assert tt.main(teacher_argv(server, input_path, out_dir, "r2")) == 1, (
+            "50% транспортных отказов — прогон failed, даже при принятой записи"
+        )
         assert len(server.payloads()) == 2
     first = output_records(out_dir)
     assert len(first) == 2
     assert first[0].get("think") and "think" not in first[1]
     assert first[1]["meta"]["teacher"]["accepted"] is False
+    card = output_card(out_dir)
+    assert card["status"] == "failed" and card["accepted"] == 1
+    assert card["transport_errors"] == 1 and card["error_share"] == 0.5
+    assert card["stop_reason"] is None, "доля отказов — не остановка стража"
 
     with StubTeacher(static_responder(GOOD_R2_THOUGHT)) as server:
         assert (
@@ -655,6 +667,7 @@ def test_resume_reasks_only_rejected_records(tmp_path):
     assert len(output) == 2
     assert len({record["id"] for record in output}) == 2, "дубли id после докатки"
     assert all(record.get("think") for record in output)
+    assert output_card(out_dir)["status"] == "ok"
 
 
 # --------------------------------------------------------------------------- #
@@ -802,3 +815,164 @@ def test_openai_content_block_list_accepted(tmp_path):
     output = output_records(out_dir)[0]
     assert output["think"] == GOOD_R2_THOUGHT
     assert output["meta"]["teacher"]["accepted"] is True
+
+
+# --------------------------------------------------------------------------- #
+# (з) Бюджет AD-8: usage в карточке, потолок на запрос, серия отказов, сумма
+# --------------------------------------------------------------------------- #
+
+
+def _r2_records(count: int) -> list[dict[str, Any]]:
+    return [
+        r2_record(f"r2-{index:012d}", utterance=f"Прочитай файл README.md. №{index}")
+        for index in range(count)
+    ]
+
+
+def test_usage_tokens_read_from_openai_and_anthropic_shapes():
+    openai_body = {
+        "usage": {
+            "prompt_tokens": 1200,
+            "completion_tokens": 30,
+            "prompt_tokens_details": {"cached_tokens": 1000},
+        }
+    }
+    assert tt._usage_tokens(openai_body) == (1200, 30, 1000)
+    deepseek_body = {
+        "usage": {
+            "prompt_tokens": 1200,
+            "completion_tokens": 30,
+            "prompt_cache_hit_tokens": 800,
+        }
+    }
+    assert tt._usage_tokens(deepseek_body) == (1200, 30, 800)
+    anthropic_body_only = {
+        "usage": {
+            "input_tokens": 1200,
+            "output_tokens": 30,
+            "cache_read_input_tokens": 1100,
+        }
+    }
+    assert tt._usage_tokens(anthropic_body_only) == (1200, 30, 1100)
+    assert tt._usage_tokens({"usage": None}) == (None, None, None)
+    assert tt._usage_tokens({}) == (None, None, None)
+
+
+def test_card_reports_prompt_tokens_from_usage(tmp_path):
+    record = r2_record("r2-aaaaaaaaaaaa")
+    input_path = write_jsonl(tmp_path / "in.jsonl", [record])
+    out_dir = tmp_path / "out"
+    with StubTeacher(static_responder(GOOD_R2_THOUGHT)) as server:
+        assert tt.main(teacher_argv(server, input_path, out_dir, "r2")) == 0
+    card = output_card(out_dir)
+    assert card["teacher_prompt_tokens"] == 100
+    assert card["teacher_tokens"] == 12, "completion — как раньше"
+    assert card["teacher_total_tokens"] == 112
+    assert card["teacher_max_prompt_tokens"] == 100
+    assert card["teacher_measured_responses"] == 1
+    assert card["teacher_calls"] == 1
+    assert card["transport_errors"] == 0 and card["error_share"] == 0.0
+    assert card["stop_reason"] is None
+    assert card["budget"] == {
+        "max_prompt_tokens_per_call": tt.DEFAULT_MAX_PROMPT_TOKENS_PER_CALL,
+        "max_total_tokens": tt.DEFAULT_MAX_TEACHER_TOKENS,
+        "max_consecutive_errors": tt.DEFAULT_MAX_CONSECUTIVE_ERRORS,
+        "max_error_share": tt.DEFAULT_MAX_ERROR_SHARE,
+    }
+
+
+def test_base_url_defaults_to_harness_proxy():
+    args = tt.parse_args(
+        ["--input", "in.jsonl", "--out", "out", "--role", "r2", "--model", "m"]
+    )
+    assert args.base_url == tt.DEFAULT_BASE_URL == "http://127.0.0.1:8765/v1"
+
+
+def test_agent_sized_call_stops_run_as_over_budget(tmp_path):
+    """Учитель с 300K токенов на вызов — это агент с историей: стоп после первого."""
+    input_path = write_jsonl(tmp_path / "in.jsonl", _r2_records(3))
+    out_dir = tmp_path / "out"
+
+    def bloated(payload: dict[str, Any]) -> tuple[int, Any]:
+        body = ok_body(payload, GOOD_R2_THOUGHT)
+        body["usage"].update(prompt_tokens=300_000, total_tokens=300_012)
+        return 200, body
+
+    with StubTeacher(bloated) as server:
+        code = tt.main(
+            teacher_argv(server, input_path, out_dir, "r2", "--max-prompt-tokens-per-call", "32768")
+        )
+        assert len(server.payloads()) == 1, "после превышения учитель не спрашивается"
+
+    assert code == 1
+    records = output_records(out_dir)
+    assert [r["meta"]["teacher"]["reject_reason"].split(":", 1)[0] for r in records] == [
+        "teacher_over_budget",
+        "run_stopped",
+        "run_stopped",
+    ]
+    assert all("think" not in r for r in records)
+    assert records[0]["meta"]["teacher"]["attempts"] == 1
+    assert records[1]["meta"]["teacher"]["attempts"] == 0, "run_stopped без запроса"
+    assert "300000 > --max-prompt-tokens-per-call 32768" in records[0]["meta"]["teacher"]["reject_reason"]
+    card = output_card(out_dir)
+    assert card["status"] == "failed" and card["accepted"] == 0
+    assert card["stop_reason"].startswith("teacher_over_budget: prompt_tokens 300000")
+    assert card["rejected_by_reason"] == {"teacher_over_budget": 1, "run_stopped": 2}
+    assert card["teacher_calls"] == 1
+    assert card["teacher_max_prompt_tokens"] == 300_000
+    assert card["teacher_prompt_tokens"] == 300_000
+    assert card["transport_errors"] == 0, "бюджет — не транспортный отказ"
+
+
+def test_consecutive_transport_errors_stop_run(tmp_path):
+    """Провайдер мёртв (HTTP 500/402): после порога подряд — стоп, записи run_stopped."""
+    input_path = write_jsonl(tmp_path / "in.jsonl", _r2_records(4))
+    out_dir = tmp_path / "out"
+
+    def dead(payload: dict[str, Any]) -> tuple[int, Any]:
+        return 402, {"error": {"message": "Insufficient Balance"}}
+
+    with StubTeacher(dead) as server:
+        code = tt.main(
+            teacher_argv(server, input_path, out_dir, "r2", "--max-consecutive-errors", "2")
+        )
+        assert len(server.payloads()) == 2, "третьей записи не было"
+
+    assert code == 1
+    records = output_records(out_dir)
+    reasons = [r["meta"]["teacher"]["reject_reason"] for r in records]
+    assert all(r.startswith("teacher_http_error") for r in reasons[:2])
+    assert "402" in reasons[0] and "Insufficient Balance" in reasons[0]
+    assert all(r.startswith("run_stopped: teacher_errors_streak") for r in reasons[2:])
+    card = output_card(out_dir)
+    assert card["status"] == "failed"
+    assert card["stop_reason"].startswith("teacher_errors_streak: 2 отказов")
+    assert card["rejected_by_reason"] == {"teacher_http_error": 2, "run_stopped": 2}
+    assert card["transport_errors"] == 2 and card["error_share"] == 0.5
+
+
+def test_total_token_budget_stops_after_exceeding(tmp_path):
+    """112 токенов на запрос, потолок 150: два запроса проходят, дальше — стоп."""
+    input_path = write_jsonl(tmp_path / "in.jsonl", _r2_records(4))
+    out_dir = tmp_path / "out"
+    with StubTeacher(static_responder(GOOD_R2_THOUGHT)) as server:
+        code = tt.main(
+            teacher_argv(server, input_path, out_dir, "r2", "--max-teacher-tokens", "150")
+        )
+        assert len(server.payloads()) == 2
+
+    assert code == 1, "остановленный прогон — failed, даже с принятыми записями"
+    records = output_records(out_dir)
+    assert [bool(r.get("think")) for r in records] == [True, True, False, False]
+    assert records[3]["meta"]["teacher"]["reject_reason"].startswith("run_stopped: teacher_over_budget: 224")
+    card = output_card(out_dir)
+    assert card["accepted"] == 2
+    assert card["rejected_by_reason"] == {"run_stopped": 2}
+    assert card["teacher_total_tokens"] == 224 and card["teacher_prompt_tokens"] == 200
+    assert card["status"] == "failed" and card["stop_reason"] is not None
+
+
+def test_run_stopped_records_are_resumed_not_retried_inline():
+    assert tt.retry_reason("run_stopped: x") is False
+    assert tt.retry_reason("teacher_over_budget: y") is False

@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from statistics import median
 
-REPO = Path("/home/roman/axiom")
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 import r5_oracle as oracle  # noqa: E402
 

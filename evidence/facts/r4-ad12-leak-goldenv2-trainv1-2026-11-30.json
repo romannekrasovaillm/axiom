@@ -1,0 +1,31 @@
+{
+  "schema": "axiom-eval-leak/1",
+  "verdict": "leak",
+  "eval_files": [
+    "/tmp/a33251/r4-golden-v2-text.jsonl"
+  ],
+  "eval_docs": 200,
+  "ngram": 12,
+  "sources": [
+    {
+      "path": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl",
+      "kind": "text",
+      "docs_overlap": false,
+      "ngram_overlap": 0.7483443708609272,
+      "examples": [
+        {
+          "eval_doc": 0,
+          "check": "ngram",
+          "detail": "окно слов: ниже машинные находки и hunks затронутых файлов. для каждой находки верни объект"
+        },
+        {
+          "eval_doc": 0,
+          "check": "ngram",
+          "detail": "окно слов: машинные находки и hunks затронутых файлов. для каждой находки верни объект ревью:"
+        }
+      ],
+      "records": 14659
+    }
+  ],
+  "exit_code": 1
+}

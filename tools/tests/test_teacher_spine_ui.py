@@ -10,25 +10,33 @@ loopback.  SSE-ответ собран из fixtures: ``hello`` → ``tool_start
 Проверяется:
 
 * (а) шлюз возвращает ``turn_done.answer`` в ``choices[0].message.content``;
-  текст запроса — system + пустая строка + user; usage помечен оценкой;
+  текст запроса — system + пустая строка + user; usage — реальные токены из
+  события ``stats`` инстанса (``x_usage_estimated: false``), без ``stats`` —
+  оценка по символам/4 (``x_usage_estimated: true``);
 * (б) токен уходит только заголовком ``X-Spine-Token`` и не попадает ни в
   путь/тело запросов к инстансу, ни в лог, ни в ответ шлюза;
 * (в) 401 инстанса → 502 с текстом причины (без токена);
-* (г) ``turn_done`` со ``status: cancelled`` → 502;
+* (г) ``turn_done`` со ``status: cancelled`` → 502; со ``status: failed``
+  (провайдер отказал, HTTP 402) → 502 с текстом ошибки инстанса, а не
+  «пустой ответ» (29.11.2026: 1 983 таких ходов прошли как ``chat ok``);
 * (д) таймаут хода → ``POST /cancel`` сессии + 502, следующая сессия
   создаётся заново;
 * (е) поле ``model`` запроса уходит в ``POST /api/sessions/{id}/model``;
 * (ж) ``--selftest`` зелёный без сети;
 * (з) ``--probe`` печатает ``models`` и пробный ответ; текст ошибки 400
   инстанса пробрасывается в отчёт;
-* (и) сессия переиспользуется по умолчанию и пересоздаётся при
-  ``--fresh-session-each``;
+* (и) по умолчанию новая сессия на каждый запрос и ``DELETE`` на инстансе;
+  ``--reuse-session`` переиспользует сессию, а при превышении
+  ``--max-context-tokens`` пересоздаёт её;
 * (к) SSE реплеит историю: ``turn_done`` прошлого хода не принимается за
   ответ текущего — ответ сопоставляется с ``item.id`` принятого хода;
 * (л) идентификатор хода в ``turn_done`` может быть числовым полем ``turn``;
 * (м) ответ ``POST /messages`` без ``item.id`` — fail-closed (502), а не
   «первый попавшийся turn_done»;
-* (н) отменённый ``turn_done`` из реплея не мешает ответу нового хода.
+* (н) отменённый ``turn_done`` из реплея не мешает ответу нового хода;
+* (о) предохранитель: после ``--max-consecutive-failures`` неудачных ходов
+  подряд запросы получают 503 ``circuit_open`` без обращения к инстансу;
+  после ``--circuit-cooldown`` одна проба замыкает цепь при успехе.
 """
 
 from __future__ import annotations
@@ -62,6 +70,16 @@ SLOW_MARKER = "МЕДЛЕННО"
 CANCEL_MARKER = "ОТМЕНА"
 #: Маркер хода с коротким ответом ``ОК`` (для проверки реплея).
 OK_MARKER = "ПЕРВЫЙ ВОПРОС"
+#: Маркер неудачного хода (фейк шлёт turn_done со status=failed и текстом ошибки).
+FAILED_MARKER = "ПРОВАЛ"
+#: Текст ошибки инстанса для неудачного хода (как HTTP 402 провайдера).
+FAILED_ERROR = 'llm: deepseek-flash: HTTP 402 Payment Required: {"error":{"message":"Insufficient Balance"}}'
+#: Числа ``stats`` фейка: один запрос модели, промпт 1234, ответ 57, кэш 1000.
+FAKE_STATS = {
+    "turn_cost": {"llm_calls": 1, "prompt_tokens": 1234, "completion_tokens": 57},
+    "prompt_tokens_last": 1234,
+    "cached_tokens_last": 1000,
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -79,6 +97,8 @@ class FakeSpine:
         create_error: Optional[str] = None,
         correlation: str = "item_id",
         announce_item: bool = True,
+        emit_stats: bool = True,
+        stats: Optional[dict[str, Any]] = None,
     ) -> None:
         self.required_token = required_token
         self.create_error = create_error
@@ -86,10 +106,14 @@ class FakeSpine:
         self.correlation = correlation
         #: Ответ ``POST /messages`` несёт ``item.id`` (False — не несёт).
         self.announce_item = announce_item
+        #: Присылать ли ``stats`` после ``turn_done`` (живой инстанс — да).
+        self.emit_stats = emit_stats
+        self.stats = dict(stats or FAKE_STATS)
         self.cond = threading.Condition()
         self.stopping = threading.Event()
         self.requests: list[dict[str, Any]] = []
         self.sessions: list[str] = []
+        self.deleted: list[str] = []
         self.pending: dict[str, list[tuple[str, str]]] = {}
         self.history: dict[str, list[dict[str, Any]]] = {}
         self.turn_counts: dict[str, int] = {}
@@ -199,6 +223,28 @@ class FakeSpine:
                     outer.cancelled.append(session_id)
                 self._send_json(200, {"ok": True})
 
+            # -- DELETE -----------------------------------------------------
+
+            def do_DELETE(self) -> None:  # noqa: N802 — контракт http.server
+                path, _query = outer._split(self.path)
+                outer._record("DELETE", self.path, self.headers, b"", None)
+                if not self._authorized():
+                    self._send_json(401, {"error": "token_required"})
+                    return
+                match = re.fullmatch(r"/api/sessions/([^/]+)", path)
+                if not match:
+                    self._send_json(404, {"error": "not_found"})
+                    return
+                session_id = match.group(1)
+                with outer.cond:
+                    known = session_id in outer.sessions
+                    if known and session_id not in outer.deleted:
+                        outer.deleted.append(session_id)
+                if not known:
+                    self._send_json(404, {"error": "unknown_session"})
+                    return
+                self._send_json(200, {"closed": True, "id": session_id})
+
             # -- helpers ----------------------------------------------------
 
             def _create_session(self, payload: Any) -> None:
@@ -251,15 +297,20 @@ class FakeSpine:
                         time.sleep(3.0)  # turn_done не приходит
                         return
                     cancelled = CANCEL_MARKER in text
+                    failed = FAILED_MARKER in text
                     events = [
                         {"type": "tool_start", "tool": "probe"},
                         {"type": "tool_end", "tool": "probe", "status": "ok"},
                         self._turn_done(
                             turn_id,
-                            "" if cancelled else _answer(text),
-                            "cancelled" if cancelled else "ok",
+                            "" if (cancelled or failed) else _answer(text),
+                            "cancelled" if cancelled else ("failed" if failed else "ok"),
                         ),
                     ]
+                    if failed:
+                        events[2]["error"] = FAILED_ERROR
+                    if outer.emit_stats:
+                        events.append({"type": "stats", "stats": dict(outer.stats)})
                     with outer.cond:
                         outer.history.setdefault(session_id, []).extend(events)
                     for event in events:
@@ -440,9 +491,13 @@ def start_gateway(
     timeout: float = 10.0,
     sessions: int = 1,
     model: Optional[str] = None,
-    fresh: bool = False,
+    fresh: bool = True,
     token: str = TOKEN,
     mode_command: str = "/mode free",
+    max_context_tokens: int = 0,
+    max_consecutive_failures: int = 0,
+    circuit_cooldown: float = 0.0,
+    stats_wait: float = 2.0,
 ) -> GatewayHandle:
     token_file = _write_token(tmp_path, token)
     config = ts.GatewayConfig(
@@ -454,6 +509,10 @@ def start_gateway(
         sessions=sessions,
         timeout=timeout,
         fresh_session_each=fresh,
+        max_context_tokens=max_context_tokens,
+        max_consecutive_failures=max_consecutive_failures,
+        circuit_cooldown=circuit_cooldown,
+        stats_wait=stats_wait,
     )
     logs: list[str] = []
     gateway = ts.SpineGateway(config, token, log=logs.append)
@@ -504,14 +563,16 @@ def test_answer_returned_and_prompt_concatenated(tmp_path):
             "content": "ответ на: Ты система.\n\nПривет",
         }
         usage = parsed["usage"]
-        assert usage["prompt_tokens"] == len("Ты система.\n\nПривет") // 4
-        assert usage["completion_tokens"] == (
-            len("ответ на: Ты система.\n\nПривет") // 4
-        )
-        assert usage["total_tokens"] == (
-            usage["prompt_tokens"] + usage["completion_tokens"]
-        )
-        assert parsed["x_usage_estimated"] is True
+        assert usage["prompt_tokens"] == 1234, "реальные токены из stats, не символы/4"
+        assert usage["completion_tokens"] == 57
+        assert usage["total_tokens"] == 1234 + 57
+        assert usage["prompt_tokens_details"] == {"cached_tokens": 1000}
+        assert usage["prompt_cache_hit_tokens"] == 1000
+        assert usage["prompt_cache_miss_tokens"] == 234
+        assert usage["completion_tokens_details"] == {"llm_calls": 1}
+        assert parsed["x_usage_estimated"] is False
+        assert parsed["x_context_tokens"] == 1234
+        assert any("usage=real" in line and "prompt_tokens=1234" in line for line in gateway.logs)
 
         texts = [
             entry["json"]["text"]
@@ -681,16 +742,32 @@ def test_probe_passes_instance_400_text(tmp_path, capsys):
 
 
 # --------------------------------------------------------------------------- #
-# (и) сессия переиспользуется; --fresh-session-each создаёт новую
+# (и) по умолчанию свежая сессия на запрос + DELETE; --reuse-session копит историю
 # --------------------------------------------------------------------------- #
 
 
-def test_session_reused_by_default(tmp_path):
+def test_fresh_session_each_is_default_and_deletes_sessions(tmp_path):
     with FakeSpine() as fake, start_gateway(tmp_path, fake) as gateway:
         assert gateway.post(chat_payload("раз"))[0] == 200
         assert gateway.post(chat_payload("два"))[0] == 200
         _requests, sessions, _cancelled = fake.snapshot()
-        assert len(sessions) == 1, "сессия переиспользуется, история накапливается"
+        assert len(sessions) == 2, "каждый запрос — новая сессия, история не растёт"
+        assert fake.deleted == sessions, "отработанные сессии закрываются на инстансе"
+        texts = [
+            entry["json"]["text"]
+            for entry in fake.posts("/messages")
+            if isinstance(entry["json"], dict)
+        ]
+        assert texts.count("/mode free") == 2, "mode-команда уходит в каждую сессию"
+
+
+def test_session_reused_only_with_reuse_session(tmp_path):
+    with FakeSpine() as fake, start_gateway(tmp_path, fake, fresh=False) as gateway:
+        assert gateway.post(chat_payload("раз"))[0] == 200
+        assert gateway.post(chat_payload("два"))[0] == 200
+        _requests, sessions, _cancelled = fake.snapshot()
+        assert len(sessions) == 1, "--reuse-session: одна сессия, история накапливается"
+        assert fake.deleted == [], "переиспользуемая сессия не закрывается"
         texts = [
             entry["json"]["text"]
             for entry in fake.posts("/messages")
@@ -699,13 +776,32 @@ def test_session_reused_by_default(tmp_path):
         assert texts.count("/mode free") == 1
 
 
-def test_fresh_session_each_creates_new_session(tmp_path):
+def test_reuse_session_drops_session_over_context_cap(tmp_path):
     with FakeSpine() as fake:
-        with start_gateway(tmp_path, fake, fresh=True) as gateway:
+        with start_gateway(
+            tmp_path, fake, fresh=False, max_context_tokens=1000, mode_command=""
+        ) as gateway:
             assert gateway.post(chat_payload("раз"))[0] == 200
             assert gateway.post(chat_payload("два"))[0] == 200
             _requests, sessions, _cancelled = fake.snapshot()
-            assert len(sessions) == 2
+            assert len(sessions) == 2, "сессия с контекстом 1234 > 1000 пересоздана"
+            assert fake.deleted == sessions, "обе переросшие сессии закрыты на инстансе"
+            assert any("dropped: контекст 1234" in line for line in gateway.logs)
+
+
+def test_usage_estimated_when_instance_sends_no_stats(tmp_path):
+    with FakeSpine(emit_stats=False) as fake:
+        with start_gateway(tmp_path, fake, stats_wait=0.3) as gateway:
+            status, body = gateway.post(chat_payload("Привет"))
+            assert status == 200
+            parsed = json.loads(body)
+            prompt = "Ты система.\n\nПривет"
+            answer = "ответ на: " + prompt
+            assert parsed["usage"]["prompt_tokens"] == len(prompt) // 4
+            assert parsed["usage"]["completion_tokens"] == len(answer) // 4
+            assert parsed["x_usage_estimated"] is True
+            assert "prompt_tokens_details" not in parsed["usage"]
+            assert any("usage=estimated" in line for line in gateway.logs)
 
 
 # --------------------------------------------------------------------------- #
@@ -715,7 +811,7 @@ def test_fresh_session_each_creates_new_session(tmp_path):
 
 def test_replayed_turn_done_is_ignored(tmp_path):
     with FakeSpine() as fake:
-        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+        with start_gateway(tmp_path, fake, mode_command="", fresh=False) as gateway:
             status1, body1 = gateway.post(chat_payload(OK_MARKER))
             assert status1 == 200
             first = json.loads(body1)["choices"][0]["message"]["content"]
@@ -738,7 +834,9 @@ def test_replayed_turn_done_is_ignored(tmp_path):
 
 def test_turn_field_correlates_with_accepted_item(tmp_path):
     with FakeSpine(correlation="turn") as fake:
-        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+        with start_gateway(
+            tmp_path, fake, mode_command="", fresh=False
+        ) as gateway:
             status1, body1 = gateway.post(chat_payload(OK_MARKER))
             assert status1 == 200
             assert json.loads(body1)["choices"][0]["message"]["content"] == "ОК"
@@ -783,7 +881,9 @@ def test_missing_item_id_fails_closed(tmp_path):
 
 def test_replayed_cancelled_turn_done_is_ignored(tmp_path):
     with FakeSpine() as fake:
-        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+        with start_gateway(
+            tmp_path, fake, mode_command="", fresh=False
+        ) as gateway:
             status1, body1 = gateway.post(chat_payload(CANCEL_MARKER))
             assert status1 == 502
             assert "cancelled" in body1
@@ -794,3 +894,111 @@ def test_replayed_cancelled_turn_done_is_ignored(tmp_path):
                 json.loads(body2)["choices"][0]["message"]["content"]
                 == "ответ на: Ты система.\n\nПосле отмены"
             )
+
+
+# --------------------------------------------------------------------------- #
+# (о) turn_done status=failed — ошибка хода (502), а не пустой ответ
+# --------------------------------------------------------------------------- #
+
+
+def test_failed_turn_done_is_502_not_empty_answer(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(tmp_path, fake, mode_command="") as gateway:
+            status, body = gateway.post(chat_payload(FAILED_MARKER))
+            assert status == 502
+            assert "status=failed" in body
+            assert "HTTP 402" in body, "текст ошибки инстанса доходит до заказчика"
+            assert TOKEN not in body
+            assert any("chat failed" in line and "402" in line for line in gateway.logs)
+            assert not any(
+                "chat ok" in line and "answer_chars=0" in line for line in gateway.logs
+            ), "неудачный ход не рапортуется как chat ok с пустым ответом"
+
+
+# --------------------------------------------------------------------------- #
+# (п) предохранитель: серия неудач → 503 circuit_open; проба после паузы
+# --------------------------------------------------------------------------- #
+
+
+def test_circuit_opens_after_consecutive_failures(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(
+            tmp_path,
+            fake,
+            mode_command="",
+            max_consecutive_failures=3,
+            circuit_cooldown=60.0,
+        ) as gateway:
+            for _ in range(3):
+                assert gateway.post(chat_payload(FAILED_MARKER))[0] == 502
+            assert any("circuit open" in line for line in gateway.logs)
+
+            sent_before = len(fake.posts("/messages"))
+            status, body = gateway.post(chat_payload("нормальный вопрос"))
+            assert status == 503
+            assert "circuit_open" in body and "circuit open" in body
+            assert "402" in body, "последняя ошибка инстанса — в причине отказа"
+            assert len(fake.posts("/messages")) == sent_before, (
+                "разомкнутая цепь не обращается к инстансу"
+            )
+
+
+def test_circuit_probe_after_cooldown_closes_on_success(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(
+            tmp_path,
+            fake,
+            mode_command="",
+            max_consecutive_failures=2,
+            circuit_cooldown=1.0,
+        ) as gateway:
+            for _ in range(2):
+                assert gateway.post(chat_payload(FAILED_MARKER))[0] == 502
+            sent_before = len(fake.posts("/messages"))
+            assert gateway.post(chat_payload("пауза не истекла"))[0] == 503
+            assert len(fake.posts("/messages")) == sent_before
+            time.sleep(1.1)
+
+            status, body = gateway.post(chat_payload("нормальный вопрос"))
+            assert status == 200, "после паузы проба пропускается"
+            assert json.loads(body)["choices"][0]["message"]["content"] != ""
+            assert any("half-open" in line for line in gateway.logs)
+
+            # цепь замкнута: обычные запросы идут, счёт неудач начался заново
+            assert gateway.post(chat_payload("второй нормальный"))[0] == 200
+            assert gateway.post(chat_payload(FAILED_MARKER))[0] == 502
+            assert gateway.post(chat_payload("третий нормальный"))[0] == 200
+
+
+def test_circuit_probe_failure_keeps_circuit_open(tmp_path):
+    with FakeSpine() as fake:
+        with start_gateway(
+            tmp_path,
+            fake,
+            mode_command="",
+            max_consecutive_failures=2,
+            circuit_cooldown=1.0,
+        ) as gateway:
+            for _ in range(2):
+                assert gateway.post(chat_payload(FAILED_MARKER))[0] == 502
+            time.sleep(1.1)
+            assert gateway.post(chat_payload(FAILED_MARKER))[0] == 502, "проба пропущена"
+            assert any("проба неудачна" in line for line in gateway.logs)
+            assert gateway.post(chat_payload("нормальный"))[0] == 503, (
+                "неудачная проба оставляет цепь разомкнутой до новой паузы"
+            )
+
+
+def test_cli_defaults_fresh_session_and_flags(tmp_path):
+    args = ts.parse_args(["serve"])
+    assert args.fresh_session_each is True
+    assert args.max_context_tokens == ts.DEFAULT_MAX_CONTEXT_TOKENS
+    assert args.max_consecutive_failures == ts.DEFAULT_MAX_CONSECUTIVE_FAILURES
+    assert args.circuit_cooldown == ts.DEFAULT_CIRCUIT_COOLDOWN
+    assert args.stats_wait == ts.STATS_WAIT_S
+    assert ts.parse_args(["serve", "--reuse-session"]).fresh_session_each is False
+    assert (
+        ts.parse_args(["serve", "--no-fresh-session-each"]).fresh_session_each
+        is False
+    )
+    assert ts.parse_args(["serve", "--fresh-session-each"]).fresh_session_each is True

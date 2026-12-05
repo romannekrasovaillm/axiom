@@ -1,0 +1,1 @@
+Error: config: claim/запуск не состоялся: tool: harness_run: harness_run: output_guard: текст не передан другому агенту — секрет (строка 47: правило hex-token); секрет (строка 47: правило hex-token). Исполнителю задание не передано — уберите секрет/инъекцию из task и повторите. — задача 'offer-19' снова open (release) (launch_failed)

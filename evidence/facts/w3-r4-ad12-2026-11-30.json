@@ -1,0 +1,72 @@
+{
+  "schema": "axiom/swarm-task-fact/1",
+  "task": "W2-R4-ad12",
+  "line": "arch",
+  "role": "critic",
+  "date": "2026-11-30",
+  "subject": "AD-12 для роли R4: независимая сверка чистоты golden v2 против train v1 и train v2 (id и 12-граммы), конфликт «n≥150 против непересечения»",
+  "decisions": [
+    "AD-12 (eval-набор чист до вердикта)",
+    "ADR-089 §Context п. 2 и §Decision п. 1 (R4: данные без синтетики, пороги §7 не подкручиваются)",
+    "ADR-080/081 (снапшоты ролей, holdout)",
+    "ADR-082 §6 (порог после прогона не меняется)",
+    "C-043 (check_eval_leak)"
+  ],
+  "base_revision": "c4930554",
+  "inputs": {
+    "golden_v2": "data/datasets/roles-v1-s1337/r4/golden-v2.jsonl (n=200, sha256 c73c75e3…)",
+    "golden_v2_clean_trainv1": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/golden-v2-clean-trainv1.jsonl (n=184)",
+    "golden_v2_disjointfiles_trainv2": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/golden-v2-disjointfiles-trainv2.jsonl (n=25)",
+    "golden_v2_sharedfiles_trainv2": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/golden-v2-sharedfiles-trainv2.jsonl (n=175)",
+    "train_v1": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl (n=14659, sha256 83fade3e…, 98,8 % синтетика)",
+    "train_v2": "~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train-v2.jsonl (n=? реальные артефакты, card train-v2-card.json)"
+  },
+  "checks": {
+    "id_intersection_goldenv2_trainv1": {
+      "command": "python3 tools/build_r4_golden.py --check-train-ids ~/gb10-shared/datasets/roles/roles-v1-s1337/r4/train.jsonl --golden data/datasets/roles-v1-s1337/r4/golden-v2.jsonl",
+      "golden_ids": 200,
+      "train_ids": 14659,
+      "intersection": 0,
+      "status": "ok"
+    },
+    "golden_v2_verify": {
+      "command": "python3 tools/build_r4_golden.py --verify --golden data/datasets/roles-v1-s1337/r4/golden-v2.jsonl",
+      "result": "OK n=200 sha256=c73c75e3…",
+      "status": "ok"
+    },
+    "ngram12_matrix": {
+      "model": "check_eval_leak.py --ngram 12; text-view собран адаптером из messages (user-тело без первого абзаца-инструкции; assistant отдельно), см. deviations",
+      "rows": [
+        {"eval": "golden-v2 (full)", "source": "train-v1", "body_overlap": 0.7650, "answer_overlap": 0.8551, "verdict": "leak"},
+        {"eval": "golden-v2 (full)", "source": "train-v2", "body_overlap": 0.8105, "answer_overlap": null, "verdict": "leak"},
+        {"eval": "golden-v2-clean-trainv1 (n=184)", "source": "train-v1", "body_overlap": 0.0, "answer_overlap": 0.0, "verdict": "clean"},
+        {"eval": "golden-v2-clean-trainv1 (n=184)", "source": "train-v2", "body_overlap": 0.9615, "answer_overlap": 0.0, "verdict": "leak"},
+        {"eval": "golden-v2-disjointfiles-trainv2 (n=25)", "source": "train-v2", "body_overlap": 0.0, "answer_overlap": 0.0, "verdict": "clean"},
+        {"eval": "golden-v2-sharedfiles-trainv2 (n=175)", "source": "train-v2", "body_overlap": 0.9615, "answer_overlap": null, "verdict": "leak"}
+      ]
+    }
+  },
+  "findings": [
+    "Целевые ответы (assistant) в train-v2 не утекают: 12-грамм 0,0 — это положительный результат, а не отсутствие измерения",
+    "Утечка идёт по ВХОДУ: тела задач golden (машинные находки и hunks) на 96 % совпадают 12-граммами с train-v2 и на 77–86 % с train-v1: обе стороны собраны из одних артефактов репозитория",
+    "Конфликт приёмки R4: чистый по файлам golden = 25 записей (< n≥150 §7), а набор с n=175 нечист (body 0,9615). Одновременно «n≥150» и «непересечение» на текущей разбивке недостижимы",
+    "Инструмент check_eval_leak на golden роли падает fail-closed «нет строкового поля text» — контракт eval-файла и контракт роли (messages) не совпадают; для ролей нужен штатный reader, иначе измерение делается внешним адаптером"
+  ],
+  "recommendation": [
+    "Разбиение источника делать ДО сборки: выделить файлы-артефакты под holdout, из них собрать golden (≥150), из остальных — train-v3; тогда непересечение проверяется файлом-источником, а 12-граммы служат контрольной ногой",
+    "Приёмку R4 мерить только на паре (train, golden), для которой 12-грамм по телу задачи = 0; до этого число coverage ≥0,9 недействительно (AD-12)",
+    "train-v1 (98,8 % синтетика) для R4 не использовать: запрещено ADR-089 §Context п. 2, и он же даёт утечку 0,85 по ответам"
+  ],
+  "not_executed": [
+    "Сборка train-v3 и переразбиение файлов (границы линии данных; SFT-ROLES-V3.delta — отдельный долг C-064)",
+    "Прогон модели R4 (роль не обучалась; GPU-прогон волной запрещён AD-7)"
+  ],
+  "deviations": [
+    "check_eval_leak принимает только поле text: для golden роли text-view собран внешним адаптером вне репозитория; сам отчёт инструмента при подаче golden как есть — cannot-verify (fail-closed, корректно)",
+    "overlap в этом отчёте считается по 12-граммам слов, как в C-043; «full» = user+assistant целиком"
+  ],
+  "artifacts": {
+    "json_report": "evidence/facts/r4-ad12-leak-goldenv2-trainv1-2026-11-30.json (невоспроизводим по id: сохранён как отчёт инструмента)",
+    "spec": "docs/specs/ROLE-VERIFY-R4.delta.md §1 (строка «Данные v2») и §5 (приёмка)"
+  }
+}

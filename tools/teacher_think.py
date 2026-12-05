@@ -69,15 +69,27 @@ CLI::
 
     python3 tools/teacher_think.py \\
         --input data/r9-train.jsonl --role r9 \\
-        --base-url http://127.0.0.1:8099/v1 --model axiom-teacher \\
+        --base-url http://127.0.0.1:8765/v1 --model deepseek-flash \\
         --out evidence/teacher-think-r9 [--temperature 0.3] \\
         [--max-tokens 220] [--concurrency 4] [--timeout 120] [--limit N] \\
         [--seed 1337] [--extra-body JSON] [--resume] \\
-        [--max-think-chars 700] [--json]
+        [--max-think-chars 700] [--max-prompt-tokens-per-call 32768] \\
+        [--max-teacher-tokens 50000000] [--max-consecutive-errors 10] \\
+        [--max-error-share 0.10] [--json]
 
-Код возврата: 0 — прогон исполнен и хотя бы одна запись принята (или все
-записи уже были приняты при ``--resume``); 1 — исполнен, но ни одна запись
-не принята; 2 — отказ входа (файл/роль/промпт/запись). GPU не нужен.
+Бюджет (AD-8): ``--max-prompt-tokens-per-call`` ловит агента с накопленной
+историей вместо учителя (29.11.2026: шлюз с переиспользуемой сессией —
+250–518K токенов на вызов, ~769 млн за прогон); ``--max-teacher-tokens`` —
+суммарный потолок; ``--max-consecutive-errors`` останавливает прогон при
+серии отказов (провайдер мёртв — HTTP 402).  После остановки оставшиеся записи
+помечаются ``run_stopped`` и переспрашиваются ``--resume``; карточка несёт
+``stop_reason``, токены учителя по ``usage`` и ``error_share``.
+
+Код возврата: 0 — прогон исполнен, не остановлен и хотя бы одна запись принята
+(или все записи уже были приняты при ``--resume``); 1 — исполнен, но ни одна
+запись не принята, прогон остановлен стражем или доля транспортных отказов
+выше ``--max-error-share``; 2 — отказ входа (файл/роль/промпт/запись).
+GPU не нужен.
 """
 
 from __future__ import annotations
@@ -134,6 +146,24 @@ DEFAULT_TIMEOUT = 120.0
 DEFAULT_SEED = 1337
 DEFAULT_MAX_THINK_CHARS = 700
 
+#: Бюджет учителя — AD-8 «стоимость прогона лимитирована до запуска».
+#: Промпт учителя — единицы тысяч токенов; 32K на запрос — это уже агент с
+#: накопленной историей, а не учитель (29.11.2026: шлюз с переиспользуемой
+#: сессией дал 250–518K токенов на вызов и ~769 млн за прогон).
+DEFAULT_MAX_PROMPT_TOKENS_PER_CALL = 32768
+#: Суммарный потолок токенов учителя за прогон (prompt + completion); 0 — без
+#: потолка.  Полный набор R9+R2 напрямую через прокси — ~26 млн токенов.
+DEFAULT_MAX_TEACHER_TOKENS = 50_000_000
+#: Отказов учителя подряд (транспорт или пустой текст) до остановки прогона; 0 —
+#: не останавливать.
+DEFAULT_MAX_CONSECUTIVE_ERRORS = 10
+#: Доля транспортных отказов, выше которой карточка — ``failed`` (0…1).
+DEFAULT_MAX_ERROR_SHARE = 0.10
+#: Прокси кодовых харнессов: OpenAI-запрос, тело ответа Anthropic-формата.
+#: Шлюз ArchSpine UI (``teacher_spine_ui.py``, :8766) — только осознанно: агент
+#: с системным промптом и semantic-слоем на порядок дороже прямого вызова.
+DEFAULT_BASE_URL = "http://127.0.0.1:8765/v1"
+
 #: Разбор блоков промптов из файла-документа.
 PROMPT_BLOCK_RE = re.compile(
     r"<!--\s*think-prompt:(r2|r9)\s*-->\s*\n```[^\n]*\n(.*?)\n```",
@@ -168,17 +198,22 @@ STEP_AFTER_WORD_RE = re.compile(
 #: Токены, среди которых эвристика ищет «будущие» цифры/идентификаторы.
 ID_TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁё0-9_][A-Za-zА-Яа-яЁё0-9_.-]*")
 
-#: Причины отказа учителя, которые не переспрашиваются: транспорт (HTTP,
-#: таймаут, неразобранное тело) и ответ без текста.  Повтор такому отказу не
-#: помогает, запись честно остаётся без мысли.
+#: Причины отказа, которые не переспрашиваются: транспорт (HTTP, таймаут,
+#: неразобранное тело), ответ без текста и отказы бюджета/предохранителя.
+#: Повтор такому отказу не помогает, запись честно остаётся без мысли.
 TRANSPORT_REASONS = frozenset(
     {
         "teacher_http_error",
         "teacher_timeout",
         "teacher_parse_error",
         "empty_teacher_text",
+        "teacher_over_budget",
+        "run_stopped",
     }
 )
+
+#: Классы отказа ``chat_once``, которые считаются транспортными в карточке.
+TRANSPORT_ERROR_CLASSES = frozenset({"http", "timeout", "parse"})
 
 
 class TeacherError(RuntimeError):
@@ -460,23 +495,54 @@ def chat_once(
             elapsed,
         )
     assert content is not None  # problem is None ⇒ текст получен
-    usage = body.get("usage")
-    completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
-    if isinstance(completion_tokens, bool) or not isinstance(completion_tokens, int):
-        completion_tokens = None
+    prompt_tokens, completion_tokens, cached_tokens = _usage_tokens(body)
     return {
         "content": content,
         "completion_tokens": completion_tokens,
+        "prompt_tokens": prompt_tokens,
+        "cached_tokens": cached_tokens,
         "error": None,
         "error_class": None,
         "latency_ms": max(0.0, elapsed) * 1000.0,
     }
 
 
+def _usage_tokens(body: dict[str, Any]) -> tuple[Optional[int], Optional[int], Optional[int]]:
+    """``(prompt, completion, cached)`` из ``usage`` OpenAI- или Anthropic-формата.
+
+    Прокси кодовых харнессов и DeepSeek отдают ``prompt_tokens`` /
+    ``completion_tokens`` (кэш — ``prompt_tokens_details.cached_tokens`` или
+    ``prompt_cache_hit_tokens``); Anthropic-тело — ``input_tokens`` /
+    ``output_tokens`` / ``cache_read_input_tokens``.  Чего нет — ``None``.
+    """
+    usage = body.get("usage")
+    if not isinstance(usage, dict):
+        return None, None, None
+
+    def _int(value: Any) -> Optional[int]:
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+    prompt = _int(usage.get("prompt_tokens"))
+    if prompt is None:
+        prompt = _int(usage.get("input_tokens"))
+    completion = _int(usage.get("completion_tokens"))
+    if completion is None:
+        completion = _int(usage.get("output_tokens"))
+    details = usage.get("prompt_tokens_details")
+    cached = _int(details.get("cached_tokens")) if isinstance(details, dict) else None
+    if cached is None:
+        cached = _int(usage.get("prompt_cache_hit_tokens"))
+    if cached is None:
+        cached = _int(usage.get("cache_read_input_tokens"))
+    return prompt, completion, cached
+
+
 def _chat_failure(error_class: str, message: str, elapsed: float) -> dict[str, Any]:
     return {
         "content": "",
         "completion_tokens": None,
+        "prompt_tokens": None,
+        "cached_tokens": None,
         "error": message,
         "error_class": error_class,
         "latency_ms": max(0.0, elapsed) * 1000.0,
@@ -716,6 +782,116 @@ class Outcome:
     warning: bool
     tokens: int = 0
     tokens_measured: int = 0
+    prompt_tokens: int = 0
+    prompt_measured: int = 0
+    cached_tokens: int = 0
+
+
+class RunGuard:
+    """Бюджет и предохранитель прогона (AD-8); один на все потоки.
+
+    Останавливает прогон (``stopped``/``reason``), когда:
+
+    * один запрос учителя стоил больше ``max_prompt_tokens_per_call`` — это агент
+      с накопленной историей, а не учитель (29.11.2026: 250–518K токенов на
+      вызов через шлюз с переиспользуемой сессией);
+    * сумма токенов превысила ``max_total_tokens``;
+    * ``max_consecutive_errors`` отказов учителя подряд — транспорт мёртв
+      (например, HTTP 402 у провайдера), дальше только жечь записи.
+
+    После остановки ``process_record`` не ходит к учителю, а помечает записи
+    причиной ``run_stopped: …`` — ``--resume`` их переспросит.
+    """
+
+    def __init__(
+        self,
+        *,
+        max_prompt_tokens_per_call: int,
+        max_total_tokens: int,
+        max_consecutive_errors: int,
+    ) -> None:
+        self.max_prompt_tokens_per_call = int(max_prompt_tokens_per_call)
+        self.max_total_tokens = int(max_total_tokens)
+        self.max_consecutive_errors = int(max_consecutive_errors)
+        self._lock = threading.Lock()
+        self.stopped = False
+        self.reason = ""
+        self.calls = 0
+        self.total_prompt_tokens = 0
+        self.total_completion_tokens = 0
+        self.cached_tokens = 0
+        self.measured_responses = 0
+        self.max_prompt_seen = 0
+        self.consecutive_errors = 0
+        self.transport_errors = 0
+
+    @property
+    def total_tokens(self) -> int:
+        return self.total_prompt_tokens + self.total_completion_tokens
+
+    def stop_reason(self) -> Optional[str]:
+        with self._lock:
+            return self.reason if self.stopped else None
+
+    def _stop(self, reason: str) -> None:
+        if not self.stopped:
+            self.stopped = True
+            self.reason = reason
+
+    def account(self, result: dict[str, Any]) -> Optional[str]:
+        """Учесть один ответ учителя; вернуть причину, если запрос превысил потолок."""
+        prompt = result.get("prompt_tokens")
+        completion = result.get("completion_tokens")
+        failed = result.get("error") is not None
+        transport = str(result.get("error_class") or "") in TRANSPORT_ERROR_CLASSES
+        over_call: Optional[str] = None
+        with self._lock:
+            self.calls += 1
+            self.consecutive_errors = self.consecutive_errors + 1 if failed else 0
+            if transport:
+                self.transport_errors += 1
+            if prompt is not None:
+                self.total_prompt_tokens += int(prompt)
+                self.max_prompt_seen = max(self.max_prompt_seen, int(prompt))
+                if (
+                    self.max_prompt_tokens_per_call > 0
+                    and int(prompt) > self.max_prompt_tokens_per_call
+                ):
+                    over_call = (
+                        f"prompt_tokens {int(prompt)} > "
+                        f"--max-prompt-tokens-per-call {self.max_prompt_tokens_per_call}"
+                    )
+            if completion is not None:
+                self.total_completion_tokens += int(completion)
+            if result.get("cached_tokens") is not None:
+                self.cached_tokens += int(result["cached_tokens"])
+            if prompt is not None or completion is not None:
+                self.measured_responses += 1
+            if over_call is not None:
+                self._stop("teacher_over_budget: " + over_call)
+            elif self.max_total_tokens > 0 and self.total_tokens > self.max_total_tokens:
+                self._stop(
+                    f"teacher_over_budget: {self.total_tokens} токенов > "
+                    f"--max-teacher-tokens {self.max_total_tokens}"
+                )
+            elif (
+                self.max_consecutive_errors > 0
+                and self.consecutive_errors >= self.max_consecutive_errors
+            ):
+                self._stop(
+                    f"teacher_errors_streak: {self.consecutive_errors} отказов учителя "
+                    f"подряд (порог {self.max_consecutive_errors})"
+                )
+            return over_call
+
+
+def guard_for(args: argparse.Namespace) -> RunGuard:
+    """Страж по параметрам CLI."""
+    return RunGuard(
+        max_prompt_tokens_per_call=int(args.max_prompt_tokens_per_call),
+        max_total_tokens=int(args.max_teacher_tokens),
+        max_consecutive_errors=int(args.max_consecutive_errors),
+    )
 
 
 def strip_teacher(record: dict[str, Any]) -> dict[str, Any]:
@@ -739,19 +915,55 @@ def _teacher_block(outcome: Outcome, model: str) -> dict[str, Any]:
     }
 
 
+def _assemble(record: dict[str, Any], outcome: Outcome, model: str) -> dict[str, Any]:
+    """Исходная запись дословно + ``meta.teacher`` (+ ``think``, если принята)."""
+    output = json.loads(json.dumps(record, ensure_ascii=False))
+    output.setdefault("meta", {})["teacher"] = _teacher_block(outcome, model)
+    if outcome.think is not None:
+        output["think"] = outcome.think
+    if strip_teacher(output) != record:
+        raise TeacherError(
+            f"{record.get('id')}: структура исходной записи изменилась — "
+            "дописывание мысли обязано сохранять исходник дословно"
+        )
+    return output
+
+
 def process_record(
     record: dict[str, Any],
     *,
     role: str,
     prompts: dict[str, tuple[str, str]],
     args: argparse.Namespace,
+    guard: Optional[RunGuard] = None,
 ) -> tuple[dict[str, Any], Outcome]:
     """Один запрос (при reject — один повтор) и сборка выходной записи."""
+    guard = guard if guard is not None else guard_for(args)
+    stopped = guard.stop_reason()
+    if stopped is not None:
+        outcome = Outcome(
+            think=None, reason=f"run_stopped: {stopped}", attempts=0, warning=False
+        )
+        return _assemble(record, outcome, args.model), outcome
     messages = render_teacher_messages(role, prompts, record)
     attempts = 0
-    tokens = 0
-    tokens_measured = 0
+    tokens = prompt_tokens = cached_tokens = 0
+    tokens_measured = prompt_measured = 0
     outcome: Optional[Outcome] = None
+
+    def _finish(think: Optional[str], reason: Optional[str], warning: bool) -> Outcome:
+        return Outcome(
+            think=think,
+            reason=reason,
+            attempts=attempts,
+            warning=warning,
+            tokens=tokens,
+            tokens_measured=tokens_measured,
+            prompt_tokens=prompt_tokens,
+            prompt_measured=prompt_measured,
+            cached_tokens=cached_tokens,
+        )
+
     while True:
         attempts += 1
         result = chat_once(
@@ -764,9 +976,18 @@ def process_record(
             timeout=args.timeout,
             extra_body=args.extra_body,
         )
+        over_call = guard.account(result)
         if result.get("completion_tokens") is not None:
             tokens += int(result["completion_tokens"])
             tokens_measured += 1
+        if result.get("prompt_tokens") is not None:
+            prompt_tokens += int(result["prompt_tokens"])
+            prompt_measured += 1
+        if result.get("cached_tokens") is not None:
+            cached_tokens += int(result["cached_tokens"])
+        if over_call is not None:
+            outcome = _finish(None, f"teacher_over_budget: {over_call}", False)
+            break
         if result.get("error") is not None:
             error_class = str(result.get("error_class") or "http")
             if error_class == "empty_text":
@@ -777,53 +998,23 @@ def process_record(
                     "parse": "teacher_parse_error",
                 }.get(error_class, "teacher_http_error")
                 reason = f"{category}: {result['error']}"
-            outcome = Outcome(
-                think=None,
-                reason=reason,
-                attempts=attempts,
-                warning=False,
-                tokens=tokens,
-                tokens_measured=tokens_measured,
-            )
+            outcome = _finish(None, reason, False)
             break
         raw = str(result.get("content") or "").strip()
         reason, final_think, warning = verify_think(
             role, raw, record, int(args.max_think_chars)
         )
         if reason is None and final_think is not None:
-            outcome = Outcome(
-                think=final_think,
-                reason=None,
-                attempts=attempts,
-                warning=warning,
-                tokens=tokens,
-                tokens_measured=tokens_measured,
-            )
+            outcome = _finish(final_think, None, warning)
             break
         if attempts >= 2 or not retry_reason(reason or ""):
-            outcome = Outcome(
-                think=None,
-                reason=reason,
-                attempts=attempts,
-                warning=False,
-                tokens=tokens,
-                tokens_measured=tokens_measured,
-            )
+            outcome = _finish(None, reason, False)
             break
         # Один повтор: тот же промпт + «исправь: <причина>».
         messages = messages + [
             {"role": "user", "content": f"исправь: {reason}"}
         ]
-    output = json.loads(json.dumps(record, ensure_ascii=False))
-    output.setdefault("meta", {})["teacher"] = _teacher_block(outcome, args.model)
-    if outcome.think is not None:
-        output["think"] = outcome.think
-    if strip_teacher(output) != record:
-        raise TeacherError(
-            f"{record.get('id')}: структура исходной записи изменилась — "
-            "дописывание мысли обязано сохранять исходник дословно"
-        )
-    return output, outcome
+    return _assemble(record, outcome, args.model), outcome
 
 
 # ---------------------------------------------------------------------------
@@ -996,25 +1187,33 @@ def _iter_results(
     prompts: dict[str, tuple[str, str]],
     args: argparse.Namespace,
     on_result,
+    guard: Optional[RunGuard] = None,
 ) -> None:
     """Обработать записи (с конкурентностью) и отдать результат потребителю.
 
     Результаты отдаются в порядке входа, даже когда запросы идут параллельно:
     запись дописывается в журнал сразу, как только готовы все записи перед
     ней.  Так журнал детерминирован по порядку и не зависит от того, какой
-    ответ учителя пришёл первым.
+    ответ учителя пришёл первым.  После остановки стража оставшиеся записи
+    помечаются ``run_stopped`` без обращения к учителю.
     """
+    guard = guard if guard is not None else guard_for(args)
     concurrency = max(1, int(args.concurrency))
     if concurrency == 1 or len(pending) <= 1:
         for record in pending:
             on_result(*process_record(
-                record, role=role, prompts=prompts, args=args
+                record, role=role, prompts=prompts, args=args, guard=guard
             ))
         return
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
         futures = {
             pool.submit(
-                process_record, record, role=role, prompts=prompts, args=args
+                process_record,
+                record,
+                role=role,
+                prompts=prompts,
+                args=args,
+                guard=guard,
             ): index
             for index, record in enumerate(pending)
         }
@@ -1067,6 +1266,7 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     hindsight_warnings = 0
     processed = 0
     lock = threading.Lock()
+    guard = guard_for(args)
 
     with open(journal_path, "a", encoding="utf-8") as handle:
 
@@ -1090,7 +1290,12 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                     rejected[category] += 1
 
         _iter_results(
-            pending, role=args.role, prompts=prompts, args=args, on_result=on_result
+            pending,
+            role=args.role,
+            prompts=prompts,
+            args=args,
+            on_result=on_result,
+            guard=guard,
         )
 
     journal_sha = sha256_file(journal_path)
@@ -1098,7 +1303,14 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     throughput = (
         round(processed / wall_clock * 3600.0, 3) if wall_clock > 0 else 0.0
     )
-    if processed == 0 or accepted > 0:
+    stopped = guard.stop_reason()
+    transport_errors = guard.transport_errors
+    error_share = (transport_errors / processed) if processed else 0.0
+    # «ok» только когда прогон не остановлен и транспорт не развалился:
+    # принятые записи при 80% HTTP-отказов — это failed (29.11.2026 карточка
+    # с 12% принятых и 14 тыс. teacher_http_error рапортовала «ok»).
+    healthy = processed == 0 or accepted > 0
+    if healthy and stopped is None and error_share <= float(args.max_error_share):
         status = "ok"
         code = 0
     else:
@@ -1117,6 +1329,12 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "seed": int(args.seed),
         "request_extra": dict(args.extra_body),
         "concurrency": int(args.concurrency),
+        "budget": {
+            "max_prompt_tokens_per_call": int(args.max_prompt_tokens_per_call),
+            "max_total_tokens": int(args.max_teacher_tokens),
+            "max_consecutive_errors": int(args.max_consecutive_errors),
+            "max_error_share": float(args.max_error_share),
+        },
         "source": {
             "path": portable_path(input_path),
             "sha256": source_sha,
@@ -1139,8 +1357,17 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         "accepted": accepted,
         "rejected": processed - accepted,
         "rejected_by_reason": dict(sorted(rejected.items())),
+        "stop_reason": stopped,
         "teacher_tokens": teacher_tokens,
         "teacher_tokens_responses": tokens_responses,
+        "teacher_prompt_tokens": guard.total_prompt_tokens,
+        "teacher_total_tokens": guard.total_tokens,
+        "teacher_cached_tokens": guard.cached_tokens,
+        "teacher_max_prompt_tokens": guard.max_prompt_seen,
+        "teacher_measured_responses": guard.measured_responses,
+        "teacher_calls": guard.calls,
+        "transport_errors": transport_errors,
+        "error_share": round(error_share, 4),
         "think_chars": {
             "p50": nearest_rank(think_chars, 0.50),
             "p95": nearest_rank(think_chars, 0.95),
@@ -1178,8 +1405,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--role", required=True, choices=SUPPORTED_ROLES)
     parser.add_argument(
         "--base-url",
-        required=True,
-        help="OpenAI-совместимый базовый URL без /chat/completions",
+        default=DEFAULT_BASE_URL,
+        help=(
+            "OpenAI-совместимый базовый URL без /chat/completions "
+            f"(по умолчанию прокси кодовых харнессов {DEFAULT_BASE_URL}; "
+            "шлюз ArchSpine UI :8766 — на порядок дороже, только с его "
+            "--fresh-session-each)"
+        ),
     )
     parser.add_argument("--model", required=True, help="имя модели-учителя")
     parser.add_argument(
@@ -1207,6 +1439,43 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-think-chars", type=int, default=DEFAULT_MAX_THINK_CHARS
     )
     parser.add_argument(
+        "--max-prompt-tokens-per-call",
+        type=int,
+        default=DEFAULT_MAX_PROMPT_TOKENS_PER_CALL,
+        help=(
+            "потолок prompt-токенов на один запрос учителя (0 — без потолка): "
+            "превышение останавливает прогон, запись отвергается "
+            "teacher_over_budget (AD-8)"
+        ),
+    )
+    parser.add_argument(
+        "--max-teacher-tokens",
+        type=int,
+        default=DEFAULT_MAX_TEACHER_TOKENS,
+        help=(
+            "суммарный потолок токенов учителя за прогон, prompt+completion "
+            "(0 — без потолка); превышение останавливает прогон (AD-8)"
+        ),
+    )
+    parser.add_argument(
+        "--max-consecutive-errors",
+        type=int,
+        default=DEFAULT_MAX_CONSECUTIVE_ERRORS,
+        help=(
+            "отказов учителя подряд (транспорт или пустой текст) до остановки "
+            "прогона (0 — не останавливать)"
+        ),
+    )
+    parser.add_argument(
+        "--max-error-share",
+        type=float,
+        default=DEFAULT_MAX_ERROR_SHARE,
+        help=(
+            "доля транспортных отказов (HTTP/таймаут/разбор), выше которой "
+            "карточка — failed и код возврата 1, даже при принятых записях"
+        ),
+    )
+    parser.add_argument(
         "--resume",
         action="store_true",
         help="докатать записи без принятой мысли по id",
@@ -1230,6 +1499,16 @@ def parse_args(argv: Optional[Iterable[str]] = None) -> argparse.Namespace:
         parser.error("--limit должен быть >= 1")
     if args.max_think_chars < 1:
         parser.error("--max-think-chars должен быть >= 1")
+    if not str(args.base_url).strip():
+        parser.error("--base-url не может быть пустым")
+    if args.max_prompt_tokens_per_call < 0:
+        parser.error("--max-prompt-tokens-per-call должен быть >= 0")
+    if args.max_teacher_tokens < 0:
+        parser.error("--max-teacher-tokens должен быть >= 0")
+    if args.max_consecutive_errors < 0:
+        parser.error("--max-consecutive-errors должен быть >= 0")
+    if not 0.0 <= args.max_error_share <= 1.0:
+        parser.error("--max-error-share должен быть в 0..1")
     try:
         extra_body = json.loads(args.extra_body) if args.extra_body.strip() else {}
     except json.JSONDecodeError as exc:
@@ -1254,8 +1533,13 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
             f"[teacher-think] status={card['status']} "
             f"records={card['records_in']} accepted={card['accepted']} "
             f"rejected={card['rejected']} "
+            f"tokens={card['teacher_total_tokens']} "
+            f"(prompt={card['teacher_prompt_tokens']}, max/call={card['teacher_max_prompt_tokens']}) "
+            f"transport_errors={card['transport_errors']} "
             f"throughput={card['throughput_records_per_hour']}/h"
         )
+        if card.get("stop_reason"):
+            print(f"[teacher-think] stopped: {card['stop_reason']}", file=sys.stderr)
     return code
 
 

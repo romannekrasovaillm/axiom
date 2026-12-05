@@ -1,0 +1,83 @@
+{
+  "schema": "axiom/swarm-task-fact/1",
+  "task": "W2-R4-verify",
+  "line": "arch+impl",
+  "role": "implementation",
+  "date": "2026-11-30",
+  "subject": "Верификатор R4 в фасаде: единая эмиссия finding_id, режимы off|report|enforce, эвал с обслуживаемым контрактом, 17 тестов",
+  "decisions": [
+    "ADR-089 п. 1 (R4 — верификатор фасада, обслуживание только enforce, одна эмиссия id)",
+    "ADR-088 п. 5 (R4 — следующий носитель верификатора после R9)",
+    "ADR-082 §2/§7 (контракт выхода, пороги не меняются)",
+    "AD-2 (вердикт механический), AD-4 (пины), AD-12 (чистота eval), AD-14 (формат генератора = формат обучения)",
+    "docs/specs/ROLE-VERIFY-R4.delta.md §3.2.1 (порядок проверок; уточнён по факту данных)"
+  ],
+  "base_revision": "7e9fc907",
+  "branch": "arch/claude-code-1796058576141155516-3140078-0",
+  "commits": ["bf9bbeac (реализация)", "b141cf8f (порядок проверок)"],
+  "changed_paths": {
+    "new": [
+      "env/role_verify_r4.py",
+      "tools/role_finding_id.py",
+      "tools/tests/test_role_verify_r4.py",
+      "docs/specs/ROLE-VERIFY-R4.delta.md",
+      "docs/reviews/R4-VERIFY-2026-11-30.ru.md",
+      "evidence/facts/w3-role-verify-r4-2026-11-30.json",
+      "evidence/facts/w3-r4-ad12-2026-11-30.json"
+    ],
+    "modified": ["env/pocket_server.py", "tools/eval_roles.py", "tools/build_role_sft.py", "tools/build_r4_golden.py", "tools/adr_refs_known_red.txt"],
+    "untouched_by_rule": ["CONSTRAINTS.yaml", "ARCHITECTURE-SPINE.md", "model/**", "docs/adr/**", "net/**", "data/**", "env/role_verify.py (путь R9)"]
+  },
+  "verifier": {
+    "module": "env/role_verify_r4.py",
+    "modes": ["off", "report", "enforce"],
+    "extension_key": "x_axiom_verifier_r4",
+    "health_field": "role_verify_r4",
+    "codes": ["ok", "id_unknown", "quote_not_substring", "line_missing", "comment_too_long", "comment_no_location", "item_malformed", "duplicate_id", "not_a_list", "findings_absent", "limits_exceeded"],
+    "check_order": ["item_malformed", "duplicate_id", "line_missing", "quote_not_substring", "id_unknown", "comment_too_long|comment_no_location"],
+    "default": "off (прежнее поведение побайтово; откат — флаг)"
+  },
+  "checks": {
+    "tests": {
+      "python3 -m pytest tools/tests/test_role_verify_r4.py tools/tests/test_eval_roles_verifier.py tools/tests/test_eval_roles.py tools/tests/test_build_r4_golden.py tools/tests/test_build_role_sft.py tools/tests/test_role_render.py -q": "115 passed"
+    },
+    "golden_v2_enforce": {
+      "dataset": "data/datasets/roles-v1-s1337/r4/golden-v2.jsonl",
+      "records": 200,
+      "served_full": 200,
+      "dropped": 0,
+      "content_changed": 0,
+      "codes": {"ok": 200}
+    },
+    "mutants_real_shape_no_quote_in_input": {
+      "выдуманный finding_id": "id_unknown",
+      "цитата перевёрнута": "quote_not_substring",
+      "line за концом файла": "line_missing",
+      "комментарий 201 символ": "comment_too_long",
+      "дубль finding_id": "duplicate_id",
+      "лишнее значение severity": "item_malformed"
+    },
+    "id_emission_equivalence": {
+      "subject": "первая запись golden v2",
+      "implementations": ["golden meta.expected[].finding_id", "tools/role_finding_id.finding_id", "build_r4_golden._short", "build_role_sft._short"],
+      "result": "F-687ce8357037 у всех четырёх"
+    },
+    "gate_on_changed_files": "0 находок на 8 изменённых файлах (красный гейт репозитория — предсуществующий долг unknown_rule_field/assumption_unmeasurable)"
+  },
+  "deviations": [
+    "Спека уточнена после первой реализации: §3.2.1 задаёт порядок проверок; без него пересказ цитаты и сдвинутая строка схлопывались в id_unknown (измерение модели терялось)",
+    "Во входных находках v1/v2 нет quote — id элемента выводится из rule|file|line входной находки и цитаты ответа (при наличии quote во входе — из полной четвёрки)",
+    "Спека предзанесена архитектором до старта прогона, поэтому в отчёте исполнителя помечена как out_of_scope"
+  ],
+  "not_executed": [
+    "git merge в main — решение владельца (spine fleet merge … --owner-approve)",
+    "Обучение и прогон модели R4 — NOT_MEASURED, GPU волной не трогали (AD-7)",
+    "Переразбиение источника данных R4 по файлам для AD-12 (линия данных; SFT-ROLES-V3.delta — долг C-064)"
+  ],
+  "guards": {
+    "C-007": 0,
+    "C-054": 0,
+    "C-011": 0,
+    "check_referenced_paths": "0 находок на новых файлах; запись долга docs/specs/ROLE-VERIFY-R4.delta.md снята из tools/adr_refs_known_red.txt"
+  }
+}

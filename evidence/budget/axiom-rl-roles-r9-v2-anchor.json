@@ -1,0 +1,13 @@
+{
+  "schema": "budget-estimate/v1",
+  "run_ref": "axiom-rl-roles-r9-v2-anchor",
+  "gpu_type": "GB10",
+  "gpu_hours_estimate": 1.5,
+  "usd_estimate": 0.0,
+  "limit_usd": 0.0,
+  "budget_method": "Смета до запуска (C-041). Формула training-FLOPs 6·N·D с recompute неприменима — стоимость задаётся роллаутами. Итерация №2 on-policy RLVR (β=0,1, lr 1e-5, golden n=50 после каждого шага, стоп при первом падении > 0,10): по измерению итерации №1 (evidence/facts/rlvr-onpolicy-2026-11-29.json) — 4,3 мин/шаг с перезагрузкой и golden-замером; до 20 шагов = 1,45 GPU-ч; ожидается ранняя остановка. Общий потолок RLVR — 10 GPU-ч (владелец), израсходовано 3,3.",
+  "stop_rule": "стоп при первом падении golden (валидационные записи 151–200, не входящие в приёмку n=150) больше 0,10 после любого шага (stopped_golden_drop); иначе stopped_no_delta после 20 шагов; приёмка — RL-чекпойнт против SFT на golden n=150 (ADR-084 §5)",
+  "created_at": "2026-11-29T11:12:17+00:00",
+  "approved_by": "architect — согласие владельца 29.11 с итерацией «якорь + стоп по падению»; ADR-084 (результат 29.11), ADR-085 §6",
+  "generated_by": "tools/check_budget_gate.py"
+}

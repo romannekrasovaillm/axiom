@@ -1,0 +1,15 @@
+{
+  "schema": "spine/workgraph/v1",
+  "revision": 0,
+  "spec_generation": 0,
+  "tasks": {},
+  "integration_queue": [],
+  "budget_spent": {
+    "task_runs": 0,
+    "team_runs": {},
+    "total_ms": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "reaction_runs": {}
+}

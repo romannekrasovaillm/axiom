@@ -3,7 +3,7 @@
  "steps": [
   {
    "name": "oracle-selftest",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python tools/r5_oracle.py --selftest",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python tools/r5_oracle.py --selftest",
    "exit": 0,
    "ms": 44,
    "tail": [
@@ -37,7 +37,7 @@
   },
   {
    "name": "pytest-r5-oracle",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_oracle.py -q",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_oracle.py -q",
    "exit": 0,
    "ms": 898,
    "tail": [
@@ -48,7 +48,7 @@
   },
   {
    "name": "pytest-r5-mutants",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_mutants.py -q",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_mutants.py -q",
    "exit": 0,
    "ms": 442,
    "tail": [
@@ -59,7 +59,7 @@
   },
   {
    "name": "pytest-r5-schema",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_schema_draft.py -q",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_r5_schema_draft.py -q",
    "exit": 0,
    "ms": 418,
    "tail": [
@@ -70,7 +70,7 @@
   },
   {
    "name": "pytest-domain-r9-r4-r2",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_eval_roles.py tools/tests/test_build_role_sft.py -q",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python -m pytest tools/tests/test_eval_roles.py tools/tests/test_build_role_sft.py -q",
    "exit": 0,
    "ms": 3514,
    "tail": [
@@ -81,7 +81,7 @@
   },
   {
    "name": "baseline-measure",
-   "cmd": "/home/roman/venv-axiom-0112cpu-py312/bin/python evidence/swarm-r5-demo/measure_baseline.py",
+   "cmd": "~/venv-axiom-0112cpu-py312/bin/python evidence/swarm-r5-demo/measure_baseline.py",
    "exit": 0,
    "ms": 193,
    "tail": [

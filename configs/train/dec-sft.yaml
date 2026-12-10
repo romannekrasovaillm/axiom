@@ -41,8 +41,18 @@ optimizer:
   betas: [0.9, 0.95]
   weight_decay: 0.01
   grad_clip: 1.0
+  eps: 1.0e-8                     # дефолт не меняем (ADR-012 D2); E1-эталон 1e-7 задаётся в конфиге абляции
   schedule: cosine              # cosine | wsd (ADR-012 D2: WSD проверяется в E1, дефолт не меняем)
   warmup_ratio: 0.03
+  decay_ratio: 0.1                # доля шагов decay для wsd; для cosine не используется
+
+loss:                             # E3: soft targets / label smoothing — взаимоисключающие
+  z_loss: 0.0
+  label_smoothing: 0.0
+  soft_targets:
+    enabled: false                # включение требует path и отдельного прогона E3
+    temperature: 1.0
+    path: null
 
 batching:
   micro_batch: 8

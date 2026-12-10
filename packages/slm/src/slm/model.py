@@ -5,14 +5,18 @@
 """
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
 
 import torch
 from torch import nn
 import torch.nn.functional as F
+import yaml
 
-from .config import ModelSpec, estimate_params
+from .config import ConfigError, ModelSpec, estimate_params
 
 
 @dataclass
@@ -54,6 +58,226 @@ def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.T
     return x * cos[None, None, :, :] + rotate_half(x) * sin[None, None, :, :]
 
 
+def causal_lm_loss(
+    logits: torch.Tensor,
+    input_ids: torch.Tensor,
+    *,
+    z_loss: float = 0.0,
+    label_smoothing: float = 0.0,
+) -> torch.Tensor:
+    """CE следующего токена + опциональные z-loss и label smoothing (E1).
+
+    При ``z_loss == 0`` и ``label_smoothing == 0`` вызов повторяет прежний
+    baseline один-в-один: та же форма, тот же ``F.cross_entropy`` без лишних
+    аргументов, поэтому выключенные тумблеры не меняют ни одного бита.
+    """
+    flat_logits = logits[:, :-1].reshape(-1, logits.shape[-1])
+    flat_targets = input_ids[:, 1:].reshape(-1)
+    if label_smoothing > 0.0:
+        loss = F.cross_entropy(flat_logits, flat_targets, label_smoothing=float(label_smoothing))
+    else:
+        loss = F.cross_entropy(flat_logits, flat_targets)
+    if z_loss > 0.0:
+        # Aux на logsumexp(logits)^2: удерживает логиты от роста, не меняя
+        # относительные вероятности токенов.
+        log_z = torch.logsumexp(flat_logits.float(), dim=-1)
+        loss = loss + float(z_loss) * log_z.pow(2).mean().to(loss.dtype)
+    return loss
+
+
+@dataclass(frozen=True)
+class OptionSoftTarget:
+    """Распределение по опциям, приведённое к однотокенным меткам label_map."""
+
+    option_ids: tuple[str, ...]
+    label_token_ids: tuple[int, ...]
+    probs: tuple[float, ...]
+
+
+def _normalize_probs(values: Iterable[float], total: float) -> tuple[float, ...]:
+    probs = tuple(float(v) / total for v in values)
+    return probs
+
+
+def soft_target_from_example(example: dict[str, Any], tokenizer) -> OptionSoftTarget:
+    """Собрать soft target из примера decision-датасета.
+
+    Формат — ``specs/decision-example.schema.json``: ``question.options``,
+    ``answer.soft_target`` (option.id → вероятность) и ``label_map.tokens``
+    (option.id → метка в канонической форме). Каждая метка обязана быть
+    ровно одним токеном (AD-9/ADR-009 D4).
+    """
+    from .tokenizer import canonical_label
+
+    question = example.get("question")
+    answer = example.get("answer")
+    label_map = example.get("label_map")
+    if not isinstance(question, dict) or not isinstance(answer, dict):
+        raise ConfigError("soft target: в примере нет question/answer")
+    if answer.get("type") != "choice":
+        raise ConfigError("soft target: поддерживаются только answer.type=choice")
+    options = question.get("options")
+    if not isinstance(options, list) or not options:
+        raise ConfigError("soft target: question.options пуст")
+    if not isinstance(label_map, dict) or not isinstance(label_map.get("tokens"), dict):
+        raise ConfigError("soft target: label_map.tokens обязателен (decision-example.schema.json)")
+    canonical_form = str(label_map.get("canonical_form", "bare"))
+    raw_soft = answer.get("soft_target")
+    if not isinstance(raw_soft, dict):
+        raise ConfigError("soft target: answer.soft_target обязателен")
+
+    option_ids: list[str] = []
+    token_ids: list[int] = []
+    probs: list[float] = []
+    for option in options:
+        if not isinstance(option, dict) or "id" not in option:
+            raise ConfigError("soft target: option без id")
+        option_id = str(option["id"])
+        label = label_map["tokens"].get(option_id)
+        if not isinstance(label, str) or not label:
+            raise ConfigError(f"soft target: в label_map нет метки для опции '{option_id}'")
+        encoded = tokenizer.encode(canonical_label(label, canonical_form)).ids
+        if len(encoded) != 1:
+            raise ConfigError(
+                f"soft target: метка '{label}' для '{option_id}' не однотокенная "
+                f"({len(encoded)} токенов, canonical_form={canonical_form})"
+            )
+        option_ids.append(option_id)
+        token_ids.append(int(encoded[0]))
+        probs.append(float(raw_soft.get(option_id, 0.0)))
+    if any(p < 0 for p in probs):
+        raise ConfigError("soft target: отрицательная вероятность")
+    total = sum(probs)
+    if total <= 0:
+        raise ConfigError("soft target: сумма вероятностей <= 0")
+    return OptionSoftTarget(
+        option_ids=tuple(option_ids),
+        label_token_ids=tuple(token_ids),
+        probs=_normalize_probs(probs, total),
+    )
+
+
+def soft_target_kl_loss(
+    logits: torch.Tensor,
+    target_probs: torch.Tensor | Iterable[float],
+    label_token_ids: torch.Tensor | Iterable[int],
+    *,
+    temperature: float = 1.0,
+) -> torch.Tensor:
+    """KL(target || student) только по логитам меток опций.
+
+    ``logits``: ``[..., V]`` — логиты модели; ``label_token_ids``: ``[K]``;
+    ``target_probs``: ``[K]``. Температура смягчает и цель, и студента, как в
+    дистилляции; при ``T == 1`` это обычный KL по распределению опций.
+    """
+    if temperature <= 0:
+        raise ConfigError("soft target: temperature обязана быть > 0")
+    if isinstance(label_token_ids, torch.Tensor):
+        ids = label_token_ids.to(device=logits.device, dtype=torch.long)
+    else:
+        ids = torch.as_tensor(tuple(label_token_ids), dtype=torch.long, device=logits.device)
+    if isinstance(target_probs, torch.Tensor):
+        target = target_probs.to(device=logits.device, dtype=torch.float32)
+    else:
+        target = torch.as_tensor(tuple(target_probs), dtype=torch.float32, device=logits.device)
+    if ids.numel() < 2:
+        raise ConfigError("soft target: нужно минимум две опции")
+    target = target / target.sum()
+    option_logits = logits.index_select(-1, ids)
+    if temperature != 1.0:
+        option_logits = option_logits / float(temperature)
+        target = target.pow(1.0 / float(temperature))
+        target = target / target.sum()
+    log_student = F.log_softmax(option_logits.float(), dim=-1)
+    log_target = torch.log(target.clamp_min(torch.finfo(target.dtype).tiny))
+    return (target * (log_target - log_student)).sum(dim=-1).mean()
+
+
+def option_soft_target_kl_loss(
+    logits: torch.Tensor, target: OptionSoftTarget, *, temperature: float = 1.0
+) -> torch.Tensor:
+    """KL по soft target, собранному из примера decision-датасета."""
+    return soft_target_kl_loss(
+        logits,
+        target.probs,
+        target.label_token_ids,
+        temperature=temperature,
+    )
+
+
+def soft_target_kl_loss_from_example(
+    logits: torch.Tensor,
+    example: dict[str, Any],
+    tokenizer,
+    *,
+    temperature: float = 1.0,
+) -> torch.Tensor:
+    """Удобная обёртка: example из specs/decision-example.schema.json → KL."""
+    return option_soft_target_kl_loss(
+        logits,
+        soft_target_from_example(example, tokenizer),
+        temperature=temperature,
+    )
+
+
+def _read_example_file(file: Path) -> list[dict[str, Any]]:
+    raw = file.read_text(encoding="utf-8")
+    if file.suffix in {".yaml", ".yml"}:
+        payload = yaml.safe_load(raw)
+        if isinstance(payload, list):
+            return [row for row in payload if isinstance(row, dict)]
+        if isinstance(payload, dict) and isinstance(payload.get("examples"), list):
+            return [row for row in payload["examples"] if isinstance(row, dict)]
+        if isinstance(payload, dict) and isinstance(payload.get("shards"), list):
+            rows: list[dict[str, Any]] = []
+            for shard in payload["shards"]:
+                shard_path = Path(str(shard["path"]))
+                if not shard_path.is_absolute():
+                    shard_path = file.parent / shard_path
+                rows.extend(_read_example_file(shard_path))
+            return rows
+        raise ConfigError(f"soft targets: {file} — ожидался список примеров или shards")
+    if file.suffix == ".json":
+        payload = json.loads(raw)
+        if isinstance(payload, list):
+            return [row for row in payload if isinstance(row, dict)]
+        if isinstance(payload, dict) and isinstance(payload.get("examples"), list):
+            return [row for row in payload["examples"] if isinstance(row, dict)]
+        raise ConfigError(f"soft targets: {file} — ожидался список примеров")
+    rows = []
+    for line in raw.splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if not isinstance(row, dict):
+            raise ConfigError(f"soft targets: {file} — строка не объект")
+        rows.append(row)
+    return rows
+
+
+def load_soft_target_examples(path: str | Path) -> list[dict[str, Any]]:
+    """Прочитать decision-примеры для soft targets (JSONL/JSON/YAML/каталог).
+
+    Принимается как готовый JSONL, так и манифест ``{"examples": [...]}`` или
+    манифест с ``shards`` (пути резолвятся относительно манифеста). Так runner
+    может ссылаться на собранный decision-датасет, а не на отдельный файл.
+    """
+    target = Path(path)
+    if not target.exists():
+        raise ConfigError(f"soft targets: путь не найден: {target}")
+    files: list[Path]
+    if target.is_dir():
+        files = sorted(target.glob("*.jsonl"))
+    else:
+        files = [target]
+    examples: list[dict[str, Any]] = []
+    for file in files:
+        examples.extend(_read_example_file(file))
+    if not examples:
+        raise ConfigError(f"soft targets: {target} не содержит примеров")
+    return examples
+
+
 class Attention(nn.Module):
     """Multi-head attention с GQA. Один путь — явное causal-маскирование."""
 
@@ -68,6 +292,12 @@ class Attention(nn.Module):
         self.v_proj = nn.Linear(spec.d_model, spec.kv_dim, bias=False)
         self.o_proj = nn.Linear(spec.q_dim, spec.d_model, bias=False)
         self.dropout = spec.dropout
+        # E1: RMSNorm по head_dim на q и k ДО RoPE. При выключенном тумблере
+        # модулей нет, поэтому state_dict и forward побитово совпадают с baseline.
+        self.qk_norm = spec.qk_norm
+        if self.qk_norm:
+            self.q_norm = RMSNorm(spec.head_dim, spec.norm_eps)
+            self.k_norm = RMSNorm(spec.head_dim, spec.norm_eps)
 
     def forward(
         self,
@@ -80,6 +310,9 @@ class Attention(nn.Module):
         q = self.q_proj(x).view(batch, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
         k = self.k_proj(x).view(batch, seq_len, self.n_kv_heads, self.head_dim).transpose(1, 2)
         v = self.v_proj(x).view(batch, seq_len, self.n_kv_heads, self.head_dim).transpose(1, 2)
+        if self.qk_norm:
+            q = self.q_norm(q)
+            k = self.k_norm(k)
         q = apply_rope(q, cos[:seq_len], sin[:seq_len])
         k = apply_rope(k, cos[:seq_len], sin[:seq_len])
         if self.n_rep > 1:

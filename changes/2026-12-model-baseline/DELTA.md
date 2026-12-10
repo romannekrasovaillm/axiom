@@ -42,6 +42,18 @@
 - `model/NFR-016-retention-after-decision-sft.md`
 - `model/NFR-017-cross-stack-parity.md`
 - `model/NFR-018-uma-memory-metric.md`
+- `model/ADR-013-defolty-baseline.md` — дефолты обучения и чтения по итогам baseline-прогона (ADR-013)
+- `model/CMP-001-model-family.md`, `model/CMP-002-tokenizer.md`, `model/CMP-003-training.md`,
+  `model/CMP-005-decision-guard-audit.md`, `model/CMP-006-mcp-server.md`, `model/CMP-008-decision-tools.md`,
+  `model/CMP-009-artifacts-registry.md` — `code_roots` приведены к реальной раскладке кода (файлы вместо
+  каталогов и несуществующих модулей: `slm/model` → `slm/model.py` и т.п.)
+
+## Проверка дельты
+
+- Числа, на которых основаны решения: `evals/decision-training-report.json`, `evals/parity-report.json`,
+  `evals/corpus-report.json`, `evals/mcp-smoke-report.json`, `evals/nfr-report.json`.
+- Открытые дефекты измерительного контура зафиксированы в `evals/mcp-smoke-report.json#/findings`
+  (MCP-1…MCP-3) и `evals/corpus-report.json#/findings` (CORP-1, CORP-2).
 
 ## Не входит
 

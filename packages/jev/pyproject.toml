@@ -3,7 +3,7 @@ name = "slm-jev"
 version = "0.0.0"
 description = "Decision-модель (DEC/Jev): скоринг кандидатов, головы choice/noul/score, калибровка, guard, конверт решения, аудит. Единственный путь чтения вероятностей — этот пакет."
 requires-python = ">=3.11"
-dependencies = ["torch", "numpy", "jsonschema"]
+dependencies = ["torch", "pyyaml", "jsonschema"]
 
 [build-system]
 requires = ["hatchling"]

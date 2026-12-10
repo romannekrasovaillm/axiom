@@ -1,0 +1,65 @@
+{
+  "report_id": "ablation-e1-v0",
+  "date": "2026-12-10",
+  "adr": "ADR-012 (политика приёма), research/jev-jax/ABLATIONS.md (E1)",
+  "verdict": "INCOMPLETE — сетка выполнена, но разрешающей способности нет: 142 шага и 2,3M токенов на точку",
+  "environment": {
+    "device": "NVIDIA GeForce RTX 4080 SUPER 16 GB",
+    "torch": "2.4.0+cu121",
+    "backend": "cuda, bfloat16",
+    "deterministic": true,
+    "host_arch": "x86_64"
+  },
+  "provenance": {
+    "code_branch": "arch/claude-code-1796897923516230858-3019300-1",
+    "code_commit": "244e7ab",
+    "note": "walking skeleton не принят пост-гейтом; прогон выполнен в его worktree как проверка пайплайна, не как приёмочный",
+    "model_config": "configs/model/skeleton-32m.yaml",
+    "train_config_base": "configs/train/skeleton-pretrain.yaml",
+    "corpus": "синтетический, /tmp/jev-slm-corpus (4 шарда, 19,4 MB), манифест sha256 зафиксирован"
+  },
+  "grid": {
+    "optimizer": ["AdamW"],
+    "schedule": ["cosine", "linear"],
+    "lr": [0.0006, 0.0012],
+    "max_steps": 300,
+    "epochs": 2,
+    "micro_batch": 16,
+    "grad_accum": 2,
+    "seq_len": 512,
+    "effective_batch_tokens": 16384
+  },
+  "results": [
+    { "variant": "cosine-6.0e-4", "train_loss": 4.7571, "val_loss": 4.7663, "steps": 142, "tokens_seen": 2326528, "tokens_per_sec": 67577, "wall_sec": 47 },
+    { "variant": "cosine-1.2e-3", "train_loss": 4.7504, "val_loss": 4.7680, "steps": 142, "tokens_seen": 2326528, "tokens_per_sec": 68108, "wall_sec": 47 },
+    { "variant": "linear-6.0e-4", "train_loss": 4.7542, "val_loss": 4.7633, "steps": 142, "tokens_seen": 2326528, "tokens_per_sec": 68042, "wall_sec": 47 },
+    { "variant": "linear-1.2e-3", "train_loss": 4.7489, "val_loss": 4.7594, "steps": 142, "tokens_seen": 2326528, "tokens_per_sec": 67789, "wall_sec": 48 }
+  ],
+  "analysis": {
+    "spread_train_loss": 0.0082,
+    "spread_val_loss": 0.0086,
+    "conclusion": "различия между расписаниями и LR внутри шума одного прогона: корпус даёт потолок 142 шага (≈2,3M токенов), модель не выходит из начальной области. E1 не разрешена.",
+    "pipeline_findings": [
+      "пайплайн работает на GPU: cuda + bfloat16, детерминированный режим включается",
+      "assert AD-1 (бюджет параметров ±2 %) срабатывает при сборке модели",
+      "манифест артефакта пишется (weights/config/tokenizer/data sha256, build_stack=pytorch)",
+      "ограничение пропускной способности корпуса: 19,4 MB синтетики → 142 шага при seq_len 512"
+    ]
+  },
+  "throughput_baseline": {
+    "skeleton_32m_tokens_per_sec": 68000,
+    "estimated_dec_340m_tokens_per_sec": "≈6–10x ниже (оценка по соотношению параметров и FLOPs; требует замера)",
+    "cost_for_e1_at_50m_tokens_per_point": "≈1,4 ч на точку при 10k tok/s; сетка 8 точек ≈ 11 ч"
+  },
+  "blockers_for_real_e1": [
+    "нет кода для WSD, Muon, qk_norm, z_loss, label_smoothing и soft targets — нужен пакет кодовому харнессу",
+    "корпус 19,4 MB даёт потолок 142 шага; для разрешающей сетки нужно ≥200M токенов (генератор масштабируется)",
+    "нет замера tokens/s на dec-340m — стоимость сетки считается по оценке"
+  ],
+  "next": [
+    "пакет E1/E3: раннер абляций + конфиг-тумблеры (WSD, Muon, qk_norm, z_loss, label_smoothing, soft targets)",
+    "корпус ≥200M токенов (синтетика + фильтр), манифест с sha256",
+    "сетка на dec-340m: {cosine, wsd} × {AdamW, Muon} × 2 LR × 2 сида, 50M токенов на точку",
+    "E3 отдельно и раньше E1: hard vs soft targets, ECE/Brier на calib и на сдвиге (часы)"
+  ]
+}

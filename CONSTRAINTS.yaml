@@ -364,3 +364,11 @@ constraints:
     glob: "configs/train/dec-*.yaml"
     pattern: "split: calib"
     severity: critical
+
+  # --- AD-17: артефакт собран одним стеком -----------------------------------
+  - id: C-49
+    name: dec_train_declares_build_stack
+    type: each_file_must_contain
+    glob: "configs/train/dec-*.yaml"
+    pattern: "build_stack:"
+    severity: critical

@@ -3,7 +3,7 @@ id: CMP-003
 type: cmp
 title: "Обучение и чекпойнтинг"
 status: "active"
-code_roots: [[, s, r, c, /, s, l, m, _, c, o, m, p, o, n, e, n, t, s, /, t, r, a, i, n, ,,  , c, o, n, f, i, g, s, /, t, r, a, i, n, ]]
+code_roots: [src/slm_components/train, configs/train]
 implements: [AD-7, AD-8]
 ---
 

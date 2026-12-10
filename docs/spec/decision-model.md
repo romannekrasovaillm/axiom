@@ -105,6 +105,20 @@ Guard проверяет: валидность схемы, кандидата и
 
 **Калибровка.** Temperature scaling на `calib` (никогда на train/test), метрики ECE (10 бинов), Brier, reliability curve. Оптимизация confidence-loss в обучении не рекомендуется: это оптимизация метрики гейта, а не калибровка. Допустим proper scoring rule малым весом с обязательным контролем ECE.
 
+## 7.2 Jev-пайп в исследовательском треке (Axiom/JAX), ADR-010
+
+**Что делает Axiom.** Претрейн своего causal transformer (KDA/MLA/LatentMoE), затем decision-способность одним из двух способов: (A) continued pretraining/SFT на decision-данных после претрейна — основной для абляций; (B) подмешивание decision-примеров в data mix претрейна — эксперимент с тремя условиями (семейства вынесены, `pretrain_decision_mix_share` в манифесте, рет еншн измерен).
+
+**Что из Axiom попадает в контур поставки.** Данные в формате `specs/decision-example.schema.json`, рецепт (доли смеси, LR, эпохи, hard/soft, форма метки) и отчёт с числами. Веса JAX-чекпоинта не конвертируются: второй путь чтения = skew.
+
+**Требования к readout в JAX-треке.** Одна функция `decision_forward` для лосса и инференса; позиция ответа задаётся шаблоном; softmax только по множеству меток (включая `noul`); независимая numpy-эталонная реализация и parity-тест ≤ 1e-5. Без parity числа JAX и PyTorch несравнимы.
+
+**Абляции, которые дают рецепт (а не артефакт):** 200M vs 500M; доля decision-данных в смеси; hard vs soft targets; `letter`/`bracket` vs `canonical_choice`; full FT vs LoRA (LoRA требует LR на порядок выше и отдельного замера калибровки). Каждая абляция выводится числом: accuracy, ECE, Brier, retention, option-order delta.
+
+**Число шагов — из данных, не из головы.** Шаги считаются от объёма: `steps = epochs × ceil(N_examples / (micro_batch × grad_accum))`. Для 50k примеров при micro 8 × accum 4 это ≈1560 шагов на эпоху, то есть «10–30k шагов» — это 6–20 эпох: на синтетике это переобучение, а не обучение. Ориентир: 1–3 эпохи, warmup 3–5 %, метрики — по размеченным меткам, а не по пройденным шагам.
+
+**Конфликты, которые JAX-трек не снимает:** MoE-роутинг против детерминизма (NFR-005, batch-invariance 1e-5); позиционное смещение letter-readout (NFR-015); деградация генеративных способностей после decision SFT (NFR-016); ARM64-переносимость (SYS-003).
+
 ## 9. Трассировка
 
 `ADR-003` → AD-2, AD-9 → `specs/systemone.schema.json`, `specs/decision-envelope.schema.json`. `ADR-004` → AD-3, AD-4, AD-6 → тесты guard/fail-safe/аудита в пакете кода. `ADR-005` → AD-7 → `evals/nfr-report.json`. Код: `src/slm_components/decision/{scoring,heads,guard,envelope,audit,api}/**` появляется только вместе с этим документом.

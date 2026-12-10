@@ -3,7 +3,7 @@ id: CMP-004
 type: cmp
 title: "Скоринг-ядро решений"
 status: "active"
-code_roots: [[, s, r, c, /, s, l, m, _, c, o, m, p, o, n, e, n, t, s, /, d, e, c, i, s, i, o, n, /, s, c, o, r, i, n, g, ., p, y, ,,  , s, r, c, /, s, l, m, _, c, o, m, p, o, n, e, n, t, s, /, d, e, c, i, s, i, o, n, /, h, e, a, d, s, ., p, y, ]]
+code_roots: [src/slm_components/decision/scoring.py, src/slm_components/decision/heads.py]
 implements: [AD-2, AD-5]
 ---
 

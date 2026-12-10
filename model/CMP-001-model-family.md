@@ -3,7 +3,7 @@ id: CMP-001
 type: cmp
 title: "Сборка моделей семейства по конфигу"
 status: "active"
-code_roots: [[, s, r, c, /, s, l, m, _, c, o, m, p, o, n, e, n, t, s, /, m, o, d, e, l, ,,  , s, r, c, /, s, l, m, _, c, o, m, p, o, n, e, n, t, s, /, c, o, n, f, i, g, ]]
+code_roots: [src/slm_components/model, src/slm_components/config]
 implements: [AD-1, AD-8, AD-9]
 ---
 

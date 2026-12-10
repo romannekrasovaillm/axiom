@@ -4,6 +4,8 @@ run_id: dec-340m-sft-v2
 model_config: configs/model/dec-340m.yaml
 seed: 20261210
 
+build_stack: pytorch            # AD-17: артефакт собран одним стеком (ADR-010)
+
 objective:
   mode: canonical_choice          # canonical_choice | label_token_ce (ADR-009 D3; в одном артефакте — только одна)
   label_map:

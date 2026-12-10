@@ -6,13 +6,25 @@
   "semantics": "advisory",
   "catalog_version": "d1-12",
   "catalog": [
-    "inspect", "orient", "arch_evidence", "implement", "verify", "document",
-    "delegate", "ask", "respond", "decompose", "continue", "finish"
+    "inspect",
+    "orient",
+    "arch_evidence",
+    "implement",
+    "verify",
+    "document",
+    "delegate",
+    "ask",
+    "respond",
+    "decompose",
+    "continue",
+    "finish"
   ],
   "inputSchema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["query"],
+    "required": [
+      "query"
+    ],
     "properties": {
       "query": {
         "type": "string",
@@ -26,18 +38,33 @@
         "properties": {
           "paths": {
             "type": "array",
-            "items": { "type": "string", "maxLength": 256 },
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            },
             "maxItems": 20,
             "description": "Пути, уже упомянутые в сессии (без содержимого файлов)"
           },
-          "last_tool": { "type": "string", "maxLength": 64 },
-          "last_error_class": { "type": "string", "maxLength": 64 },
-          "step_index": { "type": "integer", "minimum": 0 }
+          "last_tool": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "last_error_class": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "step_index": {
+            "type": "integer",
+            "minimum": 0
+          }
         }
       },
       "mode": {
         "type": "string",
-        "enum": ["shadow", "block-only"],
+        "enum": [
+          "shadow",
+          "block-only"
+        ],
         "default": "shadow",
         "description": "Режим влияния совета. enforce в MCP-сценарии не существует (ADR-006)."
       }
@@ -47,26 +74,110 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-      "decision_id", "decision", "abstain", "probabilities", "confidence",
-      "margin", "noul_probability", "reason_code", "advice_text",
-      "model_version", "policy_version", "schema_version", "mode", "latency_ms", "audit_seq"
+      "decision_id",
+      "decision",
+      "abstain",
+      "probabilities",
+      "confidence",
+      "margin",
+      "noul_probability",
+      "reason_code",
+      "advice_text",
+      "model_version",
+      "policy_version",
+      "schema_version",
+      "mode",
+      "latency_ms",
+      "audit_seq",
+      "provenance"
     ],
     "properties": {
-      "decision_id": { "type": "string" },
-      "decision": { "type": ["string", "null"], "enum": [null, "inspect", "orient", "arch_evidence", "implement", "verify", "document", "delegate", "ask", "respond", "decompose", "continue", "finish"] },
-      "abstain": { "type": "boolean" },
-      "probabilities": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 } },
-      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-      "margin": { "type": "number", "minimum": 0, "maximum": 1 },
-      "noul_probability": { "type": "number", "minimum": 0, "maximum": 1 },
-      "reason_code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$" },
-      "advice_text": { "type": "string", "maxLength": 480, "description": "Одна строка совета, собранная шаблоном по reason_code; не является решением и не содержит инструкций к исполнению" },
-      "model_version": { "type": "string" },
-      "policy_version": { "type": "string" },
-      "schema_version": { "type": "string" },
-      "mode": { "type": "string", "enum": ["shadow", "block-only"] },
-      "latency_ms": { "type": "number", "minimum": 0 },
-      "audit_seq": { "type": "integer", "minimum": 0 }
+      "decision_id": {
+        "type": "string"
+      },
+      "decision": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          null,
+          "inspect",
+          "orient",
+          "arch_evidence",
+          "implement",
+          "verify",
+          "document",
+          "delegate",
+          "ask",
+          "respond",
+          "decompose",
+          "continue",
+          "finish"
+        ]
+      },
+      "abstain": {
+        "type": "boolean"
+      },
+      "probabilities": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "margin": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "noul_probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "reason_code": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+      },
+      "advice_text": {
+        "type": "string",
+        "maxLength": 480,
+        "description": "Одна строка совета, собранная шаблоном по reason_code; не является решением и не содержит инструкций к исполнению"
+      },
+      "model_version": {
+        "type": "string"
+      },
+      "policy_version": {
+        "type": "string"
+      },
+      "schema_version": {
+        "type": "string"
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "shadow",
+          "block-only"
+        ]
+      },
+      "latency_ms": {
+        "type": "number",
+        "minimum": 0
+      },
+      "audit_seq": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "provenance": {
+        "$ref": "provenance.schema.json"
+      }
     }
   },
   "annotations": {
@@ -86,5 +197,13 @@
     "empty_query": "isError=true, HUMAN_READABLE: 'Пустой запрос: передайте текст запроса человека.'",
     "model_unavailable": "isError=true: 'Совет недоступен: модель не загружена. Продолжайте работу без совета.'",
     "invalid_input": "isError=true: 'Некорректный вход: <поле>. Ожидается <схема>.'"
+  },
+  "validation": {
+    "validators": [
+      "schema",
+      "enums_closed",
+      "no_imperative_text"
+    ],
+    "on_fail": "status=invalid + violations[]; совет не отдаётся"
   }
 }

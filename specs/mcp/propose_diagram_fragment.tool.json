@@ -1,0 +1,73 @@
+{
+  "name": "propose_diagram_fragment",
+  "tool_version": "1.0.0",
+  "title": "Фрагмент диаграммы (Mermaid или Archify IR) с валидацией",
+  "description": "Предлагает фрагмент диаграммы по текстовому описанию и валидирует его до выдачи: синтаксис поддерживаемого подмножества, лимит узлов и связей, отсутствие внешних ссылок. Невалидный фрагмент возвращается как invalid с диагностикой, а не как готовый к вставке. Используй для черновых схем в ответе; для приёмочного артефакта — Archify-конвейер.",
+  "semantics": "advisory",
+  "determinism": "valid, validator_report — детерминированы; fragment — предложение модели",
+  "limits": {
+    "timeout_ms": 8000,
+    "max_output_bytes": 16384,
+    "max_input_bytes": 16384,
+    "max_nodes": 30,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["description", "kind"],
+    "properties": {
+      "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+      "kind": { "type": "string", "enum": ["mermaid", "archify_ir"] },
+      "max_nodes": { "type": "integer", "minimum": 3, "maximum": 30, "default": 15 },
+      "style": { "type": "string", "enum": ["c4_context", "c4_container", "sequence", "graph"], "description": "Для mermaid — тип диаграммы; для archify_ir игнорируется" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["status", "kind", "valid", "validator_report", "provenance"],
+    "properties": {
+      "status": { "type": "string", "enum": ["ok", "invalid"] },
+      "kind": { "type": "string", "enum": ["mermaid", "archify_ir"] },
+      "fragment": { "type": "string", "maxLength": 12000 },
+      "valid": { "type": "boolean" },
+      "validator_report": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["checker", "checks"],
+        "properties": {
+          "checker": { "type": "string", "description": "mermaid-subset | archify-ir" },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "status"],
+              "properties": {
+                "id": { "type": "string" },
+                "status": { "type": "string", "enum": ["pass", "fail"] },
+                "detail": { "type": "string", "maxLength": 240 }
+              }
+            }
+          }
+        }
+      },
+      "nodes": { "type": "integer", "minimum": 0, "maximum": 30 },
+      "diagnostics": { "type": "array", "items": { "type": "string", "maxLength": 240 } },
+      "provenance": { "$ref": "provenance.schema.json" }
+    }
+  },
+  "validation": {
+    "validators": ["schema", "syntax_subset", "node_limit", "no_external_links", "no_imperative_text"],
+    "on_fail": "status=invalid + diagnostics[]; fragment помечается valid=false и не выдаётся как пригодный"
+  },
+  "errors": {
+    "unsupported_kind": "isError=true: 'Неподдерживаемый тип диаграммы: <kind>.'",
+    "validator_unavailable": "isError=true: 'Валидатор недоступен: диаграмма не может быть подтверждена.'",
+    "model_unavailable": "isError=true: 'Фрагмент недоступен: модель не загружена.'"
+  },
+  "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+}

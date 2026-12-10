@@ -1,0 +1,72 @@
+{
+  "name": "classify_change_significance",
+  "tool_version": "1.0.0",
+  "title": "Значимость изменения: триггеры и маршрут Fast/Standard/Critical",
+  "description": "Определяет архитектурную значимость изменения по его описанию и/или диффу. Возвращает маршрут (fast|standard|critical), сработавшие триггеры с цитатой-доказательством и объяснение. Маршрут считает детерминированная таблица порогов, а не модель: модель только извлекает триггеры из текста. Используй перед началом проектной работы и перед выбором формы артефактов.",
+  "semantics": "advisory",
+  "determinism": "route и triggers_effective детерминированы; trigger_evidence — предложение модели",
+  "limits": {
+    "timeout_ms": 3000,
+    "max_output_bytes": 8192,
+    "max_input_bytes": 32768,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["description"],
+    "properties": {
+      "description": { "type": "string", "minLength": 10, "maxLength": 4000, "description": "Описание изменения как есть" },
+      "diff": { "type": "string", "maxLength": 20000, "description": "Опциональный diff; обрезается сервером по границам файлов, обрезка отмечается в ответе" },
+      "artifacts": { "type": "array", "items": { "type": "string", "maxLength": 256 }, "maxItems": 50, "description": "Пути затронутых артефактов (без содержимого)" },
+      "triggers_catalog_version": { "type": "string", "description": "Версия каталога триггеров платформы; сервер не дублирует каталог у себя" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["status", "route", "triggers_effective", "trigger_evidence", "explanation", "provenance"],
+    "properties": {
+      "status": { "type": "string", "enum": ["ok", "invalid"] },
+      "route": { "type": "string", "enum": ["fast", "standard", "critical"] },
+      "triggers_effective": {
+        "type": "object",
+        "additionalProperties": { "type": "boolean" },
+        "description": "Канонические имена триггеров → сработал/нет; только значения из каталога платформы"
+      },
+      "trigger_evidence": {
+        "type": "array",
+        "maxItems": 15,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["trigger", "quote"],
+          "properties": {
+            "trigger": { "type": "string" },
+            "quote": { "type": "string", "maxLength": 240, "description": "Дословная цитата из входа; цитата, не найденная во входе, отбрасывается" },
+            "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      },
+      "invalid_triggers": { "type": "array", "items": { "type": "string" }, "description": "Имена, которых нет в каталоге, — отброшены и перечислены" },
+      "route_reason": { "type": "string", "maxLength": 240, "description": "Сработавшее пороговое правило: 'critical: force_by security_boundary_change' и т.п." },
+      "explanation": { "type": "string", "maxLength": 600, "description": "Данные, не инструкции (AD-14)" },
+      "truncated_input": { "type": "boolean" },
+      "provenance": { "$ref": "provenance.schema.json" }
+    }
+  },
+  "validation": {
+    "validators": [
+      "schema", "triggers_in_catalog", "quotes_found_in_input", "route_from_threshold_table", "no_route_override_by_model", "no_imperative_text"
+    ],
+    "on_fail": "status=invalid, возвращаются violations[]; маршрут в этом случае не выдаётся как пригодный"
+  },
+  "errors": {
+    "invalid_input": "isError=true: 'Некорректный вход: <поле>.'",
+    "catalog_unavailable": "isError=true: 'Каталог триггеров недоступен: укажите triggers_catalog_version.'",
+    "model_unavailable": "isError=true: 'Классификация недоступна: модель не загружена. Продолжайте без маршрута.'"
+  },
+  "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+}

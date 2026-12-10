@@ -1,0 +1,48 @@
+# Требования к контейнеру MCP-сервера arch-specialist (декларативно; Dockerfile пишет харнесс)
+# Режим embedded: модель внутри процесса, сеть не нужна вовсе — это главный аргумент согласования (ADR-007 D4).
+apiVersion: slm-components/v1
+kind: McpServerContainer
+metadata:
+  name: arch-specialist
+  version: 1.0.0
+  owner: solution-architect
+spec:
+  runtime:
+    base_image: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — базовый образ python 3.11 с поддержкой x86_64 и arm64]"
+    entrypoint: ["python", "-m", "slm_components.integrations.mcp_server", "--profile", "arch", "--mode", "embedded"]
+    user: "10001:10001"          # non-root, фиксированный uid
+    read_only_rootfs: true
+    tmpfs: ["/tmp"]
+  network:
+    mode: none                    # embedded: исходящих и входящих соединений нет (AD-11)
+    allowlist: []                 # для mode: remote — ровно один внутренний хост, mTLS, порт
+  resources:
+    cpu_limit: "2"
+    memory_limit: "4Gi"           # 340M fp16 (0,68 GB) + рантайм + валидаторы
+    pids_limit: 256
+    no_new_privileges: true
+    drop_capabilities: ["ALL"]
+  mounts:
+    - {path: /opt/slm/configs, mode: ro, source: configs}
+    - {path: /opt/slm/artifacts, mode: ro, source: artifacts}      # веса и манифест, только чтение
+    - {path: /opt/slm/repo, mode: ro, source: repo}                # allowlist путей для проверок
+    - {path: /var/log/slm, mode: rw, source: audit}                # append-only журнал вызовов
+  startup_checks:
+    - id: weights_hash_matches_manifest
+      on_fail: refuse_start        # подмена чекпойнта — отказ старта (T5)
+    - id: tools_schema_validate
+      on_fail: refuse_start
+    - id: audit_path_writable
+      on_fail: refuse_start
+  limits:
+    request_timeout_ms: 3000
+    max_output_bytes: 8192
+    max_concurrent_calls: 4
+  audit:
+    path: /var/log/slm/audit.jsonl
+    fields: [tool_id, tool_version, model_version, schema_version, policy_version, status, latency_ms, response_sha256, caller_pid]
+    content_logged: false          # содержимое входа не пишется (AD-6)
+  no_secrets_in_env: true
+  healthcheck:
+    command: ["python", "-m", "slm_components.integrations.mcp_server", "--self-check"]
+    interval_s: 30

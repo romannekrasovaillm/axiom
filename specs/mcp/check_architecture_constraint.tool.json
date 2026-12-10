@@ -1,0 +1,71 @@
+{
+  "name": "check_architecture_constraint",
+  "tool_version": "1.0.0",
+  "title": "Проверка решения против спайна и fitness-правил",
+  "description": "Проверяет описание решения или diff против инвариантов спайна и fitness-правил репозитория. Возвращает вердикт (pass|fail|concerns|unverifiable), находки с ID правил и предложенный порядок исправлений. Вердикт вычисляется по находкам детерминированно; модель объясняет и группирует, но не может его улучшить. Используй перед коммитом архитектурно значимого изменения.",
+  "semantics": "advisory",
+  "determinism": "verdict и findings детерминированы (правила); explanation и proposed_order — предложение модели",
+  "limits": {
+    "timeout_ms": 5000,
+    "max_output_bytes": 8192,
+    "max_input_bytes": 65536,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["constraints_ref"],
+    "properties": {
+      "constraints_ref": { "type": "string", "maxLength": 256, "description": "Путь к CONSTRAINTS.yaml внутри allowlist репозитория; другие пути отклоняются" },
+      "spine_ref": { "type": "string", "maxLength": 256, "description": "Путь к ARCHITECTURE-SPINE.md (по умолчанию — корень репозитория)" },
+      "decision_description": { "type": "string", "maxLength": 8000 },
+      "diff": { "type": "string", "maxLength": 40000, "description": "Diff изменения; обрезается по границам файлов с отметкой truncated_input" },
+      "rules_subset": { "type": "array", "items": { "type": "string", "pattern": "^(C|AD)-[0-9]+$" }, "maxItems": 100, "description": "Ограничить проверку подмножеством правил" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["status", "verdict", "findings", "explanation", "provenance"],
+    "properties": {
+      "status": { "type": "string", "enum": ["ok", "invalid"] },
+      "verdict": { "type": "string", "enum": ["pass", "fail", "concerns", "unverifiable"], "description": "Наихудший из findings; модель не может его повысить" },
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rule_id", "severity", "message"],
+          "properties": {
+            "rule_id": { "type": "string", "pattern": "^(C|AD)-[0-9]+$" },
+            "severity": { "type": "string", "enum": ["critical", "high", "medium", "warn"] },
+            "file": { "type": "string", "maxLength": 256 },
+            "line": { "type": "integer", "minimum": 0 },
+            "message": { "type": "string", "maxLength": 400 }
+          }
+        }
+      },
+      "affected_invariants": { "type": "array", "items": { "type": "string", "pattern": "^AD-[0-9]+$" }, "maxItems": 20 },
+      "proposed_order": { "type": "array", "items": { "type": "string" }, "maxItems": 20, "description": "Предложение модели: порядок исправлений; не является вердиктом" },
+      "explanation": { "type": "string", "maxLength": 600 },
+      "rules_checked": { "type": "integer", "minimum": 0 },
+      "unverifiable": { "type": "array", "items": { "type": "string" }, "description": "Инварианты без механического стража (AD с пометкой unverifiable)" },
+      "truncated_input": { "type": "boolean" },
+      "provenance": { "$ref": "provenance.schema.json" }
+    }
+  },
+  "validation": {
+    "validators": [
+      "schema", "rule_ids_exist_in_registry", "verdict_from_findings", "no_verdict_upgrade_by_model", "path_in_allowlist", "no_imperative_text"
+    ],
+    "on_fail": "status=invalid + violations[]; findings без rule_id отбрасываются как недоказуемые"
+  },
+  "errors": {
+    "path_not_allowed": "isError=true: 'Путь вне allowlist: <path>.'",
+    "constraints_unreadable": "isError=true: 'Реестр правил не прочитан: <path>.'",
+    "model_unavailable": "isError=true: 'Объяснение недоступно: модель не загружена. Вердикт по правилам можно запросить повторно с rules_only=true.'"
+  },
+  "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+}

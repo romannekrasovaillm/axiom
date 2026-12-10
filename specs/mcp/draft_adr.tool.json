@@ -1,0 +1,66 @@
+{
+  "name": "draft_adr",
+  "tool_version": "1.0.0",
+  "title": "Черновик ADR в корпоративном шаблоне",
+  "description": "Готовит черновик ADR по корпоративному шаблону (Context / Decision / Alternatives / Consequences / Reversibility / Допущения / References) из описания контекста и решения. Номер ADR выделяет сервер (без переиспользования), обязательные секции проверяет валидатор. Возвращает готовый markdown или явный FAIL с перечнем нарушений. Файлы не пишет: запись делает агент или человек.",
+  "semantics": "advisory",
+  "determinism": "adr_number, filename, validation — детерминированы; content_markdown — предложение модели",
+  "limits": {
+    "timeout_ms": 8000,
+    "max_output_bytes": 65536,
+    "max_input_bytes": 32768,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["adr_dir", "title", "context_text"],
+    "properties": {
+      "adr_dir": { "type": "string", "maxLength": 256, "description": "Каталог ADR внутри allowlist; сервер сканирует его для выделения свободного номера" },
+      "title": { "type": "string", "minLength": 8, "maxLength": 200 },
+      "context_text": { "type": "string", "minLength": 20, "maxLength": 8000, "description": "Контекст, силы и ограничения как есть" },
+      "decision_text": { "type": "string", "maxLength": 4000 },
+      "alternatives": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "string", "maxLength": 1000 }, "description": "Известные альтернативы с причинами отказа; статус-кво добавляется обязательно" },
+      "spine_refs": { "type": "array", "items": { "type": "string", "pattern": "^AD-[0-9]+$" }, "maxItems": 12 },
+      "template_version": { "type": "string", "description": "Версия корпоративного шаблона; по умолчанию — шаблон репозитория" }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["status", "adr_number", "filename", "validation", "provenance"],
+    "properties": {
+      "status": { "type": "string", "enum": ["ok", "invalid"] },
+      "adr_number": { "type": "string", "pattern": "^ADR-[0-9]{3}$" },
+      "filename": { "type": "string", "maxLength": 256 },
+      "content_markdown": { "type": "string", "maxLength": 60000 },
+      "validation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["missing_sections", "forbidden_patterns", "number_reused", "sections_found"],
+        "properties": {
+          "missing_sections": { "type": "array", "items": { "type": "string" } },
+          "forbidden_patterns": { "type": "array", "items": { "type": "string" }, "description": "Например TODO/TBD/FIXME/XXX (соответствует fitness C-21)" },
+          "number_reused": { "type": "boolean" },
+          "sections_found": { "type": "array", "items": { "type": "string" } },
+          "word_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "violations": { "type": "array", "items": { "type": "string" } },
+      "provenance": { "$ref": "provenance.schema.json" }
+    }
+  },
+  "validation": {
+    "required_sections": ["Context", "Decision", "Alternatives Considered", "Consequences", "Negative", "Reversibility", "Допущения", "References"],
+    "validators": ["schema", "required_sections", "alternatives_include_status_quo", "negative_consequences_nonempty", "no_forbidden_patterns", "adr_number_reusable", "no_imperative_text"],
+    "on_fail": "status=invalid + violations[]; content_markdown не отдаётся как готовый черновик"
+  },
+  "errors": {
+    "adr_dir_not_allowed": "isError=true: 'Каталог вне allowlist: <path>.'",
+    "template_missing": "isError=true: 'Шаблон ADR не найден: <template_version>.'",
+    "model_unavailable": "isError=true: 'Черновик недоступен: модель не загружена.'"
+  },
+  "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+}

@@ -1,7 +1,7 @@
 # ADR-006. Интеграция моделей в GigaCode (форк QwenCode): OpenAI-совместимый endpoint против узкого специалиста как MCP-сервера
 
 - Date: 2026-12-10
-- Status: Proposed (ожидает прогона матрицы тестов B-1…B-3 на локальной машине)
+- Status: Accepted (решение владельца: MCP-first; уточнено ADR-007 — форма поставки v1)
 - Модель-автор: solution-architect
 
 ## Context

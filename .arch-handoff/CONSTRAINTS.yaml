@@ -237,3 +237,59 @@ constraints:
     glob: "docs/spec/gigacode-integration.md"
     pattern: "DGX Spark"
     severity: high
+
+  # --- AD-12: у инструмента есть валидаторы, ответ бывает только ok|invalid -----
+  - id: C-31
+    name: mcp_tools_declare_validators
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "\"validation\": \\{"
+    severity: critical
+
+  - id: C-32
+    name: mcp_tools_reference_provenance
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "provenance.schema.json"
+    severity: critical
+
+  - id: C-33
+    name: mcp_tools_validate_imperative_text
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "no_imperative_text"
+    severity: critical
+
+  # --- AD-13/AD-14: provenance-схема и skill-фасад -----------------------------
+  - id: C-34
+    name: provenance_schema_present
+    type: file_exists
+    path: "specs/mcp/provenance.schema.json"
+    severity: critical
+
+  - id: C-35
+    name: skill_declares_allowed_tools
+    type: must_contain
+    glob: "integrations/gigacode/skill/arch-specialist/SKILL.md"
+    pattern: "allowedTools:[\\s\\S]*mcp__arch-specialist__"
+    severity: critical
+
+  - id: C-36
+    name: container_runs_without_network
+    type: must_contain
+    glob: "deploy/arch-specialist.container.yaml"
+    pattern: "mode: none"
+    severity: critical
+
+  - id: C-37
+    name: threat_model_section_present
+    type: must_contain
+    glob: "docs/spec/arch-specialist-tools.md"
+    pattern: "prompt injection"
+    severity: high
+
+  - id: C-38
+    name: arch_specialist_spec_present
+    type: file_exists
+    path: "docs/spec/arch-specialist-tools.md"
+    severity: critical

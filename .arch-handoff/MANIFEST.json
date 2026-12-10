@@ -17,7 +17,7 @@
   "rollback_plan": "Откат = git reset --hard 4594dac (baseline-коммит каркаса решения) + удаление каталога artifacts/ и синтетического корпуса в /tmp (вне репозитория, данные восстановимы генератором). Веса и отчёты предыдущих прогонов не перезаписываются: каталог версии неизменяем (AD-7), откат указателя artifacts/current.yaml.\nРешение об откате принимает архитектор; сигналы: провал бюджета параметров > 2 %, guard-нарушения > 0, fail-safe не проходит, детерминизм < 100 %.",
   "control_plane": {
     ".arch-handoff/CONSTRAINTS.yaml": {
-      "sha256": "bf0e0b6b4f6bc0ea9cc26c5f5dd0a83deaf907542d74fae7507deaa34f9e1e77"
+      "sha256": "5d044d7ffb3ad7b5b9ba07980b897daa41110f5bedcc8d0554c19ae0b67cc4d7"
     },
     ".arch-handoff/ROLLBACK.yaml": {
       "sha256": "0ec22492d1b2368bdec6c77d92e43ab5c1c1c7fb809d7b69ef1d2bf3a294e9e2"

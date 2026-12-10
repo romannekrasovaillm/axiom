@@ -32,7 +32,11 @@ docs/spec/decision-model.md  DEC: скоринг-ядро, протоколы т
 docs/spec/nfr.md             измеримые NFR и метод их измерения на целевом железе
 docs/spec/gigacode-integration.md  интеграция в GigaCode (форк QwenCode): сценарии A/B, матрица тестов, перенос на 2× DGX Spark
 integrations/gigacode/       фрагменты настроек: OpenAI-провайдер (конформный стенд) и MCP-сервер (целевой путь)
-specs/mcp/*.tool.json        контракт MCP-инструмента decide_next_step (advisory, read-only, без сети)
+specs/mcp/*.tool.json        контракты инструментов: decide_next_step (профиль advice) + 4 архитектурных
+specs/mcp/provenance.schema.json  обязательный блок метаданных ответа (что ответило и чем проверено)
+docs/spec/arch-specialist-tools.md  сервер arch-specialist: 4 узких инструмента, валидаторы, угрозы, пакет согласования
+integrations/gigacode/skill/  skill «Архитектурный специалист» (SKILL.md + allowedTools)
+deploy/arch-specialist.container.yaml  требования к контейнеру: сеть none, non-root, стартовые проверки
 configs/model/*.yaml         конфиги моделей с аналитическим бюджетом параметров (expected_params)
 configs/train/*.yaml         конфиги обучения (единственный вход обучения — конфиг, а не код)
 specs/*.schema.json          JSON-схемы: systemone, конверт решения, ресурс решения

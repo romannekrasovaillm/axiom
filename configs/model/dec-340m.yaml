@@ -57,8 +57,6 @@ serving_contract:
 
 stability:                      # ADR-012 D2: тумблеры абляции E1, по умолчанию ВЫКЛЮЧЕНЫ
   qk_norm: false                # per-head QK-Norm (arXiv:2309.14322); включать только с номером абляции E1
-  z_loss_weight: 0.0            # z-loss на логиты; 0.0 = выключен
-  adamw_eps: 1.0e-8             # кандидат 1e-7 проверяется в E1 (grad-norm падает с масштабом)
 
 budget:
   expected_params: 339738624

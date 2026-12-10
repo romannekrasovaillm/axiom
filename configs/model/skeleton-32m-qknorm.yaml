@@ -1,0 +1,66 @@
+# Walking skeleton: не член полосы 200–500M, существует только чтобы доказать пайплайн
+# (данные → токенизатор → обучение → чекпойнт → скоринг/генерация → конверт → аудит → отчёт)
+# за минуты, до массовой генерации (ADR-001, ADR-005).
+# Бюджет: 16384*512 + 8*(2*512^2 + 2*512*256 + 3*512*1408)
+#       = 8 388 608 + 8*2 949 120 = 31 981 568
+model_id: skeleton-32m-qknorm
+class: skeleton
+family_version: 1
+role: decision                # skeleton проверяет оба пути: score и генерацию
+
+arch:
+  type: decoder_only
+  d_model: 512
+  n_layers: 8
+  n_heads: 8
+  head_dim: 64
+  n_kv_heads: 4
+  ffn_hidden: 1408
+  ffn_activation: swiglu
+  norm: rmsnorm
+  norm_eps: 1.0e-5
+  pos_emb: rope
+  rope_theta: 10000.0
+  tie_embeddings: true
+  bias: false
+  max_seq_len: 1024
+  dropout: 0.0
+  dtype: bfloat16
+
+tokenizer:
+  source: own-bpe             # обучается в пайплайне на срезе корпуса (ADR-002, трек 2а)
+  vocab_size: 16384
+
+init:
+  track: scratch              # ADR-002, трек 2а: без внешних баз и лицензионных зависимостей
+
+heads:
+  choice:
+    type: conditional_loglik
+    serialize: canonical_choice_v1
+    length_norm: true
+  noul:
+    type: binary
+    pool: last_token
+  score:
+    type: regression
+    range: [0, 100]
+    calibration: isotonic
+
+serving_contract:
+  max_choices: 8
+  surfaces: [systemone, decision_resource, openai_compat]
+  modes: [shadow, block-only]
+
+stability:                      # ADR-012 D2: тумблеры абляции E1, по умолчанию ВЫКЛЮЧЕНЫ
+  qk_norm: true                # per-head QK-Norm (arXiv:2309.14322); включать только с номером абляции E1
+
+budget:
+  expected_params: 31981568
+  min: 0
+  max: 60000000               # skeleton вне полосы семейства, но бюджет объявлен (±2 %)
+  tolerance_pct: 2.0
+
+acceptance:
+  spec: docs/spec/component-model.md
+  nfr: docs/spec/nfr.md

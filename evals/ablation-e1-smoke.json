@@ -1,0 +1,135 @@
+{
+  "report": "ablation-e1",
+  "pass": "smoke",
+  "date": "2026-12-10",
+  "purpose": "проверка машинерии тумблеров и стоимости точки; НЕ вердикт E1",
+  "adr": "ADR-012 (политика приёма), ADR-013 D1, research/jev-jax/E1-RUNBOOK.md",
+  "environment": {
+    "device": "NVIDIA GeForce RTX 4080 SUPER 16 GB",
+    "torch": "2.4.0+cu121",
+    "precision": "bfloat16",
+    "deterministic": true,
+    "cublas_workspace_config": ":4096:8",
+    "dtype_note": "dgx_spark_used=false — указание владельца"
+  },
+  "budget": {
+    "tokens_per_point": 1998848,
+    "steps": 122,
+    "tokens_per_step": 16384,
+    "seeds": 1,
+    "corpus": "data/manifests/skeleton-corpus.yaml (синтетика, 24,3M токенов BPE)"
+  },
+  "throughput_measured": {
+    "adamw_tokens_per_sec": [
+      59387,
+      73191
+    ],
+    "muon_tokens_per_sec": [
+      56815,
+      57138
+    ],
+    "muon_overhead_pct": 20.7
+  },
+  "results": [
+    {
+      "point": "cosine-adamw-lr1.2e-3",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7632,
+      "val_loss": 4.7972,
+      "wall_sec": 28.0,
+      "tokens_per_sec": 71436
+    },
+    {
+      "point": "cosine-adamw-lr6e-4",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7847,
+      "val_loss": 4.8234,
+      "wall_sec": 27.7,
+      "tokens_per_sec": 72041
+    },
+    {
+      "point": "cosine-adamw-qknorm",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7637,
+      "val_loss": 4.8089,
+      "wall_sec": 29.0,
+      "tokens_per_sec": 68945
+    },
+    {
+      "point": "cosine-adamw-qknorm-zloss",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7726,
+      "val_loss": 4.8079,
+      "wall_sec": 33.7,
+      "tokens_per_sec": 59387
+    },
+    {
+      "point": "muon-lr1.2e-3",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7824,
+      "val_loss": 4.8194,
+      "wall_sec": 35.2,
+      "tokens_per_sec": 56815
+    },
+    {
+      "point": "muon-lr6e-4",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7462,
+      "val_loss": 4.7938,
+      "wall_sec": 35.0,
+      "tokens_per_sec": 57138
+    },
+    {
+      "point": "wsd-adamw-lr1.2e-3",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7505,
+      "val_loss": 4.7938,
+      "wall_sec": 27.3,
+      "tokens_per_sec": 73191
+    },
+    {
+      "point": "wsd-adamw-lr6e-4",
+      "steps": 122,
+      "tokens_seen": 1998848,
+      "final_train_loss": 4.7476,
+      "val_loss": 4.7913,
+      "wall_sec": 27.7,
+      "tokens_per_sec": 72176
+    }
+  ],
+  "resolution": {
+    "tokens_per_point": 1998848,
+    "val_loss_spread": 0.0321,
+    "comment": "разброс 0,032 — машинерия различает точки, но бюджет недостаточен для вердикта (v0 при 142 шагах дал 0,008)"
+  },
+  "verdict": "incomplete",
+  "next": "ночной прогон: 8 точек × 100M токенов (6104 шага), тот же корпус (≈4 эпохи — ограничение: prepare_data грузит корпус в память целиком)",
+  "findings": [
+    {
+      "id": "E1-1",
+      "severity": "warn",
+      "issue": "Muon стоит ~21 % пропускной способности (57,1k против 72,0k ток/с) — выигрыш должен превышать эту цену",
+      "impact": "критерий «≥2 % loss при равных токенах» надо читать как «при равных вычислениях»: 2 % меньше 21 %",
+      "owner_action": "при равном бюджете сравнивать loss при равном времени, а не только при равных токенах"
+    },
+    {
+      "id": "E1-2",
+      "severity": "error",
+      "issue": "prepare_data загружает весь корпус в память: корпус 590 МБ (100M токенов) убивается OOM (rc=137), 233 МБ (24M токенов) проходит",
+      "impact": "бюджет точки ограничен размером корпуса, который влезает в RAM; 200M токенов на точку на одной машине недостижимы потоковой загрузкой",
+      "owner_action": "потоковый/меммап-даталоадер — отдельная задача (CodeRoot CMP-003); сейчас потолок — 24M токенов корпуса и ~4 эпохи"
+    },
+    {
+      "id": "E1-3",
+      "severity": "info",
+      "issue": "qk_norm и qk_norm+z_loss на 122 шагах дают val_loss 4,809/4,808 против 4,823 у baseline — направление ожидаемое, но бюджет не разрешающий"
+    }
+  ]
+}

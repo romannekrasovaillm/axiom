@@ -12,7 +12,7 @@ objective:
     id: d1-12-labels-v1           # обязателен при label_token_ce; попадает в manifest и provenance
     canonical_form: bare          # bare | leading_space | bracketed
     single_token_required: true   # валидатор билдера данных (ADR-009 D4)
-  readout_code: src/slm_components/decision/scoring.py   # ОДНА функция чтения для обучения и сервера (D8)
+  readout_code: packages/jev/src/jev/scoring.py   # ОДНА функция чтения для обучения и сервера (D8)
   answer_position: explicit       # позиция метки вычисляется шаблоном, не `logits[:, -1]`
 
 data:

@@ -8,7 +8,7 @@
 
 ---
 
-## Источник: /home/roman/slm-components/docs/spec/component-model.md
+## Источник: /home/roman/jev-slm/docs/spec/component-model.md
 
 # Дельта-спека: компонентные модели (CMP) 200–500M
 
@@ -90,12 +90,12 @@
 
 ## 8. Трассировка
 
-`ADR-001` → AD-1, AD-9 → fitness C-1, C-9. `ADR-002` → AD-7, AD-8 → fitness C-7, C-8. `ADR-005` → AD-7 → `evals/nfr-report.json`. Спека ↔ код: `src/slm_components/{model,tokenizer,train,eval}/**` появляется только вместе с этим документом в PR.
+`ADR-001` → AD-1, AD-9 → fitness C-1, C-9. `ADR-002` → AD-7, AD-8 → fitness C-7, C-8. `ADR-005` → AD-7 → `evals/nfr-report.json`. Спека ↔ код: `src/slm/{model,tokenizer,train,eval}/**` появляется только вместе с этим документом в PR.
 
 
 ---
 
-## Источник: /home/roman/slm-components/docs/spec/decision-model.md
+## Источник: /home/roman/jev-slm/docs/spec/decision-model.md
 
 # Дельта-спека: решающая модель (DEC) и её три поверхности
 
@@ -194,12 +194,12 @@ Guard проверяет: валидность схемы, кандидата и
 
 ## 8. Трассировка
 
-`ADR-003` → AD-2, AD-9 → `specs/systemone.schema.json`, `specs/decision-envelope.schema.json`. `ADR-004` → AD-3, AD-4, AD-6 → тесты guard/fail-safe/аудита в пакете кода. `ADR-005` → AD-7 → `evals/nfr-report.json`. Код: `src/slm_components/decision/{scoring,heads,guard,envelope,audit,api}/**` появляется только вместе с этим документом.
+`ADR-003` → AD-2, AD-9 → `specs/systemone.schema.json`, `specs/decision-envelope.schema.json`. `ADR-004` → AD-3, AD-4, AD-6 → тесты guard/fail-safe/аудита в пакете кода. `ADR-005` → AD-7 → `evals/nfr-report.json`. Код: `packages/jev/src/jev/{scoring,heads,guard,envelope,audit,api}/**` появляется только вместе с этим документом.
 
 
 ---
 
-## Источник: /home/roman/slm-components/docs/spec/nfr.md
+## Источник: /home/roman/jev-slm/docs/spec/nfr.md
 
 # NFR: измеримые цели и метод измерения
 
@@ -262,11 +262,11 @@ Guard проверяет: валидность схемы, кандидата и
 
 ---
 
-## Источник: /home/roman/slm-components/specs/systemone.schema.json
+## Источник: /home/roman/jev-slm/specs/systemone.schema.json
 
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/systemone.schema.json",
+  "$id": "https://jev-slm.local/specs/systemone.schema.json",
   "title": "Jev-класс (System One): state + questions → answers",
   "description": "Каноническая поверхность DEC. Форма перенесена из работающего протокола experiments/qwen-code-jev-gate (docs/specs/jev-gate-spec.md). Вендорский API вне контура.",
   "$defs": {
@@ -342,11 +342,11 @@ Guard проверяет: валидность схемы, кандидата и
 
 ---
 
-## Источник: /home/roman/slm-components/specs/decision-envelope.schema.json
+## Источник: /home/roman/jev-slm/specs/decision-envelope.schema.json
 
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/decision-envelope.schema.json",
+  "$id": "https://jev-slm.local/specs/decision-envelope.schema.json",
   "title": "Конверт решения (AD-2, AD-4, AD-6)",
   "description": "Единственная форма ответа наружу для всех поверхностей: systemone, ресурс decisions, OpenAI-фасад. Обязательные поля опустить нельзя.",
   "type": "object",

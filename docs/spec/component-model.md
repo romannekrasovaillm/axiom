@@ -78,4 +78,4 @@
 
 ## 8. Трассировка
 
-`ADR-001` → AD-1, AD-9 → fitness C-1, C-9. `ADR-002` → AD-7, AD-8 → fitness C-7, C-8. `ADR-005` → AD-7 → `evals/nfr-report.json`. Спека ↔ код: `src/slm_components/{model,tokenizer,train,eval}/**` появляется только вместе с этим документом в PR.
+`ADR-001` → AD-1, AD-9 → fitness C-1, C-9. `ADR-002` → AD-7, AD-8 → fitness C-7, C-8. `ADR-005` → AD-7 → `evals/nfr-report.json`. Спека ↔ код: `src/slm/{model,tokenizer,train,eval}/**` появляется только вместе с этим документом в PR.

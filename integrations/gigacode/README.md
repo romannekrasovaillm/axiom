@@ -13,7 +13,7 @@
 
 ```bash
 # 1) поднять OpenAI-совместимую поверхность артефакта (пакет 1 walking skeleton)
-uv run python -m slm_components.api.openai_compat --host 127.0.0.1 --port 8088
+uv run python -m slm.api.openai_compat --host 127.0.0.1 --port 8088
 # 2) влить фрагмент настроек в settings.json форка (путь уточнить по версии)
 #    ~/.qwen/settings.json либо ~/.gigacode/settings.json
 # 3) экспортировать ключ-заглушку (локальный сервер ключ не проверяет)

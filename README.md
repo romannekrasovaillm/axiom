@@ -1,4 +1,4 @@
-# slm-components — фабрика моделей-компонентов и решающих моделей
+# jev-slm — фабрика моделей-компонентов и решающих моделей
 
 Локальный репозиторий для производства **двух классов моделей** и их контрактов:
 
@@ -84,7 +84,7 @@ docs/spec/monorepo-layout.md карта пакетов, границы импо�
 - **A-1**: «Jev» = Jev / System One (TypeSafe AI), класс дискриминативных решающих моделей; протокол берём формой (`state` + `questions`), вендорский API — вне контура. Основание: `experiments/qwen-code-jev-gate/README.md:3,96,130`, `docs/specs/jev-gate-spec.md:1-70`.
 - **A-2**: «Google Decision API» = resource-oriented decision API в стиле Google API Design Guide/AIP (ресурс, `google.rpc.Status`, идемпотентность, etag). Точный продукт не подтверждён — **[ТРЕБУЕТ ПРОВЕРКИ на A0]**; маппинг изолирован адаптером `serving/adapters/google/`.
 - **A-3**: «модель принятия решений» — про типизированное решение по досье с аудитом, а не про чат; поэтому основной путь — скоринг, а не генерация.
-- **A-4**: имя каталога `slm-components` — рабочее, переименование не влияет на артефакты.
+- **A-4**: имя каталога `jev-slm` — рабочее, переименование не влияет на артефакты.
 
 ## Открытые вопросы (с владельцем)
 
@@ -99,9 +99,9 @@ docs/spec/monorepo-layout.md карта пакетов, границы импо�
 
 ```bash
 # fitness-инварианты артефактов (без исполнения команд)
-fitness_check  path=slm-components no_exec=true
+fitness_check  path=jev-slm no_exec=true
 # общий вердикт контура
-architect_review path=slm-components
+architect_review path=jev-slm
 ```
 
 Правки правил и спайна — только дельтой архитектора: ослабление `CONSTRAINTS.yaml` и инвариантов не делегируется кодовому харнессу.

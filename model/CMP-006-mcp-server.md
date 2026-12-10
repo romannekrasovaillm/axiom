@@ -3,7 +3,7 @@ id: CMP-006
 type: cmp
 title: "MCP-сервер специалиста (stdio)"
 status: "active"
-code_roots: [src/slm_components/integrations, src/slm_components/integrations/mcp_server.py]
+code_roots: [packages/mcp-server/src/mcp_server, packages/mcp-server/src/mcp_server/mcp_server.py]
 implements: [AD-10, AD-11, ADR-006]
 ---
 

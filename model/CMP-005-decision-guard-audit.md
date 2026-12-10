@@ -3,7 +3,7 @@ id: CMP-005
 type: cmp
 title: "Guard, конверт, аудит и поверхности"
 status: "active"
-code_roots: [src/slm_components/decision/guard.py, src/slm_components/decision/audit.py, src/slm_components/decision/envelope.py, src/slm_components/api]
+code_roots: [packages/jev/src/jev/guard.py, packages/jev/src/jev/audit.py, packages/jev/src/jev/envelope.py, packages/mcp-server/src/mcp_server/api]
 implements: [AD-2, AD-3, AD-4, AD-6]
 ---
 

@@ -3,13 +3,13 @@
 Собран: 2026-12-10T08:56:16.516146878+00:00
 
 Источники:
-- /home/roman/slm-components/docs/spec/component-model.md
-- /home/roman/slm-components/docs/spec/decision-model.md
-- /home/roman/slm-components/docs/spec/nfr.md
-- /home/roman/slm-components/specs/systemone.schema.json
-- /home/roman/slm-components/specs/decision-envelope.schema.json
+- /home/roman/jev-slm/docs/spec/component-model.md
+- /home/roman/jev-slm/docs/spec/decision-model.md
+- /home/roman/jev-slm/docs/spec/nfr.md
+- /home/roman/jev-slm/specs/systemone.schema.json
+- /home/roman/jev-slm/specs/decision-envelope.schema.json
 
-<!-- источник: /home/roman/slm-components/docs/spec/component-model.md -->
+<!-- источник: /home/roman/jev-slm/docs/spec/component-model.md -->
 
 # Дельта-спека: компонентные модели (CMP) 200–500M
 
@@ -64,7 +64,7 @@
 
 ## 8. Трассировка
 
-<!-- источник: /home/roman/slm-components/docs/spec/decision-model.md -->
+<!-- источник: /home/roman/jev-slm/docs/spec/decision-model.md -->
 
 # Дельта-спека: решающая модель (DEC) и её три поверхности
 
@@ -84,7 +84,7 @@
 
 ## 8. Трассировка
 
-<!-- источник: /home/roman/slm-components/docs/spec/nfr.md -->
+<!-- источник: /home/roman/jev-slm/docs/spec/nfr.md -->
 
 # NFR: измеримые цели и метод измерения
 
@@ -100,11 +100,11 @@
 
 ## 6. Как читать отчёт
 
-<!-- источник: /home/roman/slm-components/specs/systemone.schema.json -->
+<!-- источник: /home/roman/jev-slm/specs/systemone.schema.json -->
 
 
 
-<!-- источник: /home/roman/slm-components/specs/decision-envelope.schema.json -->
+<!-- источник: /home/roman/jev-slm/specs/decision-envelope.schema.json -->
 
 
 

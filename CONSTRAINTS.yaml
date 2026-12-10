@@ -10,9 +10,9 @@
 #   AD-9 единый токенизатор ................... C-4
 # Дисциплина артефактов: C-15…C-20; гигиена: C-21, C-22, C-23.
 
-# CONSTRAINTS.yaml — fitness-функции репозитория slm-components.
+# CONSTRAINTS.yaml — fitness-функции репозитория jev-slm.
 #
-# Прогон:  fitness_check path=slm-components no_exec=true
+# Прогон:  fitness_check path=jev-slm no_exec=true
 # Схема:   constraints:; severity critical|high → error (exit 1), medium → warn.
 # Обход пропускает .git, node_modules, dist, __pycache__, .arch-handoff.
 #

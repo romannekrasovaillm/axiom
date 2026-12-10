@@ -47,7 +47,7 @@ Jev-подобная модель (System One / decision model) не генер�
 
 **D7. Эскалация — политика, а не константа.** `escalate` вычисляется кодом из `confidence`/`noul` и порога политики (значение по умолчанию 0.70, `threshold_source: pending_calibration` до reliability curve). Порог и его источник возвращаются в ответе, чтобы агент и человек видели, на каком основании решение отправлено на уточнение.
 
-**D8. Структура кода и skill — по фактам форка.** `src/slm_components/integrations/`: `server.py`, `tools/generative.py`, `tools/decision.py`, `backends/generative_model.py`, `backends/jev_model.py`, `validators/`. Инструкция агенту — `SKILL.md` с frontmatter `{name, description, allowedTools}` (в форке skill — это `SKILL.md`, а не `QWEN.md`/`AGENTS.md`: `packages/core/src/skills/skill-load.ts:10,70-100`).
+**D8. Структура кода и skill — по фактам форка.** `packages/mcp-server/src/mcp_server/`: `server.py`, `tools/generative.py`, `tools/decision.py`, `backends/generative_model.py`, `backends/jev_model.py`, `validators/`. Инструкция агенту — `SKILL.md` с frontmatter `{name, description, allowedTools}` (в форке skill — это `SKILL.md`, а не `QWEN.md`/`AGENTS.md`: `packages/core/src/skills/skill-load.ts:10,70-100`).
 
 ## Alternatives Considered
 

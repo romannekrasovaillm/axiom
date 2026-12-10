@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/mcp/provenance.schema.json",
+  "$id": "https://jev-slm.local/specs/mcp/provenance.schema.json",
   "title": "Provenance-блок ответа MCP-инструмента (AD-13)",
   "description": "Обязателен в каждом ответе любого инструмента сервера arch-specialist: показывает, что именно ответило, чем проверено и что из ответа детерминировано. Аргумент для ДКА и для аудита.",
   "type": "object",

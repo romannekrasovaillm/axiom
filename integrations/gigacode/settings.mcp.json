@@ -3,7 +3,7 @@
   "mcpServers": {
     "slm-decide": {
       "command": "python",
-      "args": ["-m", "slm_components.integrations.mcp_server", "--config", "/opt/slm/configs/model/dec-340m.yaml"],
+      "args": ["-m", "mcp_server.mcp_server", "--config", "/opt/slm/configs/model/dec-340m.yaml"],
       "cwd": "/opt/slm",
       "env": {
         "SLM_ARTIFACTS_DIR": "/opt/slm/artifacts",

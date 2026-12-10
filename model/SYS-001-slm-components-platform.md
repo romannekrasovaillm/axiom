@@ -1,7 +1,7 @@
 ---
 id: SYS-001
 type: sys
-title: "slm-components — фабрика моделей и поставка специалистов"
+title: "jev-slm — фабрика моделей и поставка специалистов"
 status: "proposed"
 implements: [CMP-001, CMP-003, CMP-006, CMP-009]
 ---

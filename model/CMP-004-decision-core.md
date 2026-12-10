@@ -3,7 +3,7 @@ id: CMP-004
 type: cmp
 title: "Скоринг-ядро решений"
 status: "active"
-code_roots: [src/slm_components/decision/scoring.py, src/slm_components/decision/heads.py]
+code_roots: [packages/jev/src/jev/scoring.py, packages/jev/src/jev/heads.py]
 implements: [AD-2, AD-5]
 ---
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/decision-example.schema.json",
+  "$id": "https://jev-slm.local/specs/decision-example.schema.json",
   "title": "Пример decision-датасета (choice / score / noul)",
   "description": "Единица обучения и оценки decision-модели. Собирается детерминированным билдером; валидатор билдера проверяет, что метка — один токен в канонической форме (ADR-009 D4), что soft_target нормирован, что noul-пример не имеет метки, и что семьи не пересекаются между сплитами (D7).",
   "type": "object",

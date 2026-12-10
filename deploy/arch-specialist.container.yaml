@@ -1,6 +1,6 @@
 # Требования к контейнеру MCP-сервера arch-specialist (декларативно; Dockerfile пишет харнесс)
 # Режим embedded: модель внутри процесса, сеть не нужна вовсе — это главный аргумент согласования (ADR-007 D4).
-apiVersion: slm-components/v1
+apiVersion: jev-slm/v1
 kind: McpServerContainer
 metadata:
   name: arch-specialist
@@ -9,7 +9,7 @@ metadata:
 spec:
   runtime:
     base_image: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — базовый образ python 3.11 с поддержкой x86_64 и arm64]"
-    entrypoint: ["python", "-m", "slm_components.integrations.mcp_server", "--profile", "arch", "--mode", "embedded"]
+    entrypoint: ["python", "-m", "mcp_server", "--profile", "arch", "--mode", "embedded"]
     user: "10001:10001"          # non-root, фиксированный uid
     read_only_rootfs: true
     tmpfs: ["/tmp"]
@@ -44,5 +44,5 @@ spec:
     content_logged: false          # содержимое входа не пишется (AD-6)
   no_secrets_in_env: true
   healthcheck:
-    command: ["python", "-m", "slm_components.integrations.mcp_server", "--self-check"]
+    command: ["python", "-m", "mcp_server", "--self-check"]
     interval_s: 30

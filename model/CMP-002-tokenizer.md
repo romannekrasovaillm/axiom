@@ -3,7 +3,7 @@ id: CMP-002
 type: cmp
 title: "Токенизатор семейства"
 status: "active"
-code_roots: [src/slm_components/tokenizer]
+code_roots: [packages/slm/src/slm/tokenizer]
 implements: [AD-9]
 ---
 

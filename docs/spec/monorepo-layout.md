@@ -3,7 +3,7 @@
 ## 1. Карта
 
 ```
-slm-components/                     корень; имя сохранено (D7)
+jev-slm/                     корень; имя сохранено (D7)
   pyproject.toml                    [tool.uv.workspace] members = ["packages/*"] — контур поставки
   packages/
     slm/                            CMP: модель по конфигу, токенизатор, обучение, OpenAI-поверхность, реестр

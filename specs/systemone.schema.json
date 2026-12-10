@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/systemone.schema.json",
+  "$id": "https://jev-slm.local/specs/systemone.schema.json",
   "title": "Jev-класс (System One): state + questions → answers",
   "description": "Каноническая поверхность DEC. Форма перенесена из работающего протокола experiments/qwen-code-jev-gate (docs/specs/jev-gate-spec.md). Вендорский API вне контура.",
   "$defs": {

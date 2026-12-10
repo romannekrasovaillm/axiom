@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/decision-resource.schema.json",
+  "$id": "https://jev-slm.local/specs/decision-resource.schema.json",
   "title": "Решение как ресурс (Google-стиль: resource-oriented, etag, google.rpc.Status)",
   "description": "Форма поверхности POST/GET /v1/projects/{project}/decisions[/{decision_id}] (ADR-003). Поля ресурса — надмножество конверта решения: конверт встраивается как result.",
   "$defs": {
@@ -26,7 +26,7 @@
         "state": { "type": "string", "enum": ["ACTIVE", "ESCALATED", "UNAVAILABLE", "COMPENSATED"] },
         "labels": { "type": "object", "additionalProperties": { "type": "string" } },
         "idempotencyKey": { "type": "string" },
-        "result": { "$ref": "https://slm-components.local/specs/decision-envelope.schema.json" },
+        "result": { "$ref": "https://jev-slm.local/specs/decision-envelope.schema.json" },
         "compensation": {
           "type": "object",
           "additionalProperties": false,

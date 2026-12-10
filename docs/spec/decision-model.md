@@ -121,4 +121,4 @@ Guard проверяет: валидность схемы, кандидата и
 
 ## 9. Трассировка
 
-`ADR-003` → AD-2, AD-9 → `specs/systemone.schema.json`, `specs/decision-envelope.schema.json`. `ADR-004` → AD-3, AD-4, AD-6 → тесты guard/fail-safe/аудита в пакете кода. `ADR-005` → AD-7 → `evals/nfr-report.json`. Код: `src/slm_components/decision/{scoring,heads,guard,envelope,audit,api}/**` появляется только вместе с этим документом.
+`ADR-003` → AD-2, AD-9 → `specs/systemone.schema.json`, `specs/decision-envelope.schema.json`. `ADR-004` → AD-3, AD-4, AD-6 → тесты guard/fail-safe/аудита в пакете кода. `ADR-005` → AD-7 → `evals/nfr-report.json`. Код: `packages/jev/src/jev/{scoring,heads,guard,envelope,audit,api}/**` появляется только вместе с этим документом.

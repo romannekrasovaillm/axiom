@@ -1,8 +1,8 @@
 # Задача для кодового харнесса
 
-Walking skeleton репозитория slm-components: доказать сквозной срез «конфиг → модель → решение → конверт → аудит → отчёт» на модели skeleton-32m. Продакшн-качество не требуется; требуется эмпирическое доказательство архитектуры до массовой генерации кода. Инварианты — ARCHITECTURE-SPINE.md (AD-1…AD-9), решения — docs/adr/ADR-001…005.
+Walking skeleton репозитория jev-slm: доказать сквозной срез «конфиг → модель → решение → конверт → аудит → отчёт» на модели skeleton-32m. Продакшн-качество не требуется; требуется эмпирическое доказательство архитектуры до массовой генерации кода. Инварианты — ARCHITECTURE-SPINE.md (AD-1…AD-9), решения — docs/adr/ADR-001…005.
 
-РЕАЛИЗОВАТЬ (пакет src/slm_components/):
+РЕАЛИЗОВАТЬ (пакет src/slm/):
 1) model/: сборка decoder-only строго по полям configs/model/*.yaml (pre-RMSNorm, RoPE, GQA, SwiGLU, tied embeddings, bias=false, без значений по умолчанию, влияющих на результат). Скрипт scripts/param_report.py: фактическое число параметров против expected_params с допуском ±2 % для ВСЕХ четырёх конфигов (cmp-240m, dec-340m, cmp-490m, skeleton-32m) — гейт AD-1.
 2) tokenizer/: обучение BPE с vocab_size из конфига на срезе корпуса, сохранение словаря + sha256, отчёт токенов на символ.
 3) train/: цикл pretrain по configs/train/skeleton-pretrain.yaml; гиперпараметры читаются ТОЛЬКО из конфига (AD-8); seed; чекпойнты с keep_last; manifest.json артефакта (weights_sha256, config_sha256, tokenizer_sha256, data_manifest_sha256[], stack.uv_lock_sha256) — AD-7.

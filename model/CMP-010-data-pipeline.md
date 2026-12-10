@@ -3,7 +3,7 @@ id: CMP-010
 type: cmp
 title: "Пайплайн данных и манифестов"
 status: "active"
-code_roots: [src/slm_components/data, data/manifests]
+code_roots: [packages/data/src/data, data/manifests]
 implements: [AD-8, AD-16, NFR-013]
 ---
 

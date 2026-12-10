@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://slm-components.local/specs/decision-envelope.schema.json",
+  "$id": "https://jev-slm.local/specs/decision-envelope.schema.json",
   "title": "Конверт решения (AD-2, AD-4, AD-6)",
   "description": "Единственная форма ответа наружу для всех поверхностей: systemone, ресурс decisions, OpenAI-фасад. Обязательные поля опустить нельзя.",
   "type": "object",

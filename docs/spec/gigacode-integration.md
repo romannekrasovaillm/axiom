@@ -36,7 +36,7 @@
 
 ## 3. Сценарий B — узкий специалист как MCP-сервер
 
-**Что это:** `python -m slm_components.integrations.mcp_server` — stdio-процесс, который объявляет ровно один инструмент `decide_next_step` (`specs/mcp/decide_next_step.tool.json`) и отвечает конвертом решения (AD-2).
+**Что это:** `python -m mcp_server.mcp_server` — stdio-процесс, который объявляет ровно один инструмент `decide_next_step` (`specs/mcp/decide_next_step.tool.json`) и отвечает конвертом решения (AD-2).
 
 **Жёсткие свойства сервера (AD-11):**
 

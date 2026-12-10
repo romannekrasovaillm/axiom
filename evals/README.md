@@ -50,12 +50,12 @@ policy:
 
 ```bash
 # качество (calib → пороги, test → приёмка)
-python -m slm_components.eval.decision --config configs/train/dec-sft.yaml --out evals/decision-quality.json
+python -m eval.decision --config configs/train/dec-sft.yaml --out evals/decision-quality.json
 # NFR на целевом стенде
-python -m slm_components.eval.nfr --profile docs/spec/nfr.md --out evals/nfr-report.json
+python -m eval.nfr --profile docs/spec/nfr.md --out evals/nfr-report.json
 # доказательства для гейта
-evidence_pack path=slm-components route=critical
-evidence_verify path=slm-components
+evidence_pack path=jev-slm route=critical
+evidence_verify path=jev-slm
 ```
 
 Команды исполняются только после появления кода (пакет `.arch-handoff/TASK.md`); до этого спецификация отчётов — требование к пакету, а не факт.

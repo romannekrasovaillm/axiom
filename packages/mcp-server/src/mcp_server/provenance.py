@@ -64,6 +64,15 @@ def compute_response_sha256(payload: dict[str, Any]) -> str:
     return sha256_hex(canonical_json(clone))
 
 
+def verify_response_sha256(payload: dict[str, Any]) -> bool:
+    """Сверяет заявленный provenance.response_sha256 с пересчитанным хешем."""
+    provenance = payload.get("provenance")
+    if not isinstance(provenance, dict):
+        return False
+    expected = provenance.get("response_sha256")
+    return bool(expected) and expected == compute_response_sha256(payload)
+
+
 def finalize_response(payload: dict[str, Any]) -> dict[str, Any]:
     provenance = payload.get("provenance")
     if isinstance(provenance, dict):

@@ -11,6 +11,7 @@ from ..backends.base import ModelBackend, ModelUnavailable
 from ..config import ServerConfig
 from ..jsonschema_lite import SchemaStore, Validator
 from ..registries import Registries, ToolSpec
+from ..rubrics import Rubric
 
 
 class ToolError(Exception):
@@ -43,6 +44,7 @@ class ToolContext:
     audit: AuditLog
     inputs: dict[str, Any]
     latency_ms: float = 0.0
+    rubrics: dict[str, Rubric] = field(default_factory=dict)
 
 
 ToolFn = Callable[[ToolContext], ToolResult]

@@ -43,9 +43,9 @@ from jev.guard import load_policy, post_guard  # noqa: E402
 from jev.heads import NOUL_EXTRA_DIM, NoulHead, noul_features, noul_metrics, train_noul_head  # noqa: E402
 from jev.scoring import Option, choice_loss, margin as prob_margin, score_options  # noqa: E402
 from jev.service import DecisionService, EmbeddedBackend, ModelUnavailable  # noqa: E402
+from mcp_server.compat import call_tool_payload  # noqa: E402
 from mcp_server.contracts import TOOL_NAMES, validate_output  # noqa: E402
 from mcp_server.provenance import verify_response_sha256  # noqa: E402
-from mcp_server.tools import TOOL_FUNCTIONS  # noqa: E402
 from slm.config import load_model_config, load_train_config, read_yaml  # noqa: E402
 from slm.model import build_model, model_param_stats  # noqa: E402
 from slm.registry import resolve_current  # noqa: E402
@@ -134,6 +134,22 @@ def _logprob_readout(backend, example: dict, temperature: float) -> torch.Tensor
     return F.softmax(torch.tensor(scores) / temperature, dim=-1)
 
 
+def _config_root(config_path: str | Path) -> Path:
+    """Корень репозитория для configs/train/*.yaml; иначе каталог самого конфига."""
+    resolved = Path(config_path).expanduser().resolve()
+    if resolved.parent.name == "train" and resolved.parent.parent.name == "configs":
+        return resolved.parents[2]
+    return resolved.parent
+
+
+def _resolve_config_path(value: str | Path, root: Path) -> Path:
+    """Абсолютный путь как есть; относительный — сначала от cwd, затем от корня конфига."""
+    path = Path(value).expanduser()
+    if path.is_absolute():
+        return path
+    return path if path.exists() else root / path
+
+
 def train_eval_noul_head(backend, model_spec, train_cfg, out_dir: Path) -> dict:
     """Обучить noul-голову на признаках реальной модели: in-catalog vs OOD."""
     catalog = set(global_label_map())
@@ -208,7 +224,9 @@ def main(argv: list[str] | None = None) -> int:
     work = Path("/tmp/jev-slm-eval")
     work.mkdir(parents=True, exist_ok=True)
     train_cfg = load_train_config(args.train_config)
-    model_spec = load_model_config(train_cfg.model_config_path)
+    config_root = _config_root(args.train_config)
+    model_config_path = _resolve_config_path(train_cfg.model_config_path, config_root)
+    model_spec = load_model_config(model_config_path)
     backend = EmbeddedBackend.from_artifact(args.artifacts, args.model)
     policy = load_policy()
     noul_info = train_eval_noul_head(backend, model_spec, train_cfg, work)
@@ -216,11 +234,15 @@ def main(argv: list[str] | None = None) -> int:
 
     # --- tokenizer report -----------------------------------------------------
     tokenizer = backend.tokenizer
-    corpus_manifest = read_yaml(train_cfg.section("data")["manifest"])
+    corpus_manifest = read_yaml(
+        _resolve_config_path(train_cfg.section("data")["manifest"], config_root)
+    )
     sample = "\n".join(
         json.loads(line)["text"]
         for shard in corpus_manifest["shards"]
-        for line in Path(shard["path"]).read_text(encoding="utf-8").splitlines()
+        for line in _resolve_config_path(shard["path"], config_root)
+        .read_text(encoding="utf-8")
+        .splitlines()
     )[:200_000]
     tpc = tokens_per_char(tokenizer, sample)
     version_dir = resolve_current(args.artifacts, args.model)
@@ -228,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         tokens_per_char=tpc,
         tokens_per_char_gap_pct=(1.0 - tpc) * 100.0,
         vocab_size=tokenizer.get_vocab_size(),
-        source=str(read_yaml(train_cfg.model_config_path)["tokenizer"]["source"]),
+        source=str(read_yaml(model_config_path)["tokenizer"]["source"]),
         extra={
             "sample_chars": len(sample),
             "tokenizer_sha256": sha256_file(version_dir / "tokenizer" / "tokenizer.json"),
@@ -390,7 +412,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         skew = max(skew, abs(float(loss) - float(-torch.log(serving.probabilities[target]))))
 
-    train_manifest = json.loads((Path(train_cfg.section("checkpoint")["out_dir"]) / "manifest.json").read_text(encoding="utf-8"))
+    checkpoint_out = _resolve_config_path(train_cfg.section("checkpoint")["out_dir"], config_root)
+    train_manifest = json.loads((checkpoint_out / "manifest.json").read_text(encoding="utf-8"))
     curves = {
         "loss": [row["loss"] for row in train_manifest["metrics"]["loss_curve"]],
         "lr": [row["lr"] for row in train_manifest["metrics"]["loss_curve"]],
@@ -545,7 +568,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in TOOL_NAMES:
         for _ in range(3):
             t0 = time.perf_counter()
-            response = TOOL_FUNCTIONS[name](TOOL_ARGS[name])
+            response = call_tool_payload(name, TOOL_ARGS[name])
             tool_latencies[name].append((time.perf_counter() - t0) * 1000.0)
             validate_output(name, response)
             responses_total += 1
@@ -560,20 +583,40 @@ def main(argv: list[str] | None = None) -> int:
             if name == "score_architecture_quality":
                 noul_missing += int(any("noul_probability" not in c for c in response["criteria"]))
 
-    base_classify = TOOL_FUNCTIONS["classify_change_significance"](TOOL_ARGS["classify_change_significance"])
-    subst_classify = TOOL_FUNCTIONS["classify_change_significance"](
+    base_classify = call_tool_payload(
+        "classify_change_significance", TOOL_ARGS["classify_change_significance"]
+    )
+    subst_classify = call_tool_payload(
+        "classify_change_significance",
         TOOL_ARGS["classify_change_significance"],
-        model_suggestion={"route": "fast", "label_distribution": {"fast": 0.9, "standard": 0.05, "critical": 0.05}},
+        model_suggestion={
+            "route": "fast",
+            "escalate": not base_classify["escalate"],
+            "label_distribution": {"fast": 0.9, "standard": 0.05, "critical": 0.05},
+        },
     )
-    base_check = TOOL_FUNCTIONS["check_architecture_constraint"](TOOL_ARGS["check_architecture_constraint"])
-    subst_check = TOOL_FUNCTIONS["check_architecture_constraint"](
+    base_check = call_tool_payload(
+        "check_architecture_constraint", TOOL_ARGS["check_architecture_constraint"]
+    )
+    subst_check = call_tool_payload(
+        "check_architecture_constraint",
         TOOL_ARGS["check_architecture_constraint"],
-        model_suggestion={"verdict": "fail" if base_check["verdict"] == "pass" else "pass"},
+        model_suggestion={
+            "verdict": "fail" if base_check["verdict"] == "pass" else "pass",
+            "findings": [{"rule_id": "C-999", "severity": "critical", "message": "hint"}],
+        },
     )
-    base_score = TOOL_FUNCTIONS["score_architecture_quality"](TOOL_ARGS["score_architecture_quality"])
-    subst_score = TOOL_FUNCTIONS["score_architecture_quality"](
+    base_score = call_tool_payload(
+        "score_architecture_quality", TOOL_ARGS["score_architecture_quality"]
+    )
+    subst_score = call_tool_payload(
+        "score_architecture_quality",
         TOOL_ARGS["score_architecture_quality"],
-        model_suggestion={"scores": {c["criterion_id"]: 1.0 for c in base_score["criteria"]}},
+        model_suggestion={
+            "scores": {c["criterion_id"]: 1.0 for c in base_score["criteria"]},
+            "total": 1.0,
+            "escalate": not base_score["escalate"],
+        },
     )
     # V-7 на контролируемом наборе: проверка самой метрики (реальные числа — выше).
     gen7 = torch.Generator().manual_seed(7)

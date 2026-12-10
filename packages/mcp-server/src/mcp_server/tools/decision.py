@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..registries import ToolSpec, parse_constraints_yaml
+from ..rubrics import load_rubrics
 from .common import (
     ToolContext,
     ToolResult,
@@ -120,6 +121,7 @@ def check_architecture_constraint(ctx: ToolContext) -> ToolResult:
         "proposed_order": model.fields.get("proposed_order", []),
         "explanation": model.fields.get("explanation", ""),
         "rules_checked": len(selected),
+        "noul_probability": 0.0,
         "model_disagrees_with_deterministic": bool(
             model.fields.get("model_disagrees_with_deterministic", False)
         ),
@@ -132,7 +134,13 @@ def check_architecture_constraint(ctx: ToolContext) -> ToolResult:
     return ToolResult(
         payload=payload,
         deterministic=deterministic,
-        deterministic_fields=["verdict", "findings", "rules_checked", "affected_invariants"],
+        deterministic_fields=[
+            "verdict",
+            "findings",
+            "rules_checked",
+            "affected_invariants",
+            "noul_probability",
+        ],
         model_fields=["explanation", "proposed_order"],
     )
 
@@ -309,18 +317,6 @@ def assess_invariant_applicability(ctx: ToolContext) -> ToolResult:
 # ---------------------------------------------------------------------------
 # score_architecture_quality
 # ---------------------------------------------------------------------------
-RUBRICS: dict[str, dict[str, Any]] = {
-    "arch-quality-v1": {
-        "version": "1.0",
-        "weights": {
-            "boundaries": 0.25,
-            "coupling": 0.20,
-            "invariants": 0.25,
-            "operability": 0.15,
-            "evidence": 0.15,
-        },
-    }
-}
 MAX_CONTENT_BYTES = 40000
 
 
@@ -328,7 +324,8 @@ MAX_CONTENT_BYTES = 40000
 def score_architecture_quality(ctx: ToolContext) -> ToolResult:
     inputs = ctx.inputs
     rubric_id = inputs["rubric_id"]
-    rubric = RUBRICS.get(rubric_id)
+    rubrics = ctx.rubrics or load_rubrics(ctx.config.rubrics_dir)
+    rubric = rubrics.get(rubric_id)
     if rubric is None:
         raise make_error(ctx, "rubric_not_found", rubric_id=rubric_id)
 
@@ -349,12 +346,12 @@ def score_architecture_quality(ctx: ToolContext) -> ToolResult:
             raise make_error(ctx, "content_too_large", size=len(raw))
         content = raw.decode("utf-8", errors="replace")
 
-    weights = dict(rubric["weights"])
+    weights = dict(rubric.weights)
     subset = inputs.get("criteria_subset")
     if subset:
         weights = {key: value for key, value in weights.items() if key in subset}
 
-    deterministic = {"rubric": {**rubric, "weights": weights}, "rubric_id": rubric_id}
+    deterministic = {"rubric": {**rubric.as_dict(), "weights": weights}, "rubric_id": rubric_id}
     model = model_generate(ctx, deterministic)
     criteria = [
         criterion
@@ -374,7 +371,7 @@ def score_architecture_quality(ctx: ToolContext) -> ToolResult:
         "criteria": criteria,
         "total": total,
         "rubric_id": rubric_id,
-        "rubric_version": rubric["version"],
+        "rubric_version": rubric.version,
         "weights_used": weights,
         "abstained_criteria": abstained,
         "explanation": model.fields.get("explanation", ""),

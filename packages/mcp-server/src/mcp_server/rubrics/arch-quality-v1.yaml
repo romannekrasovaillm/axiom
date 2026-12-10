@@ -1,0 +1,8 @@
+id: arch-quality-v1
+version: "1.0"
+weights:
+  boundaries: 0.25
+  coupling: 0.20
+  invariants: 0.25
+  operability: 0.15
+  evidence: 0.15

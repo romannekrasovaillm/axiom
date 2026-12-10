@@ -46,8 +46,18 @@ class NoulHead(nn.Module):
         nn.init.zeros_(self.proj.bias)
         nn.init.normal_(self.proj.weight, mean=0.0, std=0.02)
 
+    def _require_same_device(self, tensor: torch.Tensor, what: str) -> None:
+        head_device = self.proj.weight.device
+        if tensor.device != head_device:
+            raise RuntimeError(
+                f"NoulHead: {what} на {tensor.device}, параметры головы на {head_device}; "
+                "голова и признаки обязаны быть на одном устройстве"
+            )
+
     def forward(self, hidden_last: torch.Tensor, extra: torch.Tensor | None = None) -> torch.Tensor:
+        self._require_same_device(hidden_last, "признаки")
         if extra is not None and extra.numel():
+            self._require_same_device(extra, "доп. признаки")
             hidden_last = torch.cat([hidden_last, extra], dim=-1)
         return self.proj(hidden_last).squeeze(-1)
 

@@ -12,6 +12,7 @@ from eval.reports import (
     decision_training_report,
     determinism_report,
     nfr_report,
+    tokenizer_gap_pct,
     tokenizer_report,
     write_report,
 )
@@ -74,3 +75,42 @@ def test_all_required_reports_have_fields(tmp_path):
 def test_missing_required_field_rejected(tmp_path):
     with pytest.raises(ReportError):
         write_report(tmp_path / "nfr-report.json", {"decision_latency_p95_ms": 1.0})
+
+
+def test_tokenizer_gap_is_relative_to_reference():
+    assert tokenizer_gap_pct(0.09, 0.10) == pytest.approx(10.0)
+    assert tokenizer_gap_pct(0.11, 0.10) == pytest.approx(10.0)
+    assert tokenizer_gap_pct(0.09, None) is None
+    assert tokenizer_gap_pct(0.09, 0.0) is None
+    report = tokenizer_report(
+        tokens_per_char=0.09,
+        tokens_per_char_gap_pct=None,
+        vocab_size=100,
+        source="own-bpe",
+        extra={"reference_tokenizer": None, "gap_reason": "эталона нет"},
+    )
+    assert report["tokens_per_char_gap_pct"] is None
+    assert report["reference_tokenizer"] is None
+
+
+def test_nfr_without_successful_decisions_does_not_report_fail_safe_latency(tmp_path):
+    nfr = nfr_report(
+        decision_latency_p95_ms=None,
+        decision_latency_p99_ms=None,
+        decisions_per_sec=None,
+        guard_overhead_pct=None,
+        peak_vram_gb=0.0,
+        free_disk_gb=50.0,
+        lock_coverage_pct=100.0,
+        cmp_latency_p95_ms=3.0,
+        model_latency_p95_ms=None,
+        fail_safe_latency_p95_ms=12.5,
+        extra={"statuses": {"unavailable": 80}},
+    )
+    assert nfr["decision_latency_p95_ms"] is None
+    assert nfr["decision_latency_p99_ms"] is None
+    assert nfr["decisions_per_sec"] is None
+    assert nfr["model_latency_p95_ms"] is None
+    assert nfr["fail_safe_latency_p95_ms"] == 12.5
+    assert nfr["statuses"] == {"unavailable": 80}
+    write_report(tmp_path / "nfr-report.json", nfr)

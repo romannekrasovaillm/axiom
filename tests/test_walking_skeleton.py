@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -58,7 +60,7 @@ arch:
   rope_theta: 10000.0
   tie_embeddings: true
   bias: false
-  max_seq_len: 256
+  max_seq_len: 1024
   dropout: 0.0
   dtype: bfloat16
 tokenizer:
@@ -253,6 +255,34 @@ def test_determinism_repeats(backend):
     assert mismatches == 0
 
 
+def test_train_eval_noul_head_lives_on_backend_device(artifact, backend, tmp_path):
+    run_eval_path = ROOT / "scripts" / "run_eval.py"
+    spec = importlib.util.spec_from_file_location("run_eval_script", run_eval_path)
+    assert spec is not None and spec.loader is not None
+    run_eval = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_eval)
+    model_spec = load_model_config(Path(artifact["root"]) / "model.yaml")
+    info = run_eval.train_eval_noul_head(backend, model_spec, SimpleNamespace(seed=11), tmp_path)
+    assert info["head"].proj.weight.device == torch.device(backend.device)
+
+    previous = backend.noul_head
+    backend.noul_head = info["head"]
+    try:
+        result = score_options(
+            STATE,
+            QUESTION,
+            OPTIONS,
+            model=backend.model,
+            tokenizer=backend.tokenizer,
+            temperature=1.0,
+            device=backend.device,
+        )
+        probability = backend.noul(STATE, QUESTION, result, 1.0, 1.0)
+    finally:
+        backend.noul_head = previous
+    assert 0.0 <= probability <= 1.0
+
+
 def test_reports_written_with_required_fields(artifact, backend, test_policy, tmp_path):
     tokenizer = load_tokenizer(Path(artifact["report"]["manifest"]).parent / "tokenizer" / "tokenizer.json")
     report_dir = tmp_path / "evals"
@@ -262,9 +292,10 @@ def test_reports_written_with_required_fields(artifact, backend, test_policy, tm
         report_dir / "tokenizer-report.json",
         tokenizer_report(
             tokens_per_char=tpc,
-            tokens_per_char_gap_pct=(1 - tpc) * 100,
+            tokens_per_char_gap_pct=None,
             vocab_size=tokenizer.get_vocab_size(),
             source="own-bpe",
+            extra={"reference_tokenizer": None, "gap_reason": "эталон не задан в тесте"},
         ),
     )
     write_report(

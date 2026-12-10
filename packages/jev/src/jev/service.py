@@ -287,8 +287,20 @@ class EmbeddedBackend:
         self.tokenizer = tokenizer
         self.model_id = model_id
         self.weights_sha256 = weights_sha256
-        self.noul_head = noul_head
         self.device = device
+        self._noul_head = None
+        self.noul_head = noul_head
+
+    @property
+    def noul_head(self):
+        return self._noul_head
+
+    @noul_head.setter
+    def noul_head(self, head) -> None:
+        if head is not None:
+            head.to(self.device)
+            head.eval()
+        self._noul_head = head
 
     @classmethod
     def from_artifact(cls, artifacts_root: str | Path, model_id: str) -> "EmbeddedBackend":
@@ -314,7 +326,7 @@ class EmbeddedBackend:
                 raise ModelUnavailable(f"в артефакте нет {path}")
         spec = load_model_config(config_path)
         tokenizer = load_tokenizer(tokenizer_path)
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = "cuda:0" if torch.cuda.is_available() else "cpu"
         model = build_model(spec)
         state = torch.load(weights_path, map_location="cpu", weights_only=True)
         model.load_state_dict(state)

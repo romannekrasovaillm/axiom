@@ -1998,16 +1998,10 @@
   "calib_n": 45,
   "test_n": 41,
   "readout_agreement_pct": 68.29268292682927,
-  "accuracy": 0.19512194395065308,
-  "model": "skeleton-32m",
-  "artifact_version": "2c65c6069eef",
-  "run_id": "baseline-numbers-v1",
-  "provenance": {
-    "runner": "/tmp/jev-shim/measure.py (reduced runner)",
-    "reason": "scripts/run_eval.py блокирован разрывами API mcp-server",
-    "same_functions_as": "scripts/run_eval.py::main §decision-quality"
-  },
-  "generated_at": "2026-12-10T12:07:19Z",
+  "ece_heads_calib": 0.039195507764816284,
+  "v7_pass": false,
+  "note": "walking skeleton: качество не является приёмочным (A4); отчёт фиксирует факт",
+  "generated_at": "2026-12-10T12:42:45Z",
   "platform": {
     "python": "3.11.8",
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"

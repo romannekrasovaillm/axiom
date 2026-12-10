@@ -1,11 +1,15 @@
 {
   "report": "tokenizer",
   "tokens_per_char": 0.097315,
-  "tokens_per_char_gap_pct": 90.2685,
+  "tokens_per_char_gap_pct": null,
   "vocab_size": 16384,
-  "source": "inherited",
+  "source": "own-bpe",
   "sample_chars": 200000,
-  "generated_at": "2026-12-10T12:07:19Z",
+  "tokenizer_sha256": "d8eb4d047e483b83a80783b59dbebff3da8c17b3d057df21990818aaa7ee89b0",
+  "artifact_version": "2c65c6069eef",
+  "reference_tokenizer": null,
+  "gap_reason": "эталонный словарь не задан в model-конфиге (tokenizer.source=own-bpe); относительный gap не вычисляется",
+  "generated_at": "2026-12-10T12:42:35Z",
   "platform": {
     "python": "3.11.8",
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"

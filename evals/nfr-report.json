@@ -1,29 +1,45 @@
 {
   "report": "nfr",
-  "decision_latency_p95_ms": 250.995,
-  "decision_latency_p99_ms": 353.658,
-  "decisions_per_sec": 5.61,
-  "guard_overhead_pct": 0.0295,
+  "decision_latency_p95_ms": 49.746,
+  "decision_latency_p99_ms": 51.919,
+  "decisions_per_sec": 17.84,
+  "model_latency_p95_ms": 49.746,
+  "fail_safe_latency_p95_ms": null,
+  "guard_overhead_pct": 0.0332,
   "peak_vram_gb": 0.2486,
-  "free_disk_gb": 75.465,
+  "free_disk_gb": 74.11,
   "lock_coverage_pct": 100.0,
-  "cmp_latency_p95_ms": 155.598,
-  "device": "cuda",
+  "cmp_latency_p95_ms": 99.25,
+  "device": "cuda:0",
   "statuses": {
-    "unavailable": 80
+    "escalated": 80
+  },
+  "reason_codes": {
+    "CONFIDENCE_BELOW_THRESHOLD": 80
   },
   "latency": {
     "n": 80,
-    "p50": 132.67,
-    "p95": 250.995,
-    "p99": 353.658,
-    "mean": 150.235
+    "p50": 46.038,
+    "p95": 49.746,
+    "p99": 51.919,
+    "mean": 46.607
   },
+  "model_latency": {
+    "n": 80,
+    "p50": 46.038,
+    "p95": 49.746,
+    "p99": 51.919,
+    "mean": 46.607
+  },
+  "fail_safe_latency": null,
+  "model_calls": 80,
+  "fail_safe_calls": 0,
+  "throughput_basis": "successful_decisions / total_wall_time",
   "audit_records": 80,
   "audit_chain_valid": true,
   "pii_in_audit": false,
   "lock_source": "evals/environment.lock",
-  "generated_at": "2026-12-10T12:06:45Z",
+  "generated_at": "2026-12-10T12:42:46Z",
   "platform": {
     "python": "3.11.8",
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"

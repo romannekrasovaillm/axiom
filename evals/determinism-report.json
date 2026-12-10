@@ -3,13 +3,14 @@
   "mismatch_rate_pct": 0.0,
   "runs": 200,
   "stack": {
+    "uv_lock_present": false,
+    "lock_source": "evals/environment.lock (pip freeze snapshot; ADR-176 не разрешает запись uv.lock в корень)",
     "torch": "2.4.0+cu121",
     "python": "3.11.8",
-    "cublas_workspace_config": true,
-    "device": "NVIDIA GeForce RTX 4080 SUPER"
+    "uv_lock_sha256": "8a4ce5af0a7225c4e6ec2ea0d1c4db9d2ab47523a391e6081918f5f740bd564c"
   },
-  "note": "повторный скоринг state+question на одном стенде",
-  "generated_at": "2026-12-10T12:07:19Z",
+  "note": "повторный скоринг той же пары state+question на одном стенде",
+  "generated_at": "2026-12-10T12:42:43Z",
   "platform": {
     "python": "3.11.8",
     "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"

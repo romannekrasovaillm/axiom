@@ -1,0 +1,54 @@
+# Базовый прогон для снятия чисел калибровки и корпусного отчёта (не приёмочный).
+# Отличается от skeleton-pretrain.yaml только бюджетом токенов, путями артефактов и частотой чекпоинтов:
+# цель — получить реальные числа (loss, ECE, Brier, F1, readout agreement) на локальной RTX 4080 SUPER,
+# а не доказать качество модели. Приёмочный бюджет — 200M токенов и есть в skeleton-pretrain.yaml.
+run_id: baseline-numbers-v1
+model_config: configs/model/skeleton-32m.yaml
+seed: 1337
+
+data:
+  manifest: data/manifests/skeleton-corpus.yaml
+  tokenizer_train_tokens: 20000000                # бюджет обучения BPE (V=16384), в символах
+  max_tokens: 40000000                            # 40M токенов ≈ 10 мин на 4080 SUPER
+  seq_len: 512
+  val_share: 0.02
+
+optimizer:
+  name: adamw
+  lr: 6.0e-4
+  betas: [0.9, 0.95]
+  weight_decay: 0.1
+  grad_clip: 1.0
+  schedule: cosine
+  warmup_ratio: 0.02
+
+batching:
+  micro_batch: 16
+  grad_accum: 2
+  precision: bfloat16
+
+training:
+  epochs: 1
+  max_steps: 2400                               # 2400 × 16384 токенов/шаг ≈ 39,3M токенов
+
+runtime:
+  device: cuda
+  attention: sdpa
+  gradient_checkpointing: false
+  deterministic: true
+
+checkpoint:
+  every_n_steps: 500
+  keep_last: 2
+  out_dir: artifacts/skeleton-32m-baseline
+
+eval:
+  every_n_steps: 500
+  suite: [loss_val, decision-quality-smoke, determinism-smoke]
+  report: evals/nfr-report.json
+
+acceptance:
+  gate: A4
+  criteria:
+    - "параметр-бюджет в пределах ±2 % от 31 981 568 (AD-1)"
+    - "отчёты evals/*.json заполнены реальными числами этого прогона"

@@ -1,0 +1,31 @@
+{
+  "report": "nfr",
+  "decision_latency_p95_ms": 250.995,
+  "decision_latency_p99_ms": 353.658,
+  "decisions_per_sec": 5.61,
+  "guard_overhead_pct": 0.0295,
+  "peak_vram_gb": 0.2486,
+  "free_disk_gb": 75.465,
+  "lock_coverage_pct": 100.0,
+  "cmp_latency_p95_ms": 155.598,
+  "device": "cuda",
+  "statuses": {
+    "unavailable": 80
+  },
+  "latency": {
+    "n": 80,
+    "p50": 132.67,
+    "p95": 250.995,
+    "p99": 353.658,
+    "mean": 150.235
+  },
+  "audit_records": 80,
+  "audit_chain_valid": true,
+  "pii_in_audit": false,
+  "lock_source": "evals/environment.lock",
+  "generated_at": "2026-12-10T12:06:45Z",
+  "platform": {
+    "python": "3.11.8",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  }
+}

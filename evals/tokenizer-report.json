@@ -1,0 +1,13 @@
+{
+  "report": "tokenizer",
+  "tokens_per_char": 0.097315,
+  "tokens_per_char_gap_pct": 90.2685,
+  "vocab_size": 16384,
+  "source": "inherited",
+  "sample_chars": 200000,
+  "generated_at": "2026-12-10T12:07:19Z",
+  "platform": {
+    "python": "3.11.8",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  }
+}

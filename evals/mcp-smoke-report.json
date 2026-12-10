@@ -1,0 +1,61 @@
+{
+  "report": "mcp-smoke",
+  "date": "2026-12-10",
+  "command": "PYTHONPATH=packages/mcp-server/src python3 -m mcp_server --stub-model --smoke",
+  "exit_code": 0,
+  "duration_ms": 1106,
+  "profile": "smoke (7 tools: arch + advice)",
+  "transport_mode": "stub (явная заглушка модели, не сервер в поставке)",
+  "checks_total": 15,
+  "checks": {
+    "mcp_protocol": ["initialize", "tools/list", "ping"],
+    "tools": [
+      "draft_adr",
+      "check_architecture_constraint",
+      "classify_change_significance",
+      "propose_diagram_fragment",
+      "assess_invariant_applicability",
+      "score_architecture_quality",
+      "decide_next_step"
+    ],
+    "http_routes": [
+      "GET /v1/models",
+      "POST /v1/chat/completions (JSON, tool_calls)",
+      "POST /v1/chat/completions (SSE, tool_calls)",
+      "POST /v1/systemone",
+      "POST/GET /v1/projects/{p}/decisions (идемпотентность, etag)"
+    ],
+    "fail_safe": "decisions/systemone/chat/tool => unavailable"
+  },
+  "assertions": {
+    "every_tool_returns_provenance": true,
+    "every_tool_returns_response_sha256": true,
+    "no_tool_error_status": true,
+    "fail_safe_returns_unavailable_not_decision": true
+  },
+  "findings": [
+    {
+      "id": "MCP-1",
+      "severity": "error",
+      "issue": "аварийный конверт не проходит outputSchema: на ошибке инструмент отдаёт {error, fail_safe_status, provenance}, а схема требует status ∈ {ok, invalid}",
+      "repro": "score_architecture_quality с rubric_id, отсутствующим в реестре (напр. 'handoff_quality' из scripts/run_eval.py) => ContractError: 'status' is a required property",
+      "impact": "нарушение AD-12 на аварийном пути: клиент получает объект, который не валидируется контрактом, и не может отличить отказ от ответа",
+      "owner_action": "привести fail-safe/error-конверт к объявленной схеме (status=invalid + reason_code) либо расширить outputSchema ветвью отказа"
+    },
+    {
+      "id": "MCP-2",
+      "severity": "warn",
+      "issue": "реестр рубрик захардкожен в packages/mcp-server/src/mcp_server/tools/decision.py (RUBRICS = {arch-quality-v1})",
+      "impact": "scripts/run_eval.py запрашивает 'handoff_quality' => rubric_not_found; рубрики как данные отсутствуют, расширение требует правки кода",
+      "owner_action": "вынести рубрики в файлы (rubrics/*.yaml) с валидацией версии"
+    },
+    {
+      "id": "MCP-3",
+      "severity": "warn",
+      "issue": "scripts/run_eval.py не собирается с текущим mcp-server: contracts.py отсутствовал, TOOL_FUNCTIONS заменён на TOOL_REGISTRY, verify_response_sha256 удалён, аргумент model_suggestion не существует ни в одном контракте",
+      "impact": "канонический прогон отчётов заблокирован; числа калибровки сняты сокращённым раннером (см. decision-training-report.json.provenance)",
+      "owner_action": "адаптер в scripts/run_eval.py под TOOL_REGISTRY/ArchServer.call_tool; тест AD-3 (политика сильнее модели) переписать на реальный механизм подмены"
+    }
+  ],
+  "status": "ok"
+}

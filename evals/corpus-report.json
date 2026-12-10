@@ -1,0 +1,61 @@
+{
+  "report": "corpus",
+  "date": "2026-12-10",
+  "generator": "scripts/generate_corpus.py (data.synthetic.generate_corpus, seed=1337)",
+  "host": {
+    "device": "NVIDIA GeForce RTX 4080 SUPER 16 GB",
+    "dgx_spark_used": false,
+    "note": "корпус генерируется на CPU, привязки к GPU нет"
+  },
+  "corpus": {
+    "docs": 150000,
+    "shards": 8,
+    "bytes": 243687343,
+    "manifest": "data/manifests/skeleton-corpus.yaml",
+    "generation_sec": 8.6,
+    "shard_sha256_recorded": true,
+    "doc_overlap_train_val": 0
+  },
+  "token_budget": {
+    "tokens_per_char_measured": 0.09971,
+    "measured_on": "shard-0004.jsonl, 18750 документов, 18 958 940 символов",
+    "tokenizer": "BPE V=16384 (артефакт baseline-numbers-v1)",
+    "tokens_estimate_measured": 24297062,
+    "tokens_estimate_manifest": 39623664,
+    "manifest_overstates_by_pct": 63.1
+  },
+  "training_consumption": {
+    "run_id": "baseline-numbers-v1",
+    "steps": 902,
+    "tokens_seen": 14778368,
+    "seq_len": 512,
+    "micro_batch": 16,
+    "grad_accum": 2,
+    "tokens_per_step": 16384,
+    "epochs_completed": 1,
+    "note": "корпус израсходован за одну эпоху: 902 шага — потолок этого корпуса, не выбранный бюджет"
+  },
+  "findings": [
+    {
+      "id": "CORP-1",
+      "severity": "warn",
+      "issue": "tokens_estimate в манифесте считается не по BPE, а по символьной эвристике: 39,6M против 24,3M измеренных (+63 %)",
+      "impact": "бюджет обучения по манифесту завышен в 1,63 раза; для E1 это значит недооценку числа шагов на точку",
+      "owner_action": "считать токены BPE при генерации (scripts/generate_corpus.py), пересобрать манифест"
+    },
+    {
+      "id": "CORP-2",
+      "severity": "warn",
+      "issue": "корпус синтетический и шаблонный: 24,3M токенов, loss падает 9.81 -> 4.71 и упирается в потолок шаблонов",
+      "impact": "разрешающей способности для абляций E1/E2 на таком корпусе нет; тест-сплит решения на синтетике даёт F1 ≈ 0,11 (см. decision-training-report.json)",
+      "owner_action": "для E1 нужен корпус с реальной структурой (≥200M токенов); синтетика остаётся только для smoke"
+    },
+    {
+      "id": "CORP-3",
+      "severity": "info",
+      "issue": "данные лежат вне git (/tmp/jev-slm-corpus, 233 МБ), в git только манифест с sha256 — AD-7 соблюдён",
+      "impact": "воспроизводимость обеспечивается seed + генератор + хеши"
+    }
+  ],
+  "status": "ok"
+}

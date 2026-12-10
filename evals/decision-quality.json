@@ -1,0 +1,96 @@
+{
+  "report": "decision-quality",
+  "macro_f1": 0.108674,
+  "ece": 0.159884,
+  "brier": 0.679354,
+  "schema_valid_rate": 1.0,
+  "guard_violations": 0,
+  "failsafe_pass": true,
+  "failsafe_cases": 5,
+  "abstain_precision": 1.0,
+  "abstain_recall": 1.0,
+  "reliability": [
+    {
+      "lo": 0.0,
+      "hi": 0.10000000149011612,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.10000000149011612,
+      "hi": 0.20000000298023224,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.20000000298023224,
+      "hi": 0.30000001192092896,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.30000001192092896,
+      "hi": 0.4000000059604645,
+      "count": 45,
+      "accuracy": 0.31111112236976624,
+      "confidence": 0.3503066301345825
+    },
+    {
+      "lo": 0.4000000059604645,
+      "hi": 0.5,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.5,
+      "hi": 0.6000000238418579,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.6000000238418579,
+      "hi": 0.699999988079071,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.699999988079071,
+      "hi": 0.800000011920929,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.800000011920929,
+      "hi": 0.8999999761581421,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    },
+    {
+      "lo": 0.8999999761581421,
+      "hi": 1.0,
+      "count": 0,
+      "accuracy": null,
+      "confidence": null
+    }
+  ],
+  "thresholds": {
+    "confidence": 0.8,
+    "noul": 0.35,
+    "temperature": 3.8090779966654758
+  },
+  "threshold_source": "pending_calibration",
+  "note": "walking skeleton: ece/macro_f1 — факт прогона; приёмочные пороги A4 не заявляются",
+  "generated_at": "2026-12-10T12:06:43Z",
+  "platform": {
+    "python": "3.11.8",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  }
+}

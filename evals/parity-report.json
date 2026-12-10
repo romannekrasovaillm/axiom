@@ -1,0 +1,27 @@
+{
+  "report": "parity",
+  "date": "2026-12-10",
+  "cross_stack": {
+    "jax_to_pytorch": "не выполнено",
+    "reason": "JAX в этом окружении не импортируется (ml_dtypes: SystemError при импорте); DGX Spark не задействован по указанию владельца",
+    "status": "gap"
+  },
+  "within_pytorch": {
+    "determinism_repeats": 200,
+    "mismatch_rate_pct": 0.0,
+    "threshold_pct": 0.0,
+    "pass": true,
+    "readout_agreement_pct": 68.293,
+    "skew_ce_delta": 0.0,
+    "skew_threshold": 1e-05,
+    "skew_pass": true
+  },
+  "device": "NVIDIA GeForce RTX 4080 SUPER",
+  "torch": "2.4.0+cu121",
+  "status": "ok",
+  "generated_at": "2026-12-10T12:07:19Z",
+  "platform": {
+    "python": "3.11.8",
+    "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39"
+  }
+}

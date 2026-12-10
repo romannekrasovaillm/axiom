@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import math
 import platform
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
@@ -31,7 +33,7 @@ from .config import (
 )
 from .model import build_model, causal_lm_loss, load_soft_target_examples, model_param_stats
 from .registry import publish_version, set_current
-from .tokenizer import load_tokenizer, token_ids, train_bpe
+from .tokenizer import load_tokenizer, train_bpe
 
 
 @dataclass
@@ -41,31 +43,65 @@ class PackedData:
     data_manifest_path: str
     data_manifest_sha256: str
     shard_sha256: list[dict]
+    corpus_tokens: int = 0
+    truncated_at_max_tokens: bool = False
 
 
-def _read_shard(path: Path) -> str:
-    """JSONL с полем text (data/README.md §2) или сырой текст; .gz поддерживается."""
-    if path.suffix == ".gz":
-        import gzip
+# Размер куска при потоковом чтении корпуса: 4M символов ≈ 400k токенов,
+# пик памяти на кусок — единицы десятков МБ.
+CHUNK_CHARS = 4_000_000
 
-        raw = gzip.decompress(path.read_bytes()).decode("utf-8")
+
+def _iter_shard_chunks(path: Path, chunk_chars: int = CHUNK_CHARS):
+    """Потоково отдаёт текст шарда кусками ~chunk_chars символов.
+
+    Раньше файл читался целиком и весь корпус склеивался в одну строку: корпус
+    100M токенов (≈600 МБ текста + список id на Python) не помещался в память —
+    блокер E1-2 в research/jev-jax/ABLATIONS.md (rc=137).
+    """
+    if path.name.endswith(".gz"):
+        handle = gzip.open(path, "rt", encoding="utf-8")
     else:
-        raw = path.read_text(encoding="utf-8")
-    if path.name.endswith(".jsonl") or path.name.endswith(".jsonl.gz"):
-        lines = []
-        for line in raw.splitlines():
-            if not line.strip():
-                continue
-            record = json.loads(line)
-            text = record.get("text")
-            if not isinstance(text, str) or not text:
-                raise ConfigError(f"{path}: JSONL-запись без поля text")
-            lines.append(text)
-        return "\n".join(lines)
-    return raw
+        handle = path.open("r", encoding="utf-8")
+    with handle:
+        if ".jsonl" in path.name:
+            buffer: list[str] = []
+            size = 0
+            for line in handle:
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                text = record.get("text")
+                if not isinstance(text, str) or not text:
+                    raise ConfigError(f"{path}: JSONL-запись без поля text")
+                buffer.append(text)
+                size += len(text)
+                if len(text) >= chunk_chars:
+                    # Одна запись длиннее куска: отдаём её срезами, иначе пик памяти
+                    # снова равен размеру записи.
+                    if buffer[:-1]:
+                        yield "\n".join(buffer[:-1])
+                    buffer, size = [], 0
+                    for start in range(0, len(text), chunk_chars):
+                        yield text[start : start + chunk_chars]
+                    continue
+                if size >= chunk_chars:
+                    # Внутри куска записи склеиваются "\n" — так же, как раньше при
+                    # склейке всего корпуса: поток токенов не меняется.
+                    yield "\n".join(buffer)
+                    buffer, size = [], 0
+            if buffer:
+                yield "\n".join(buffer)
+            return
+        while True:
+            chunk = handle.read(chunk_chars)
+            if not chunk:
+                return
+            yield chunk
 
 
-def _load_corpus(manifest_path: str | Path) -> tuple[str, list[dict], dict]:
+def _load_corpus_shards(manifest_path: str | Path) -> tuple[list[dict], dict]:
+    """Проверить манифест и sha256 шардов, не читая корпус в память."""
     manifest = read_yaml(manifest_path)
     for key in ("corpus_id", "version", "provenance", "redaction", "dedup", "shards", "splits"):
         if key not in manifest:
@@ -76,7 +112,6 @@ def _load_corpus(manifest_path: str | Path) -> tuple[str, list[dict], dict]:
     shards = manifest.get("shards")
     if not isinstance(shards, list) or not shards:
         raise ConfigError(f"{manifest_path}: нет списка shards")
-    texts: list[str] = []
     checked: list[dict] = []
     for shard in shards:
         path = Path(shard["path"])
@@ -85,30 +120,57 @@ def _load_corpus(manifest_path: str | Path) -> tuple[str, list[dict], dict]:
         actual = sha256_file(path)
         if actual != shard["sha256"]:
             raise ConfigError(f"sha256 шарда не совпал: {path}: {actual} != {shard['sha256']}")
-        texts.append(_read_shard(path))
         checked.append({"path": str(path), "sha256": actual, "bytes": path.stat().st_size})
-    return "\n".join(texts), checked, manifest
+    return checked, manifest
 
 
-def _pack(ids: list[int], seq_len: int) -> torch.Tensor:
+def _encode_corpus(
+    tokenizer, shards: list[dict], max_tokens: int
+) -> tuple[np.ndarray, bool]:
+    """Закодировать корпус кусками в int32-массив; max_tokens — жёсткий потолок токенов.
+
+    Потолок из data.max_tokens раньше был объявлен в конфиге, но кодом не применялся.
+    """
+    pieces: list[np.ndarray] = []
+    total = 0
+    truncated = False
+    for shard in shards:
+        for chunk in _iter_shard_chunks(Path(shard["path"])):
+            ids = np.asarray(tokenizer.encode(chunk).ids, dtype=np.int32)
+            if max_tokens and total + ids.size > max_tokens:
+                ids = ids[: max_tokens - total]
+                truncated = True
+            if ids.size:
+                pieces.append(ids)
+                total += int(ids.size)
+            if truncated:
+                break
+        if truncated:
+            break
+    if not pieces:
+        raise ConfigError("корпус пуст: ни одного токена после кодирования")
+    ids = np.concatenate(pieces) if len(pieces) > 1 else pieces[0]
+    return ids, truncated
+
+
+def _pack(ids: np.ndarray, seq_len: int) -> torch.Tensor:
     usable = (len(ids) // seq_len) * seq_len
     if usable == 0:
         raise ConfigError(f"корпуса не хватает на один пример seq_len={seq_len}")
-    return torch.tensor(ids[:usable], dtype=torch.long).view(-1, seq_len)
+    return torch.from_numpy(np.ascontiguousarray(ids[:usable], dtype=np.int64)).view(-1, seq_len)
 
 
 def prepare_data(train_cfg, model_spec) -> PackedData:
     data_cfg = train_cfg.section("data")
-    text, checked, manifest = _load_corpus(data_cfg["manifest"])
+    checked, _manifest = _load_corpus_shards(data_cfg["manifest"])
     tokens_budget = int(data_cfg["tokenizer_train_tokens"])
     artifact_dir = Path(train_cfg.value("checkpoint", "out_dir"))
     tok_path = artifact_dir / "tokenizer" / "tokenizer.json"
     if tok_path.is_file():
         tokenizer = load_tokenizer(tok_path)
     else:
-        shard_paths = [s["path"] for s in checked]
-        artifact = train_bpe(
-            shard_paths,
+        train_bpe(
+            [s["path"] for s in checked],
             model_spec.vocab_size,
             tok_path,
             max_chars=tokens_budget,
@@ -118,13 +180,14 @@ def prepare_data(train_cfg, model_spec) -> PackedData:
         raise ConfigError(
             f"словарь {tokenizer.get_vocab_size()} != tokenizer.vocab_size={model_spec.vocab_size} (AD-9)"
         )
-    ids = token_ids(tokenizer, text)
+    max_tokens = int(data_cfg["max_tokens"])
+    ids, truncated = _encode_corpus(tokenizer, checked, max_tokens)
     seq_len = int(data_cfg["seq_len"])
     val_share = float(data_cfg["val_share"])
     split_at = int(len(ids) * (1.0 - val_share))
     train_ids = ids[:split_at]
     val_ids = ids[split_at:]
-    if not val_ids:
+    if val_ids.size == 0:
         val_ids = ids[-seq_len:]
     return PackedData(
         train_ids=_pack(train_ids, seq_len),
@@ -132,6 +195,8 @@ def prepare_data(train_cfg, model_spec) -> PackedData:
         data_manifest_path=str(data_cfg["manifest"]),
         data_manifest_sha256=sha256_file(data_cfg["manifest"]),
         shard_sha256=checked,
+        corpus_tokens=int(ids.size),
+        truncated_at_max_tokens=truncated,
     )
 
 

@@ -10,6 +10,7 @@
 | бюджет параметров | 31,98M, Δ к `expected_params` в ±2 % | assert в `slm.train`, AD-1 |
 | токенов на символ (BPE V=16384) | 0,0973 | `evals/tokenizer-report.json` |
 | детерминизм повторов | 0 расхождений / 200 | `evals/parity-report.json` |
+| реальный объём корпусов после BPE | skeleton 15,08M · e1 38,25M токенов; `tokens_estimate` в манифестах завышен в 2,6 раза (считается от байтов файла) | `scripts/corpus_tokens.py`; `PackedData.corpus_tokens` |
 | время точки при 200M токенов | 0,77 ч | расчёт от 71 898 ток/с |
 
 ## 1. Что разрешается на E1, а что нет
@@ -23,6 +24,8 @@
 - `tokens_per_point = 200_000_000` (≈ 12 200 шагов при 16 384 токенах на шаг).
 - Минимум, ниже которого прогон не считается: `100_000_000` — иначе вердикт `INCOMPLETE` независимо от чисел.
 - Оценка времени: 8 точек ≈ 6,2 ч; 16 точек ≈ 12,4 ч. Одна ночь.
+- Корпус `e1-corpus` даёт 38,25M уникальных токенов, поэтому 100M набираются **3 эпохами** при `max_steps: 6104` (3 × 2287 ≥ 6104 → 100,0M токенов на точку). Число эпох живёт в конфигах точек, не в раннере (AD-8).
+- Повтор данных между эпохами сдвигает абсолютные `val_loss` одинаково для всех точек: сравнение точек валидно, абсолютные значения — нет.
 
 ## 3. Сетка (порядок приоритета — при нехватке времени режем с конца)
 
@@ -44,6 +47,7 @@
 
 ## 6. Обязательные условия прогона
 
+- Железо: только локальная RTX 4080 SUPER. Раннер ищет GPU по подстроке имени (`--device-guard 4080`), выставляет дочернему процессу `CUDA_VISIBLE_DEVICES` только на неё и отказывается стартовать, если такой карты нет. DGX Spark в E1 не участвует — занят обучением Axiom.
 - `CUBLAS_WORKSPACE_CONFIG=:4096:8` до импорта torch (иначе детерминизм не включается — проверено предупреждением CuBLAS).
 - `torch.use_deterministic_algorithms(True)` + фиксированный seed на точку.
 - Guard устройства: `get_device_name(0)` должно содержать `4080`; иначе отказ (DGX Spark не задействуется).
@@ -53,11 +57,17 @@
 ## 7. Команда
 
 ```bash
-CUBLAS_WORKSPACE_CONFIG=:4096:8 python3 scripts/run_ablation_e1.py \
-  --grid configs/ablations/e1.yaml \
-  --corpus-manifest data/manifests/skeleton-corpus.yaml \
-  --out evals/ablation-e1-v1.json
+python3 scripts/run_ablation_e1.py \
+  --grid configs/ablations/e1 \
+  --corpus-manifest data/manifests/e1-corpus.yaml \
+  --out evals/ablation-e1-v1.json \
+  --min-tokens-per-point 100000000 \
+  --device-guard 4080
 ```
+
+Проверка до старта: `--dry-run` печатает точки, найденную GPU и её guard, ничего не обучая.
+Отчёт `--out` перезаписывается после каждой точки; `analysis.verdict` меняется на `INCOMPLETE`,
+если хоть одна точка не дошла до `--min-tokens-per-point`.
 
 ## 8. Что делать с результатом
 

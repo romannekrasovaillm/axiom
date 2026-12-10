@@ -3,7 +3,7 @@ id: CMP-009
 type: cmp
 title: "Реестр артефактов и откат версий"
 status: "active"
-code_roots: [packages/slm/src/slm/registry]
+code_roots: [packages/slm/src/slm/registry.py]
 implements: [AD-7, NFR-011]
 ---
 

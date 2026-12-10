@@ -3,7 +3,7 @@ id: CMP-008
 type: cmp
 title: "Decision-семейство (Jev-подобные tools)"
 status: "active"
-code_roots: [packages/mcp-server/src/mcp_server/tools/decision.py, packages/mcp-server/src/mcp_server/backends/jev_model.py]
+code_roots: [packages/mcp-server/src/mcp_server/tools/decision.py, packages/mcp-server/src/mcp_server/tools/generative.py, packages/mcp-server/src/mcp_server/backends/artifact.py]
 implements: [AD-15, AD-3]
 ---
 

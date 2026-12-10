@@ -3,6 +3,7 @@ id: ADR-013
 type: adr
 title: "Дефолты обучения и чтения решения по итогам baseline-прогона на RTX 4080 SUPER"
 status: "Proposed"
+date: "2026-12-10"
 affects: [CMP-003, CMP-004, CMP-006]
 verified_by: [C-41, C-42, C-45]
 ---

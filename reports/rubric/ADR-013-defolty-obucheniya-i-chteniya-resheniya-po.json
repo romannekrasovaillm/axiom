@@ -1,0 +1,126 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-013-defolty-obucheniya-i-chteniya-resheniya-po.md",
+  "target_sha256": "96a8d0e4fd22f07d31b2680346dd10253426d6ca149e646c8c7ec5e08b66bb02",
+  "judge_model": "deepseek-flash",
+  "author_model": "deepseek-flash",
+  "weighted_total": 4.7,
+  "verdict": "Сильный, честный ADR: полный контекст с измеренными числами, реальные альтернативы включая статус-кво и явные условия пересмотра. Главный риск — обратимость D5 и отсутствие связей преемственности/человеческого следа для costly-решения; в остальном запись готова к принятию как Proposed.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "independence": "none",
+  "provenance": {
+    "mode": "declared",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "samples": [
+      {
+        "sha256": "5f0570a1c8dc66be1aba7b0190c9f6dd357a55d33a9373fe0a45c724f58328bc",
+        "dropped": false
+      },
+      {
+        "sha256": "cb303e782162a8bbd138297b76284b8887bcf9d07f49222467ee2f335c742f2c",
+        "dropped": false
+      },
+      {
+        "sha256": "bdbfa023aa68b0902224ebdf1eaeac50488c7a146b3ba635a38f099afe3017bb",
+        "dropped": false
+      }
+    ]
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"До этого решения у проекта не было **ни одного измеренного числа** на целевом классе железа: отчёты `evals/*.json`, на которые ссылаются допущения ADR-001…012, отсутствовали, а `decision_quality` в гейте был `SKIP`.\" Проблема сформулирована явно, силы названы (AD-5, AD-15/AD-16, AD-19, ADR-012), ограничения зафиксированы (16 GB локально, DGX Spark не задействован, синтетический корпус). Через год из контекста видно, почему решение было необходимо и на каких предпосылках оно держится (baseline-числа).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"**A1. Ничего не делать** (не фиксировать дефолты, ждать полной E1) | не тратим решения на неполных данных; меньше ADR | baseline не зафиксирован, следующая цифра сравнивается с пустотой\" — статус-кво оценён с ценой; A2–A4 реальные, с причинами отказа; отдельно задано условие пересмотра: \"E1 на равном бюджете даёт ≥2 % loss ... → D1 пересматривается отдельным ADR\".",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"D5 (только `real`/`frozen`) **блокирует** прогон приёмки до появления реального среза: без владельца домена и легально пригодных данных пайплайн остаётся в `smoke`.\" Издержки конкретны и адресны: непригодность модели к публикации, блокировка приёмки, ~2× compute на AdamW, долг канонического раннера; есть митигация для ложного зелёного noul (ood_samples: 8).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"**reversible (с оговорками)**. D1, D3, D4, D6 меняются конфигом/списком чтений — откат в один коммит. ... D5 **costly**: чтобы её снять, нужен реальный срез и его легальная пригодность (владелец домена, ДКА), это не инженерное действие.\" Категоризация честная и путь назад для reversible описан; irreversible нет. Снижение за то, что costly-случай D5 не имеет плана сосуществования/отката сверх констатации зависимости, и нет явного следа человеческого решения (A3) на принятие costly-ограничения.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"- Status: Proposed\" — статус соответствует записи до реализации (решение фиксирует дефолты по итогам прогона, ещё не в проде), номера стабильны, есть expiry/условия пересмотра в допущениях (`review_by: 2027-06-30`). Снижение за отсутствие связей Superseded и явного плана перехода Proposed → Accepted, несмотря на наличие триггеров пересмотра D1/D3/D4.",
+      "samples": [
+        4,
+        3,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-10T15:09:52.866156729+03:00"
+}

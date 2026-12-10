@@ -1,0 +1,34 @@
+{
+  "confidence": 0.441,
+  "confidence_basis": {
+    "evidence_coverage": 1.0,
+    "judges_agree": true,
+    "norm_stdev": 0.118,
+    "note": "уверенность механики в суждении, не вероятность правоты",
+    "position_sensitive": false,
+    "qualification_factor": 0.5,
+    "qualified": false,
+    "samples_stdev": 0.471
+  },
+  "decision": "human",
+  "escalation": {
+    "reasons": [
+      "уверенность 0.44 ниже 0.50",
+      "судья — автор (self-enhancement): нужна другая модель"
+    ],
+    "to_human": true
+  },
+  "evidence": [],
+  "fitness_function": "adr_quality",
+  "provenance": {
+    "author_model": "deepseek-flash",
+    "judge_model": "deepseek-flash",
+    "standing": "отчёта квалификации модели 'deepseek-flash' нет — прогоните `spine rubric qualify` на эталонном наборе"
+  },
+  "recommended_action": "[inferred] действий не требуется",
+  "rubric_version": "sha256:88b9ab48d76243efce0b524dd80bdfcc78ca6bbefc8f1138c7cfa12cd624f038",
+  "schema": "spine/agentic-verdict/v1",
+  "score": 0.925,
+  "subject": "docs/adr/ADR-013-defolty-obucheniya-i-chteniya-resheniya-po.md",
+  "violated_criteria": []
+}

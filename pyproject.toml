@@ -26,3 +26,7 @@ target-version = "py311"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.uv.workspace]
+# Один build-root: PyTorch-стек поставки (ADR-011 D1). research/jev-jax в workspace не входит.
+members = ["packages/*"]

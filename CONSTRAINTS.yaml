@@ -22,6 +22,7 @@
 # см. .arch-handoff/TASK.md.
 
 constraints:
+
   # --- AD-1: бюджет параметров объявлен и полоса зафиксирована -----------------
   - id: C-1
     name: model_budget_declared
@@ -371,4 +372,41 @@ constraints:
     type: each_file_must_contain
     glob: "configs/train/dec-*.yaml"
     pattern: "build_stack:"
+    severity: critical
+
+  # --- AD-18 / ADR-011: границы монорепозитория -------------------------------
+  # dir_must_have_file в этом движке требует другого имени поля, поэтому «в каждом пакете есть
+  # манифест и README» проверяется по содержимому: glob пакетов задан явно, файл обязан быть.
+  - id: C-50
+    name: every_package_is_a_manifest
+    type: each_file_must_contain
+    glob: "packages/*/pyproject.toml"
+    pattern: "name = \"slm-"
+    severity: critical
+
+  - id: C-51
+    name: every_package_documents_stack
+    type: each_file_must_contain
+    glob: "packages/*/README.md"
+    pattern: "Стек:"
+    severity: high
+
+  - id: C-52
+    name: workspace_declared
+    type: must_contain
+    glob: "pyproject.toml"
+    pattern: "\\[tool\\.uv\\.workspace\\][\\s\\S]*members"
+    severity: critical
+
+  - id: C-53
+    name: research_track_has_own_build_root
+    type: each_file_must_contain
+    glob: "research/*/pyproject.toml"
+    pattern: "name = "
+    severity: critical
+
+  - id: C-54
+    name: monorepo_layout_spec_present
+    type: file_exists
+    path: "docs/spec/monorepo-layout.md"
     severity: critical

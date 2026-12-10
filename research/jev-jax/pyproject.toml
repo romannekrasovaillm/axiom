@@ -1,0 +1,13 @@
+[project]
+name = "jev-jax-research"
+version = "0.0.0"
+description = "Исследовательский трек Axiom/JAX: Jev-пайп, варианты A/B, абляции. В поставку не входит."
+requires-python = ">=3.11"
+dependencies = ["jax", "flax", "optax", "numpy"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Отдельный lock (uv.lock в этом каталоге), не member корневого workspace: смена стека не должна
+# менять зависимости контура поставки (ADR-011 D1/D4).

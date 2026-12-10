@@ -42,6 +42,9 @@ configs/train/*.yaml         конфиги обучения (единствен
 specs/*.schema.json          JSON-схемы: systemone, конверт решения, ресурс решения
 evals/                       формат золотого набора и OOD-набора, правила приёмки качества
 data/README.md               схема данных и манифестов (данные и веса в git не попадают — AD-7)
+packages/                    контур поставки (PyTorch, один uv-workspace): slm, jev, mcp-server, data, eval
+research/jev-jax/            исследовательский трек Axiom/JAX: свой lock, вне workspace, в поставку не входит
+docs/spec/monorepo-layout.md карта пакетов, границы импортов, порядок появления кода
 .arch-handoff/TASK.md        пакет кодовому харнессу: walking skeleton
 ```
 

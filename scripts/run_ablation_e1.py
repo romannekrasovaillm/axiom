@@ -258,6 +258,19 @@ def write_report(path: Path, report: dict) -> None:
     os.replace(tmp, path)
 
 
+def merge_results(existing: list[dict], rows: list[dict]) -> list[dict]:
+    """Слить результаты дозапуска с уже записанными: точка с тем же именем заменяется."""
+    merged = [dict(r) for r in existing]
+    index = {r["point"]: i for i, r in enumerate(merged)}
+    for row in rows:
+        if row["point"] in index:
+            merged[index[row["point"]]] = row
+        else:
+            merged.append(row)
+            index[row["point"]] = len(merged) - 1
+    return merged
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--grid", default="configs/ablations/e1", help="каталог или файл конфигов точек")
@@ -267,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--device-guard", default="4080", help="подстрока имени GPU; иначе отказ")
     parser.add_argument("--baseline", default="cosine-adamw-lr6e-4")
     parser.add_argument("--only", default="", help="имена точек через запятую")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="доклеить результаты к уже существующему --out (дозапуск недостающих точек)",
+    )
     parser.add_argument("--top", type=int, default=0, help="взять первые N точек сетки")
     parser.add_argument("--dry-run", action="store_true", help="проверить конфиги и железо, не обучать")
     args = parser.parse_args(argv)
@@ -276,16 +294,19 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"E1: манифест корпуса не найден: {corpus_manifest}")
     corpus = yaml.safe_load(corpus_manifest.read_text(encoding="utf-8"))
 
-    configs = load_grid(args.grid)
+    all_configs = load_grid(args.grid)
+    all_metas = [point_meta(cfg, corpus_manifest) for cfg in all_configs]
+    selected = {meta["name"] for meta in all_metas}
     if args.only:
         wanted = {name.strip() for name in args.only.split(",") if name.strip()}
-        configs = [c for c in configs if c.stem in wanted]
-        if not configs:
+        selected = selected & wanted
+        if not selected:
             raise SystemExit(f"E1: ни одна из точек {sorted(wanted)} не найдена")
     if args.top:
-        configs = configs[: args.top]
-
-    metas = [point_meta(cfg, corpus_manifest) for cfg in configs]
+        selected = {meta["name"] for meta in all_metas[: args.top]}
+    picked = [meta for meta in all_metas if meta["name"] in selected]
+    configs = [cfg for cfg, meta in zip(all_configs, all_metas) if meta["name"] in selected]
+    metas = picked
     device = pick_device(args.device_guard, args.dry_run)
     print(f"E1: точек {len(metas)}, GPU '{device['name']}', guard '{args.device_guard}'", flush=True)
     if args.dry_run:
@@ -331,25 +352,34 @@ def main(argv: list[str] | None = None) -> int:
         },
         "results": [],
         "analysis": {},
-        "resolution": {"points_total": len(metas), "points_done": 0, "seeds": 1},
+        "resolution": {"points_total": len(all_metas), "points_done": 0, "seeds": 1},
     }
+    previous_results: list[dict] = []
+    if args.resume and report_path.is_file():
+        previous = json.loads(report_path.read_text(encoding="utf-8"))
+        previous_results = previous.get("results", [])
+        report["results"] = [dict(r) for r in previous_results]
+        report["resolution"]["points_done"] = len([r for r in previous_results if r.get("status") == "ok"])
+        report["analysis"] = analyse(
+            report["results"], args.baseline, args.min_tokens_per_point, len(all_metas)
+        )
     write_report(report_path, report)
 
     for index, (cfg_path, meta) in enumerate(zip(configs, metas), start=1):
         print(f"[{index}/{len(metas)}] {meta['name']}", flush=True)
         rc = run_point(cfg_path, log_dir, env)
         row = collect_point(meta, rc, log_dir)
-        report["results"].append(row)
+        report["results"] = merge_results(report["results"], [row])
         report["resolution"]["points_done"] = len([r for r in report["results"] if r["status"] == "ok"])
         report["analysis"] = analyse(
-            report["results"], args.baseline, args.min_tokens_per_point, len(metas)
+            report["results"], args.baseline, args.min_tokens_per_point, len(all_metas)
         )
         write_report(report_path, report)
         print(f"  status={row['status']} tokens={row.get('tokens_seen')} val={row.get('val_loss')}", flush=True)
 
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
-    report["analysis"] = analyse(report["results"], args.baseline, args.min_tokens_per_point, len(metas))
+    report["analysis"] = analyse(report["results"], args.baseline, args.min_tokens_per_point, len(all_metas))
     write_report(report_path, report)
     print("ИТОГ: " + report["analysis"]["verdict"], flush=True)
     print(f"отчёт: {report_path}", flush=True)

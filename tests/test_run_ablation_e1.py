@@ -84,3 +84,21 @@ def test_point_meta_refuses_foreign_corpus(runner, tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as excinfo:
         runner.point_meta(cfg_path, (ROOT / "data/manifests/e1-corpus.yaml").resolve())
     assert "data.manifest" in str(excinfo.value)
+
+
+def test_merge_results_keeps_previous_and_replaces_same_point(runner) -> None:
+    existing = [_row("baseline", 4.70, 100_000_000), _row("muon", 4.60, 100_000_000)]
+    rows = [_row("muon", 4.55, 100_000_000), _row("wsd", 4.50, 100_000_000)]
+    merged = runner.merge_results(existing, rows)
+    assert [r["point"] for r in merged] == ["baseline", "muon", "wsd"]
+    assert merged[1]["val_loss"] == 4.55
+    assert len(merged) == 3
+
+
+def test_only_selects_requested_points_and_keeps_grid_size(runner, capsys) -> None:
+    rc = runner.main(["--dry-run", "--only", "wsd-adamw-lr6e-4,muon-lr6e-4"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "точек 2" in out
+    assert "wsd-adamw-lr6e-4" in out and "muon-lr6e-4" in out
+    assert "cosine-adamw-lr6e-4" not in out

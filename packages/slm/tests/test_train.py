@@ -37,6 +37,10 @@ tokenizer:
   vocab_size: 300
 init:
   track: scratch
+stability:
+  qk_norm: false
+  z_loss_weight: 0.0
+  adamw_eps: 1.0e-8
 budget:
   expected_params: 18816
   min: 0
@@ -96,8 +100,15 @@ def _write_fixture(tmp_path: Path, run_name: str) -> Path:
             "betas": [0.9, 0.95],
             "weight_decay": 0.0,
             "grad_clip": 1.0,
+            "eps": 1.0e-8,
             "schedule": "cosine",
             "warmup_ratio": 0.1,
+            "decay_ratio": 0.1,
+        },
+        "loss": {
+            "z_loss": 0.0,
+            "label_smoothing": 0.0,
+            "soft_targets": {"enabled": False, "temperature": 1.0, "path": None},
         },
         "batching": {"micro_batch": 2, "grad_accum": 1, "precision": "float32"},
         "runtime": {"device": "cpu", "attention": "sdpa", "gradient_checkpointing": False, "deterministic": True},
@@ -128,6 +139,10 @@ def test_pretrain_manifest_and_checkpoints(tmp_path):
     assert (out_dir.parent / "tiny-skeleton" / "current.yaml").is_file()
     assert report["status"] == "ok"
     assert manifest["metrics"]["steps"] == 2
+    assert manifest["metrics"]["grad_norm_p95"] is not None
+    assert manifest["metrics"]["max_abs_logit"] >= 0.0
+    assert manifest["metrics"]["optimizer"] == "adamw"
+    assert manifest["metrics"]["lr_schedule"] == "cosine"
 
 
 def test_pretrain_is_deterministic(tmp_path):
@@ -135,3 +150,8 @@ def test_pretrain_is_deterministic(tmp_path):
     second = run_pretrain(_write_fixture(tmp_path, "run-b"))
     assert first["weights_sha256"] == second["weights_sha256"]
     assert first["tokenizer_sha256"] == second["tokenizer_sha256"]
+    # off == baseline: выключенные тумблеры не меняют ни кривую loss, ни веса.
+    assert first["metrics"]["loss_curve"] == second["metrics"]["loss_curve"]
+    assert first["metrics"]["val_loss"] == second["metrics"]["val_loss"]
+    assert first["metrics"]["grad_norm_p95"] == second["metrics"]["grad_norm_p95"]
+    assert first["metrics"]["max_abs_logit"] == second["metrics"]["max_abs_logit"]

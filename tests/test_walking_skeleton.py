@@ -68,6 +68,8 @@ tokenizer:
   vocab_size: 300
 init:
   track: scratch
+stability:
+  qk_norm: false
 budget:
   expected_params: 18816
   min: 0
@@ -123,12 +125,19 @@ def artifact(tmp_path_factory):
         },
         "optimizer": {
             "name": "adamw",
+            "eps": 1.0e-8,
             "lr": 1.0e-3,
             "betas": [0.9, 0.95],
             "weight_decay": 0.0,
             "grad_clip": 1.0,
             "schedule": "cosine",
+            "decay_ratio": 1.0,
             "warmup_ratio": 0.1,
+        },
+        "loss": {
+            "z_loss": 0.0,
+            "label_smoothing": 0.0,
+            "soft_targets": {"enabled": False, "temperature": 1.0, "path": None},
         },
         "batching": {"micro_batch": 2, "grad_accum": 1, "precision": "float32"},
         "runtime": {"device": "cpu", "attention": "sdpa", "gradient_checkpointing": False, "deterministic": True},

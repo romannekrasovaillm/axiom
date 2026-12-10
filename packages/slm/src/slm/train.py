@@ -21,13 +21,15 @@ import yaml
 
 from .config import (
     ConfigError,
+    LossConfig,
+    OptimizerConfig,
     load_model_config,
     load_train_config,
     read_yaml,
     sha256_bytes,
     sha256_file,
 )
-from .model import build_model, model_param_stats
+from .model import build_model, causal_lm_loss, load_soft_target_examples, model_param_stats
 from .registry import publish_version, set_current
 from .tokenizer import load_tokenizer, token_ids, train_bpe
 
@@ -133,7 +135,14 @@ def prepare_data(train_cfg, model_spec) -> PackedData:
     )
 
 
-def _lr_at(step: int, total_steps: int, base_lr: float, warmup_ratio: float, schedule: str) -> float:
+def _lr_at(
+    step: int,
+    total_steps: int,
+    base_lr: float,
+    warmup_ratio: float,
+    schedule: str,
+    decay_ratio: float = 0.1,
+) -> float:
     warmup = max(1, int(total_steps * warmup_ratio))
     if step < warmup:
         return base_lr * (step + 1) / warmup
@@ -143,7 +152,174 @@ def _lr_at(step: int, total_steps: int, base_lr: float, warmup_ratio: float, sch
     if schedule == "linear":
         progress = (step - warmup) / max(1, total_steps - warmup)
         return base_lr * (1.0 - progress)
+    if schedule == "wsd":
+        # WSD: warmup → stable → экспоненциальный decay до 0.1*peak.
+        # decay_ratio — доля шагов в хвосте, отведённая на decay.
+        decay_steps = max(1, int(round(total_steps * decay_ratio)))
+        decay_start = max(warmup, total_steps - decay_steps)
+        if step < decay_start:
+            return base_lr
+        progress = min(1.0, (step + 1 - decay_start) / max(1, total_steps - decay_start))
+        return base_lr * (0.1**progress)
     raise ConfigError(f"неизвестное расписание: {schedule}")
+
+
+def _percentile(values: list[float], q: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    if len(ordered) == 1:
+        return ordered[0]
+    position = (len(ordered) - 1) * q
+    low = int(math.floor(position))
+    high = int(math.ceil(position))
+    if low == high:
+        return ordered[low]
+    return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
+
+
+def _newton_schulz_orthogonalize(matrix: torch.Tensor, steps: int = 5, eps: float = 1e-7) -> torch.Tensor:
+    """Ортогонализация импульса итерацией Ньютона–Шульца (Muon)."""
+    original_dtype = matrix.dtype
+    x = matrix.to(torch.float32)
+    transposed = x.shape[0] > x.shape[1]
+    if transposed:
+        x = x.t()
+    x = x / (x.norm() + eps)
+    a, b, c = 3.4445, -4.7750, 2.0315
+    for _ in range(steps):
+        gram = x @ x.t()
+        update = b * gram + c * (gram @ gram)
+        x = a * x + update @ x
+    if transposed:
+        x = x.t()
+    return x.to(original_dtype)
+
+
+class Muon(torch.optim.Optimizer):
+    """Muon для 2D-матриц: ортогонализация импульса + scale 0.2*max(m,n).
+
+    AdamW-параметры (embed/head, 1D-нормы) остаются в отдельном AdamW; этот
+    класс трогает только переданные ему матрицы.
+    """
+
+    def __init__(
+        self,
+        params,
+        *,
+        lr: float,
+        momentum: float,
+        weight_decay: float,
+        ns_steps: int = 5,
+    ) -> None:
+        if lr < 0:
+            raise ValueError("lr обязан быть >= 0")
+        defaults = {
+            "lr": lr,
+            "momentum": momentum,
+            "weight_decay": weight_decay,
+            "ns_steps": ns_steps,
+        }
+        super().__init__(params, defaults)
+
+    @torch.no_grad()
+    def step(self, closure=None):
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+        for group in self.param_groups:
+            lr = float(group["lr"])
+            momentum = float(group["momentum"])
+            weight_decay = float(group["weight_decay"])
+            ns_steps = int(group["ns_steps"])
+            for parameter in group["params"]:
+                if parameter.grad is None:
+                    continue
+                grad = parameter.grad
+                if grad.ndim != 2:
+                    raise ValueError("Muon принимает только 2D-параметры")
+                state = self.state[parameter]
+                if "momentum_buffer" not in state:
+                    state["momentum_buffer"] = torch.zeros_like(grad)
+                buffer = state["momentum_buffer"]
+                buffer.mul_(momentum).add_(grad.to(buffer.dtype))
+                update = _newton_schulz_orthogonalize(buffer, steps=ns_steps)
+                # Muon scale: 0.2*max(m,n) выравнивает масштаб обновления.
+                update = update * (0.2 * max(parameter.shape))
+                if weight_decay:
+                    parameter.mul_(1.0 - lr * weight_decay)
+                parameter.add_(update.to(parameter.dtype), alpha=-lr)
+        return loss
+
+
+class HybridOptimizer:
+    """Muon для attention/ffn-матриц + AdamW для embed/head/норм."""
+
+    def __init__(self, muon: Muon, adamw: torch.optim.AdamW) -> None:
+        self.muon = muon
+        self.adamw = adamw
+
+    @property
+    def param_groups(self) -> list[dict]:
+        return list(self.muon.param_groups) + list(self.adamw.param_groups)
+
+    def zero_grad(self, set_to_none: bool = True) -> None:
+        self.muon.zero_grad(set_to_none=set_to_none)
+        self.adamw.zero_grad(set_to_none=set_to_none)
+
+    def step(self, closure=None):
+        loss = self.adamw.step(closure)
+        muon_loss = self.muon.step(closure)
+        return loss if loss is not None else muon_loss
+
+    def state_dict(self) -> dict:
+        return {"muon": self.muon.state_dict(), "adamw": self.adamw.state_dict()}
+
+    def load_state_dict(self, state_dict: dict) -> None:
+        self.muon.load_state_dict(state_dict["muon"])
+        self.adamw.load_state_dict(state_dict["adamw"])
+
+
+def build_optimizer(model: torch.nn.Module, config: OptimizerConfig):
+    """Собрать оптимизатор по конфигу. Для adamw — прежний AdamW один-в-один."""
+    if config.name == "adamw":
+        return torch.optim.AdamW(
+            model.parameters(),
+            lr=config.lr,
+            betas=config.betas,
+            weight_decay=config.weight_decay,
+            eps=config.eps,
+        )
+    if config.name == "muon":
+        excluded = {
+            id(model.embed_tokens.weight),
+            id(model.lm_head.weight),
+        }
+        muon_params: list[torch.nn.Parameter] = []
+        adamw_params: list[torch.nn.Parameter] = []
+        for name, parameter in model.named_parameters():
+            if parameter.ndim == 2 and id(parameter) not in excluded:
+                muon_params.append(parameter)
+            else:
+                adamw_params.append(parameter)
+        if not muon_params:
+            raise ConfigError("muon: в модели нет 2D-матриц attention/ffn")
+        muon = Muon(
+            muon_params,
+            lr=config.lr,
+            momentum=config.betas[0],
+            weight_decay=config.weight_decay,
+        )
+        adamw = torch.optim.AdamW(
+            adamw_params,
+            lr=config.lr,
+            betas=config.betas,
+            weight_decay=config.weight_decay,
+            eps=config.eps,
+        )
+        return HybridOptimizer(muon, adamw)
+    raise ConfigError(f"неизвестный оптимизатор: {config.name}")
 
 
 def _save_checkpoint(
@@ -246,7 +422,8 @@ def run_pretrain(config_path: str | Path) -> dict:
             f"({stats.delta_pct:.4f}% > {model_spec.tolerance_pct}%)"
         )
 
-    optimizer_cfg = train_cfg.section("optimizer")
+    optimizer_cfg: OptimizerConfig = train_cfg.optimizer
+    loss_cfg: LossConfig = train_cfg.loss
     batching = train_cfg.section("batching")
     checkpoint_cfg = train_cfg.section("checkpoint")
     runtime = train_cfg.section("runtime")
@@ -260,12 +437,13 @@ def run_pretrain(config_path: str | Path) -> dict:
         precision = "bfloat16"
     else:
         precision = "float32"
-    optimizer = torch.optim.AdamW(
-        model.parameters(),
-        lr=float(optimizer_cfg["lr"]),
-        betas=tuple(float(b) for b in optimizer_cfg["betas"]),
-        weight_decay=float(optimizer_cfg["weight_decay"]),
-    )
+    # Soft targets — отдельная цель decision-датасета (E3). На pretrain-корпусе
+    # её применяет runner через model.option_soft_target_kl_loss; здесь только
+    # проверяем, что включённый тумблер указывает на читаемый датасет.
+    soft_target_examples: list[dict] | None = None
+    if loss_cfg.soft_targets.enabled:
+        soft_target_examples = load_soft_target_examples(str(loss_cfg.soft_targets.path))
+    optimizer = build_optimizer(model, optimizer_cfg)
     out_dir = Path(checkpoint_cfg["out_dir"])
     out_dir.mkdir(parents=True, exist_ok=True)
     tokenizer_path = out_dir / "tokenizer" / "tokenizer.json"
@@ -278,6 +456,9 @@ def run_pretrain(config_path: str | Path) -> dict:
     gen = torch.Generator().manual_seed(seed)
     step_losses: list[dict] = []
     val_losses: list[dict] = []
+    grad_norms: list[float] = []
+    max_abs_logit_train = 0.0
+    max_abs_logit_val = 0.0
     tokens_seen = 0
     started = time.time()
     final_checkpoint: Path | None = None
@@ -294,22 +475,42 @@ def run_pretrain(config_path: str | Path) -> dict:
             for chunk_start in range(0, len(idx), micro_batch):
                 batch_idx = idx[chunk_start : chunk_start + micro_batch]
                 batch = data.train_ids[batch_idx].to(device)
-                lr = _lr_at(global_step, total_steps, float(optimizer_cfg["lr"]), float(optimizer_cfg["warmup_ratio"]), str(optimizer_cfg["schedule"]))
+                lr = _lr_at(
+                    global_step,
+                    total_steps,
+                    optimizer_cfg.lr,
+                    optimizer_cfg.warmup_ratio,
+                    optimizer_cfg.schedule,
+                    optimizer_cfg.decay_ratio,
+                )
                 for group in optimizer.param_groups:
                     group["lr"] = lr
                 if precision == "bfloat16":
                     with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
                         logits = model(batch)
-                        loss = F.cross_entropy(logits[:, :-1].reshape(-1, logits.shape[-1]), batch[:, 1:].reshape(-1))
+                        loss = causal_lm_loss(
+                            logits,
+                            batch,
+                            z_loss=loss_cfg.z_loss,
+                            label_smoothing=loss_cfg.label_smoothing,
+                        )
                         loss = loss / max(1, len(idx) // micro_batch)
                 else:
                     logits = model(batch)
-                    loss = F.cross_entropy(logits[:, :-1].reshape(-1, logits.shape[-1]), batch[:, 1:].reshape(-1))
+                    loss = causal_lm_loss(
+                        logits,
+                        batch,
+                        z_loss=loss_cfg.z_loss,
+                        label_smoothing=loss_cfg.label_smoothing,
+                    )
                     loss = loss / max(1, len(idx) // micro_batch)
+                max_abs_logit_train = max(max_abs_logit_train, float(logits.detach().abs().max()))
                 loss.backward()
                 accum_loss += float(loss.detach())
                 tokens_seen += int(batch.numel())
-            torch.nn.utils.clip_grad_norm_(model.parameters(), float(optimizer_cfg["grad_clip"]))
+            grad_norms.append(
+                float(torch.nn.utils.clip_grad_norm_(model.parameters(), optimizer_cfg.grad_clip))
+            )
             optimizer.step()
             global_step += 1
             step_losses.append({"step": global_step, "loss": round(accum_loss, 6), "lr": lr, "tokens_seen": tokens_seen})
@@ -319,6 +520,9 @@ def run_pretrain(config_path: str | Path) -> dict:
                 with torch.no_grad():
                     val_batch = data.val_ids[: min(4, data.val_ids.shape[0])].to(device)
                     val_logits = model(val_batch)
+                    max_abs_logit_val = max(
+                        max_abs_logit_val, float(val_logits.detach().abs().max())
+                    )
                     val_loss = float(
                         F.cross_entropy(
                             val_logits[:, :-1].reshape(-1, val_logits.shape[-1]),
@@ -352,6 +556,23 @@ def run_pretrain(config_path: str | Path) -> dict:
         "effective_device": device,
         "effective_precision": precision,
         "requested_attention": runtime.get("attention"),
+        # E1: стабильность оптимизации — p95 grad_norm и max|logit|.
+        "grad_norm_p95": (
+            round(_percentile(grad_norms, 0.95), 6) if grad_norms else None
+        ),
+        "grad_norm_max": round(max(grad_norms), 6) if grad_norms else None,
+        "max_abs_logit": round(max_abs_logit_val, 6),
+        "max_abs_logit_train": round(max_abs_logit_train, 6),
+        "optimizer": optimizer_cfg.name,
+        "lr_schedule": optimizer_cfg.schedule,
+        "loss_toggles": {
+            "z_loss": loss_cfg.z_loss,
+            "label_smoothing": loss_cfg.label_smoothing,
+            "soft_targets_enabled": loss_cfg.soft_targets.enabled,
+            "soft_targets_examples": (
+                len(soft_target_examples) if soft_target_examples is not None else 0
+            ),
+        },
     }
     manifest = _write_manifest(
         out_dir,

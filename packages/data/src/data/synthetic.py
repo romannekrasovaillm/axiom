@@ -5,9 +5,11 @@
 """
 from __future__ import annotations
 
+import gzip
 import json
 import random
 from pathlib import Path
+from typing import Any, Iterable
 
 WORDS = (
     "архитектура инвариант решение политика модель скоринг калибровка отчёт "
@@ -192,3 +194,75 @@ def generate_ood_examples(*, seed: int, n: int = 120) -> list[dict]:
             }
         )
     return rows
+
+
+def corpus_text(path: str | Path) -> str:
+    """Текст шарда без JSON-обёртки: считать токены нужно по полю text, а не по JSONL.
+
+    CORP-1: символьная эвристика ``len(raw)//4`` считала и разметку JSON, и
+    служебные поля. Здесь — ровно тот текст, который увидит токенизатор.
+    """
+    shard = Path(path)
+    raw = shard.read_bytes()
+    if shard.suffix == ".gz":
+        raw = gzip.decompress(raw)
+    text = raw.decode("utf-8")
+    if shard.name.endswith(".jsonl") or shard.name.endswith(".jsonl.gz"):
+        parts: list[str] = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            value = record.get("text") if isinstance(record, dict) else None
+            if not isinstance(value, str):
+                raise ValueError(f"{shard}: JSONL-запись без строкового поля text")
+            parts.append(value)
+        return "\n".join(parts)
+    return text
+
+
+def count_tokens(tokenizer, text: str) -> int:
+    """Число токенов фактического токенизатора (BPE), не символов."""
+    if not text:
+        return 0
+    encoded = tokenizer.encode(text)
+    ids = getattr(encoded, "ids", encoded)
+    return len(list(ids))
+
+
+def estimate_corpus_budget(paths: Iterable[str | Path], tokenizer) -> dict[str, Any]:
+    """Оценка бюджета корпуса по фактическому токенизатору (CORP-1).
+
+    Возвращает суммарные токены/символы, tokens_per_char и разбивку по шардам
+    в форме, пригодной для записи ``tokens``/``tokens_estimate`` в манифест.
+    Для JSONL токенизируется только ``text``, а не JSON-обёртка.
+    """
+    shard_rows: list[dict[str, Any]] = []
+    total_tokens = 0
+    total_chars = 0
+    for path in paths:
+        shard = Path(path)
+        text = corpus_text(shard)
+        tokens = count_tokens(tokenizer, text)
+        total_tokens += tokens
+        total_chars += len(text)
+        shard_rows.append(
+            {
+                "path": str(shard),
+                "chars": len(text),
+                "tokens": tokens,
+                # Совместимость с полем манифеста: теперь это замер BPE.
+                "tokens_estimate": tokens,
+            }
+        )
+    return {
+        "tokens": total_tokens,
+        "chars": total_chars,
+        "tokens_per_char": (total_tokens / total_chars) if total_chars else 0.0,
+        "shards": shard_rows,
+    }
+
+
+def estimate_corpus_tokens(paths: Iterable[str | Path], tokenizer) -> int:
+    """Короткая форма: только суммарное число BPE-токенов корпуса."""
+    return int(estimate_corpus_budget(paths, tokenizer)["tokens"])

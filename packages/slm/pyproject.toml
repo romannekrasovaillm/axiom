@@ -3,7 +3,7 @@ name = "slm-core"
 version = "0.0.0"
 description = "Генеративные компоненты (CMP): сборка модели по конфигу, токенизатор, обучение, OpenAI-совместимая поверхность, реестр артефактов."
 requires-python = ">=3.11"
-dependencies = ["torch", "transformers", "tokenizers", "datasets", "safetensors"]
+dependencies = ["torch", "pyyaml", "tokenizers"]
 
 [build-system]
 requires = ["hatchling"]

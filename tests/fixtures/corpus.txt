@@ -1,0 +1,2 @@
+архитектура инвариант решение политика модель скоринг калибровка отчёт маршрут документ
+architecture invariant decision policy model scoring calibration report route document

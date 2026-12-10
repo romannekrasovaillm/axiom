@@ -1,7 +1,24 @@
 # packages/slm
 
-Генеративные компоненты (CMP): сборка модели по конфигу, токенизатор, обучение, OpenAI-совместимая поверхность, реестр артефактов.
+Генеративные компоненты (CMP): сборка модели по конфигу, токенизатор, обучение, реестр артефактов.
 
 Стек: PyTorch (единый для всего workspace; артефакт собирается одним стеком — AD-17).
-Код пакета добавляется пакетом кодовому харнессу (`.arch-handoff/TASK.md`); здесь — границы и контракт пакета.
 Импорт из `research/**` запрещён: исследовательский трек в поставку не входит (ADR-011 D4).
+
+## Реализовано (walking skeleton)
+
+| Модуль | Что делает |
+| --- | --- |
+| `slm/config.py` | загрузка `configs/model/*.yaml` и `configs/train/*.yaml`; без дефолтов, влияющих на результат (AD-8) |
+| `slm/model.py` | decoder-only: pre-RMSNorm, RoPE, GQA, SwiGLU, tied embeddings, bias=false; подсчёт бюджета AD-1 |
+| `slm/tokenizer.py` | byte-level BPE с `vocab_size` из конфига; словарь + sha256; отчёт токенов/символ |
+| `slm/train.py` | pretrain по train-конфигу: seed, чекпойнты `keep_last`, `manifest.json` (weights/config/tokenizer/data sha256, build_stack=pytorch) |
+| `slm/registry.py` | неизменяемые каталоги версий `artifacts/<model>/versions/<sha12>` + `current.yaml` (AD-7) |
+
+## Запуск
+
+```bash
+PYTHONPATH=packages/slm/src python -m slm.train --config configs/train/skeleton-pretrain.yaml
+PYTHONPATH=packages/slm/src python scripts/param_report.py --out evals/param-budget-report.json
+pytest packages/slm/tests
+```

@@ -1,0 +1,12 @@
+constraints:
+  - id: C-1
+    name: always_fails
+    type: file_exists
+    path: "does/not/exist.bin"
+    severity: critical
+  - id: C-2
+    name: soft_warning
+    type: must_contain
+    glob: "README.md"
+    pattern: "this-pattern-does-not-exist-anywhere"
+    severity: medium

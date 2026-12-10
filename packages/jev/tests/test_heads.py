@@ -1,6 +1,7 @@
 """V-10: noul-канал ловит вопросы вне каталога (precision/recall на OOD)."""
 from __future__ import annotations
 
+import pytest
 import torch
 
 from jev.heads import NoulHead, noul_metrics, train_noul_head
@@ -38,3 +39,10 @@ def test_noul_head_learns_ood_channel():
     ood_metrics = noul_metrics(ood_probs, [bool(y) for y in ood_y.tolist()], threshold=0.5)
     assert ood_metrics["precision"] >= 0.8
     assert ood_metrics["recall"] >= 0.7
+
+
+def test_noul_head_rejects_features_on_other_device():
+    head = NoulHead(D_MODEL, EXTRA)
+    head.to("cuda" if torch.cuda.is_available() else "meta")
+    with pytest.raises(RuntimeError, match="одном устройстве"):
+        head(torch.zeros(2, D_MODEL), torch.zeros(2, EXTRA))

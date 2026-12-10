@@ -15,6 +15,8 @@ REQUIRED = {
         "decision_latency_p95_ms",
         "decision_latency_p99_ms",
         "decisions_per_sec",
+        "model_latency_p95_ms",
+        "fail_safe_latency_p95_ms",
         "guard_overhead_pct",
         "peak_vram_gb",
         "free_disk_gb",
@@ -60,24 +62,32 @@ def write_report(path: str | Path, report: dict) -> dict:
     return report
 
 
+def _round_optional(value: float | None, digits: int) -> float | None:
+    return None if value is None else round(value, digits)
+
+
 def nfr_report(
     *,
-    decision_latency_p95_ms: float,
-    decision_latency_p99_ms: float,
-    decisions_per_sec: float,
-    guard_overhead_pct: float,
+    decision_latency_p95_ms: float | None,
+    decision_latency_p99_ms: float | None,
+    decisions_per_sec: float | None,
+    guard_overhead_pct: float | None,
     peak_vram_gb: float,
     free_disk_gb: float,
     lock_coverage_pct: float,
     cmp_latency_p95_ms: float,
+    model_latency_p95_ms: float | None = None,
+    fail_safe_latency_p95_ms: float | None = None,
     extra: dict[str, Any] | None = None,
 ) -> dict:
     report = {
         "report": "nfr",
-        "decision_latency_p95_ms": round(decision_latency_p95_ms, 3),
-        "decision_latency_p99_ms": round(decision_latency_p99_ms, 3),
-        "decisions_per_sec": round(decisions_per_sec, 3),
-        "guard_overhead_pct": round(guard_overhead_pct, 4),
+        "decision_latency_p95_ms": _round_optional(decision_latency_p95_ms, 3),
+        "decision_latency_p99_ms": _round_optional(decision_latency_p99_ms, 3),
+        "decisions_per_sec": _round_optional(decisions_per_sec, 3),
+        "model_latency_p95_ms": _round_optional(model_latency_p95_ms, 3),
+        "fail_safe_latency_p95_ms": _round_optional(fail_safe_latency_p95_ms, 3),
+        "guard_overhead_pct": _round_optional(guard_overhead_pct, 4),
         "peak_vram_gb": round(peak_vram_gb, 4),
         "free_disk_gb": round(free_disk_gb, 3),
         "lock_coverage_pct": round(lock_coverage_pct, 2),
@@ -98,11 +108,29 @@ def determinism_report(*, mismatch_rate_pct: float, runs: int, uv_lock_sha256: s
     return report
 
 
-def tokenizer_report(*, tokens_per_char: float, tokens_per_char_gap_pct: float, vocab_size: int, source: str, extra=None) -> dict:
+def tokenizer_gap_pct(tokens_per_char: float, reference_tokens_per_char: float | None) -> float | None:
+    """Относительное расхождение с эталонным словарём; без эталона — None.
+
+    `tokens_per_char_gap_pct` — не «1 − токенов_на_символ»: значение 1 − tpc
+    измеряет сжатие относительно char-level, а не расхождение словарей (ADR-002 AS-2).
+    """
+    if reference_tokens_per_char is None or reference_tokens_per_char <= 0:
+        return None
+    return abs(tokens_per_char - reference_tokens_per_char) / reference_tokens_per_char * 100.0
+
+
+def tokenizer_report(
+    *,
+    tokens_per_char: float,
+    tokens_per_char_gap_pct: float | None,
+    vocab_size: int,
+    source: str,
+    extra=None,
+) -> dict:
     report = {
         "report": "tokenizer",
         "tokens_per_char": round(tokens_per_char, 6),
-        "tokens_per_char_gap_pct": round(tokens_per_char_gap_pct, 6),
+        "tokens_per_char_gap_pct": _round_optional(tokens_per_char_gap_pct, 6),
         "vocab_size": int(vocab_size),
         "source": source,
     }

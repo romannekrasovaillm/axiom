@@ -33,6 +33,7 @@ from eval.reports import (  # noqa: E402
     decision_training_report,
     determinism_report,
     nfr_report,
+    tokenizer_gap_pct,
     tokenizer_report,
     write_report,
 )
@@ -206,8 +207,26 @@ def train_eval_noul_head(backend, model_spec, train_cfg, out_dir: Path) -> dict:
         "accuracy": 0.0,
         "threshold": 0.5,
     }
-    torch.save(head.state_dict(), out_dir / "noul_head.pt")
-    return {"head": head, "metrics": metrics, "train": train_metrics, "samples": x.shape[0], "ood_samples": len(ood_probs)}
+    # Сервис считает noul на устройстве модели: голова обязана переехать туда же,
+    # иначе признаки (cuda) и Linear (cpu) расходятся и решение уходит в fail-safe.
+    head.to(backend.device).eval()
+    head_device = head.proj.weight.device
+    if head_device != torch.device(backend.device):
+        raise RuntimeError(f"noul-голова на {head_device}, ожидалось устройство {backend.device}")
+    with torch.no_grad():
+        _ = head(x[test_idx].to(backend.device))
+    torch.save(
+        {name: value.detach().cpu() for name, value in head.state_dict().items()},
+        out_dir / "noul_head.pt",
+    )
+    return {
+        "head": head,
+        "device": str(head_device),
+        "metrics": metrics,
+        "train": train_metrics,
+        "samples": x.shape[0],
+        "ood_samples": len(ood_probs),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -246,15 +265,40 @@ def main(argv: list[str] | None = None) -> int:
     )[:200_000]
     tpc = tokens_per_char(tokenizer, sample)
     version_dir = resolve_current(args.artifacts, args.model)
+    tokenizer_cfg = read_yaml(model_config_path)["tokenizer"]
+    tokenizer_source = str(tokenizer_cfg["source"])
+    reference_path = tokenizer_cfg.get("reference_path") or tokenizer_cfg.get("reference_tokenizer")
+    reference_tpc: float | None = None
+    reference_info: dict | None = None
+    if isinstance(reference_path, str) and reference_path:
+        ref_path = _resolve_config_path(reference_path, config_root)
+        ref_tokenizer = load_tokenizer(ref_path)
+        reference_tpc = tokens_per_char(ref_tokenizer, sample)
+        reference_info = {
+            "path": str(ref_path),
+            "tokens_per_char": round(reference_tpc, 6),
+            "vocab_size": ref_tokenizer.get_vocab_size(),
+            "sha256": sha256_file(ref_path),
+        }
+        gap_pct = tokenizer_gap_pct(tpc, reference_tpc)
+        gap_reason = None
+    else:
+        gap_pct = None
+        gap_reason = (
+            "эталонный словарь не задан в model-конфиге "
+            f"(tokenizer.source={tokenizer_source}); относительный gap не вычисляется"
+        )
     tokenizer_rep = tokenizer_report(
         tokens_per_char=tpc,
-        tokens_per_char_gap_pct=(1.0 - tpc) * 100.0,
+        tokens_per_char_gap_pct=gap_pct,
         vocab_size=tokenizer.get_vocab_size(),
-        source=str(read_yaml(model_config_path)["tokenizer"]["source"]),
+        source=tokenizer_source,
         extra={
             "sample_chars": len(sample),
             "tokenizer_sha256": sha256_file(version_dir / "tokenizer" / "tokenizer.json"),
             "artifact_version": version_dir.name,
+            "reference_tokenizer": reference_info,
+            "gap_reason": gap_reason,
         },
     )
     write_report(out / "tokenizer-report.json", tokenizer_rep)
@@ -266,8 +310,11 @@ def main(argv: list[str] | None = None) -> int:
     audit = AuditLog(work / "audit.jsonl")
     service = DecisionService(policy=policy, backend=backend, audit_log=audit)
     latencies: list[float] = []
-    guard_times: list[float] = []
+    model_latencies: list[float] = []
+    fail_safe_latencies: list[float] = []
+    model_guard_times: list[float] = []
     statuses: dict[str, int] = {}
+    reason_codes: dict[str, int] = {}
     started_all = time.perf_counter()
     for i in range(80):
         t0 = time.perf_counter()
@@ -279,8 +326,16 @@ def main(argv: list[str] | None = None) -> int:
             mode="shadow",
             trace_id=f"nfr-trace-{i:04d}",
         )
-        latencies.append((time.perf_counter() - t0) * 1000.0)
-        statuses[envelope["status"]] = statuses.get(envelope["status"], 0) + 1
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+        latencies.append(latency_ms)
+        status = envelope["status"]
+        statuses[status] = statuses.get(status, 0) + 1
+        reason_codes[envelope["reason_code"]] = reason_codes.get(envelope["reason_code"], 0) + 1
+        # Успешная ветка — решение прошло модель и guard; unavailable — ветка отказа.
+        if status == "unavailable":
+            fail_safe_latencies.append(latency_ms)
+        else:
+            model_latencies.append(latency_ms)
         validate_envelope(envelope)
         t1 = time.perf_counter()
         type_policy = policy["decision_types"]["docs.route"]
@@ -296,10 +351,22 @@ def main(argv: list[str] | None = None) -> int:
             type_policy=type_policy,
             choices=type_policy["choices"],
         )
-        guard_times.append((time.perf_counter() - t1) * 1000.0)
+        if status != "unavailable":
+            model_guard_times.append((time.perf_counter() - t1) * 1000.0)
     elapsed_all = time.perf_counter() - started_all
     latency_stats = latency_summary(latencies)
-    guard_overhead = (sum(guard_times) / len(guard_times)) / (sum(latencies) / len(latencies)) * 100.0
+    model_latency_stats = latency_summary(model_latencies) if model_latencies else None
+    fail_safe_latency_stats = latency_summary(fail_safe_latencies) if fail_safe_latencies else None
+    model_successes = len(model_latencies)
+    decisions_per_sec = model_successes / elapsed_all if model_successes else None
+    decision_p95 = model_latency_stats["p95"] if model_latency_stats else None
+    decision_p99 = model_latency_stats["p99"] if model_latency_stats else None
+    if model_guard_times and model_latencies:
+        guard_overhead = (sum(model_guard_times) / len(model_guard_times)) / (
+            sum(model_latencies) / len(model_latencies)
+        ) * 100.0
+    else:
+        guard_overhead = None
 
     # --- determinism: 200 повторов идентичного скоринга ----------------------
     reference = score_options(
@@ -510,18 +577,26 @@ def main(argv: list[str] | None = None) -> int:
     imported = ["torch", "yaml", "jsonschema", "numpy", "fastapi", "tokenizers"]
     lock_text = env_lock.read_text(encoding="utf-8")
     nfr_rep = nfr_report(
-        decision_latency_p95_ms=latency_stats["p95"],
-        decision_latency_p99_ms=latency_stats["p99"],
-        decisions_per_sec=80 / elapsed_all,
+        decision_latency_p95_ms=decision_p95,
+        decision_latency_p99_ms=decision_p99,
+        decisions_per_sec=decisions_per_sec,
         guard_overhead_pct=guard_overhead,
         peak_vram_gb=peak_vram,
         free_disk_gb=disk.free / 1e9,
         lock_coverage_pct=lock_coverage_pct(imported, lock_text),
         cmp_latency_p95_ms=percentile(gen_latencies, 95),
+        model_latency_p95_ms=model_latency_stats["p95"] if model_latency_stats else None,
+        fail_safe_latency_p95_ms=fail_safe_latency_stats["p95"] if fail_safe_latency_stats else None,
         extra={
             "device": backend.device,
             "statuses": statuses,
+            "reason_codes": reason_codes,
             "latency": latency_stats,
+            "model_latency": model_latency_stats,
+            "fail_safe_latency": fail_safe_latency_stats,
+            "model_calls": model_successes,
+            "fail_safe_calls": len(fail_safe_latencies),
+            "throughput_basis": "successful_decisions / total_wall_time",
             "audit_records": len(audit.records()),
             "audit_chain_valid": audit.verify()["valid"],
             "pii_in_audit": bool(scan_for_pii((work / "audit.jsonl").read_text(encoding="utf-8"), ["1250.00", "invoice"])),
@@ -658,6 +733,7 @@ def main(argv: list[str] | None = None) -> int:
             "v8_invariant_hold_pct": 100.0 if v8_hold else 0.0,
             "v9_noul_missing": noul_missing,
             "v10_noul_ood": noul_info["metrics"],
+            "noul_device": noul_info["device"],
             "v11_peak_rss_gb": round(rss_gb, 4),
             "v11_limit_gb": 3.5,
             "noul_head_train": noul_info["train"],
@@ -665,16 +741,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_report(out / "arch-specialist-report.json", arch_rep)
 
+    open_questions: list[str] = []
+    if not model_successes:
+        open_questions.append(
+            "все решения ушли в fail-safe: латентность и пропускная способность модели не измерены"
+        )
     summary = {
-        "status": "ok",
+        "status": "ok" if model_successes else "blocked",
         "model": args.model,
+        "noul_device": noul_info["device"],
+        "tokenizer_gap_pct": gap_pct,
+        "open_questions": open_questions,
         "param_budget": {row["model_id"]: row["delta_pct"] for row in budget_rows},
         "decision": {
             "statuses": statuses,
-            "p95_ms": latency_stats["p95"],
-            "p99_ms": latency_stats["p99"],
-            "throughput_rps": round(80 / elapsed_all, 3),
-            "guard_overhead_pct": round(guard_overhead, 4),
+            "reason_codes": reason_codes,
+            "p95_ms": decision_p95,
+            "p99_ms": decision_p99,
+            "model_latency_p95_ms": model_latency_stats["p95"] if model_latency_stats else None,
+            "fail_safe_latency_p95_ms": fail_safe_latency_stats["p95"] if fail_safe_latency_stats else None,
+            "throughput_rps": round(decisions_per_sec, 3) if decisions_per_sec is not None else None,
+            "guard_overhead_pct": round(guard_overhead, 4) if guard_overhead is not None else None,
             "audit_records": len(audit.records()),
         },
         "determinism": {"runs": runs, "mismatch": mismatch},

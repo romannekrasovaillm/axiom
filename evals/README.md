@@ -30,13 +30,17 @@ policy:
 
 | Файл | Обязательные поля |
 | --- | --- |
-| `nfr-report.json` | `decision_latency_p95_ms`, `decision_latency_p99_ms`, `decisions_per_sec`, `guard_overhead_pct`, `peak_vram_gb`, `free_disk_gb`, `lock_coverage_pct`, `cmp_latency_p95_ms` |
+| `nfr-report.json` | `decision_latency_p95_ms`, `decision_latency_p99_ms`, `decisions_per_sec`, `model_latency_p95_ms`, `fail_safe_latency_p95_ms`, `guard_overhead_pct`, `peak_vram_gb`, `free_disk_gb`, `lock_coverage_pct`, `cmp_latency_p95_ms` |
 | `determinism-report.json` | `mismatch_rate_pct`, `runs`, `stack{uv_lock_sha256}` |
 | `tokenizer-report.json` | `tokens_per_char`, `tokens_per_char_gap_pct`, `vocab_size`, `source` |
 | `retention-report.json` | `retention_drop_pct`, `suite` |
 | `decision-quality.json` | `macro_f1`, `ece`, `schema_valid_rate`, `guard_violations`, `failsafe_pass`, `abstain_precision`, `abstain_recall`, `reliability`, `thresholds{confidence,noul,temperature}` |
 
 Отчёт без обязательного поля — не PASS, а пробел: артефакт не принимается на A4.
+
+Семантика NFR-полей: `model_latency_p95_ms` — только успешные решения (модель + guard), `fail_safe_latency_p95_ms` — ветка отказа (`status=unavailable`). `decision_latency_p95_ms`, `decision_latency_p99_ms` и `decisions_per_sec` относятся к успешной ветке; если успешных решений нет — `null`, а `statuses` фиксирует фактическое распределение. `guard_overhead_pct` при нуле успешных также `null`.
+
+Семантика tokenizer-поля: `tokens_per_char_gap_pct` — относительное расхождение `tokens_per_char` с эталонным словарём (ADR-002 AS-2), а не `1 − tokens_per_char`. Если эталонный словарь в прогоне не задан, поле равно `null`, а `reference_tokenizer` и `gap_reason` объясняют причину.
 
 ## 3. Правила приёмки качества
 

@@ -1,0 +1,17 @@
+{
+  "_comment": "Сценарий A: наш артефакт как OpenAI-совместимый endpoint. Фрагмент ~/.gconfig/settings.json или ~/.qwen/settings.json (путь уточнить по версии форка). Ключи только из env: apiKey здесь не пишем.",
+  "auth": {
+    "selectedType": "openai",
+    "baseUrl": "http://127.0.0.1:8088/v1"
+  },
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "dec-340m-local",
+        "name": "DEC 340M (local, conformance stand)",
+        "baseUrl": "http://127.0.0.1:8088/v1",
+        "envKey": "SLM_LOCAL_API_KEY"
+      }
+    ]
+  }
+}

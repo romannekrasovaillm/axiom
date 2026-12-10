@@ -186,3 +186,54 @@ constraints:
     path: "docs/spec/nfr.md"
     max_age_days: 180
     severity: medium
+
+  # --- AD-10: специалист не главная модель агента; роли не смешиваются --------
+  - id: C-24
+    name: openai_stand_marked_as_conformance
+    type: must_contain
+    glob: "integrations/gigacode/settings.openai.json"
+    pattern: "conformance"
+    severity: high
+
+  - id: C-25
+    name: mcp_config_does_not_configure_model_providers
+    type: must_not_contain
+    glob: "integrations/gigacode/settings.mcp.json"
+    pattern: "modelProviders"
+    severity: critical
+
+  # --- AD-11: MCP-инструмент без побочных эффектов ---------------------------
+  - id: C-26
+    name: mcp_tool_declares_input_schema
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "\"inputSchema\""
+    severity: critical
+
+  - id: C-27
+    name: mcp_tool_is_advisory
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "\"semantics\": \"advisory\""
+    severity: critical
+
+  - id: C-28
+    name: mcp_tool_has_no_network
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "\"network_access\": false"
+    severity: critical
+
+  # --- Интеграция задокументирована и переносима ------------------------------
+  - id: C-29
+    name: gigacode_integration_spec_present
+    type: file_exists
+    path: "docs/spec/gigacode-integration.md"
+    severity: critical
+
+  - id: C-30
+    name: portability_section_present
+    type: must_contain
+    glob: "docs/spec/gigacode-integration.md"
+    pattern: "DGX Spark"
+    severity: high

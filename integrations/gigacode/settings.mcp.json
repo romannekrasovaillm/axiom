@@ -1,0 +1,19 @@
+{
+  "_comment": "Сценарий B: узкий специалист как MCP-сервер (stdio). Основная модель агента остаётся банковской; инструмент advisory. timeout в мс (MCPServerConfig.timeout), trust=false: подтверждение вызова человеком остаётся.",
+  "mcpServers": {
+    "slm-decide": {
+      "command": "python",
+      "args": ["-m", "slm_components.integrations.mcp_server", "--config", "/opt/slm/configs/model/dec-340m.yaml"],
+      "cwd": "/opt/slm",
+      "env": {
+        "SLM_ARTIFACTS_DIR": "/opt/slm/artifacts",
+        "SLM_AUDIT_PATH": "/var/log/slm/audit.jsonl",
+        "SLM_MODE": "shadow"
+      },
+      "timeout": 3000,
+      "trust": false,
+      "description": "Типизированный совет по следующему шагу агента (DEC 340M, каталог D1). Не исполняет действия.",
+      "includeTools": ["decide_next_step"]
+    }
+  }
+}

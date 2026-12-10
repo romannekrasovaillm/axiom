@@ -30,6 +30,9 @@ docs/adr/ADR-001…005         принятые решения с альтерн
 docs/spec/component-model.md параметрическое семейство CMP: гиперпараметры, бюджет, критерии приёмки
 docs/spec/decision-model.md  DEC: скоринг-ядро, протоколы трёх поверхностей, калибровка, аудит
 docs/spec/nfr.md             измеримые NFR и метод их измерения на целевом железе
+docs/spec/gigacode-integration.md  интеграция в GigaCode (форк QwenCode): сценарии A/B, матрица тестов, перенос на 2× DGX Spark
+integrations/gigacode/       фрагменты настроек: OpenAI-провайдер (конформный стенд) и MCP-сервер (целевой путь)
+specs/mcp/*.tool.json        контракт MCP-инструмента decide_next_step (advisory, read-only, без сети)
 configs/model/*.yaml         конфиги моделей с аналитическим бюджетом параметров (expected_params)
 configs/train/*.yaml         конфиги обучения (единственный вход обучения — конфиг, а не код)
 specs/*.schema.json          JSON-схемы: systemone, конверт решения, ресурс решения

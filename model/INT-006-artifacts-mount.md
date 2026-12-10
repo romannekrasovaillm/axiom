@@ -3,7 +3,7 @@ id: INT-006
 type: int
 title: "Рантайм ↔ реестр артефактов"
 status: "proposed"
-contract: docs/adr/ADR-005; deploy/arch-specialist.container.yaml
+contract: deploy/arch-specialist.container.yaml
 affects: [CMP-009, NFR-011, NFR-012]
 ---
 

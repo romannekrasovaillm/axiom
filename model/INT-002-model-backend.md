@@ -3,7 +3,7 @@ id: INT-002
 type: int
 title: "arch-specialist ↔ бэкенд модели (embedded | закрытый канал)"
 status: "proposed"
-contract: docs/spec/arch-specialist-tools.md §4
+contract: docs/spec/arch-specialist-tools.md
 affects: [CMP-007, CMP-008, NFR-004, NFR-008, NFR-012]
 ---
 

@@ -3,7 +3,7 @@ id: INT-007
 type: int
 title: "Сервер ↔ правила и спайн репозитория"
 status: "proposed"
-contract: CONSTRAINTS.yaml; ARCHITECTURE-SPINE.md
+contract: CONSTRAINTS.yaml
 affects: [CMP-007, CMP-008, NFR-006]
 ---
 

@@ -3,7 +3,7 @@ id: INT-004
 type: int
 title: "Обучение ↔ шарды данных и манифесты"
 status: "proposed"
-contract: data/README.md; specs/decision-example.schema.json
+contract: data/README.md
 affects: [CMP-003, CMP-010, NFR-011, NFR-013]
 ---
 

@@ -3,7 +3,6 @@ id: AD-17
 type: "ad"
 title: "Артефакт собран одним стеком; обмен — данными и рецептом"
 status: "Accepted"
-unverifiable: "Проверяется parity-тестом readout и полем build_stack в манифесте (пакет 3); артефактное правило C-49 страхует только наличие поля."
 affects: [CMP-003, CMP-009, ADR-010]
 verified_by: [C-49]
 ---

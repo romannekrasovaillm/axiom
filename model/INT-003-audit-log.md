@@ -3,7 +3,7 @@ id: INT-003
 type: int
 title: "arch-specialist ↔ append-only журнал решений"
 status: "proposed"
-contract: docs/spec/decision-model.md §6
+contract: docs/spec/decision-model.md
 affects: [CMP-005, NFR-006, NFR-012]
 ---
 

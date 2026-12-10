@@ -3,7 +3,7 @@ id: INT-005
 type: int
 title: "GigaCode ↔ OpenAI-совместимый endpoint (сценарий A)"
 status: "proposed"
-contract: integrations/gigacode/settings.openai.json; specs/systemone.schema.json
+contract: integrations/gigacode/settings.openai.json
 affects: [CMP-005, NFR-003, NFR-006]
 ---
 

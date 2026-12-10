@@ -3,7 +3,7 @@ id: INT-001
 type: int
 title: "GigaCode ↔ arch-specialist (stdio JSON-RPC)"
 status: "proposed"
-contract: specs/mcp/*.tool.json; integrations/gigacode/settings.mcp.json
+contract: specs/mcp/provenance.schema.json
 affects: [CMP-006, CMP-007, CMP-008, NFR-001, NFR-012]
 ---
 

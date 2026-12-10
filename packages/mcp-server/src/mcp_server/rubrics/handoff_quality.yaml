@@ -1,0 +1,8 @@
+id: handoff_quality
+version: "1.0"
+weights:
+  epic_context: 0.20
+  invariants: 0.25
+  acceptance_criteria: 0.20
+  result_contract: 0.20
+  rollback_plan: 0.15

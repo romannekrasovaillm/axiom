@@ -90,6 +90,7 @@ class ServerConfig:
     transport_mode: str = "embedded"
     allowlist: tuple[str, ...] = DEFAULT_ALLOWLIST
     specs_dir: Path | None = None
+    rubrics_dir: Path | None = None
     policy_version: str = "d1-12"
 
     def __post_init__(self) -> None:
@@ -98,6 +99,10 @@ class ServerConfig:
             self.specs_dir = self.repo_root / "specs"
         else:
             self.specs_dir = Path(self.specs_dir).expanduser().resolve()
+        if self.rubrics_dir is None:
+            self.rubrics_dir = Path(__file__).resolve().parent / "rubrics"
+        else:
+            self.rubrics_dir = Path(self.rubrics_dir).expanduser().resolve()
         if self.stub_model:
             self.transport_mode = "stub"
 

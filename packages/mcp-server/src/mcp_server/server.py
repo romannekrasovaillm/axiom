@@ -27,6 +27,7 @@ from .provenance import (
     validate_provenance,
 )
 from .registries import load_registries
+from .rubrics import RubricError, load_rubrics
 from .tools import TOOL_REGISTRY
 from .tools.common import ToolContext, ToolError
 from .validators.engine import ValidationContext, run_validators
@@ -88,6 +89,10 @@ class ArchServer:
         unimplemented = [name for name in config.tools if name not in TOOL_REGISTRY]
         if unimplemented:
             raise ConfigError(f"fail-fast: инструменты не реализованы: {unimplemented}")
+        try:
+            self.rubrics = load_rubrics(config.rubrics_dir)
+        except RubricError as exc:
+            raise ConfigError(f"fail-fast: рубрики не загружены: {exc}") from exc
         self.backend = backend or build_backend(
             stub=config.stub_model,
             artifact=config.model_artifact,
@@ -151,6 +156,7 @@ class ArchServer:
             audit=self.audit,
             inputs=arguments,
             latency_ms=0.0,
+            rubrics=self.rubrics,
         )
         try:
             result = TOOL_REGISTRY[name](ctx)

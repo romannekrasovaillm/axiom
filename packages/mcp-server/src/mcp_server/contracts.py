@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -60,15 +61,32 @@ def all_tool_specs() -> dict[str, dict]:
     return {name: load_tool_spec(name) for name in TOOL_NAMES + ADVICE_TOOLS}
 
 
-def _resolver(schema: dict) -> jsonschema.RefResolver:
+def _resolver(schema: dict, transport_mode: str | None = None) -> jsonschema.RefResolver:
+    provenance = load_provenance_schema()
+    if transport_mode == "stub":
+        # stub — тестовый транспорт, включаемый только явным --stub-model;
+        # сервер расширяет enum так же в provenance.provenance_schema.
+        provenance = copy.deepcopy(provenance)
+        provenance.setdefault("properties", {}).setdefault("transport_mode", {})["enum"] = [
+            "embedded",
+            "remote",
+            "stub",
+        ]
     base = specs_dir().as_uri() + "/"
-    return jsonschema.RefResolver(base_uri=base, referrer=schema, store={"provenance.schema.json": load_provenance_schema()})
+    return jsonschema.RefResolver(
+        base_uri=base,
+        referrer=schema,
+        store={
+            "provenance.schema.json": provenance,
+            base + "provenance.schema.json": provenance,
+        },
+    )
 
 
-def validate_instance(instance: Any, schema: dict) -> None:
+def validate_instance(instance: Any, schema: dict, transport_mode: str | None = None) -> None:
     """Валидация по схеме из specs/mcp; при ошибке — ContractError (не мягкое предупреждение)."""
     try:
-        jsonschema.validate(instance, schema, resolver=_resolver(schema))
+        jsonschema.validate(instance, schema, resolver=_resolver(schema, transport_mode))
     except jsonschema.ValidationError as exc:
         raise ContractError(f"{exc.message} (path={list(exc.absolute_path)})") from exc
 
@@ -81,9 +99,14 @@ def validate_input(name: str, arguments: dict) -> dict:
 
 def validate_output(name: str, response: dict) -> dict:
     spec = load_tool_spec(name)
-    validate_instance(response, spec["outputSchema"])
+    transport_mode = (response.get("provenance") or {}).get("transport_mode")
+    validate_instance(response, spec["outputSchema"], transport_mode=transport_mode)
     return spec
 
 
 def validate_provenance(provenance: dict) -> None:
-    validate_instance(provenance, load_provenance_schema())
+    validate_instance(
+        provenance,
+        load_provenance_schema(),
+        transport_mode=provenance.get("transport_mode"),
+    )

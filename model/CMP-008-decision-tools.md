@@ -1,0 +1,11 @@
+---
+id: CMP-008
+type: cmp
+title: "Decision-семейство (Jev-подобные tools)"
+status: "active"
+code_roots: [src/slm_components/integrations/tools/decision.py, src/slm_components/integrations/backends/jev_model.py]
+implements: [AD-15, AD-3]
+---
+
+classify_change_significance, assess_invariant_applicability, score_architecture_quality, check_architecture_constraint: типизированные вероятности, noul, пороги политики.
+Источник: ARCHITECTURE-SPINE.md CMP-008; детали — docs/adr/CMP-008-decision-tools.md.

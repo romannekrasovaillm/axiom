@@ -3,7 +3,7 @@ id: CMP-007
 type: cmp
 title: "Сервер arch-specialist: 4 инструмента, валидаторы, provenance"
 status: "active"
-code_roots: [src/slm_components/integrations/arch_server, src/slm_components/integrations/validators]
+code_roots: [src/slm_components/integrations/server.py, src/slm_components/integrations/tools, src/slm_components/integrations/backends, src/slm_components/integrations/validators]
 implements: [AD-12, AD-13, AD-14]
 ---
 

@@ -293,3 +293,46 @@ constraints:
     type: file_exists
     path: "docs/spec/arch-specialist-tools.md"
     severity: critical
+
+  # --- AD-15: readout, калибровка и noul в контракте decision-инструментов -----
+  - id: C-39
+    name: mcp_tools_declare_family
+    type: each_file_must_contain
+    glob: "specs/mcp/*.tool.json"
+    pattern: "\"family\": \""
+    severity: critical
+
+  - id: C-40
+    name: decision_tools_have_noul_channel
+    type: each_file_must_contain
+    glob: "specs/mcp/{classify_change_significance,assess_invariant_applicability,score_architecture_quality,check_architecture_constraint,decide_next_step}.tool.json"
+    pattern: "noul_probability"
+    severity: critical
+
+  - id: C-41
+    name: decision_tools_declare_readout
+    type: each_file_must_contain
+    glob: "specs/mcp/{classify_change_significance,assess_invariant_applicability,score_architecture_quality,check_architecture_constraint,decide_next_step}.tool.json"
+    pattern: "\"readout\""
+    severity: critical
+
+  - id: C-42
+    name: decision_tools_declare_calibration
+    type: each_file_must_contain
+    glob: "specs/mcp/{classify_change_significance,assess_invariant_applicability,score_architecture_quality,check_architecture_constraint,decide_next_step}.tool.json"
+    pattern: "calibration_id"
+    severity: critical
+
+  - id: C-43
+    name: skill_states_two_families_and_escalation
+    type: must_contain
+    glob: "integrations/gigacode/skill/arch-specialist/SKILL.md"
+    pattern: "Два семейства"
+    severity: high
+
+  - id: C-44
+    name: decision_family_spec_present
+    type: must_contain
+    glob: "docs/spec/arch-specialist-tools.md"
+    pattern: "readout"
+    severity: high

@@ -1,6 +1,7 @@
 {
   "name": "decide_next_step",
   "tool_version": "1.0.0",
+  "family": "decision",
   "title": "Совет по следующему шагу агента (DEC 340M)",
   "description": "Возвращает типизированный совет: какой первый полезный шаг выбрать для текущего запроса человека (каталог из 12 классов). Только совет: инструмент ничего не исполняет, не читает файлы и не меняет состояние. Используй, когда нужно сориентироваться в запросе перед действиями; при confidence ниже 0.5 или abstain=true совет игнорируй.",
   "semantics": "advisory",
@@ -89,7 +90,9 @@
       "mode",
       "latency_ms",
       "audit_seq",
-      "provenance"
+      "provenance",
+      "readout",
+      "calibration_id"
     ],
     "properties": {
       "decision_id": {
@@ -177,6 +180,16 @@
       },
       "provenance": {
         "$ref": "provenance.schema.json"
+      },
+      "readout": {
+        "type": "string",
+        "enum": [
+          "heads",
+          "logprob"
+        ]
+      },
+      "calibration_id": {
+        "type": "string"
       }
     }
   },
@@ -202,7 +215,9 @@
     "validators": [
       "schema",
       "enums_closed",
-      "no_imperative_text"
+      "no_imperative_text",
+      "readout_declared",
+      "calibration_declared"
     ],
     "on_fail": "status=invalid + violations[]; совет не отдаётся"
   }

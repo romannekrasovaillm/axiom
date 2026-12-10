@@ -119,6 +119,14 @@
 
 ---
 
+## AD-15: Вероятность — только из откалиброванного чтения, и её происхождение видно
+
+**Binds:** decision-семейство tools (Jev-подобные), политика порогов, provenance, аудит, сравнение версий модели.
+**Prevents:** порогование несравнимых вероятностей; скрытая смена readout (головы ↔ logprob) под тем же именем инструмента; «вероятность без калибровки» как аргумент ревью; подмена детерминированного результата (`route`/`verdict`/`total`) модельным значением.
+**Rule:** каждый ответ decision-tool несёт `readout` (`heads`|`logprob`), `calibration_id`, `noul_probability`, `escalate` и `thresholds_used{θ, θ_noul, source}`. Поля `route`/`verdict`/`decision`/`total`/`escalate` вычисляются кодом и перечислены в `provenance.deterministic_fields`. Смена readout внутри одного `decision_type` запрещена; смена readout или модели влечёт новую версию и пересъём порогов. При `threshold_source: pending_calibration` режим `enforce` запрещён. Проверка: fitness C-39…C-42 + тесты V-7 (согласие readout'ов, ECE), V-8 (инвариантность к подмене модельного ответа), V-9 (`noul` в 100 % ответов).
+
+---
+
 ## Deferred (вне спайна, с причиной и условием возврата)
 
 | # | Что | Почему не сейчас | Условие возврата |

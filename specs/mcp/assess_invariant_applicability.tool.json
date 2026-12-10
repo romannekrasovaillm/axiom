@@ -1,0 +1,195 @@
+{
+  "name": "assess_invariant_applicability",
+  "tool_version": "1.0.0",
+  "family": "decision",
+  "title": "Применим ли инвариант к этому изменению (Jev-подобный вопрос с noul)",
+  "description": "Отвечает на вопрос применимости инварианта спайна к конкретному изменению: применим / не применим / не решаю. Возвращает вероятность, уверенность и вероятность noul. Решение выводится кодом из вероятностей и откалиброванных порогов, а не текстом модели. Используй перед проверкой инварианта: неприменимый инвариант не должен порождать находку.",
+  "semantics": "advisory",
+  "determinism": "decision выводится из probability/noul и порогов (код); probability — калиброванное чтение модели",
+  "limits": {
+    "timeout_ms": 3000,
+    "max_output_bytes": 8192,
+    "max_input_bytes": 32768,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "invariant_id",
+      "change_description"
+    ],
+    "properties": {
+      "invariant_id": {
+        "type": "string",
+        "pattern": "^AD-[0-9]+$",
+        "description": "Инвариант спайна; должен существовать в репозитории"
+      },
+      "change_description": {
+        "type": "string",
+        "minLength": 10,
+        "maxLength": 4000
+      },
+      "diff": {
+        "type": "string",
+        "maxLength": 20000
+      },
+      "artifacts": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "maxItems": 50
+      },
+      "thresholds_ref": {
+        "type": "string",
+        "maxLength": 256,
+        "description": "Политика с откалиброванными порогами (theta_applicable, theta_noul)"
+      }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "decision",
+      "probability",
+      "noul_probability",
+      "abstain",
+      "confidence",
+      "threshold_used",
+      "provenance",
+      "readout",
+      "calibration_id",
+      "escalate"
+    ],
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "invalid"
+        ]
+      },
+      "decision": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          null,
+          "applicable",
+          "not_applicable"
+        ]
+      },
+      "probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Вероятность применимости (после калибровки)"
+      },
+      "noul_probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Вероятность «вопрос неприменим/некорректен» (канал noul, обязателен во всех decision-tools)"
+      },
+      "abstain": {
+        "type": "boolean"
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "margin": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "threshold_used": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "theta",
+          "theta_noul",
+          "source"
+        ],
+        "properties": {
+          "theta": {
+            "type": "number"
+          },
+          "theta_noul": {
+            "type": "number"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "calibrated",
+              "pending_calibration"
+            ]
+          }
+        }
+      },
+      "evidence_refs": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "maxItems": 12
+      },
+      "explanation": {
+        "type": "string",
+        "maxLength": 600
+      },
+      "provenance": {
+        "$ref": "provenance.schema.json"
+      },
+      "readout": {
+        "type": "string",
+        "enum": [
+          "heads",
+          "logprob"
+        ],
+        "description": "Способ получения вероятностей; часть контракта (AD-15)"
+      },
+      "calibration_id": {
+        "type": "string",
+        "description": "Идентификатор reliability curve, из которой взяты θ и θ_noul"
+      },
+      "escalate": {
+        "type": "boolean",
+        "description": "Вычисляется кодом из confidence/noul и порога политики"
+      }
+    }
+  },
+  "validation": {
+    "validators": [
+      "schema",
+      "invariant_exists",
+      "decision_from_probability",
+      "noul_channel_present",
+      "readout_declared",
+      "calibration_declared",
+      "no_imperative_text",
+      "no_decision_from_text"
+    ],
+    "on_fail": "status=invalid + violations[]; решение не выдаётся"
+  },
+  "errors": {
+    "invariant_not_found": "isError=true: 'Инвариант не найден в спайне: <id>.'",
+    "thresholds_unavailable": "isError=true: 'Пороги не заданы: укажите thresholds_ref.'",
+    "model_unavailable": "isError=true: 'Оценка недоступна: модель не загружена. Считайте инвариант применимым по умолчанию.'"
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  }
+}

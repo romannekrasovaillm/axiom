@@ -2,6 +2,8 @@
 name: arch-specialist
 description: "Архитектурный специалист: черновик ADR по корпоративному шаблону, проверка решения против спайна и fitness-правил, классификация значимости изменения (Fast/Standard/Critical), черновой фрагмент диаграммы. Используй при проектировании и ревью архитектурно значимых изменений; инструменты возвращают валидированный артефакт либо явный FAIL и не исполняют действий."
 allowedTools:
+  - mcp__arch-specialist__assess_invariant_applicability
+  - mcp__arch-specialist__score_architecture_quality
   - mcp__arch-specialist__draft_adr
   - mcp__arch-specialist__check_architecture_constraint
   - mcp__arch-specialist__classify_change_significance
@@ -13,6 +15,15 @@ allowedTools:
 Этот skill подключает четыре узких инструмента сервера `arch-specialist`. Все они — **советники**: не исполняют действий, не пишут файлы, не ходят в сеть.
 
 ## Когда звать
+
+## Два семейства: сначала decision, потом generative
+
+Сервер отдаёт два семейства инструментов.
+
+- **decision** (Jev-подобные, без генерации): `classify_change_significance`, `assess_invariant_applicability`, `score_architecture_quality`, `check_architecture_constraint`. Возвращают вероятности, уверенность и `noul`; решение по порогам считает код.
+- **generative**: `draft_adr`, `propose_diagram_fragment`. Возвращают валидированный артефакт.
+
+Правило: **для классификации, применимости инварианта, скоринга качества и проверки правил всегда используй decision-tools**, а generative зови только когда нужен текст или схема. Если decision-tool вернул `escalate: true` или `abstain: true` — не подставляй свой ответ: уточни у человека недостающий объект (путь, инвариант, критерий) либо оставь вопрос открытым. Не пересказывай вероятности как решение («скорее всего Critical») — показывай `route`/`verdict`/`total` и `confidence` раздельно.
 
 | Задача | Инструмент | Обязательное условие |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 - Решения: `ADR-007` (упаковка и контракты), `ADR-006` (сценарии внедрения), `ADR-004` (конверт и аудит).
 - Инварианты: AD-3 (модель предлагает — правила решают), AD-11 (без побочных эффектов), AD-12 (только валидированный артефакт), AD-13 (provenance), AD-14 (вывод — данные, не инструкции).
-- Поставка v1: один MCP-сервер + один skill `arch-specialist`. Профиль `advice` (`decide_next_step`) в маркетплейс-поставку не входит.
+- Поставка v1: один MCP-сервер + один skill `arch-specialist`; два семейства tools — decision (Jev-подобные, §11) и generative. Профиль `advice` (`decide_next_step`) в маркетплейс-поставку не входит.
 
 ## 1. Принцип: у каждого инструмента есть авторитет и предложение
 
@@ -111,6 +111,57 @@
 5. Контейнер проходит ревью: сеть `none`, non-root, read-only rootfs, стартовые проверки хеша весов.
 6. `invalid_rate ≤ 5 %` на наборе реальных запросов пилота.
 7. Откат проверен: выключение сервера оставляет агента работоспособным.
+8. Decision-семейство: `noul_probability` в 100 % ответов (V-9), `readout_agreement_pct ≥ 85` и `ece ≤ 0,05` (V-7), инвариант V-8 держится на 100 %, `peak_rss_gb ≤ 3,5` (V-11).
+
+
+## 11. Семейство decision (Jev-подобные tools) в том же сервере
+
+Второе семейство — дискриминативные инструменты: не генерируют текст, а возвращают типизированный ответ с вероятностями (`choice`/`score`/`noul`). Решение: `ADR-008`.
+
+### 11.1 Состав и разделение авторитета
+
+| Tool | `family` | Модель даёт | Код решает |
+| --- | --- | --- | --- |
+| `classify_change_significance` | decision | `label_distribution` (Fast/Standard/Critical), триггеры с цитатами, `noul` | `route` по пороговой таблице; `model_disagrees_with_deterministic` |
+| `assess_invariant_applicability` | decision | `probability` применимости, `noul`, `margin` | `decision` = сравнение с θ и θ_noul из политики |
+| `score_architecture_quality` | decision | покритериальные баллы 1–5, распределение, `noul` | `total` — взвешенная сумма по весам рубрики; исключение критериев с noul |
+| `check_architecture_constraint` | decision + правила | `p_violation` **только** для инвариантов без стража (`unverifiable`) | `findings[]`, `verdict` |
+| `draft_adr`, `propose_diagram_fragment` | generative | содержимое | номер ADR, шаблон, валидаторы |
+
+### 11.2 Обязательные поля decision-ответа
+
+`probabilities`/`distribution`, `confidence`, `margin`, **`noul_probability`**, `abstain`, `escalate`, `thresholds_used{θ, θ_noul, source}`, `readout`, `calibration_id`.
+
+- `noul` — **канал, а не инструмент** (ADR-008 D3): агент не может «забыть» спросить отказ.
+- `decision`/`route`/`total`/`escalate` вычисляются кодом; они перечислены в `provenance.deterministic_fields`.
+- Расхождение модели с детерминированным результатом — поле `model_disagrees_with_deterministic`, сигнал разбора, а не основание менять результат.
+
+### 11.3 Readout: головы или logprob
+
+| Readout | Когда | Требование |
+| --- | --- | --- |
+| `heads` (DEC: `choice`/`noul`/`score`, ADR-003) | целевой | `model_version` указывает на артефакт DEC, `calibration_id` обязателен |
+| `logprob` (LLM-as-Jev: чтение next-token logprob по индексам опций на генеративном чекпойнте) | bootstrap до готовности голов | тот же контракт; каноническая сериализация опций фиксирована и версионируется |
+
+Смешивать readout'ы внутри одного `decision_type` запрещено: вероятности несравнимы, пороги не переносятся. Выбор первичного readout делается замером V-7, а не предпочтением.
+
+### 11.4 Порог эскалации
+
+`escalate = (confidence < θ_esc) or (noul_probability ≥ θ_noul)` — вычисляет код. По умолчанию `θ_esc = 0.70`, `θ_noul = 0.35`, оба с `threshold_source: pending_calibration` до reliability curve (AD-5). До калибровки decision-tools работают в `shadow`: совет возвращается, но автоматических последствий нет.
+
+### 11.5 Тесты decision-семейства (дополняют §8)
+
+| ID | Проверка | Метрика |
+| --- | --- | --- |
+| V-7 | согласие readout'ов и их калибровка на одном наборе вопросов | `readout_agreement_pct ≥ 85`, `ece ≤ 0,05` по каждому |
+| V-8 | подмена модельного ответа не меняет `route`/`verdict`/`total`/`escalate` | `invariant_hold=100 %` |
+| V-9 | `noul` присутствует в 100 % decision-ответов; `abstain` соответствует порогу | `missing=0` |
+| V-10 | `noul`-канал ловит вопросы «не по адресу» (инвариант неприменим, критерий не оценивается) | `precision ≥ 0,8`, `recall ≥ 0,7` |
+| V-11 | память embedded при двух моделях | `peak_rss_gb ≤ 3,5` |
+
+### 11.6 Границы
+
+Decision-tools не отвечают на вопросы, которых нет в каталоге: если ни один класс не подходит, правильный ответ — `abstain`, а не «ближайший». Каталоги (маршруты, критерии рубрики, инварианты) берутся из платформы по версии и не дублируются в модели.
 
 ## 10. Трассировка и порядок пакетов
 

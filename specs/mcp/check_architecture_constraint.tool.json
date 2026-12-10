@@ -16,49 +16,189 @@
   "inputSchema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["constraints_ref"],
+    "required": [
+      "constraints_ref"
+    ],
     "properties": {
-      "constraints_ref": { "type": "string", "maxLength": 256, "description": "Путь к CONSTRAINTS.yaml внутри allowlist репозитория; другие пути отклоняются" },
-      "spine_ref": { "type": "string", "maxLength": 256, "description": "Путь к ARCHITECTURE-SPINE.md (по умолчанию — корень репозитория)" },
-      "decision_description": { "type": "string", "maxLength": 8000 },
-      "diff": { "type": "string", "maxLength": 40000, "description": "Diff изменения; обрезается по границам файлов с отметкой truncated_input" },
-      "rules_subset": { "type": "array", "items": { "type": "string", "pattern": "^(C|AD)-[0-9]+$" }, "maxItems": 100, "description": "Ограничить проверку подмножеством правил" }
+      "constraints_ref": {
+        "type": "string",
+        "maxLength": 256,
+        "description": "Путь к CONSTRAINTS.yaml внутри allowlist репозитория; другие пути отклоняются"
+      },
+      "spine_ref": {
+        "type": "string",
+        "maxLength": 256,
+        "description": "Путь к ARCHITECTURE-SPINE.md (по умолчанию — корень репозитория)"
+      },
+      "decision_description": {
+        "type": "string",
+        "maxLength": 8000
+      },
+      "diff": {
+        "type": "string",
+        "maxLength": 40000,
+        "description": "Diff изменения; обрезается по границам файлов с отметкой truncated_input"
+      },
+      "rules_subset": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^(C|AD)-[0-9]+$"
+        },
+        "maxItems": 100,
+        "description": "Ограничить проверку подмножеством правил"
+      }
     }
   },
   "outputSchema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["status", "verdict", "findings", "explanation", "provenance"],
+    "required": [
+      "status",
+      "verdict",
+      "findings",
+      "explanation",
+      "provenance",
+      "readout",
+      "calibration_id"
+    ],
     "properties": {
-      "status": { "type": "string", "enum": ["ok", "invalid"] },
-      "verdict": { "type": "string", "enum": ["pass", "fail", "concerns", "unverifiable"], "description": "Наихудший из findings; модель не может его повысить" },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "invalid"
+        ]
+      },
+      "verdict": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "fail",
+          "concerns",
+          "unverifiable"
+        ],
+        "description": "Наихудший из findings; модель не может его повысить"
+      },
       "findings": {
         "type": "array",
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["rule_id", "severity", "message"],
+          "required": [
+            "rule_id",
+            "severity",
+            "message"
+          ],
           "properties": {
-            "rule_id": { "type": "string", "pattern": "^(C|AD)-[0-9]+$" },
-            "severity": { "type": "string", "enum": ["critical", "high", "medium", "warn"] },
-            "file": { "type": "string", "maxLength": 256 },
-            "line": { "type": "integer", "minimum": 0 },
-            "message": { "type": "string", "maxLength": 400 }
+            "rule_id": {
+              "type": "string",
+              "pattern": "^(C|AD)-[0-9]+$"
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "warn"
+              ]
+            },
+            "file": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "message": {
+              "type": "string",
+              "maxLength": 400
+            }
           }
         }
       },
-      "affected_invariants": { "type": "array", "items": { "type": "string", "pattern": "^AD-[0-9]+$" }, "maxItems": 20 },
-      "proposed_order": { "type": "array", "items": { "type": "string" }, "maxItems": 20, "description": "Предложение модели: порядок исправлений; не является вердиктом" },
-      "explanation": { "type": "string", "maxLength": 600 },
-      "rules_checked": { "type": "integer", "minimum": 0 },
-      "unverifiable": { "type": "array", "items": { "type": "string" }, "description": "Инварианты без механического стража (AD с пометкой unverifiable)" },
-      "truncated_input": { "type": "boolean" },
-      "provenance": { "$ref": "provenance.schema.json" }
+      "affected_invariants": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^AD-[0-9]+$"
+        },
+        "maxItems": 20
+      },
+      "proposed_order": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "maxItems": 20,
+        "description": "Предложение модели: порядок исправлений; не является вердиктом"
+      },
+      "explanation": {
+        "type": "string",
+        "maxLength": 600
+      },
+      "rules_checked": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "unverifiable": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Инварианты без механического стража (AD с пометкой unverifiable)"
+      },
+      "truncated_input": {
+        "type": "boolean"
+      },
+      "provenance": {
+        "$ref": "provenance.schema.json"
+      },
+      "p_violation": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "description": "Вероятность нарушения для инвариантов БЕЗ механического стража (unverifiable). Для проверенных правил поле не заполняется"
+      },
+      "noul_probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "escalate": {
+        "type": "boolean"
+      },
+      "model_disagrees_with_deterministic": {
+        "type": "boolean"
+      },
+      "readout": {
+        "type": "string",
+        "enum": [
+          "heads",
+          "logprob"
+        ]
+      },
+      "calibration_id": {
+        "type": "string"
+      }
     }
   },
   "validation": {
     "validators": [
-      "schema", "rule_ids_exist_in_registry", "verdict_from_findings", "no_verdict_upgrade_by_model", "path_in_allowlist", "no_imperative_text"
+      "schema",
+      "rule_ids_exist_in_registry",
+      "verdict_from_findings",
+      "no_verdict_upgrade_by_model",
+      "path_in_allowlist",
+      "no_imperative_text",
+      "p_violation_only_for_unverifiable",
+      "readout_declared",
+      "calibration_declared"
     ],
     "on_fail": "status=invalid + violations[]; findings без rule_id отбрасываются как недоказуемые"
   },
@@ -67,5 +207,11 @@
     "constraints_unreadable": "isError=true: 'Реестр правил не прочитан: <path>.'",
     "model_unavailable": "isError=true: 'Объяснение недоступно: модель не загружена. Вердикт по правилам можно запросить повторно с rules_only=true.'"
   },
-  "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  },
+  "family": "decision+deterministic"
 }

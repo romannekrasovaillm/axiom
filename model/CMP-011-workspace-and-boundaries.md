@@ -1,7 +1,7 @@
 ---
 id: CMP-011
-type: Workspace и границы пакетов
-title: "cmp"
+type: "cmp"
+title: "Workspace и границы пакетов"
 status: "active"
 code_roots: [packages, research/jev-jax/pyproject.toml, pyproject.toml]
 implements: [AD-18, ADR-011]

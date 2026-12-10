@@ -1,7 +1,7 @@
 ---
 id: NFR-015
-type: Устойчивость к порядку вариантов (letter-readout)
-title: "nfr"
+type: "nfr"
+title: "Устойчивость к порядку вариантов (letter-readout)"
 status: "accepted"
 quality: quality
 verification: "тест перестановки опций: accuracy/ECE при перемешанном порядке, отчёт evals/decision-training-report.json"

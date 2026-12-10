@@ -1,33 +1,29 @@
 # Задача для кодового харнесса
 
-Walking skeleton репозитория jev-slm: доказать сквозной срез «конфиг → модель → решение → конверт → аудит → отчёт» на модели skeleton-32m. Продакшн-качество не требуется; требуется эмпирическое доказательство архитектуры до массовой генерации кода. Инварианты — ARCHITECTURE-SPINE.md (AD-1…AD-9), решения — docs/adr/ADR-001…005.
+Walking skeleton монорепозитория jev-slm (пакет 1): доказать сквозной срез «конфиг → модель → скоринг → конверт → аудит → отчёт» на skeleton-32m. Продакшн-качество не требуется; требуется эмпирическое доказательство архитектуры до массовой генерации кода.
 
-РЕАЛИЗОВАТЬ (пакет src/slm/):
-1) model/: сборка decoder-only строго по полям configs/model/*.yaml (pre-RMSNorm, RoPE, GQA, SwiGLU, tied embeddings, bias=false, без значений по умолчанию, влияющих на результат). Скрипт scripts/param_report.py: фактическое число параметров против expected_params с допуском ±2 % для ВСЕХ четырёх конфигов (cmp-240m, dec-340m, cmp-490m, skeleton-32m) — гейт AD-1.
-2) tokenizer/: обучение BPE с vocab_size из конфига на срезе корпуса, сохранение словаря + sha256, отчёт токенов на символ.
-3) train/: цикл pretrain по configs/train/skeleton-pretrain.yaml; гиперпараметры читаются ТОЛЬКО из конфига (AD-8); seed; чекпойнты с keep_last; manifest.json артефакта (weights_sha256, config_sha256, tokenizer_sha256, data_manifest_sha256[], stack.uv_lock_sha256) — AD-7.
-4) decision/: скоринг choice условной лог-вероятностью через LM-голову с канонической сериализацией canonical_choice_v1 и нормировкой на длину; головы noul (бинарная) и score (регрессия); температура и пороги снимаются на calib-сплите.
-5) decision/guard.py: policy pre-check (deny/escalate ⇒ модель не вызывается) и монотонный post-check (только abstain/escalate, повышающего пути нет) — AD-3; fail-safe status=unavailable без разрешающего дефолта — AD-4.
-6) decision/audit.py: append-only журнал, hash-цепочка sha256, state_digest вместо содержимого, без персональных данных — AD-6.
-7) api/: три поверхности — POST /v1/systemone (specs/systemone.schema.json), POST /v1/projects/{p}/decisions + GET по id (specs/decision-resource.schema.json, Idempotency-Key, etag), POST /v1/chat/completions с response_format json_schema. Все три отдают конверт, валидируемый specs/decision-envelope.schema.json (AD-2).
-8) tests/: бюджет ±2 %; guard-монотонность (policy deny не пробивается моделью); fail-safe (таймаут/500/битый JSON ⇒ unavailable); детерминизм (200 повторов, mismatch 0 %); batch-invariance (batch 1 vs N, допуск 1e-5); hash-цепочка на 1000 записях; контрактные тесты трёх поверхностей; идемпотентность (повтор ключа ⇒ тот же decision_id и одна аудитовая запись).
-9) evals/: реальные замеры (не заглушки) в evals/nfr-report.json, evals/determinism-report.json, evals/tokenizer-report.json, evals/decision-quality.json — поля строго по evals/README.md §2 (отчёт без обязательного поля = пробел).
-10) docs/status-a4.md: сводка A4 — числа, команды прогона, файлы, что не удалось измерить и почему.
+ГРАНИЦЫ (ADR-011 / AD-18): код только в packages/*/src/, пакетные тесты — packages/*/tests/, интеграционные — tests/. НЕ править: ARCHITECTURE-SPINE.md, docs/**, specs/**, policies/**, model/**, CONSTRAINTS.yaml, configs/model/**, integrations/**, deploy/**, README.md. Импорт из research/** запрещён.
 
-ОГРАНИЧЕНИЯ:
-- Данные вне репозитория: сгенерировать синтетический корпус в /tmp (или ~/gb10-shared), в git — только манифест data/manifests/*.yaml с sha256 шардов; никакие веса и данные в коммит не попадают.
-- НЕ править: ARCHITECTURE-SPINE.md, docs/adr/**, docs/spec/**, specs/**, policies/**, CONSTRAINTS.yaml, README.md, data/README.md, evals/README.md. Ослабление правил и инвариантов не делегируется.
-- Версии зависимостей — только через uv.lock (ADR-005); pyproject.toml дополнять именами зависимостей, не пинами.
-- Тесты и фикстуры без сетевых вызовов; ключи только из окружения.
-- Устройство: CPU-путь должен работать; CUDA использовать при доступности (целевой стенд — RTX 4080 SUPER 16 GB).
-- Любая новая зависимость, ломающая uv.lock, фиксируется в PR-сообщении с причиной.
+РЕАЛИЗОВАТЬ:
+1) packages/slm/src/slm/model — сборка decoder-only строго по configs/model/*.yaml (pre-RMSNorm, RoPE, GQA, SwiGLU, tied embeddings, bias=false); CLI scripts/param_report.py: факт против expected_params ±2 % для всех 4 конфигов (AD-1).
+2) packages/slm/src/slm/tokenizer — BPE с vocab_size из конфига, словарь + sha256, отчёт токенов/символ.
+3) packages/slm/src/slm/train — pretrain по configs/train/skeleton-pretrain.yaml (гиперпараметры только из конфига, AD-8), seed, чекпойнты keep_last, manifest.json (weights/config/tokenizer/data sha256, build_stack=pytorch, AD-7/AD-17).
+4) packages/jev/src/jev/scoring.py — ЕДИНСТВЕННАЯ функция score_options(state, question, options): позиция ответа явная, ренормализация softmax по множеству меток, temperature на ренормализованных логитах (AD-16); используется лоссом и сервингом (тест V-12, skew ≤ 1e-5). Головы choice/noul/score — jev/heads.py; калибровка — jev/calibration.py на calib-сплите (NFR-009).
+5) packages/data/src/data — билдер по specs/decision-example.schema.json: редакция секретов, дедуп, однотокенность метки в канонической форме, нормировка soft_target ±1e-6, noul без метки, сплиты по family_id, отчёт rejected_examples.
+6) packages/jev/src/jev/{guard,envelope,audit}.py — policy pre-check + монотонный post-guard (только abstain/escalate, AD-3), fail-safe unavailable без разрешающего дефолта (AD-4), append-only журнал с hash-цепочкой и state_digest (AD-6).
+7) packages/mcp-server/src/mcp_server — stdio JSON-RPC: initialize/tools/list/tools/call; профиль advice (decide_next_step) и заглушки профиля arch (6 инструментов, валидаторы по specs/mcp/*.tool.json, provenance по specs/mcp/provenance.schema.json — AD-12/AD-13/AD-14). Все ответы валидируются схемой; status только ok|invalid.
+8) packages/mcp-server/src/mcp_server/api — OpenAI-совместимая поверхность (/v1/models, /v1/chat/completions со SSE и tool_calls), конверт по specs/decision-envelope.schema.json.
+9) packages/eval/src/eval — отчёты с полями строго по evals/README.md §2: evals/nfr-report.json, determinism-report.json, tokenizer-report.json, decision-training-report.json (кривые/ECE/Brier), arch-specialist-report.json.
+10) Тесты: AD-1 бюджет ±2 %; V-12 skew ≤ 1e-5; V-5 латентность инструментов; V-7 согласие readout'ов и ECE; V-8 подмена модельного ответа не меняет route/verdict/total/escalate; V-9 noul в 100 % decision-ответов; V-10 noul на OOD; V-11 память; B-3 деградация; B-4 аудит/PII; идемпотентность ключа; batch-invariance 1e-5.
 
-ФИНАЛИЗАЦИЯ: тесты зелёные, fitness_check PASS, затем git commit (сообщение: что доказано, какие числа получены).
+ОГРАНИЧЕНИЯ: данные вне репозитория (синтетический корпус в /tmp, в git — только манифест с sha256); версии только через uv.lock (в research/jev-jax — свой lock, не трогать); тесты без сети; CPU-путь обязан работать, CUDA — при доступности (RTX 4080 SUPER). Новые зависимости — через workspace-пакет, не в корень.
+
+ФИНАЛИЗАЦИЯ: пакетные и интеграционные тесты зелёные, fitness_check PASS по корневому CONSTRAINTS.yaml, затем git commit с числами прогона.
 
 ## План отката
 
-Откат = git reset --hard 4594dac (baseline-коммит каркаса решения) + удаление каталога artifacts/ и синтетического корпуса в /tmp (вне репозитория, данные восстановимы генератором). Веса и отчёты предыдущих прогонов не перезаписываются: каталог версии неизменяем (AD-7), откат указателя artifacts/current.yaml.
-Решение об откате принимает архитектор; сигналы: провал бюджета параметров > 2 %, guard-нарушения > 0, fail-safe не проходит, детерминизм < 100 %.
+Откат = git reset --hard d203d97 (baseline после переименования в монорепозиторий) + удаление artifacts/ и синтетического корпуса в /tmp. Каталоги версий артефактов не перезаписываются (AD-7); откат в рантайме — смена указателя artifacts/current.yaml.
+Решение об откате принимает архитектор. Сигналы: бюджет параметров вне ±2 %, guard-нарушения > 0, skew CE > 1e-5, fail-safe ниже 100 %, детерминизм ниже 100 %.
 
 ## Финализация (обязательно)
 

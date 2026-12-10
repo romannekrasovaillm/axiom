@@ -1,7 +1,7 @@
 ---
 id: NFR-016
-type: Сохранение генеративных способностей после decision SFT
-title: "nfr"
+type: "nfr"
+title: "Сохранение генеративных способностей после decision SFT"
 status: "accepted"
 quality: quality
 verification: "ретеншн-набор до/после decision SFT, evals/retention-report.json"

@@ -1,9 +1,15 @@
 [project]
 name = "slm-mcp-server"
-version = "0.0.0"
+version = "1.0.0"
 description = "MCP-сервер arch-specialist: профили `arch` (6 инструментов) и `advice` (decide_next_step); валидаторы, provenance, stdio JSON-RPC."
 requires-python = ">=3.11"
-dependencies = ["fastapi", "pydantic", "jsonschema", "mcp"]
+# Реализация на stdlib: закрытый контур поднимается без сети и без установки
+# зависимостей. Контракты заданы specs/; PyTorch нужен только реальному
+# артефактному бэкенду (проверяется лениво, отсутствие => fail-safe).
+dependencies = []
+
+[project.scripts]
+mcp-server = "mcp_server.cli:main"
 
 [build-system]
 requires = ["hatchling"]

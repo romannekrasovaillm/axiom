@@ -1,0 +1,56 @@
+# ADR-001: верхняя точка полосы — предел бюджета.
+# Бюджет: 49152*1280 + 24*(2*1280^2 + 2*1280*320 + 3*1280*3584)
+#       = 62 914 560 + 24*17 858 560 = 491 520 000
+# Полный fine-tune требует gradient checkpointing: Adam-w+master fp32 ~ 7,9 GB + активации.
+model_id: cmp-490m
+class: family
+family_version: 1
+role: component
+
+arch:
+  type: decoder_only
+  d_model: 1280
+  n_layers: 24
+  n_heads: 16
+  head_dim: 80
+  n_kv_heads: 4
+  ffn_hidden: 3584
+  ffn_activation: swiglu
+  norm: rmsnorm
+  norm_eps: 1.0e-5
+  pos_emb: rope
+  rope_theta: 10000.0
+  tie_embeddings: true
+  bias: false
+  max_seq_len: 4096
+  dropout: 0.0
+  dtype: bfloat16
+
+tokenizer:
+  source: inherited
+  vocab_size: 49152
+
+init:
+  track: continue_pretrain
+  base:
+    checkpoint: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — база в полосе 200–500M с допустимой лицензией]"
+    license: "[ТРЕБУЕТ ПРОВЕРКИ: A0]"
+  retention:
+    enabled: true
+    mix_share_min: 0.10
+    kl_anchor: true
+
+train_hints:
+  gradient_checkpointing: true
+  micro_batch: 4
+  grad_accum: 8
+
+budget:
+  expected_params: 491520000
+  min: 200000000
+  max: 500000000
+  tolerance_pct: 2.0
+
+acceptance:
+  spec: docs/spec/component-model.md
+  nfr: docs/spec/nfr.md

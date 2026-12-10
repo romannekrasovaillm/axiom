@@ -1,0 +1,51 @@
+# ADR-001: параметрическая точка семейства. Единственный вход обучения (AD-8).
+# Бюджет посчитан по формуле params = V*d + L*(2d^2 + 2*d*d_kv + 3*d*h), d_kv = n_kv_heads*head_dim:
+#   49152*1024 + 16*(2*1024^2 + 2*1024*256 + 3*1024*2816) = 50 331 648 + 16*11 272 192 = 230 686 720
+model_id: cmp-240m
+class: family                 # family | skeleton
+family_version: 1
+role: component               # component | decision
+
+arch:
+  type: decoder_only
+  d_model: 1024
+  n_layers: 16
+  n_heads: 16
+  head_dim: 64
+  n_kv_heads: 4               # GQA: 4 KV-головы на 16 Q-голов
+  ffn_hidden: 2816
+  ffn_activation: swiglu
+  norm: rmsnorm
+  norm_eps: 1.0e-5
+  pos_emb: rope
+  rope_theta: 10000.0
+  tie_embeddings: true
+  bias: false
+  max_seq_len: 4096
+  dropout: 0.0
+  dtype: bfloat16
+
+tokenizer:
+  source: inherited           # inherited | own-bpe (ADR-002, AD-9)
+  vocab_size: 49152
+  # repo/revision наследуются из base-манифеста; sha256 словаря фиксируется в артефакте (AD-7)
+
+init:
+  track: continue_pretrain    # continue_pretrain | scratch (ADR-002)
+  base:
+    checkpoint: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — конкретный чекпойнт, ревизия и размер]"
+    license: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — только лицензия, допускающая производные артефакты в контуре]"
+  retention:
+    enabled: true
+    mix_share_min: 0.10       # доля данных базового распределения в смеси
+    kl_anchor: true
+
+budget:
+  expected_params: 230686720
+  min: 200000000
+  max: 500000000
+  tolerance_pct: 2.0
+
+acceptance:
+  spec: docs/spec/component-model.md
+  nfr: docs/spec/nfr.md

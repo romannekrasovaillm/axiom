@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slm-components.local/specs/decision-envelope.schema.json",
+  "title": "Конверт решения (AD-2, AD-4, AD-6)",
+  "description": "Единственная форма ответа наружу для всех поверхностей: systemone, ресурс decisions, OpenAI-фасад. Обязательные поля опустить нельзя.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id", "decision_type", "status", "decision", "abstain",
+    "probabilities", "confidence", "margin", "noul_probability",
+    "reason_code", "evidence_refs",
+    "policy_version", "model_version", "schema_version",
+    "decision_path", "mode", "latency_ms", "trace_id", "audit_seq"
+  ],
+  "properties": {
+    "decision_id": { "type": "string", "format": "uuid", "description": "Идентичность решения; повтор с тем же Idempotency-Key возвращает тот же id" },
+    "decision_type": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$", "description": "Тип решения из политики; определяет разрешённый набор кандидатов" },
+    "status": { "type": "string", "enum": ["ok", "escalated", "unavailable"], "description": "unavailable — отказ модели/рантайма; разрешающего дефолта нет (AD-4)" },
+    "decision": { "type": ["string", "null"], "description": "id кандидата или null при abstain/escalated/unavailable" },
+    "abstain": { "type": "boolean", "description": "noul_probability >= порога из калибровки либо результат guard" },
+    "probabilities": {
+      "type": "object",
+      "description": "Распределение по кандидатам запроса; при abstain/unavailable может быть пустым",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 },
+      "propertyNames": { "type": "string", "minLength": 1 }
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "top-1 вероятность (калиброванная)" },
+    "margin": { "type": "number", "minimum": 0, "maximum": 1, "description": "top1 − top2" },
+    "noul_probability": { "type": "number", "minimum": 0, "maximum": 1 },
+    "reason_code": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$", "description": "Код из закрытого перечня; reason собирается шаблоном, текст модели в reason не попадает (AD-6)" },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Ссылки на поля входа/политики, использованные решением; без персональных данных"
+    },
+    "policy_version": { "type": "string", "minLength": 1 },
+    "model_version": { "type": "string", "pattern": "^[a-z0-9._-]+@[0-9a-f]{12}$", "description": "model_id@sha256[:12] — контентный хеш артефакта (AD-7)" },
+    "schema_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "decision_path": { "type": "string", "enum": ["policy_only", "model", "model+guard"], "description": "Кто произвёл решение фактически" },
+    "mode": { "type": "string", "enum": ["shadow", "block-only", "enforce"] },
+    "latency_ms": { "type": "number", "minimum": 0 },
+    "trace_id": { "type": "string", "minLength": 8 },
+    "audit_seq": { "type": "integer", "minimum": 0, "description": "Позиция в append-only журнале; hash-цепочка (seq, prev_hash, hash) проверяема" },
+    "audit_prev_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "ok" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "decision": { "type": "string" },
+          "probabilities": { "minProperties": 1 }
+        },
+        "required": ["decision"]
+      }
+    },
+    {
+      "if": { "properties": { "abstain": { "const": true } }, "required": ["abstain"] },
+      "then": { "properties": { "decision": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["unavailable", "escalated"] } }, "required": ["status"] },
+      "then": { "properties": { "decision": { "type": "null" } } }
+    }
+  ]
+}

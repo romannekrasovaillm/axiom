@@ -1,0 +1,30 @@
+# Данные, веса и прогоны — вне git (AD-7: в git только манифесты с хешами)
+data/**
+!data/README.md
+artifacts/
+runs/
+checkpoints/
+*.safetensors
+*.ckpt
+*.bin
+*.pt
+*.gguf
+*.log
+
+# Окружение
+.venv/
+__pycache__/
+*.pyc
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
+
+# Секреты (ключи только из окружения)
+.env
+*.env
+*credentials*
+
+# Редакторы / ОС
+.idea/
+.vscode/
+.DS_Store

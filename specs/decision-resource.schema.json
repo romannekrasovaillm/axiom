@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slm-components.local/specs/decision-resource.schema.json",
+  "title": "Решение как ресурс (Google-стиль: resource-oriented, etag, google.rpc.Status)",
+  "description": "Форма поверхности POST/GET /v1/projects/{project}/decisions[/{decision_id}] (ADR-003). Поля ресурса — надмножество конверта решения: конверт встраивается как result.",
+  "$defs": {
+    "rpcStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": { "type": "integer", "description": "Канонический код google.rpc.Code: 0 OK, 3 INVALID_ARGUMENT, 4 DEADLINE_EXCEEDED, 8 RESOURCE_EXHAUSTED, 9 FAILED_PRECONDITION, 13 INTERNAL, 14 UNAVAILABLE" },
+        "message": { "type": "string" },
+        "details": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+      }
+    },
+    "decisionResource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "etag", "createTime", "decisionType", "state"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^projects/[a-z0-9-]+/decisions/[0-9a-f-]{36}$" },
+        "etag": { "type": "string", "minLength": 1, "description": "Меняется при любой компенсации/изменении состояния решения" },
+        "createTime": { "type": "string", "format": "date-time" },
+        "decisionType": { "type": "string" },
+        "state": { "type": "string", "enum": ["ACTIVE", "ESCALATED", "UNAVAILABLE", "COMPENSATED"] },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+        "idempotencyKey": { "type": "string" },
+        "result": { "$ref": "https://slm-components.local/specs/decision-envelope.schema.json" },
+        "compensation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "compensatesDecisionId": { "type": "string", "format": "uuid" },
+            "reasonCode": { "type": "string" },
+            "createTime": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decisionResource"],
+  "properties": {
+    "decisionResource": { "$ref": "#/$defs/decisionResource" },
+    "status": { "$ref": "#/$defs/rpcStatus" }
+  }
+}

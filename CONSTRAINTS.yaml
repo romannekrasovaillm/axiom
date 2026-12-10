@@ -1,0 +1,176 @@
+# CONSTRAINTS.yaml — fitness-функции репозитория slm-components.
+#
+# Прогон:  fitness_check path=slm-components no_exec=true
+# Схема:   constraints:; severity critical|high → error (exit 1), medium → warn.
+# Обход пропускает .git, node_modules, dist, __pycache__, .arch-handoff.
+#
+# Здесь зафиксированы инварианты АРТЕФАКТОВ, существующих сейчас (спайн, ADR, спеки,
+# конфиги, схемы, политики). Правила на код (бюджет параметров по модулю, guard-монотонность,
+# fail-safe, хеш-цепочка аудита) добавляются пакетом walking skeleton вместе с кодом —
+# см. .arch-handoff/TASK.md.
+
+constraints:
+  # --- AD-1: бюджет параметров объявлен и полоса зафиксирована -----------------
+  - id: C-1
+    name: model_budget_declared
+    type: each_file_must_contain
+    glob: "configs/model/*.yaml"
+    pattern: "expected_params:\\s*[0-9]+"
+    severity: critical
+
+  - id: C-2
+    name: model_class_declared
+    type: each_file_must_contain
+    glob: "configs/model/*.yaml"
+    pattern: "class:\\s*(family|skeleton)"
+    severity: critical
+
+  - id: C-3
+    name: family_budget_band
+    type: each_file_must_contain
+    glob: "configs/model/{cmp,dec}-*.yaml"
+    pattern: "min:\\s*200000000"
+    severity: high
+
+  # --- AD-9: единый токенизатор объявлен в каждом конфиге ----------------------
+  - id: C-4
+    name: tokenizer_source_declared
+    type: each_file_must_contain
+    glob: "configs/model/*.yaml"
+    pattern: "source:\\s*(inherited|own-bpe)"
+    severity: critical
+
+  # --- AD-2: конверт решения содержит обязательные поля ------------------------
+  - id: C-5
+    name: envelope_has_typed_decision_fields
+    type: must_contain
+    glob: "specs/decision-envelope.schema.json"
+    pattern: "noul_probability[\\s\\S]*reason_code[\\s\\S]*decision_path"
+    severity: critical
+
+  - id: C-6
+    name: envelope_has_versions
+    type: must_contain
+    glob: "specs/decision-envelope.schema.json"
+    pattern: "policy_version[\\s\\S]*model_version[\\s\\S]*schema_version"
+    severity: critical
+
+  # --- AD-6: аудит присутствует в контракте -----------------------------------
+  - id: C-7
+    name: envelope_has_audit_chain
+    type: must_contain
+    glob: "specs/decision-envelope.schema.json"
+    pattern: "audit_seq[\\s\\S]*audit_prev_hash"
+    severity: critical
+
+  # --- AD-5: пороги только с калибровкой --------------------------------------
+  - id: C-8
+    name: policies_declare_calibration
+    type: each_file_must_contain
+    glob: "policies/*.yaml"
+    pattern: "calibration_report:"
+    severity: critical
+
+  - id: C-9
+    name: policies_declare_threshold_source
+    type: each_file_must_contain
+    glob: "policies/*.yaml"
+    pattern: "threshold_source:\\s*(calibrated|pending_calibration)"
+    severity: critical
+
+  # --- AD-8: обучение задаётся конфигом --------------------------------------
+  - id: C-10
+    name: train_configs_have_seed
+    type: each_file_must_contain
+    glob: "configs/train/*.yaml"
+    pattern: "seed:\\s*[0-9]+"
+    severity: critical
+
+  - id: C-11
+    name: train_configs_have_data_manifest
+    type: each_file_must_contain
+    glob: "configs/train/*.yaml"
+    pattern: "manifest:\\s*\\S+"
+    severity: critical
+
+  # --- AD-7: данные и веса вне git -------------------------------------------
+  - id: C-12
+    name: gitignore_excludes_artifacts
+    type: must_contain
+    glob: ".gitignore"
+    pattern: "artifacts/"
+    severity: critical
+
+  - id: C-13
+    name: gitignore_excludes_weights
+    type: must_contain
+    glob: ".gitignore"
+    pattern: "\\*\\.safetensors"
+    severity: critical
+
+  - id: C-14
+    name: data_dir_documented
+    type: file_exists
+    path: "data/README.md"
+    severity: critical
+
+  # --- Артефакты дисциплины существуют ---------------------------------------
+  - id: C-15
+    name: spine_present
+    type: file_exists
+    path: "ARCHITECTURE-SPINE.md"
+    severity: critical
+
+  - id: C-16
+    name: adr_dir_present
+    type: file_exists
+    path: "docs/adr"
+    severity: critical
+
+  - id: C-17
+    name: decision_spec_present
+    type: file_exists
+    path: "docs/spec/decision-model.md"
+    severity: critical
+
+  - id: C-18
+    name: component_spec_present
+    type: file_exists
+    path: "docs/spec/component-model.md"
+    severity: critical
+
+  - id: C-19
+    name: nfr_spec_present
+    type: file_exists
+    path: "docs/spec/nfr.md"
+    severity: critical
+
+  - id: C-20
+    name: schemas_present
+    type: file_exists
+    path: "specs/systemone.schema.json"
+    severity: critical
+
+  # --- Гигиена: заглушки и секреты -------------------------------------------
+  # [ТРЕБУЕТ ПРОВЕРКИ] — допустимый маркер непроверенной гипотезы; TODO/TBD — нет.
+  - id: C-21
+    name: no_stubs_in_artifacts
+    type: must_not_contain
+    glob: "{ARCHITECTURE-SPINE.md,README.md,docs/**/*.md,configs/**/*.yaml,specs/*.json,policies/*.yaml}"
+    pattern: "\\b(TODO|TBD|FIXME|XXX)\\b"
+    severity: high
+
+  - id: C-22
+    name: no_secrets_in_artifacts
+    type: must_not_contain
+    glob: "{ARCHITECTURE-SPINE.md,README.md,docs/**/*.md,configs/**/*.yaml,specs/*.json,policies/*.yaml}"
+    pattern: "(api[_-]?key|secret|password|token)\\s*[:=]\\s*['\"]?[A-Za-z0-9_\\-]{12,}"
+    severity: critical
+
+  # --- Свежесть живых артефактов ---------------------------------------------
+  - id: C-23
+    name: nfr_spec_fresh
+    type: max_age
+    path: "docs/spec/nfr.md"
+    max_age_days: 180
+    severity: medium

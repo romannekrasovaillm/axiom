@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slm-components.local/specs/systemone.schema.json",
+  "title": "Jev-класс (System One): state + questions → answers",
+  "description": "Каноническая поверхность DEC. Форма перенесена из работающего протокола experiments/qwen-code-jev-gate (docs/specs/jev-gate-spec.md). Вендорский API вне контура.",
+  "$defs": {
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instructions"],
+      "properties": {
+        "type": { "type": "string", "enum": ["choice", "noul", "score"] },
+        "instructions": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "criteria": {
+          "description": "Для choice — словарь кандидат→описание; для score — список уровней шкалы",
+          "oneOf": [
+            { "type": "object", "additionalProperties": { "type": ["string", "null"] }, "minProperties": 2, "maxProperties": 32 },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        }
+      }
+    },
+    "answerChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "choice", "probabilities", "confidence"],
+      "properties": {
+        "type": { "const": "choice" },
+        "choice": { "type": "string" },
+        "probabilities": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }, "minProperties": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "margin": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "answerNoul": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "noul"],
+      "properties": {
+        "type": { "const": "noul" },
+        "noul": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "answerScore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "score", "confidence"],
+      "properties": {
+        "type": { "const": "score" },
+        "score": { "type": "number" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["state", "questions"],
+  "properties": {
+    "state": {
+      "description": "Минимизированный вход по белому списку полей (AD-6): без транскриптов, содержимого файлов и персональных данных. Передаётся строкой или структурой; редакция секретов — до модели.",
+      "oneOf": [{ "type": "string", "maxLength": 32768 }, { "type": "object", "maxProperties": 64 }]
+    },
+    "questions": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/question" }
+    },
+    "decision_type": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+    "mode": { "type": "string", "enum": ["shadow", "block-only", "enforce"], "default": "shadow" },
+    "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 128 }
+  }
+}

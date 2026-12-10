@@ -1,0 +1,67 @@
+# ADR-001/ADR-003: решающая модель семейства. Единственный вход обучения (AD-8).
+# Бюджет: 49152*1152 + 20*(2*1152^2 + 2*1152*384 + 3*1152*3072)
+#       = 56 623 104 + 20*14 155 776 = 339 738 624
+# Головы — не отдельные модели: они добавляют пренебрежимо малый хвост и не меняют бюджет полосы.
+model_id: dec-340m
+class: family
+family_version: 1
+role: decision
+
+arch:
+  type: decoder_only
+  d_model: 1152
+  n_layers: 20
+  n_heads: 18
+  head_dim: 64
+  n_kv_heads: 6
+  ffn_hidden: 3072
+  ffn_activation: swiglu
+  norm: rmsnorm
+  norm_eps: 1.0e-5
+  pos_emb: rope
+  rope_theta: 10000.0
+  tie_embeddings: true
+  bias: false
+  max_seq_len: 4096
+  dropout: 0.0
+  dtype: bfloat16
+
+tokenizer:
+  source: inherited           # тот же словарь, что у семейства (AD-9)
+  vocab_size: 49152
+
+init:
+  track: continue_pretrain
+  base:
+    checkpoint: "[ТРЕБУЕТ ПРОВЕРКИ: A0 — база в полосе 200–500M с допустимой лицензией]"
+    license: "[ТРЕБУЕТ ПРОВЕРКИ: A0]"
+  warm_start_from: cmp-240m   # опционально: инициализация из компонентной базы (ADR-002)
+
+heads:
+  choice:
+    type: conditional_loglik  # скоринг кандидата LM-головой; новых параметров не требует
+    serialize: canonical_choice_v1
+    length_norm: true
+  noul:
+    type: binary              # «ни один из перечисленных» / OOD
+    pool: last_token
+  score:
+    type: regression
+    range: [0, 100]
+    calibration: isotonic
+
+serving_contract:
+  max_choices: 32             # стоимость скоринга линейна по числу кандидатов (ADR-003)
+  surfaces: [systemone, decision_resource, openai_compat]
+  modes: [shadow, block-only, enforce]   # enforce — только по decision_type и после калибровки (AD-5)
+
+budget:
+  expected_params: 339738624
+  min: 200000000
+  max: 500000000
+  tolerance_pct: 2.0
+
+acceptance:
+  spec: docs/spec/decision-model.md
+  nfr: docs/spec/nfr.md
+  quality: evals/decision-quality.json

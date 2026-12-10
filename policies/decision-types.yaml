@@ -1,0 +1,50 @@
+# Политика типов решений. Версионируемый SSOT поведения (ADR-004).
+# Пороги: только после калибровки на своём корпусе (AD-5). Новый порог без calibration_report не проходит fitness C-5.
+policy_version: p-2026.12.1
+owner: solution-architect
+scope: dec-v1
+
+defaults:
+  mode: shadow                 # shadow → block-only → enforce (только по decision_type, AD-5)
+  guard:
+    require_schema_valid: true
+    reason_template: reason_code  # reason собирается шаблоном, текст модели не используется (AD-6)
+
+decision_types:
+  docs.route:
+    description: "Маршрутизация входящего документа в очередь обработки"
+    choices: [fast, manual, reject]
+    mode: shadow
+    thresholds:
+      confidence: 0.80
+      noul: 0.35
+      temperature: 1.00
+    threshold_source: pending_calibration   # calibrated — только после reliability curve на calib-сплите
+    calibration_report: evals/decision-quality.json#/reliability
+    require_evidence_refs: false
+    guard:
+      - id: G-DOCS-1
+        rule: candidate_in_choices
+      - id: G-DOCS-2
+        rule: confidence_below_threshold_to_abstain
+
+  intake.classify:
+    description: "Тип обращения в канал обслуживания"
+    choices: [payment, statement, claim, other]
+    mode: block-only            # может только эскалировать, разрешающего исхода нет (AD-3)
+    thresholds:
+      confidence: 0.85
+      noul: 0.40
+      temperature: 1.05
+    threshold_source: pending_calibration
+    calibration_report: evals/decision-quality.json#/reliability
+    require_evidence_refs: true   # решения с последствиями ссылаются на поля входа
+    guard:
+      - id: G-INT-1
+        rule: candidate_in_choices
+      - id: G-INT-2
+        rule: evidence_refs_required_when_high_risk
+      - id: G-INT-3
+        rule: noul_above_threshold_to_abstain
+
+# Запрещено: повышение решения моделью, пороги без отчёта, enforce без пилота и решения человека.

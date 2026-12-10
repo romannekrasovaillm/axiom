@@ -1,0 +1,52 @@
+# Walking skeleton, трек 2а (ADR-002): обучение с нуля на срезе корпуса.
+# Все гиперпараметры — здесь; в коде значений по умолчанию, влияющих на результат, нет (AD-8).
+run_id: skeleton-pretrain-v1
+model_config: configs/model/skeleton-32m.yaml
+seed: 1337
+
+data:
+  manifest: data/manifests/skeleton-corpus.yaml   # манифест + sha256 шардов, данные вне git (AD-7)
+  tokenizer_train_tokens: 20000000                # бюджет обучения BPE (V=16384)
+  max_tokens: 200000000                           # ≈ 6 токенов/параметр: хватает для доказательства пайплайна
+  seq_len: 512
+  val_share: 0.02
+
+optimizer:
+  name: adamw
+  lr: 6.0e-4
+  betas: [0.9, 0.95]
+  weight_decay: 0.1
+  grad_clip: 1.0
+  schedule: cosine
+  warmup_ratio: 0.02
+
+batching:
+  micro_batch: 16
+  grad_accum: 2
+  precision: bfloat16
+
+runtime:
+  device: cuda
+  attention: "[ТРЕБУЕТ ПРОВЕРКИ: A4 — flash-attention/SDPA выбирается по замеру на целевом стенде]"
+  gradient_checkpointing: false
+  deterministic: true            # seed + deterministic-флаги; битовая воспроизводимость между стендами не обещается
+
+checkpoint:
+  every_n_steps: 200
+  keep_last: 2
+  out_dir: artifacts/skeleton-32m         # вне git (AD-7)
+
+eval:
+  every_n_steps: 200
+  suite: [loss_val, decision-quality-smoke, determinism-smoke]
+  report: evals/nfr-report.json
+
+acceptance:
+  gate: A4
+  criteria:
+    - "параметр-бюджет в пределах ±2 % от 31 981 568 (AD-1)"
+    - "все три поверхности отдают конверт, валидный по specs/decision-envelope.schema.json (AD-2)"
+    - "guard монотонен: тест «policy deny поверх model» проходит (AD-3)"
+    - "недоступность модели даёт status=unavailable, а не решение (AD-4)"
+    - "audit hash-chain сходится, персональных данных в записи нет (AD-6)"
+    - "эндпоинт считается обученным: p95 латентности скоринга зафиксирован в отчёте"

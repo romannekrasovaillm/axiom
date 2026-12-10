@@ -336,3 +336,31 @@ constraints:
     glob: "docs/spec/arch-specialist-tools.md"
     pattern: "readout"
     severity: high
+
+  # --- AD-16 / ADR-009: обучение DEC воспроизводимо и без skew ----------------
+  - id: C-45
+    name: dec_train_declares_objective_and_readout
+    type: each_file_must_contain
+    glob: "configs/train/dec-*.yaml"
+    pattern: "readout_code:"
+    severity: critical
+
+  - id: C-46
+    name: dec_train_declares_noul_share
+    type: each_file_must_contain
+    glob: "configs/train/dec-*.yaml"
+    pattern: "noul_share_min:"
+    severity: critical
+
+  - id: C-47
+    name: decision_example_schema_present
+    type: file_exists
+    path: "specs/decision-example.schema.json"
+    severity: critical
+
+  - id: C-48
+    name: dec_train_calibrates_on_separate_split
+    type: each_file_must_contain
+    glob: "configs/train/dec-*.yaml"
+    pattern: "split: calib"
+    severity: critical

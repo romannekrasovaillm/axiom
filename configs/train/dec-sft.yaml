@@ -1,30 +1,40 @@
-# Обучение DEC: головы choice (через LM-голову), noul, score (ADR-003).
-# Калибровочный сплит отделён от test — иначе пороги нельзя снимать (AD-5).
-run_id: dec-340m-sft-v1
+# Обучение DEC по ADR-009: цель на метке или скоринг кандидатов, noul в данных,
+# калибровка после обучения на отдельном сплите, запрет train/serve skew.
+run_id: dec-340m-sft-v2
 model_config: configs/model/dec-340m.yaml
 seed: 20261210
 
+objective:
+  mode: canonical_choice          # canonical_choice | label_token_ce (ADR-009 D3; в одном артефакте — только одна)
+  label_map:
+    id: d1-12-labels-v1           # обязателен при label_token_ce; попадает в manifest и provenance
+    canonical_form: bare          # bare | leading_space | bracketed
+    single_token_required: true   # валидатор билдера данных (ADR-009 D4)
+  readout_code: src/slm_components/decision/scoring.py   # ОДНА функция чтения для обучения и сервера (D8)
+  answer_position: explicit       # позиция метки вычисляется шаблоном, не `logits[:, -1]`
+
 data:
-  manifest: data/manifests/dec-sft.yaml
-  mixture:
-    choice: 0.60
-    noul: 0.20            # «ни один из перечисленных» + OOD-срез
-    score: 0.20
+  manifest: data/manifests/dec-sft-v2.yaml
+  example_schema: specs/decision-example.schema.json
+  noul_share_min: 0.15            # без примеров отказа канал noul не обучается (D5)
+  soft_targets:
+    enabled: true
+    source: annotator_agreement   # не «на глаз» (D9)
   splits:
     train: 0.70
-    calib: 0.15           # reliability curve и пороги — только здесь
-    test: 0.15            # приёмка — только здесь, никогда в обучении
-  canonical_choice: canonical_choice_v1   # фиксированная сериализация кандидата (ADR-003)
-  max_choices: 32
+    calib: 0.15                   # temperature scaling ТОЛЬКО здесь (D6)
+    test: 0.15                    # test обязан содержать source: real либо frozen
+  split_by: family_id             # сплиты режутся по семьям (D7)
 
 losses:
-  choice: cross_entropy_over_candidates
+  choice: cross_entropy           # при canonical_choice — по кандидатам, при label_token_ce — по токену метки
   noul: binary_cross_entropy
   score: l1
+  aux_scoring_rule: null          # log-loss/Brier допустим малым весом с контролем ECE на calib
 
 optimizer:
   name: adamw
-  lr: 1.0e-4
+  lr: 1.0e-4                      # ниже претрейна (ADR-009)
   betas: [0.9, 0.95]
   weight_decay: 0.01
   grad_clip: 1.0
@@ -42,14 +52,21 @@ checkpoint:
   out_dir: artifacts/dec-340m
 
 calibration:
-  method: isotonic
+  method: temperature_scaling
+  split: calib
   bins: 10
-  report: evals/decision-quality.json     # ece, reliability curve, пороги confidence/noul
+  metrics: [ece, brier, reliability_curve]
+  report: evals/decision-training-report.json
+
+skew_check:
+  test: V-12                      # сверка CE через серверный readout
+  tolerance: 1.0e-5
 
 acceptance:
   gate: A4
   criteria:
-    - "ECE ≤ 0,05 на calib-сплите, пороги зафиксированы в policies/*.yaml с calibration_report (AD-5)"
-    - "согласие с золотым набором не ниже согласованного порога на test-сплите"
-    - "precision(abstain) ≥ 0,80, recall(abstain) ≥ 0,70 на OOD-срезе"
-    - "детерминизм: mismatch_rate = 0 % при повторном прогоне (ADR-003 AS-2)"
+    - "V-12: skew_ce_delta <= 1e-5 (серверный readout = обучающая цель)"
+    - "ECE <= 0,05 на calib и на реальном срезе; Brier в отчёте"
+    - "noul: precision >= 0,80, recall >= 0,70 на OOD-срезе"
+    - "rejected_examples по однотокенности меток = 0 к моменту обучения"
+    - "test не синтетический: source in {real, frozen}"

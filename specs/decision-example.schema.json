@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slm-components.local/specs/decision-example.schema.json",
+  "title": "Пример decision-датасета (choice / score / noul)",
+  "description": "Единица обучения и оценки decision-модели. Собирается детерминированным билдером; валидатор билдера проверяет, что метка — один токен в канонической форме (ADR-009 D4), что soft_target нормирован, что noul-пример не имеет метки, и что семьи не пересекаются между сплитами (D7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "example_id", "family_id", "split", "state", "question", "answer", "provenance"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+    "example_id": { "type": "string", "pattern": "^[a-z0-9_.-]{4,64}$" },
+    "family_id": { "type": "string", "description": "Семья примеров (один шаблон/источник). Сплиты режутся по семьям, не по записям" },
+    "split": { "type": "string", "enum": ["train", "calib", "test", "frozen"] },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "features": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] }, "description": "Структурные признаки (длина, наличие diff, число сервисов и т.п.)" }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text", "options"],
+      "properties": {
+        "type": { "type": "string", "enum": ["choice", "score"] },
+        "text": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{1,63}$" },
+              "label": { "type": "string", "maxLength": 120, "description": "Текст метки для человека; в модель идёт каноническая сериализация, а не этот текст произвольно" },
+              "description": { "type": "string", "maxLength": 400 }
+            }
+          }
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["choice", "score", "noul"] },
+        "label_id": { "type": ["string", "null"], "description": "null допустим только при type=noul" },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "soft_target": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }, "description": "Распределение по option.id; сумма 1.0 ±1e-6; источник — согласие аннотаторов, а не выдумка" },
+        "noul": { "type": "boolean", "description": "Истина, если ни один вариант не подходит (канал abstain)" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "noul" } }, "required": ["type"] }, "then": { "properties": { "label_id": { "type": "null" } } } },
+        { "if": { "properties": { "type": { "const": "choice" } }, "required": ["type"] }, "then": { "properties": { "label_id": { "type": "string" } }, "required": ["label_id"] } }
+      ]
+    },
+    "label_map": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Обязателен при обучении с целью label_token_ce (ADR-009 D3–D4)",
+      "properties": {
+        "version": { "type": "string" },
+        "tokens": { "type": "object", "additionalProperties": { "type": "string" }, "description": "option.id → строка метки в канонической форме; каждая обязана токенизироваться ровно в один id" },
+        "canonical_form": { "type": "string", "enum": ["bare", "leading_space", "bracketed"] }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "type": "string", "enum": ["synthetic", "real", "public"], "description": "test обязан содержать real или frozen; синтетический test не доказывает калибровку (ADR-009 D9)" },
+        "generator_model": { "type": "string" },
+        "generator_version": { "type": "string" },
+        "annotator_agreement": { "type": "number", "minimum": 0, "maximum": 1 },
+        "note": { "type": "string", "maxLength": 240 }
+      }
+    }
+  }
+}

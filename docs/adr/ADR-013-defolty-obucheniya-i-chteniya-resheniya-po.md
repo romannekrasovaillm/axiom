@@ -81,25 +81,31 @@
 
 ```yaml
 assumptions:
+  # Допущение = условие, при котором решение верно. Его опровержение — сигнал пересмотреть D-пункт, а не дефект модели.
   - id: AS-1
-    statement: "Приёмочный ECE калиброванной модели на real-срезе не превышает 0,05"
+    statement: "На доступном (синтетическом) срезе ECE калиброванной модели выше порога 0,05 — публикация артефакта запрещена (D4)"
     kind: measurable
-    source: evals/decision-training-report.json#/ece
-    threshold: { op: "<=", value: 0.05 }
-    review_by: 2027-06-30
+    source: evals/decision-quality.json#/ece
+    threshold: { op: ">", value: 0.05 }
+    review_by: 2027-03-31
   - id: AS-2
-    statement: "Согласие двух чтений (heads против logprob) не ниже 85 % на обученном чекпоинте"
+    statement: "Согласие heads- и logprob-readout ниже 85 % на текущем чекпоинте — чтение остаётся одно (D3)"
     kind: measurable
     source: evals/parity-report.json#/within_pytorch/readout_agreement_pct
-    threshold: { op: ">=", value: 85 }
-    review_by: 2027-06-30
+    threshold: { op: "<", value: 85 }
+    review_by: 2027-03-31
   - id: AS-3
-    statement: "Манифест корпуса оценивает токены по BPE с расхождением менее 5 % от замера"
+    statement: "Манифест корпуса расходится с замером по BPE более чем на 5 % — бюджет обучения по манифесту считать нельзя (CORP-1)"
     kind: measurable
     source: evals/corpus-report.json#/token_budget/manifest_overstates_by_pct
-    threshold: { op: "<", value: 5 }
+    threshold: { op: ">", value: 5 }
     review_by: 2027-03-31
   - id: AS-4
+    statement: "Публикация артефакта и приёмочный прогон возможны только при наличии real/frozen среза, выданного владельцем домена (D5)"
+    kind: qualitative
+    evidence: "владелец домена не назначен; evals/README.md §1 (золотой набор — [ТРЕБУЕТ ПРОВЕРКИ: A1])"
+    review_by: 2027-01-31
+  - id: AS-5
     statement: "Стенд абляций — локальная RTX 4080 SUPER 16 GB; DGX Spark не используется по указанию владельца"
     kind: qualitative
     evidence: "указание пользователя 2026-12-10; evals/parity-report.json#/device"

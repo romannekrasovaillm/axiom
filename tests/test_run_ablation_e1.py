@@ -102,3 +102,108 @@ def test_only_selects_requested_points_and_keeps_grid_size(runner, capsys) -> No
     assert "точек 2" in out
     assert "wsd-adamw-lr6e-4" in out and "muon-lr6e-4" in out
     assert "cosine-adamw-lr6e-4" not in out
+
+
+def test_with_seed_reuses_base_seed_and_derives_others(runner, tmp_path: Path) -> None:
+    corpus = (ROOT / "data/manifests/e1-corpus.yaml").resolve()
+    cfg_path = ROOT / "configs/ablations/e1/cosine-adamw-lr6e-4.yaml"
+    meta = runner.point_meta(cfg_path, corpus)
+
+    same_cfg, same_meta = runner.with_seed(cfg_path, meta, 1337, corpus)
+    assert same_cfg == cfg_path
+    assert same_meta["point_base"] == "cosine-adamw-lr6e-4"
+    assert same_meta["seed"] == 1337
+
+    derived_cfg, derived_meta = runner.with_seed(cfg_path, meta, 2024, corpus)
+    assert derived_cfg != cfg_path
+    derived = yaml.safe_load(derived_cfg.read_text(encoding="utf-8"))
+    base = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    assert derived["seed"] == 2024
+    assert derived["run_id"].endswith("-s2024")
+    assert derived["checkpoint"]["out_dir"].endswith("-s2024")
+    assert derived["eval"]["report"].endswith("-s2024.json")
+    # гиперпараметры и данные — из исходного конфига (AD-8)
+    assert derived["optimizer"] == base["optimizer"]
+    assert derived["training"] == base["training"]
+    assert derived["data"] == base["data"]
+    assert derived_meta["point_base"] == "cosine-adamw-lr6e-4"
+    assert derived_meta["seed"] == 2024
+    assert derived_meta["name"] == "cosine-adamw-lr6e-4-s2024"
+
+
+def test_dry_run_expands_points_over_requested_seeds(runner, capsys) -> None:
+    rc = runner.main(
+        ["--dry-run", "--only", "cosine-adamw-qknorm", "--seeds", "1337,2024,7"]
+    )
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "точек 3" in out
+    assert "cosine-adamw-qknorm-s2024" in out and "cosine-adamw-qknorm-s7" in out
+    assert "out=" in out
+
+
+def _seed_row(point: str, point_base: str, val_loss: float, seed: int) -> dict:
+    return {
+        "point": point,
+        "point_base": point_base,
+        "status": "ok",
+        "val_loss": val_loss,
+        "tokens_seen": 100_000_000,
+        "seed": seed,
+    }
+
+
+def test_seed_aggregate_reports_noise_and_significance(runner) -> None:
+    noisy = [
+        _seed_row("base", "base", 4.700, 1337),
+        _seed_row("base", "base", 4.710, 2024),
+        _seed_row("base", "base", 4.695, 7),
+        _seed_row("qk", "qk", 4.695, 1337),
+        _seed_row("qk", "qk", 4.705, 2024),
+        _seed_row("qk", "qk", 4.690, 7),
+    ]
+    block = runner.seed_aggregate(noisy, "base")
+    assert block["groups"]["base"]["n"] == 3
+    assert block["comparisons"]["qk"]["significant_2sigma"] is False
+
+    clear = [
+        _seed_row("base", "base", 4.700, 1337),
+        _seed_row("base", "base", 4.702, 2024),
+        _seed_row("base", "base", 4.699, 7),
+        _seed_row("qk", "qk", 4.660, 1337),
+        _seed_row("qk", "qk", 4.662, 2024),
+        _seed_row("qk", "qk", 4.659, 7),
+    ]
+    block = runner.seed_aggregate(clear, "base")
+    assert block["comparisons"]["qk"]["significant_2sigma"] is True
+    assert block["comparisons"]["qk"]["delta_mean_pct"] < -0.5
+
+
+def test_verdict_names_noise_between_seeds(runner) -> None:
+    rows = [
+        _seed_row("base", "base", 4.700, 1337),
+        _seed_row("base", "base", 4.710, 2024),
+        _seed_row("base", "base", 4.695, 7),
+        _seed_row("qk", "qk", 4.695, 1337),
+        _seed_row("qk", "qk", 4.705, 2024),
+        _seed_row("qk", "qk", 4.690, 7),
+    ]
+    analysis = runner.analyse(rows, "base", min_tokens=100_000_000, points_total=6)
+    assert "в пределах разброса между сидами" in analysis["verdict"]
+    assert analysis["seed_check"]["groups"]["qk"]["n"] == 3
+
+
+def test_single_seed_keeps_point_level_verdict(runner) -> None:
+    rows = [_row("baseline", 4.70, 100_000_000), _row("muon", 4.65, 100_000_000)]
+    analysis = runner.analyse(rows, "baseline", min_tokens=100_000_000, points_total=2)
+    assert "seed_check" not in analysis
+    assert analysis["verdict"].startswith("E1 REJECTED")
+
+
+def test_done_points_skips_only_completed_with_full_budget(runner) -> None:
+    rows = [
+        _row("done", 4.70, 100_000_000),
+        _row("short", 4.70, 14_780_000),
+        {"point": "failed", "status": "failed", "val_loss": None, "tokens_seen": 0},
+    ]
+    assert runner.done_points(rows, 100_000_000) == {"done"}

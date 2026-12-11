@@ -122,6 +122,37 @@ def point_meta(cfg_path: Path, corpus_manifest: Path) -> dict:
     }
 
 
+def _seeded_config(cfg_path: Path, seed: int) -> Path:
+    """Производный конфиг для повторного сида: меняются только seed и адреса вывода.
+
+    Гиперпараметры и данные остаются из исходного конфига (AD-8); файл кладётся в
+    artifacts/, чтобы сетка в configs/ оставалась единственным источником истины.
+    """
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    stem = cfg_path.stem
+    cfg["seed"] = int(seed)
+    cfg["run_id"] = f"{cfg.get('run_id') or stem}-s{seed}"
+    cfg.setdefault("checkpoint", {})["out_dir"] = f"artifacts/e1/{stem}-s{seed}"
+    if isinstance(cfg.get("eval"), dict):
+        cfg["eval"]["report"] = f"evals/e1/{stem}-s{seed}.json"
+    out = ROOT / "artifacts" / "e1-seedconfigs" / f"{stem}-s{seed}.yaml"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return out
+
+
+def with_seed(cfg_path: Path, meta: dict, seed: int, corpus_manifest: Path) -> tuple[Path, dict]:
+    """Точка с данным сидом. Сид из конфига переиспользуется как есть (без перезаписи)."""
+    if int(seed) == int(meta["seed"]):
+        reused = dict(meta)
+        reused["point_base"] = meta["name"]
+        return cfg_path, reused
+    placed = _seeded_config(cfg_path, seed)
+    derived = point_meta(placed, corpus_manifest)
+    derived["point_base"] = meta["name"]
+    return placed, derived
+
+
 def run_point(cfg_path: Path, log_dir: Path, env: dict) -> int:
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"{cfg_path.stem}.log"
@@ -190,7 +221,76 @@ def collect_point(meta: dict, rc: int, log_dir: Path) -> dict:
     return row
 
 
+def seed_aggregate(results: list[dict], baseline: str) -> dict | None:
+    """Свести точки по базовому имени и сравнить средние между сидами (2σ).
+
+    Одна точка на конфигурацию не отличает выигрыш в десятые доли процента от
+    разброса между запусками. Блок появляется только если хотя бы у одной точки
+    больше одного сида — иначе возвращается None и вердикт остаётся точечным.
+    """
+    ok = [r for r in results if r.get("status") == "ok" and r.get("val_loss") is not None]
+    groups: dict[str, list[dict]] = {}
+    for r in ok:
+        groups.setdefault(r.get("point_base") or r["point"], []).append(r)
+    if not any(len(rows) > 1 for rows in groups.values()):
+        return None
+    stats: dict[str, dict] = {}
+    for name, rows in groups.items():
+        vals = [float(r["val_loss"]) for r in rows]
+        mean = sum(vals) / len(vals)
+        std = (sum((v - mean) ** 2 for v in vals) / (len(vals) - 1)) ** 0.5 if len(vals) > 1 else 0.0
+        stats[name] = {
+            "n": len(vals),
+            "seeds": sorted(int(r.get("seed") or 0) for r in rows),
+            "mean_val_loss": round(mean, 6),
+            "std_val_loss": round(std, 6),
+            "val_losses": [round(v, 6) for v in vals],
+        }
+    base = stats.get(baseline)
+    comparisons: dict[str, dict] = {}
+    if base and base["n"] > 1:
+        for name, s in stats.items():
+            if name == baseline or s["n"] < 2:
+                continue
+            delta = s["mean_val_loss"] - base["mean_val_loss"]
+            se = (
+                (s["std_val_loss"] ** 2) / s["n"] + (base["std_val_loss"] ** 2) / base["n"]
+            ) ** 0.5
+            comparisons[name] = {
+                "delta_mean_pct": round(100.0 * delta / base["mean_val_loss"], 3),
+                "std_err_pct": round(100.0 * se / base["mean_val_loss"], 3),
+                "significant_2sigma": bool(se > 0 and abs(delta) >= 2 * se),
+                "seeds": s["seeds"],
+            }
+    return {"baseline": baseline, "groups": stats, "comparisons": comparisons}
+
+
+def _seed_note(seed_block: dict) -> str | None:
+    comp = seed_block.get("comparisons") or {}
+    if not comp:
+        return None
+    n = max(g["n"] for g in seed_block["groups"].values())
+    best = min(comp, key=lambda k: comp[k]["delta_mean_pct"])
+    c = comp[best]
+    outcome = "значимо" if c["significant_2sigma"] else "в пределах разброса между сидами"
+    return (
+        f"Повторные сиды (до {n} на точку): {best} — разница средних "
+        f"{c['delta_mean_pct']}% против 2σ≈{round(2 * c['std_err_pct'], 3)}%, {outcome}."
+    )
+
+
 def analyse(results: list[dict], baseline: str, min_tokens: int, points_total: int) -> dict:
+    analysis = _analyse_core(results, baseline, min_tokens, points_total)
+    seed_block = seed_aggregate(results, baseline)
+    if seed_block:
+        analysis["seed_check"] = seed_block
+        note = _seed_note(seed_block)
+        if note:
+            analysis["verdict"] = (analysis.get("verdict", "") + " " + note).strip()
+    return analysis
+
+
+def _analyse_core(results: list[dict], baseline: str, min_tokens: int, points_total: int) -> dict:
     ok = [r for r in results if r["status"] == "ok"]
     base = next((r for r in ok if r["point"] == baseline), None)
     analysis: dict = {
@@ -258,6 +358,15 @@ def write_report(path: Path, report: dict) -> None:
     os.replace(tmp, path)
 
 
+def done_points(results: list[dict], min_tokens: int) -> set[str]:
+    """Точки, которые уже выполнены с достаточным бюджетом: их дозапуск не повторяет."""
+    return {
+        r["point"]
+        for r in results
+        if r.get("status") == "ok" and int(r.get("tokens_seen") or 0) >= min_tokens
+    }
+
+
 def merge_results(existing: list[dict], rows: list[dict]) -> list[dict]:
     """Слить результаты дозапуска с уже записанными: точка с тем же именем заменяется."""
     merged = [dict(r) for r in existing]
@@ -285,6 +394,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="доклеить результаты к уже существующему --out (дозапуск недостающих точек)",
     )
+    parser.add_argument(
+        "--seeds",
+        default="",
+        help="список сидов через запятую: каждая точка повторяется на каждом сиде "
+        "(сид из конфига переиспользуется, остальным строятся производные конфиги)",
+    )
     parser.add_argument("--top", type=int, default=0, help="взять первые N точек сетки")
     parser.add_argument("--dry-run", action="store_true", help="проверить конфиги и железо, не обучать")
     args = parser.parse_args(argv)
@@ -307,6 +422,19 @@ def main(argv: list[str] | None = None) -> int:
     picked = [meta for meta in all_metas if meta["name"] in selected]
     configs = [cfg for cfg, meta in zip(all_configs, all_metas) if meta["name"] in selected]
     metas = picked
+    seed_list = [int(part) for part in args.seeds.split(",") if part.strip()]
+    if seed_list:
+        expanded_configs: list[Path] = []
+        expanded_metas: list[dict] = []
+        for cfg_path, meta in zip(configs, metas):
+            for seed in seed_list:
+                derived_cfg, derived_meta = with_seed(cfg_path, meta, seed, corpus_manifest)
+                expanded_configs.append(derived_cfg)
+                expanded_metas.append(derived_meta)
+        configs, metas = expanded_configs, expanded_metas
+        total_points = len(metas)
+    else:
+        total_points = len(all_metas)
     device = pick_device(args.device_guard, args.dry_run)
     print(f"E1: точек {len(metas)}, GPU '{device['name']}', guard '{args.device_guard}'", flush=True)
     if args.dry_run:
@@ -352,7 +480,11 @@ def main(argv: list[str] | None = None) -> int:
         },
         "results": [],
         "analysis": {},
-        "resolution": {"points_total": len(all_metas), "points_done": 0, "seeds": 1},
+        "resolution": {
+            "points_total": total_points,
+            "points_done": 0,
+            "seeds": len(seed_list) if seed_list else 1,
+        },
     }
     previous_results: list[dict] = []
     if args.resume and report_path.is_file():
@@ -361,25 +493,29 @@ def main(argv: list[str] | None = None) -> int:
         report["results"] = [dict(r) for r in previous_results]
         report["resolution"]["points_done"] = len([r for r in previous_results if r.get("status") == "ok"])
         report["analysis"] = analyse(
-            report["results"], args.baseline, args.min_tokens_per_point, len(all_metas)
+            report["results"], args.baseline, args.min_tokens_per_point, total_points
         )
     write_report(report_path, report)
 
+    done = done_points(report["results"], args.min_tokens_per_point)
     for index, (cfg_path, meta) in enumerate(zip(configs, metas), start=1):
+        if meta["name"] in done:
+            print(f"[{index}/{len(metas)}] {meta['name']}: пропуск (уже выполнен)", flush=True)
+            continue
         print(f"[{index}/{len(metas)}] {meta['name']}", flush=True)
         rc = run_point(cfg_path, log_dir, env)
         row = collect_point(meta, rc, log_dir)
         report["results"] = merge_results(report["results"], [row])
         report["resolution"]["points_done"] = len([r for r in report["results"] if r["status"] == "ok"])
         report["analysis"] = analyse(
-            report["results"], args.baseline, args.min_tokens_per_point, len(all_metas)
+            report["results"], args.baseline, args.min_tokens_per_point, total_points
         )
         write_report(report_path, report)
         print(f"  status={row['status']} tokens={row.get('tokens_seen')} val={row.get('val_loss')}", flush=True)
 
     report = json.loads(report_path.read_text(encoding="utf-8"))
     report["finished_at"] = datetime.now(timezone.utc).isoformat()
-    report["analysis"] = analyse(report["results"], args.baseline, args.min_tokens_per_point, len(all_metas))
+    report["analysis"] = analyse(report["results"], args.baseline, args.min_tokens_per_point, total_points)
     write_report(report_path, report)
     print("ИТОГ: " + report["analysis"]["verdict"], flush=True)
     print(f"отчёт: {report_path}", flush=True)

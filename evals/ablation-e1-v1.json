@@ -1,6 +1,6 @@
 {
   "report_id": "ablation-e1-v1",
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "adr": "ADR-012 (политика приёма), ADR-013 D1 (дефолты обучения)",
   "runbook": "research/jev-jax/E1-RUNBOOK.md",
   "environment": {
@@ -13,7 +13,7 @@
     "cuda_visible_devices": "0"
   },
   "provenance": {
-    "code_commit": "80f5bd602e645086dc791abe5dc26445715374db",
+    "code_commit": "af4524e4c3b4a24c551a740d6e5a3af0e5308c48",
     "corpus_manifest": "/home/roman/jev-slm/data/manifests/e1-corpus.yaml",
     "corpus_manifest_sha256": "9bb52b9053c5155287ab7e85767a6e53ed17c0717a0e7d664b3e20e7d1bdce25",
     "corpus_id": "skeleton-corpus",
@@ -72,42 +72,6 @@
   "budget": {
     "min_tokens_per_point": 100000000,
     "points": [
-      {
-        "point": "cosine-adamw-lr1.2e-3",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "9e1c3fdb078d3094da517b18d3180e31c519f1a06b85083d1eeb7e5c8f25c756"
-      },
-      {
-        "point": "cosine-adamw-lr6e-4",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "6a1a9fb6533f61698c4310cdad8922a9209335665cc05dce692258c71ad69215"
-      },
-      {
-        "point": "cosine-adamw-qknorm-zloss",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "b34566a56cd24288878575ae5400da30cdd1547325675ba56c27bd53f66c6abe"
-      },
-      {
-        "point": "cosine-adamw-qknorm",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "2116498ecc9254c9762ad4fa53649e51cdb0b8debfeb4b0da2176dcc2d4d9965"
-      },
-      {
-        "point": "muon-lr1.2e-3",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "7926ba800f7b6bf3bfe58e8ebc5554e81b6d90978dd792c2cf8d102c4fd4ae28"
-      },
-      {
-        "point": "muon-lr6e-4",
-        "epochs": 3,
-        "max_steps": 6104,
-        "config_sha256": "32e34483488cda22364f7c17ba88ee27a794d04de6552c29a9cb119e43f7d8ec"
-      },
       {
         "point": "wsd-adamw-lr1.2e-3",
         "epochs": 3,
@@ -278,12 +242,64 @@
       "effective_device": "cuda",
       "effective_precision": "bfloat16",
       "param_delta_pct": 0.027216
+    },
+    {
+      "point": "wsd-adamw-lr1.2e-3",
+      "run_id": "e1-wsd-adamw-lr1.2e-3",
+      "config": "/home/roman/jev-slm/configs/ablations/e1/wsd-adamw-lr1.2e-3.yaml",
+      "config_sha256": "611df762b2b56167db08288763e05739500f4d75bf317e6f9a6ac5e63a06ac8e",
+      "optimizer": "adamw",
+      "schedule": "wsd",
+      "lr": 0.0012,
+      "seed": 1337,
+      "epochs_configured": 3,
+      "max_steps": 6104,
+      "rc": 0,
+      "log": "artifacts/e1-logs/wsd-adamw-lr1.2e-3.log",
+      "status": "ok",
+      "steps": 6104,
+      "tokens_seen": 100002816,
+      "tokens_per_sec": 73215.1,
+      "elapsed_sec": 1365.877,
+      "final_train_loss": 4.633963,
+      "val_loss": 4.732878,
+      "grad_norm_p95": 0.440092,
+      "max_abs_logit": 30.666319,
+      "effective_device": "cuda",
+      "effective_precision": "bfloat16",
+      "param_delta_pct": 0.027216
+    },
+    {
+      "point": "wsd-adamw-lr6e-4",
+      "run_id": "e1-wsd-adamw-lr6e-4",
+      "config": "/home/roman/jev-slm/configs/ablations/e1/wsd-adamw-lr6e-4.yaml",
+      "config_sha256": "e38349b97c5af29e5d061eecf956597747762613c079735a1ef6b7081793c038",
+      "optimizer": "adamw",
+      "schedule": "wsd",
+      "lr": 0.0006,
+      "seed": 1337,
+      "epochs_configured": 3,
+      "max_steps": 6104,
+      "rc": 0,
+      "log": "artifacts/e1-logs/wsd-adamw-lr6e-4.log",
+      "status": "ok",
+      "steps": 6104,
+      "tokens_seen": 100002816,
+      "tokens_per_sec": 70665.5,
+      "elapsed_sec": 1415.157,
+      "final_train_loss": 4.630451,
+      "val_loss": 4.702218,
+      "grad_norm_p95": 0.405872,
+      "max_abs_logit": 25.839046,
+      "effective_device": "cuda",
+      "effective_precision": "bfloat16",
+      "param_delta_pct": 0.027216
     }
   ],
   "analysis": {
     "baseline": "cosine-adamw-lr6e-4",
     "min_tokens_per_point": 100000000,
-    "points_ok": 6,
+    "points_ok": 8,
     "points_total": 8,
     "caveats": [
       "корпус синтетический: E1 измеряет поведение оптимизации, не качество решения (E2/E3 требуют real/frozen-среза, ADR-013 D5)",
@@ -296,18 +312,21 @@
       "cosine-adamw-qknorm-zloss": -0.562,
       "cosine-adamw-qknorm": -0.572,
       "muon-lr1.2e-3": 1.196,
-      "muon-lr6e-4": 0.592
+      "muon-lr6e-4": 0.592,
+      "wsd-adamw-lr1.2e-3": 0.211,
+      "wsd-adamw-lr6e-4": -0.438
     },
     "spread_val_loss": 0.083514,
     "best": {
       "point": "cosine-adamw-qknorm",
       "delta_val_pct": -0.572
     },
-    "verdict": "INCOMPLETE — выполнено 6 из 8 точек"
+    "verdict": "E1 REJECTED: лучший результат cosine-adamw-qknorm -0.572% при пороге ≥2% — дефолт остаётся cosine + AdamW (ADR-013 D1)."
   },
   "resolution": {
     "points_total": 8,
-    "points_done": 6,
+    "points_done": 8,
     "seeds": 1
-  }
+  },
+  "finished_at": "2026-12-11T03:55:45.801796+00:00"
 }

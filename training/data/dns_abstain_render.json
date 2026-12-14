@@ -1,0 +1,1 @@
+{"isError": false, "text": "Режим не начат (нет .arch-handoff/mode.json). Начните: mode_resolve с start=true.\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=0\n", "deterministic": true}

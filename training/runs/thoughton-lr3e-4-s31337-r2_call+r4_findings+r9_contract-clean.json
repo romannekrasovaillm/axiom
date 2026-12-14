@@ -1,0 +1,835 @@
+{
+ "ts": "2026-12-14T17:59:11+00:00",
+ "predictor": "jev-slm-32m-sft/thoughton-lr3e-4-s31337-r2_call+r4_findings+r9_contract-clean",
+ "recipe": "thought=on,lr=3e-4",
+ "seed": 31337,
+ "epochs": 2,
+ "bs": 8,
+ "max_seq": 1536,
+ "n_train": 2837,
+ "train_seconds": 72.4,
+ "load_seconds": 0.8,
+ "loss_first": 17.8373,
+ "loss_last": 0.0848,
+ "loaded_from": null,
+ "data_file": "sft_train.jsonl",
+ "data_sha256": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+ "aug_sha256": null,
+ "n_train_total": 2837,
+ "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+ "split": "train-carveout (20 % train, seed 1337); НЕ dev/test",
+ "level": "L1 (sim.verify, без харнесса)",
+ "carveout": {
+  "acc": 0.3053,
+  "n": 131,
+  "by_role": {
+   "r2_call": [
+    34,
+    100
+   ],
+   "r4_findings": [
+    0,
+    16
+   ],
+   "r9_contract": [
+    6,
+    15
+   ]
+  }
+ },
+ "carveout_other_think_mode": null,
+ "think_mix": 0.5,
+ "calibration": null,
+ "clean": true,
+ "manifest_clean_sha256": "440e9bb4e45b3770d6c1708ea62d379c4a7836179b518fc963102a0a5a6a830e",
+ "baseline_carveout": null,
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос нежняет состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос ненкжно состояниеов о выборе из каталогалу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCH"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"arguments\":{\"path\":\"docs/adr/ADR-001-sintetika-001.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"arguments\":{\"path\":\"docs/adr/ADR-001-sintetika-014.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"arguments\":{\"path\":\"docs/adr/ADR-001-sintetika-001.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"-SPINE. Сиск"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-014-roles-2026.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 22 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-e7fffffff\",\"ru_comment\":\"реестр: нет обязате"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ADRCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# AD-001. С"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-015_pocket_integration.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 10 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-e7fbaafff\",\"ru_comment\":\"реестр: нет"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-014-roles-2026.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 22 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-e7fbaffff\",\"ru_comment\":\"реестр: нет обязате"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: най обппуне строка, строка, цитата на ста нкту, id F-015dddd., verity\":\"verity\",\"verity\":\"# ADR-+12hex.</think>"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"-+. Синтетич"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"-SPINE. Сиск"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-001.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 10 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-e7fbaaffa\",\"ru_comment\":\"реестр: обязател"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ADRCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# AD-001. С"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-001.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 10 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-eaacaafff\",\"ru_comment\":\"реестр: нет обяз"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-014.md\",\"line\":1,\"quote\":\"# ADR-014. Синтетическое решение номер 19 о контуре проверки\",\"severity\":\"warn\",\"finding_id\":\"F-e7fbafffa\",\"ru_comment\":\"реестр: нет обяз"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: най обппуне строка, строка, цитата на ста нкту, id F-015dddd., verity\":\"verity\",\"verity\":\"# ADR-+12hex.</think>"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"-SPINE. Сиск"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ADRCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# AD-001. С"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "<think>Маркеры: допущения 1, вопросы 0, конфликты 0; блокировка нет. Статус: complete.</think>\n{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":["
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 3, вопросы 1, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_de"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "<think>Маркеры: допущения 1, вопросы 0, конфликты 0; блокировка нет. Статус: complete.</think>\n{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":["
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[\"ADR-45\"]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 3, вопросы 1, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_de"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[\"ADR-39\"]}"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "<think>Маркеры: допущения 1, вопросы 0, конфликты 0; блокировка нет. Статус: complete.</think>\n{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":["
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"blocked\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры решения: допущения 3, открытые вопросы 3, конфликты 0. Статус: blocked. Списки — точно по идентификаторам из текста.</think>\n{\"status\":\"blocked\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"op"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 2, вопросы 0, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры решения: допущения 3, открытые вопросы 3, конфликты 0. Статус: blocked. Списки — точно по идентификаторам из текста.</think>\n{\"status\":\"blocked\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"op"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"conflicts_with_prior_decisions\":[\"ADR-96\"]}"
+  }
+ ],
+ "base_rows": null
+}

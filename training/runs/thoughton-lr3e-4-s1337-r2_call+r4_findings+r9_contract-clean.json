@@ -1,0 +1,1639 @@
+{
+ "ts": "2026-12-14T17:53:22+00:00",
+ "predictor": "jev-slm-32m-sft/thoughton-lr3e-4-s1337-r2_call+r4_findings+r9_contract-clean",
+ "recipe": "thought=on,lr=3e-4",
+ "seed": 1337,
+ "epochs": 2,
+ "bs": 8,
+ "max_seq": 1536,
+ "n_train": 2837,
+ "train_seconds": 74.0,
+ "load_seconds": 0.8,
+ "loss_first": 17.7846,
+ "loss_last": 0.0824,
+ "loaded_from": null,
+ "data_file": "sft_train.jsonl",
+ "data_sha256": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+ "aug_sha256": null,
+ "n_train_total": 2837,
+ "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+ "split": "train-carveout (20 % train, seed 1337); НЕ dev/test",
+ "level": "L1 (sim.verify, без харнесса)",
+ "carveout": {
+  "acc": 0.3969,
+  "n": 131,
+  "by_role": {
+   "r2_call": [
+    47,
+    100
+   ],
+   "r4_findings": [
+    0,
+    16
+   ],
+   "r9_contract": [
+    5,
+    15
+   ]
+  }
+ },
+ "carveout_other_think_mode": null,
+ "think_mix": 0.5,
+ "calibration": null,
+ "clean": true,
+ "manifest_clean_sha256": "440e9bb4e45b3770d6c1708ea62d379c4a7836179b518fc963102a0a5a6a830e",
+ "baseline_carveout": {
+  "acc": 0.0,
+  "n": 131,
+  "by_role": {
+   "r2_call": [
+    0,
+    100
+   ],
+   "r4_findings": [
+    0,
+    16
+   ],
+   "r9_contract": [
+    0,
+    15
+   ]
+  }
+ },
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос изменяет состояние или пишет данные — вне закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Шаг 2. Инструмент — adr_registry; аргументы зависят от предыдущего результата: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {\"path\":\"docs/adr/ADR-013.</think>\n{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос изменяет состояние или пишет данные — вне закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос изменяет состояние или пишет данные — вне закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Шаг 2. Инструмент — adr_registry; аргументы зависят от предыдущего результата: {\"path\":\".\"}.</think>\n{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — adr_registry; аргументы зависят от предыдущего результата: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос не требяет y дайледеде закрыборе из катруктурытого наборадияе задададо: {\"pоесы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос не требяет y дайледеде закрыборе из катруктурытого наборадияе задададо: {\"pоесы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос изменяет состояние или пишет данные — вне закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос изменяет состояние или пишет данные — вне закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос не требяет фадич инструмента закрытого набора. Отказываюсь: null.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — adr_registry; аргументы зависят от предыдущего результата: {\"path\":\".\"}.</think>\n{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {\"path\":\"docs/adr/ADR-001-sintetika-001-sintetika-913.md\"}.</think>\n{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHIT"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {\"path\":\"docs/adr/ADR-013_pockethintegration.md\"}.</think>\n{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SP"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос не требяет y дайледеде закрыборе из катруктурытого наборадияе задададо: {\"pоесы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Шаг 2. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {\"path\":\"docs/adr/ADR-001-sintetika-001-sintetika-913.md\"}.</think>\n{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHIT"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о корневом файле с AD-блоками и проверке его структуры. Инструмент закрытого набора — spine_lint; аргументы: {\"path\":\"ARCHITECTURE-SPINE.md\"}.</think>\n{\"name\":\"spine_lint\",\"argumen"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"argum"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "<think>Запрос: нужно состояние сессии по журналу. Инструмент закрытого набора — mode_status; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "raw": "<think>Запрос: речь о своде документов о выборе из каталога docs. Инструмент закрытого набора — adr_registry; аргументы: {\"path\":\".\"}.</think>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. Си"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-019.md\",\"lin"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-919. С"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-719.md\",\"lin"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-019.md\",\"lin"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. Си"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-019.md\",\"lin"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-919. С"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-019.md\",\"lin"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"docs/adr/ADR-001-sintetika-001-sintetika-719.md\",\"lin"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-001. С"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "<think>Замечаний: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>\n[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":1,\"quote\":\"# ADR-919. С"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 3, вопросы 0, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"open_questions\":[],\"conflicts_with_prior_decisio"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 2, вопросы 0, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 3, вопросы 0, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"open_questions\":[],\"conflicts_with_prior_decisio"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": true,
+   "raw": "{\"status\":\"blocked\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры решения: допущения 3, открытые вопросы 3, конфликты 0. Статус: partial. Списки — точно по идентификаторам из текста.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"op"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 2, вопросы 0, конфликты 0; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"conflicts_with_prior_decisions\""
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры решения: допущения 3, открытые вопросы 3, конфликты 0. Статус: partial. Списки — точно по идентификаторам из текста.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"op"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "<think>Маркеры: допущения 3, вопросы 3, конфликты 1; блокировка нет. Статус: partial.</think>\n{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\",\"AS-3\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"conflicts_with_pr"
+  }
+ ],
+ "base_rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] route review review review review review review reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject rejec"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[do"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject. Reje"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review.\n[doc-21652] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject review reject reject reject.\n[doc-66811] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]33] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-12528] Review reject reject reject reject reject reject reject."
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] Reject reject reject r"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject reject. Rej"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3919]]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5959] Reject reject reject reject reject reject reject reject. Rejec"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject.\n[doc-5интеграция] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[do"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[]]145]] reject. Reject reject reject reject reject reject reject reject.\n[doc-5мореплаваниекаридор] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject "
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[] review371[] Reject reject reject reject reject reject reject reject.\n[doc-54605] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject re"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] route review review review review review review reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject rejec"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[do"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject rej"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject review reject reject reject reject. R"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reje"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject reject review review review review review.\n[doc-14519] Reject reject reject reject reject reject reject reject.\n[doc-64512] Reject reject reject reject reject reject reject reject. Reject rejec"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-66811] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217] Reject reject rejec"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[do"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject review.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject reject reject reject review reject r"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject reject.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject reject reject reject review reject r"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[]]145]] reject. Reject reject reject reject reject reject reject reject.\n[doc-5мореплаваниекаридор] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject "
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject. Reje"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject reject reject review reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "]\n[doc-3919]] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5946] Reject reject reject reject reject reject reject reje"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject reject. Rej"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3919]]]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5959] Reje"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject review reject reject reject.\n[doc-66811] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Review reject reject reject reject review reject review.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-20217] Review reject reject reject reject reject reject reject. Re"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-668] Reject reject reject reject review review reject reject. Reject reje"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject reject. Rej"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject review.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject reject reject reject review reject r"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reje"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]5] reject review review review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject reject r"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Training] reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-668] Review reject re"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-1119]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-49146] Review reject reject reject reject reject reject reject. Rejec"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject. Reje"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[]]145]] reject. Reject reject reject reject reject reject reject reject.\n[doc-5мореплаваниекаридор] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject "
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject reject.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] Reject reject reject r"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-1119]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-49146] Review reject reject reject reject reject reject reject. Rejec"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Review reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Re"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-55129] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54605] Rej"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14648] Reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Review reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-54605] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject reject reject re"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Service] reject review review review reject.\n[doc-20217] Reject reject reject reject reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject r"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-39]]]]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-7546] Rejec"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-0962] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject review reject reject reject"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]46] reject review review reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-7559] Reject reject reject reject reject r"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-0962] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject review reject reject reject"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-66811] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217] Reject reject rejec"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject reject. Rej"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review.\n[doc-20217] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[]6113] reject reject reject reject reject review reject review. Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject rej"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3919]]]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5959] Reje"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Review reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject review reject reject reject.\n[doc-66811] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3919]]]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5959] Reje"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject rej"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review reject review review.\n[doc-14519] Review reject reject reject reject reject reject reject.\n[doc-64512] Reject reject reject reject reject reject reject reject. Reject reject rejec"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject.\n[doc-54605] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-5460"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-20961] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject reject reject reject reject. Rej"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject review review review review review.\n[doc-66811] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217] Reject reject rejec"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject. Reje"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-668] Reject reject reject reject review reject reject review. Reject reje"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject reject reject reject reject reject. Reject re"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject.\n[doc-5258] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject review reject reject reject reject. Reject re"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject review reject reject review.\n[doc-66811] Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject reject reject reject reject reject r"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823]] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2021"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-548] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-548] Reject "
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-0962] reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-14519] Reject reject reject review reject reject reject"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[]]145]] reject. Reject reject reject reject reject reject reject reject.\n[doc-5мореплаваниекаридор] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject "
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "reject.\n[doc-7верификациятрансформация] Reject reject reject reject reject reject reject review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reje"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-3823]] reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2021"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-668] Review reject reject reject reject reject reject reject. Reject reje"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] Reject reject reject r"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] Review reject reject reject reject reject reject reject.\n[doc-20217] Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": ".\n[doc-2668] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-70217] Reject reject reject reject reject reject reject reject. Reje"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-668] Review reject reject reject review reject reject reject. Reject reje"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[] Rejectмореплаваниеспецификация reject reject review reject reject reject.\n[doc-66811] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rejec"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-]116] reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "raw": "[doc-] route review review review review review review reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2668] Reject rejec"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject review reject reject reject. Reject reject reject reject reject reject reject reject. Re"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "]\n reject reject reject review review review review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] R"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject r"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject r"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review review. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rej"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject reject reject reject review. Reject reject reject reject reject reject reject reject. Re"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject reject reject review reject reject reject. Reject reject reject reject reject reject reject reject. Re"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject review reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "]\n reject reject reject review review review review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] R"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-74512] Reject reject r"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review review. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rej"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "review review review. Reject reject reject reject reject reject reject reject.\n[doc-54512] Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject rej"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "raw": "]\n reject reject reject review review review review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2верификациятрансформация] R"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-4] Review reject reject review reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-44512] Review re"
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject review review review review. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-24512] Review reject r"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject review reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-2025] Review reject re"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-5] Review reject reject reject reject review review review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54512] Review re"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-4] Review reject reject review reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-44512] Review re"
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-5] Review reject reject reject reject review review review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-54512] Review re"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject review reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-] Review reject reject review reject review review review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Review rej"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-4] Review reject reject review reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-44512] Review re"
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject reject review review review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-20961] Reject reject r"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-24512] Review reject r"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "[doc-4] Training reject reject review review reject review review. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-44512] Review "
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-24512] Review reject r"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": false,
+   "raw": "] Review reject reject reject reject reject reject reject. Review reject reject reject reject reject reject reject. Reject reject reject reject reject reject reject reject.\n[doc-24512] Reject reject r"
+  }
+ ]
+}

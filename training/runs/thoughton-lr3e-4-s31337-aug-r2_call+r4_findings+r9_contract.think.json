@@ -1,0 +1,26 @@
+{
+ "predictor": "jev-slm-32m-sft/thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract",
+ "n": 51,
+ "thought_emitted": 13,
+ "well_formed": 13,
+ "acc_with_thought": 0.538,
+ "acc_without_thought": 0.842,
+ "faithful_tool_mention_r2": [
+  6,
+  6
+ ],
+ "by_role_thought_rate": {
+  "r2_call": [
+   7,
+   20
+  ],
+  "r4_findings": [
+   6,
+   16
+  ],
+  "r9_contract": [
+   0,
+   15
+  ]
+ }
+}

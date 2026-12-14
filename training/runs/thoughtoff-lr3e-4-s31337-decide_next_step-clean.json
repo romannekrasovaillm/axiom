@@ -1,0 +1,142 @@
+{
+ "ts": "2026-12-14T18:03:46+00:00",
+ "predictor": "jev-slm-32m-sft/thoughtoff-lr3e-4-s31337-decide_next_step-clean",
+ "recipe": "thought=off,lr=3e-4",
+ "seed": 31337,
+ "epochs": 3,
+ "bs": 8,
+ "max_seq": 1536,
+ "n_train": 698,
+ "train_seconds": 81.2,
+ "load_seconds": 0.8,
+ "loss_first": 17.3977,
+ "loss_last": 0.2175,
+ "loaded_from": null,
+ "data_file": "sft_train.jsonl",
+ "data_sha256": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+ "aug_sha256": null,
+ "n_train_total": 698,
+ "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+ "split": "train-carveout (20 % train, seed 1337); НЕ dev/test",
+ "level": "L1 (sim.verify, без харнесса)",
+ "carveout": {
+  "acc": 0.4667,
+  "n": 15,
+  "by_role": {
+   "decide_next_step": [
+    7,
+    15
+   ]
+  }
+ },
+ "carveout_other_think_mode": null,
+ "think_mix": -1.0,
+ "calibration": {
+  "T_best": 2.0,
+  "ece_T1": 0.2931,
+  "ece_Tbest": 0.3514,
+  "acc_carveout_scored": [
+   9,
+   15
+  ],
+  "n_calib": 48,
+  "candidates": 10,
+  "note": "кандидаты оцениваются суммой logprob меток; ECE на carve-out dns; калибровка на 48 отдельных рендерах"
+ },
+ "clean": true,
+ "manifest_clean_sha256": "440e9bb4e45b3770d6c1708ea62d379c4a7836179b518fc963102a0a5a6a830e",
+ "baseline_carveout": null,
+ "rows": [
+  {
+   "id": "dns/train/036",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "readinesarch"
+  },
+  {
+   "id": "dns/train/028",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "readinesarch"
+  },
+  {
+   "id": "dns/train/015",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/train/002",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/032",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/020",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/train/017",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "finise_nh"
+  },
+  {
+   "id": "dns/train/008",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/train/010",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/016",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "skill_lint"
+  },
+  {
+   "id": "dns/train/025",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "skill_lint"
+  },
+  {
+   "id": "dns/train/029",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/train/011",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/train/000",
+   "role": "decide_next_step",
+   "ok": false,
+   "raw": "sign_seoce_score"
+  },
+  {
+   "id": "dns/train/031",
+   "role": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  }
+ ],
+ "base_rows": null
+}

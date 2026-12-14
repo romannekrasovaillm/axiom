@@ -1,5 +1,2 @@
-runs/
-data/*.jsonl
-*.log
-*.pt
+runs/*.pt
 __pycache__/

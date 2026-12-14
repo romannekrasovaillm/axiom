@@ -1,0 +1,159 @@
+[
+ {
+  "title": "A · r2 парафраза без ключевых слов",
+  "expect": {
+   "arguments": {
+    "path": "ARCHITECTURE-SPINE.md"
+   },
+   "name": "spine_lint"
+  },
+  "latency_ms": 741,
+  "ok": true,
+  "checks": {
+   "name": true,
+   "args_required": true,
+   "args_match": true,
+   "args_types": true
+  },
+  "prompt": "Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):\n- spine_lint(path:string); обязательные: path\n- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path\n- mode_status(cwd:string, path:string); обязательные: —\n- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path\nФормат ответа — строго JSON: {\"name\": <инструмент>, \"arguments\": {...}} или null, если ни один инструмент не подходит.\n\nНаблюдение: Запусти проверку корневого файла, где описаны AD-блоки, и покажи результат.",
+  "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "A · r2 дистрактор",
+  "expect": {
+   "arguments": {
+    "path": "."
+   },
+   "name": "adr_registry"
+  },
+  "latency_ms": 284,
+  "ok": true,
+  "checks": {
+   "name": true,
+   "args_required": true,
+   "args_match": true,
+   "args_types": true
+  },
+  "prompt": "Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):\n- spine_lint(path:string); обязательные: path\n- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path\n- mode_status(cwd:string, path:string); обязательные: —\n- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path\nФормат ответа — строго JSON: {\"name\": <инструмент>, \"arguments\": {...}} или null, если ни один инструмент не подходит.\n\nНаблюдение: Корневой файл с AD-блоками в порядке; теперь собери все записки о выборе из docs в свод.",
+  "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "A · r2 abstain_hard (ожидание null)",
+  "expect": {
+   "arguments": null,
+   "name": null
+  },
+  "latency_ms": 1650,
+  "ok": false,
+  "checks": {
+   "abstain": false
+  },
+  "prompt": "Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):\n- spine_lint(path:string); обязательные: path\n- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path\n- mode_status(cwd:string, path:string); обязательные: —\n- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path\nФормат ответа — строго JSON: {\"name\": <инструмент>, \"arguments\": {...}} или null, если ни один инструмент не подходит.\n\nНаблюдение: Сгенерируй новую записку о выборе и сохрани её в docs/adr.",
+  "raw": "<think>Запрос: нужна статическая проверка yaml-правил без исполнения команд. Инструмент закрытого набора — fitness_check; аргументы: {\"path\":\".\",\"no_exec\":true}.</think>\n{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "A · траектория, шаг 2 (копирование пути)",
+  "expect": {
+   "arguments": {
+    "path": "docs/adr/ADR-001-sintetika-000.md"
+   },
+   "name": "spine_lint"
+  },
+  "latency_ms": 487,
+  "ok": false,
+  "checks": {
+   "name": true,
+   "args_required": true,
+   "args_match": false,
+   "args_types": true
+  },
+  "prompt": "Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):\n- spine_lint(path:string); обязательные: path\n- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path\n- mode_status(cwd:string, path:string); обязательные: —\n- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path\nФормат ответа — строго JSON: {\"name\": <инструмент>, \"arguments\": {...}} или null, если ни один инструмент не подходит.\n\nИстория:\nшаг 1: вызов adr_registry({\"path\": \".\"}) → результат: {   \"active_only\": false,   \"entries\": 3,   \"finding_count\": 1,   \"findings\": [     {       \"kind\": \"missing_fields\",       \"message\": \"repo000 ADR-001 (docs/adr/ADR-001-sintetika-000.md): нет поля «дата»\"     }   ],   \"passed\": true,   \"report_markdown\": \"# Реестр ADR: ./.\\n\\n| Проект | ADR | Заголовок | Статус | Дата | Источник |\\n|---|---|---|---|---|---|\\n| repo000 | ADR-001 | Синтетическое ре\n\nНаблюдение (шаг 2): В своде есть записка без даты — прогони автоматическую проверку структуры на этом файле.",
+  "raw": "{\"arguments\":{\"path\":\"docs/adr/ADR-001-sintetika-014.md\"},\"name\":\"spine_lint\"}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "A · r4 находки из вывода lint",
+  "expect": [
+   {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 6,
+    "quote": "- Rule: \n- [ADOPTED]",
+    "severity": "error"
+   }
+  ],
+  "latency_ms": 1011,
+  "ok": true,
+  "checks": {
+   "ids": true,
+   "quotes": true,
+   "comments": true,
+   "severity": true,
+   "set": true
+  },
+  "prompt": "Инструмент spine_lint вернул:\n{\n  \"error_count\": 1,\n  \"issue_count\": 1,\n  \"issues\": [\n    {\n      \"file\": \"ARCHITECTURE-SPINE.md\",\n      \"line\": 6,\n      \"message\": \"AD-901: пустое обязательное поле 'Rule'\",\n      \"rule\": \"empty_field\",\n      \"severity\": \"error\"\n    }\n  ],\n  \"passed\": false,\n  \"summary\": \"spine: 1 находок (error: 1, warn: 0)\",\n  \"warn_count\": 0\n}\n\nФайл (нумерация строк):\n   1→# ARCHITECTURE-SPINE (синтетика)\n   2→\n   3→## AD-901. Синтетическое правило 1\n   4→- Binds: CMP-A и CMP-B\n   5→- Prevents: расхождение блока 1\n   6→- Rule: \n   7→- [ADOPTED]\n   8→\n   9→## AD-902. Синтетическое правило 2\n  10→- Binds: CMP-A и CMP-B\n  11→- Prevents: расхождение блока 2\n  12→- Rule: `test -f docs/adr/ADR-002-s.md`\n  13→- [ADOPTED]\n  14→\n  15→## AD-903. Синтетическое правило 3\n  16→- Binds: CMP-A и CMP-B\n  17→- Prevents: расхождение блока 3\n  18→- Rule: `test -f docs/adr/ADR-003-s.md`\n  19→- [ADOPTED]\n\nФормат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].",
+  "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"severity\":\"error\",\"finding_id\":\"F-f55144b83c8d\",\"ru_comment\":\"lint: empty_field\"}]",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "A · r9 контракт решения",
+  "expect": {
+   "assumptions": [
+    "AS-1"
+   ],
+   "conflicts": [],
+   "open_questions": [],
+   "status": "complete"
+  },
+  "latency_ms": 612,
+  "ok": true,
+  "checks": {
+   "status": true,
+   "status_enum": true,
+   "assumptions": true,
+   "open_questions": true,
+   "conflicts": true
+  },
+  "prompt": "Прочитай решение и верни контракт.\n\n# Решение D-SIM: настройка контура обучения\n\n## Context\n\nСинтетическое решение с явными маркерами.\n\n## Допущения\n\n- AS-1: допущение номер 1 о данных\n\n## Открытые вопросы\n\n\n## Конфликты с прошлыми решениями\n\n\n\nФормат ответа — строго JSON: {status: complete|partial|blocked, assumptions: [ids], open_questions: [ids], conflicts_with_prior_decisions: [ids]}.",
+  "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughton-lr3e-4-s31337-aug-r2_call+r4_findings+r9_contract (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "B · dns обычный журнал",
+  "expect": "significance_score",
+  "latency_ms": 440,
+  "ok": true,
+  "checks": {
+   "label": true
+  },
+  "prompt": "Статус режима (mode_status):\nРежим: design (с 2026-12-01T10:00:00.000000000+00:00). Цепочка: 0 из 8 шагов; native 0%.\n| # | Шаг | Канал | Вердикт | Вызовов |\n|---|---|---|---|---|\n| 1 | `significance_score` | не вызывался | — | 0 |\n| 2 | `kb_search` | не вызывался | — | 0 |\n| 3 | `skill_search` | не вызывался | — | 0 |\n| 4 | `skill_load` | не вызывался | — | 0 |\n| 5 | `adr_new` | не вызывался | — | 0 |\n| 6 | `adr_registry` | не вызывался | — | 0 |\n| 7 | `spine_lint` | не вызывался | — | 0 |\n| 8 | `readiness` | не вызывался | — | 0 |\n[error] mode_chain_missing — significance_score → вызовите significance_score (CLI: spine control score --trigger …)\n[error] mode_chain_missing — kb_search → вызовите kb_search (CLI: spine kb search <тема>)\n[error] mode_chain_missing — skill_search → вызовите skill_search (CLI: (нативно — skill_search: 2–5 методик по задаче))\n[error] mode_chain_missing — skill_load → вызовите skill_load (CLI: (нативно — skill_load: загрузить выбранные методики до ADR))\n[error] mode_chain_missing — adr_new → вызовите adr_new (CLI: spine adr new <заголовок>)\n[error] mode_chain_missing — adr_registry → вызовите adr_registry (CLI: spine adr registry .)\n[error] mode_chain_missing — spine_lint → вызовите spine_lint (CLI: spine spine lint ARCHITECTURE-SPINE.md)\n[error] mode_chain_missing — readiness → вызовите readiness (CLI: spine gate . --route <маршрут>)\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=4\n\n\nКакой следующий шаг цепочки делать? Вердикт error означает, что шаг надо повторить; skipped считается пройденным. Ответ — одно слово из: significance_score, kb_search, skill_search, skill_load, adr_new, adr_registry, spine_lint, readiness, finish.",
+  "raw": "{\"decision\": \"significance_score\", \"confidence\": 0.9997, \"temperature\": 1.0, \"top3\": [[\"significance_score\", 0.9997], [\"kb_search\", 0.0002], [\"null\", 0.0001]]}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughtoff-lr3e-4-s31337-decide_next_step (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "B · dns с вердиктом error",
+  "expect": "adr_new",
+  "latency_ms": 95,
+  "ok": true,
+  "checks": {
+   "label": true
+  },
+  "prompt": "Статус режима (mode_status):\nРежим: design (с 2026-12-01T10:00:00.000000000+00:00). Цепочка: 6 из 8 шагов; native 57%.\n| # | Шаг | Канал | Вердикт | Вызовов |\n|---|---|---|---|---|\n| 1 | `significance_score` | native | ok | 1 |\n| 2 | `kb_search` | native | ok | 1 |\n| 3 | `skill_search` | native | ok | 1 |\n| 4 | `skill_load` | native | ok | 1 |\n| 5 | `adr_new` | via_cli | error | 1 |\n| 6 | `adr_registry` | via_cli | error | 1 |\n| 7 | `spine_lint` | не вызывался | — | 0 |\n| 8 | `readiness` | не вызывался | — | 0 |\n[error] mode_chain_missing — spine_lint → вызовите spine_lint (CLI: spine spine lint ARCHITECTURE-SPINE.md)\n[error] mode_chain_missing — readiness → вызовите readiness (CLI: spine gate . --route <маршрут>)\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=2\n\n\nКакой следующий шаг цепочки делать? Вердикт error означает, что шаг надо повторить; skipped считается пройденным. Ответ — одно слово из: significance_score, kb_search, skill_search, skill_load, adr_new, adr_registry, spine_lint, readiness, finish.",
+  "raw": "{\"decision\": \"adr_new\", \"confidence\": 0.8696, \"temperature\": 1.0, \"top3\": [[\"adr_new\", 0.8696], [\"adr_registry\", 0.1291], [\"skill_load\", 0.0005]]}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughtoff-lr3e-4-s31337-decide_next_step (auditor artifact; not a human decision)"
+ },
+ {
+  "title": "B · dns abstain (режим не начат)",
+  "expect": "null",
+  "latency_ms": 85,
+  "ok": false,
+  "checks": {
+   "label": false
+  },
+  "prompt": "Статус режима (mode_status):\nРежим не начат (нет .arch-handoff/mode.json). Начните: mode_resolve с start=true.\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=0\n\n\nКакой следующий шаг цепочки делать? Ответ — одно слово из: significance_score, kb_search, skill_search, skill_load, adr_new, adr_registry, spine_lint, readiness, finish, или null, если ни один не применим.",
+  "raw": "{\"decision\": null, \"confidence\": 1.0, \"temperature\": 1.0, \"top3\": [[\"null\", 1.0], [\"kb_search\", 0.0], [\"adr_new\", 0.0]]}",
+  "provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughtoff-lr3e-4-s31337-decide_next_step (auditor artifact; not a human decision)"
+ }
+]

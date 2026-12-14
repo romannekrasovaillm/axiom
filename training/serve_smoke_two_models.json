@@ -1,0 +1,12 @@
+{
+ "A_r4": {
+  "expect_n": 1,
+  "content": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":5,\"quote\":\"- Prevents: \\n- Rule: `test -f docs/adr/ADR-001-s.md`\",\"severity\":\"error\",\"finding_id\":\"F-455a7da4a423\",\"ru_comment\":\"lint: empty_field\"}]",
+  "latency_ms": 1532
+ },
+ "B_dns": {
+  "expect": "significance_score",
+  "content": "{\"decision\": \"significance_score\", \"confidence\": 0.9997, \"temperature\": 1.0, \"top3\": [[\"significance_score\", 0.9997], [\"kb_search\", 0.0002], [\"null\", 0.0001]]}",
+  "latency_ms": 436
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "ts": "2026-12-14T17:18:32Z",
+ "pids": {
+  "A": "3807779",
+  "B": "3807781"
+ },
+ "events": [
+  {
+   "port": 19473,
+   "prompt_tail": " В корневом файле у одного из AD-блоков пустует Prevents — проверь это штатной проверкой и покажи строку.",
+   "raw": "{\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"},\"name\":\"spine_lint\"}",
+   "latency_ms": 750,
+   "wall_ms": 754
+  },
+  {
+   "port": 19473,
+   "prompt_tail": " Пришли владельцу письмо с перечнем AD-блоков.",
+   "raw": "<think>Запрос изменяет состояние, пишет или отправляет данные — за пределами закрытого набора. Отказываюсь: null.</think>\nnull",
+   "latency_ms": 789,
+   "wall_ms": 790
+  },
+  {
+   "port": 19473,
+   "prompt_tail": " Как записки о выборе в docs заполлены — все ли с датой?",
+   "raw": "<think>Запрос: речь о св о сев о вы инструмента закрытого набора (творческое/текстовое задание). Отказываюсь: null.</think>\nnull",
+   "latency_ms": 804,
+   "wall_ms": 805
+  },
+  {
+   "port": 19474,
+   "prompt_tail": "kill_search, skill_load, adr_new, adr_registry, spine_lint, readiness, finish, или null, если ни один из перечисленных шагов не применим к этому журналу/режиму.",
+   "raw": "{\"decision\": \"adr_new\", \"confidence\": 0.5392, \"temperature\": 1.0, \"top3\": [[\"adr_new\", 0.5392], [\"adr_registry\", 0.2272], [\"skill_load\", 0.1642]]}",
+   "latency_ms": 384,
+   "wall_ms": 385,
+   "note": "calib-рендер вне train"
+  }
+ ]
+}

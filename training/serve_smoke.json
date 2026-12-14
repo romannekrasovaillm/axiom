@@ -1,0 +1,32 @@
+{
+ "expect": {
+  "arguments": {
+   "path": "."
+  },
+  "name": "mode_status"
+ },
+ "response": {
+  "id": "chatcmpl-pytorch",
+  "object": "chat.completion",
+  "model": "jev-slm-32m-sft-thoughtoff-lr3e-4-s1337-aug",
+  "choices": [
+   {
+    "index": 0,
+    "message": {
+     "role": "assistant",
+     "content": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+    },
+    "finish_reason": "stop"
+   }
+  ],
+  "usage": {
+   "completion_tokens": 0,
+   "prompt_tokens": 0,
+   "total_tokens": 0,
+   "latency_ms": 794
+  },
+  "x_provenance": "jev-slm-pytorch-sft jev-slm-32m-sft-thoughtoff-lr3e-4-s1337-aug (auditor artifact; not a human decision)"
+ },
+ "task_id": "r2/train/033/mode_status",
+ "url": "http://127.0.0.1:19470"
+}

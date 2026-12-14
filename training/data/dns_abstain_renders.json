@@ -1,0 +1,17 @@
+{
+ "nomode": {
+  "isError": false,
+  "text": "Режим не начат (нет .arch-handoff/mode.json). Начните: mode_resolve с start=true.\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=0\n",
+  "deterministic": true
+ },
+ "audit": {
+  "isError": false,
+  "text": "Режим: audit (с 2026-12-01T10:00:00.000000000+00:00). Цепочка: 0 из 9 шагов; native 0%.\n| # | Шаг | Канал | Вердикт | Вызовов |\n|---|---|---|---|---|\n| 1 | `snapshot` | не вызывался | — | 0 |\n| 2 | `significance_score` | не вызывался | — | 0 |\n| 3 | `recover` | не вызывался | — | 0 |\n| 4 | `report` | не вызывался | — | 0 |\n| 5 | `reverse_survey` | не вызывался | — | 0 |\n| 6 | `constraints_harvest` | не вызывался | — | 0 |\n| 7 | `rules_suggest` | не вызывался | — | 0 |\n| 8 | `fitness_check` | не вызывался | — | 0 |\n| 9 | `architect_review` | не вызывался | — | 0 |\n[error] mode_chain_missing — snapshot → вызовите snapshot (CLI: spine audit <path>)\n[error] mode_chain_missing — significance_score → вызовите significance_score (CLI: spine control score)\n[error] mode_chain_missing — recover → вызовите recover (CLI: spine recover <path>)\n[error] mode_chain_missing — report → вызовите report (CLI: spine report <path> --format check)\n[error] mode_chain_missing — reverse_survey → вызовите reverse_survey (CLI: spine survey <path>)\n[error] mode_chain_missing — constraints_harvest → вызовите constraints_harvest (CLI: spine constraints-harvest <path>)\n[error] mode_chain_missing — rules_suggest → вызовите rules_suggest (CLI: spine rules suggest <path>)\n[error] mode_chain_missing — fitness_check → вызовите fitness_check (CLI: spine control check <copy> --constraints .arch-audit/CONSTRAINTS.yaml --no-exec)\n[error] mode_chain_missing — architect_review → вызовите architect_review (CLI: spine review <copy> --json)\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=0\n",
+  "deterministic": true
+ },
+ "pr_review": {
+  "isError": false,
+  "text": "Режим: pr_review (с 2026-12-01T10:00:00.000000000+00:00). Цепочка: 0 из 7 шагов; native 0%.\n| # | Шаг | Канал | Вердикт | Вызовов |\n|---|---|---|---|---|\n| 1 | `significance_from_diff` | не вызывался | — | 0 |\n| 2 | `delta_guard` | не вызывался | — | 0 |\n| 3 | `arch_diff` | не вызывался | — | 0 |\n| 4 | `contract_diff` | не вызывался | — | 0 |\n| 5 | `rule_weakened` | не вызывался | — | 0 |\n| 6 | `fitness_check` | не вызывался | — | 0 |\n| 7 | `gate` | не вызывался | — | 0 |\n[error] mode_chain_missing — significance_from_diff → вызовите significance_from_diff (CLI: spine control score --from-diff <ref>)\n[error] mode_chain_missing — delta_guard → вызовите delta_guard (CLI: spine delta guard --base <ref>)\n[error] mode_chain_missing — arch_diff → вызовите arch_diff (CLI: spine arch-diff --base <ref>)\n[error] mode_chain_missing — contract_diff → вызовите contract_diff (CLI: spine contract-diff <old> <new> --semantic (каждый контракт диффа; нет контрактов — mode record --channel skipped))\n[error] mode_chain_missing — rule_weakened → вызовите rule_weakened (CLI: spine gate . --base <ref> (составляющая rule_weakened))\n[error] mode_chain_missing — fitness_check → вызовите fitness_check (CLI: spine control check . --changed-since <ref> --no-exec)\n[error] mode_chain_missing — gate → вызовите gate (CLI: spine gate . --base <ref>)\nПроисхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=0\n",
+  "deterministic": true
+ }
+}

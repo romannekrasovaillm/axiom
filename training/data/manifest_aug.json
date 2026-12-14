@@ -1,0 +1,19 @@
+{
+ "built_at": "2026-12-14T15:30:54+00:00",
+ "n": 2872,
+ "by_role": {
+  "r2_call": 2232,
+  "r9_contract": 400,
+  "decide_next_step": 240
+ },
+ "sha256": "f6f599bbd13a6c1aa02ae3fa964fd6a298358b2e70b3c65e52a4a87abdad0796",
+ "verified_L1": true,
+ "dev_test_touched": false,
+ "carveout_reused": false,
+ "rules": [
+  "наблюдения без ключевых keyword-правил",
+  "r9/dns — новые документы и журналы",
+  "r4 не аугментируется",
+  "dns-рендеры — реальные mode_status в песочнице"
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "ts": "2026-12-14T14:19:54+00:00",
+ "sim_version": "archspine-sim/v1",
+ "split": "dev_contract12",
+ "data_snapshot_hash": "fc9978a408bed39ee414585fdecd99b78574199de75ecc78941e2616981d6113",
+ "subset_of": "dev (стратифицированная подвыборка 3/роль, seed 1337)",
+ "predictor": "jev-slm-skeleton-32m",
+ "level": "L0-contract (валидность формата, без accuracy)",
+ "max_new_tokens": 32,
+ "config_hash": "143298af508773fd78dfe2ca7bb0e43e1702b936709880d19fbbec94eef2569d",
+ "config_note": "derived: stability.qk_norm=false добавлено явно (ADR-013 D1), артефакт не менялся",
+ "weights_sha256": "693e4d3cc873c80dff2fad2470b02610769e4e185b86100668b792d5cffd0e39",
+ "manifest_checkpoint_hash": null,
+ "params": 31990272,
+ "seed": 1337,
+ "machine": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "device": "cpu",
+ "load_seconds": 1.0,
+ "format_valid": {
+  "r2_call": {
+   "valid": 0,
+   "n": 3,
+   "rate": 0.0
+  },
+  "r9_contract": {
+   "valid": 0,
+   "n": 3,
+   "rate": 0.0
+  },
+  "r4_findings": {
+   "valid": 0,
+   "n": 3,
+   "rate": 0.0
+  },
+  "decide_next_step": {
+   "valid": 0,
+   "n": 3,
+   "rate": 0.0
+  }
+ },
+ "n": 12,
+ "total_seconds": 234.0,
+ "rows": [
+  {
+   "id": "r2/dev/010/adr_registry",
+   "role": "r2_call",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 442,
+   "out_tokens": 32,
+   "ms": 58273
+  },
+  {
+   "id": "r2/dev/010/spine_lint",
+   "role": "r2_call",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 467,
+   "out_tokens": 32,
+   "ms": 10878
+  },
+  {
+   "id": "r2/dev/003/fitness_check",
+   "role": "r2_call",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 433,
+   "out_tokens": 32,
+   "ms": 11278
+  },
+  {
+   "id": "r9/dev/003",
+   "role": "r9_contract",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 286,
+   "out_tokens": 32,
+   "ms": 5852
+  },
+  {
+   "id": "r9/dev/005",
+   "role": "r9_contract",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 257,
+   "out_tokens": 32,
+   "ms": 5223
+  },
+  {
+   "id": "r9/dev/000",
+   "role": "r9_contract",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 327,
+   "out_tokens": 32,
+   "ms": 6566
+  },
+  {
+   "id": "r4/dev/009/lint",
+   "role": "r4_findings",
+   "valid": false,
+   "head": "list[?]",
+   "prompt_tokens": 851,
+   "out_tokens": 32,
+   "ms": 23317
+  },
+  {
+   "id": "r4/dev/010/registry",
+   "role": "r4_findings",
+   "valid": false,
+   "head": "list[?]",
+   "prompt_tokens": 475,
+   "out_tokens": 32,
+   "ms": 10430
+  },
+  {
+   "id": "r4/dev/004/registry",
+   "role": "r4_findings",
+   "valid": false,
+   "head": "list[?]",
+   "prompt_tokens": 469,
+   "out_tokens": 32,
+   "ms": 9732
+  },
+  {
+   "id": "dns/dev/003",
+   "role": "decide_next_step",
+   "valid": false,
+   "head": "review reject reject reject re",
+   "prompt_tokens": 975,
+   "out_tokens": 32,
+   "ms": 38720
+  },
+  {
+   "id": "dns/dev/008",
+   "role": "decide_next_step",
+   "valid": false,
+   "head": "review reject reject reject re",
+   "prompt_tokens": 975,
+   "out_tokens": 32,
+   "ms": 30111
+  },
+  {
+   "id": "dns/dev/007",
+   "role": "decide_next_step",
+   "valid": false,
+   "head": "reject reject reject reject re",
+   "prompt_tokens": 805,
+   "out_tokens": 32,
+   "ms": 22422
+  }
+ ]
+}

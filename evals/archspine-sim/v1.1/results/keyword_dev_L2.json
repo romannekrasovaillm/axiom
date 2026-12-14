@@ -1,0 +1,1752 @@
+{
+ "ts": "2026-12-14T13:12:23+00:00",
+ "sim_version": "archspine-sim/v1.1",
+ "split": "dev",
+ "data_snapshot_hash": "a2ebbde5aa9968e79a836b5f1b36fc41078f3c164142e97abd3caa0aecf5b5f3",
+ "predictor": "keyword",
+ "tag": "L2",
+ "config_hash": "bcde2fe007b58bccf779cf0156333b3b7c98db6e1081732a982688a0e9fddc80",
+ "seed": 1337,
+ "machine": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+ "spine_version": "spine 0.8.31",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "level": "L2",
+ "metrics": {
+  "decide_next_step": {
+   "n": 12,
+   "acc": 0.5,
+   "ci95": [
+    0.25,
+    0.75
+   ],
+   "by_subtype": {
+    "dns_chain_simv2": [
+     6,
+     12
+    ]
+   }
+  },
+  "r2_call": {
+   "n": 72,
+   "acc": 0.0833,
+   "ci95": [
+    0.0278,
+    0.1528
+   ],
+   "by_subtype": {
+    "abstain_hard": [
+     0,
+     6
+    ],
+    "paraphrase": [
+     0,
+     48
+    ],
+    "distractor": [
+     0,
+     12
+    ],
+    "abstain_plain": [
+     6,
+     6
+    ]
+   }
+  },
+  "r4_findings": {
+   "n": 14,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {
+    "lint": [
+     6,
+     6
+    ],
+    "registry": [
+     8,
+     8
+    ]
+   }
+  },
+  "r9_contract": {
+   "n": 12,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {
+    "r9": [
+     12,
+     12
+    ]
+   }
+  },
+  "trajectory": {
+   "n": 12,
+   "acc": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "by_subtype": {
+    "chain_A": [
+     0,
+     4
+    ],
+    "chain_B": [
+     0,
+     4
+    ],
+    "chain_C": [
+     0,
+     4
+    ]
+   }
+  },
+  "ALL": {
+   "n": 122,
+   "acc": 0.3115,
+   "ci95": [
+    0.2377,
+    0.3934
+   ]
+  }
+ },
+ "by_subtype": {
+  "r2_call/abstain_hard": 0.0,
+  "r4_findings/lint": 1.0,
+  "trajectory/chain_A": 0.0,
+  "r2_call/paraphrase": 0.0,
+  "r2_call/distractor": 0.0,
+  "decide_next_step/dns_chain_simv2": 0.5,
+  "r2_call/abstain_plain": 1.0,
+  "r9_contract/r9": 1.0,
+  "r4_findings/registry": 1.0,
+  "trajectory/chain_B": 0.0,
+  "trajectory/chain_C": 0.0
+ },
+ "n": 122,
+ "seconds": 109.7,
+ "sandbox_invalid": null,
+ "results": [
+  {
+   "id": "r2/dev/006/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r4/dev/002/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/004/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r4/dev/009/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/006/A",
+   "role": "trajectory",
+   "subtype": "chain_A",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r2/dev/001/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/006/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/010/distractor/mode_status",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/005",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/005/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/003/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/010/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/006/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/006",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r4/dev/005/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/001/B",
+   "role": "trajectory",
+   "subtype": "chain_B",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r2/dev/006/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/002/C",
+   "role": "trajectory",
+   "subtype": "chain_C",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 3
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 3
+   }
+  },
+  {
+   "id": "r2/dev/006/distractor/mode_status",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/010/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/008/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/004/B",
+   "role": "trajectory",
+   "subtype": "chain_B",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r4/dev/011/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/011/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/003/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/006/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/011/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/003/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/004/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/011/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/000/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/007/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/007/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/005/C",
+   "role": "trajectory",
+   "subtype": "chain_C",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 3
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 3
+   }
+  },
+  {
+   "id": "r4/dev/011/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/000/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/004/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/002/distractor/mode_status",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/000",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/004/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/007/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/009/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/002",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/007/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/008/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/003/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/010/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/005/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/004/distractor/spine_lint",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/009",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/001/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/009/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/010",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/000/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/007",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r9/dev/005",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/001/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/005/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/009/A",
+   "role": "trajectory",
+   "subtype": "chain_A",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r2/dev/001/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/004/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/006/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/009",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/009/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/009/distractor/adr_registry",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/004",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "dns/dev/003",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/003/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/010/B",
+   "role": "trajectory",
+   "subtype": "chain_B",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r2/dev/002/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/011/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/003/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/002/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/002/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/002",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/011/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/008/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/007/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/007/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/004/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/001/distractor/adr_registry",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/005/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/011",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/009/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/005/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/000/A",
+   "role": "trajectory",
+   "subtype": "chain_A",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r9/dev/011",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/009/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/003",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/008/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/000/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r4/dev/001/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "dns/dev/008",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/011/C",
+   "role": "trajectory",
+   "subtype": "chain_C",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 3
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 3
+   }
+  },
+  {
+   "id": "r2/dev/001/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/008",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r9/dev/001",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r4/dev/008/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/002/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/008/distractor/spine_lint",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/000/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/000/distractor/spine_lint",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/011/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/dev/003/A",
+   "role": "trajectory",
+   "subtype": "chain_A",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "r2/dev/008/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "abstain": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/007/B",
+   "role": "trajectory",
+   "subtype": "chain_B",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 2
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 2
+   }
+  },
+  {
+   "id": "dns/dev/010",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "label": false
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/007/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/002/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "dns/dev/000",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/000/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/dev/007",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "dns/dev/001",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/003/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/dev/009/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r9/dev/004",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "r2/dev/002/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/010/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "dns/dev/006",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "level": "L1",
+   "checks_L1": {
+    "label": true
+   },
+   "checks_L2": null
+  },
+  {
+   "id": "traj/dev/008/C",
+   "role": "trajectory",
+   "subtype": "chain_C",
+   "ok": false,
+   "level": "L2",
+   "checks_L1": {
+    "steps_ok": 0,
+    "steps_n": 3
+   },
+   "checks_L2": {
+    "steps_ok_L2": 0,
+    "steps_n": 3
+   }
+  },
+  {
+   "id": "r2/dev/005/distractor/adr_registry",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/dev/010/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "level": "L1",
+   "checks_L1": {
+    "format": false
+   },
+   "checks_L2": {
+    "format": false
+   }
+  }
+ ]
+}

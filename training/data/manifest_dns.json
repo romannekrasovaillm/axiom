@@ -1,0 +1,16 @@
+{
+ "built_at": "2026-12-14T16:54:03+00:00",
+ "n_train": 1009,
+ "n_calib": 48,
+ "renders_total": 240,
+ "renders_calib": 48,
+ "abstain_states": [
+  "nomode",
+  "audit",
+  "pr_review"
+ ],
+ "n_abstain": 180,
+ "train_sha256": "5999910c29c7662d3590195068985c82787bbdfd4b0c651717e364b4d5d84fea",
+ "calib_sha256": "24c58efe400fcebc8d459e27395cf904e57801e3102d5f50c0d8dd07d7da8a55",
+ "dev_test_touched": false
+}

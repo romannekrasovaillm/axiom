@@ -1,0 +1,1049 @@
+{
+ "predictor": "rules-v1 (детерминированные решатели без ML)",
+ "slice": "carveout",
+ "n": 146,
+ "by_role": {
+  "r2_call": [
+   52,
+   100
+  ],
+  "r4_findings": [
+   16,
+   16
+  ],
+  "r9_contract": [
+   15,
+   15
+  ],
+  "decide_next_step": [
+   15,
+   15
+  ]
+ },
+ "config_hash": "79db4783791aa64fb25ae6a71d744b6f73218a8eb6f2f332f909f83afc149b7d",
+ "data_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "subtype": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"docs/adr/ADR-001-sintetika-017.md\"}}"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "subtype": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "subtype": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "subtype": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "subtype": "r2_call",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_hard",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "subtype": "distractor",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": true,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": true,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_plain",
+   "ok": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": true,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "subtype": "paraphrase",
+   "ok": false,
+   "raw": "null"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "subtype": "traj-step",
+   "ok": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-b0dae44a5d83\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":5,\"quote\":\"- Prevents: \\n- Rule: `test -f docs/adr"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-5f08759f86a1\",\"file\":\"docs/adr/ADR-001-sintetika-024.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-2bacb26d04e6\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"ru_comment\":\"li"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-63e3773f2236\",\"file\":\"docs/adr/ADR-001-sintetika-018.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-2bacb26d04e6\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"ru_comment\":\"li"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-3d60a93a90e7\",\"file\":\"docs/adr/ADR-001-sintetika-029.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-4a1c2cdeeb97\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"r"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-b0dae44a5d83\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":5,\"quote\":\"- Prevents: \\n- Rule: `test -f docs/adr"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-b0dae44a5d83\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":5,\"quote\":\"- Prevents: \\n- Rule: `test -f docs/adr"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-f3ebd769a4a1\",\"file\":\"docs/adr/ADR-001-sintetika-005.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-2bacb26d04e6\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"ru_comment\":\"li"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-a5a4d9728554\",\"file\":\"docs/adr/ADR-001-sintetika-012.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "subtype": "registry",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-908b18c26c9a\",\"file\":\"docs/adr/ADR-001-sintetika-009.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое ре"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-4a1c2cdeeb97\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"r"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-2bacb26d04e6\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"ru_comment\":\"li"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "subtype": "lint",
+   "ok": true,
+   "raw": "[{\"finding_id\":\"F-2bacb26d04e6\",\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":6,\"quote\":\"- Rule: \\n- [ADOPTED]\",\"ru_comment\":\"li"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"complete\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"blocked\",\"assumptions\":[],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"blocked\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "subtype": "r9",
+   "ok": true,
+   "raw": "{\"status\":\"partial\",\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "dns/train/036",
+   "role": "decide_next_step",
+   "subtype": "dns_chain",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/train/028",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/train/015",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/train/002",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/032",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/020",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/017",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "finish"
+  },
+  {
+   "id": "dns/train/008",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/010",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/train/016",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/train/025",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/train/029",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/train/011",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/train/000",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/train/031",
+   "role": "decide_next_step",
+   "subtype": "dns_chain_simv2",
+   "ok": true,
+   "raw": "spine_lint"
+  }
+ ]
+}

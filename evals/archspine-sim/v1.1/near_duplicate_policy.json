@@ -1,0 +1,22 @@
+{
+ "declared_at": "2026-12-14T12:35:02+00:00",
+ "fixed_before_check": true,
+ "metric": "token_set_jaccard",
+ "normalization": "lowercase; токены — слова из букв/цифр длиной ≥3; сравнивается текст наблюдения задачи (для траекторий — конкатенация наблюдений шагов через пробел)",
+ "threshold_near_duplicate": 0.6,
+ "secondary": {
+  "metric": "char_4gram_cosine",
+  "threshold": 0.8
+ },
+ "scope": "каждая задача dev/test против всех задач train той же роли и подтипа",
+ "acceptance": {
+  "max_near_duplicate_share_dev": 0.02,
+  "max_near_duplicate_share_test": 0.02
+ },
+ "also_declared": {
+  "keyword_dev_max_acc": 0.7,
+  "source": "решение владельца 2026-12-14 (приёмка sim v1.1)",
+  "in_0.8.10_rule": "тег true, если все инструменты задачи/шагов входят в каталог 0.8.10 fn tool_specs() (grammar-diff-0.8.31-vs-0.8.10.json)",
+  "dns_sim_v2_rule": "next = первый шаг в порядке цепочки, который не записан ИЛИ записан с verdict=error; skipped считается пройденным; иначе finish"
+ }
+}

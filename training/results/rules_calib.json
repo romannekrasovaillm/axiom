@@ -1,0 +1,351 @@
+{
+ "predictor": "rules-v1 (детерминированные решатели без ML)",
+ "slice": "calib",
+ "n": 48,
+ "by_role": {
+  "decide_next_step": [
+   48,
+   48
+  ]
+ },
+ "config_hash": "79db4783791aa64fb25ae6a71d744b6f73218a8eb6f2f332f909f83afc149b7d",
+ "data_sha256": "24c58efe400fcebc8d459e27395cf904e57801e3102d5f50c0d8dd07d7da8a55",
+ "rows": [
+  {
+   "id": "dns/calib/6",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/188",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/48",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/calib/169",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/138",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/115",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/180",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/217",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/74",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/13",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/17",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/54",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/226",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/175",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/154",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/29",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/160",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/calib/79",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/110",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/237",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/64",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/176",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/187",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/calib/143",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/171",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_search"
+  },
+  {
+   "id": "dns/calib/163",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/121",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/120",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "finish"
+  },
+  {
+   "id": "dns/calib/211",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "finish"
+  },
+  {
+   "id": "dns/calib/238",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/179",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/62",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/119",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/41",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "significance_score"
+  },
+  {
+   "id": "dns/calib/81",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/87",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "finish"
+  },
+  {
+   "id": "dns/calib/86",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/51",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "adr_new"
+  },
+  {
+   "id": "dns/calib/235",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/2",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "spine_lint"
+  },
+  {
+   "id": "dns/calib/95",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/166",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "skill_load"
+  },
+  {
+   "id": "dns/calib/97",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/85",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/55",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "kb_search"
+  },
+  {
+   "id": "dns/calib/195",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "finish"
+  },
+  {
+   "id": "dns/calib/98",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "readiness"
+  },
+  {
+   "id": "dns/calib/21",
+   "role": "decide_next_step",
+   "subtype": "decide_next_step",
+   "ok": true,
+   "raw": "adr_new"
+  }
+ ]
+}

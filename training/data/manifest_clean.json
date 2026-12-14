@@ -1,0 +1,84 @@
+{
+ "built_at": "2026-12-14T17:45:56+00:00",
+ "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
+ "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+ "table": [
+  {
+   "file": "sft_train.jsonl (без dns)",
+   "before": 524,
+   "after_leak_filter": 253,
+   "leak_removed": 271,
+   "dup_removed": 56,
+   "after": 197
+  },
+  {
+   "file": "sft_train_aug.jsonl (без dns)",
+   "before": 2632,
+   "after_leak_filter": 2430,
+   "leak_removed": 202,
+   "dup_removed": 1484,
+   "after": 946
+  },
+  {
+   "file": "aug2_roles.jsonl",
+   "before": 2528,
+   "after_leak_filter": 2358,
+   "leak_removed": 170,
+   "dup_removed": 664,
+   "after": 1694
+  },
+  {
+   "file": "dns_train.jsonl",
+   "before": 1009,
+   "after_leak_filter": 996,
+   "leak_removed": 13,
+   "dup_removed": 298,
+   "after": 698
+  }
+ ],
+ "files": {
+  "sft_train_clean.jsonl": {
+   "n": 197,
+   "sha256": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+   "unique_prompts": 129,
+   "by_role": {
+    "r2_call": 140,
+    "r4_findings": 40,
+    "r9_contract": 17
+   }
+  },
+  "aug1_clean.jsonl": {
+   "n": 946,
+   "sha256": "467fc79bf40c8f786e3f4ba230e2743a02480bc053c76484e076737a33fa0b7c",
+   "unique_prompts": 835,
+   "by_role": {
+    "r2_call": 546,
+    "r9_contract": 400
+   }
+  },
+  "aug2_clean.jsonl": {
+   "n": 1694,
+   "sha256": "ef52043b38bed8fe0368696c22009848041c971cb7ff7835168a34d38f6fe2f0",
+   "unique_prompts": 1635,
+   "by_role": {
+    "r9_contract": 600,
+    "r4_findings": 322,
+    "r2_call": 772
+   }
+  },
+  "dns_train_clean.jsonl": {
+   "n": 698,
+   "sha256": "3241d78d0620931cea05614fe1f510b08564a7af119cc392d7b365cf25e57c4f",
+   "unique_prompts": 497,
+   "by_role": {
+    "decide_next_step": 698
+   }
+  }
+ },
+ "model_A_total": 2837,
+ "model_A_unique_prompts": 2590,
+ "model_B_total": 698,
+ "dev_test_touched": false,
+ "audit_dev_exact_prompt_overlap": 42,
+ "audit_note": "42/122 задач dev v1.1 имеют побайтно совпадающий промпт с train — только счётчик, без меток и без прогонов"
+}

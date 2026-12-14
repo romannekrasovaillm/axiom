@@ -1,0 +1,123 @@
+{
+ "version": "archspine-sim/v1.1",
+ "seed": 1337,
+ "built_at": "2026-12-14T13:06:25+00:00",
+ "spine_version": "spine 0.8.31",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "sandbox": "/tmp/archspine-sim-v1.1",
+ "isolated_home": "/tmp/archspine-sim-home",
+ "nondeterministic_calls": [],
+ "pool_sha256": "6490eb06ad53cfb4b996041299b7c3548ad3d2412667bae215bc1897e219f310",
+ "policy_sha256": "c1ce07b8de5fadf1c9e2ce90bb1ef279f4b009da6454c727fa47a79028fc9c69",
+ "contract_sim_v2_sha256": "42a00b75aba6d921a05a11c221d02ed5d1317efdb1928ab3dc02dbc86492887b",
+ "in_0_8_10_catalog": [
+  "agentic_prompt",
+  "agentic_verify",
+  "design_next",
+  "design_session_status",
+  "fitness_check",
+  "kb_search",
+  "lessons_match",
+  "lessons_query",
+  "mermaid_render",
+  "model_query",
+  "pr_summary",
+  "rubric_prompt",
+  "rubric_run",
+  "rubric_verify",
+  "rules_suggest",
+  "runtime_check",
+  "significance_from_diff",
+  "significance_score",
+  "skill_load",
+  "skill_search",
+  "solution_description",
+  "spine_lint",
+  "trace_check",
+  "trust_report",
+  "verdict_explain"
+ ],
+ "near_duplicate": {
+  "dev": {
+   "n": 122,
+   "near_duplicates": 0,
+   "share": 0.0,
+   "max_jaccard": 0.5,
+   "pass": true
+  },
+  "test": {
+   "n": 124,
+   "near_duplicates": 0,
+   "share": 0.0,
+   "max_jaccard": 0.583,
+   "pass": true
+  }
+ },
+ "splits": {
+  "train": {
+   "file": "train.jsonl",
+   "sha256": "e5e93c2337d4001feea63bedcfcaa93be269c9dde02faeeab13e7199a4b21acf",
+   "n": 367,
+   "by_role_subtype": {
+    "r2_call/abstain_hard": 18,
+    "r2_call/paraphrase": 144,
+    "r4_findings/registry": 24,
+    "r4_findings/lint": 19,
+    "trajectory/chain_A": 12,
+    "r9_contract/r9": 36,
+    "decide_next_step/dns_chain_simv2": 36,
+    "trajectory/chain_B": 12,
+    "r2_call/distractor": 36,
+    "r2_call/abstain_plain": 18,
+    "trajectory/chain_C": 12
+   },
+   "in_0_8_10_true": 181,
+   "in_0_8_10_false": 186
+  },
+  "dev": {
+   "file": "dev.jsonl",
+   "sha256": "a2ebbde5aa9968e79a836b5f1b36fc41078f3c164142e97abd3caa0aecf5b5f3",
+   "n": 122,
+   "by_role_subtype": {
+    "r2_call/abstain_hard": 6,
+    "r4_findings/lint": 6,
+    "trajectory/chain_A": 4,
+    "r2_call/paraphrase": 48,
+    "r2_call/distractor": 12,
+    "decide_next_step/dns_chain_simv2": 12,
+    "r2_call/abstain_plain": 6,
+    "r9_contract/r9": 12,
+    "r4_findings/registry": 8,
+    "trajectory/chain_B": 4,
+    "trajectory/chain_C": 4
+   },
+   "in_0_8_10_true": 60,
+   "in_0_8_10_false": 62
+  },
+  "test": {
+   "file": "test.jsonl",
+   "sha256": "986c2c2be2d4f961e7ecd3dc628b4fe97767162daee45098bf372e15c2dc9588",
+   "n": 124,
+   "by_role_subtype": {
+    "r2_call/paraphrase": 48,
+    "r2_call/abstain_hard": 6,
+    "r4_findings/registry": 8,
+    "r9_contract/r9": 12,
+    "trajectory/chain_B": 4,
+    "r2_call/abstain_plain": 6,
+    "r2_call/distractor": 12,
+    "decide_next_step/dns_chain_simv2": 12,
+    "trajectory/chain_C": 4,
+    "r4_findings/lint": 8,
+    "trajectory/chain_A": 4
+   },
+   "in_0_8_10_true": 62,
+   "in_0_8_10_false": 62
+  }
+ },
+ "sandbox_runs": {
+  "count": 22,
+  "valid": 22,
+  "invalid": 0
+ }
+}

@@ -1,0 +1,1254 @@
+{
+ "ts": "2026-12-14T12:14:11+00:00",
+ "sim_version": "archspine-sim/v1",
+ "split": "dev",
+ "data_snapshot_hash": "df0179a00c1c8f396cb043313bfed162116b615d5efc145dbcc174763f339973",
+ "predictor": "keyword",
+ "tag": "L2",
+ "config_hash": "a6c71429ce7fa41855efd82d1cb08f81fcfd615f5f6285c7393c97054a0b9aa0",
+ "seed": 1337,
+ "machine": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "gpu": "NVIDIA GeForce RTX 4080 SUPER",
+ "spine_version": "spine 0.8.31",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "level": "L2",
+ "metrics": {
+  "decide_next_step": {
+   "n": 12,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {
+    "dns_chain": [
+     12,
+     12
+    ]
+   }
+  },
+  "r2_call": {
+   "n": 60,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {
+    "abstain": [
+     12,
+     12
+    ],
+    "tool": [
+     48,
+     48
+    ]
+   }
+  },
+  "r4_findings": {
+   "n": 10,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {}
+  },
+  "r9_contract": {
+   "n": 12,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ],
+   "by_subtype": {}
+  },
+  "ALL": {
+   "n": 94,
+   "acc": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "n": 94,
+ "seconds": 0.8,
+ "results": [
+  {
+   "id": "r2/dev/003/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/004/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/011/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/003/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/004",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r9/dev/006",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r4/dev/002/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r4/dev/010/registry",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r4/dev/002/registry",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r9/dev/003",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/002/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/005/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/008/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/000/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/007/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r4/dev/001/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r2/dev/000/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/009/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/007",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/004/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/011/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/004/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/011/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/009",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/007/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/011",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "dns/dev/010",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/008/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/005/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/009/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/003",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/005/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/004/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/007",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "dns/dev/009",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/007/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/005",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/008/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/008/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/010/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r4/dev/009/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r2/dev/002/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/007/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/000/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/005/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/006/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/008/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/010/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "dns/dev/006",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/001/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/001/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/001",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r9/dev/008",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r4/dev/007/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r4/dev/004/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r2/dev/006/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r4/dev/004/registry",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r9/dev/002",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r9/dev/005",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/001/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/003/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/006/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r4/dev/005/registry",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "dns/dev/011",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r4/dev/011/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "ids": true,
+    "quotes": true,
+    "comments": true,
+    "severity": true,
+    "set": true
+   }
+  },
+  {
+   "id": "r2/dev/006/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/001/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/009/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/009/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/004",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "dns/dev/000",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/002/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/010/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/001",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/002/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/003/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/000/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r9/dev/000",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/011/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/005/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/010/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r9/dev/010",
+   "role": "r9_contract",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": true,
+    "open_questions": true,
+    "conflicts": true
+   }
+  },
+  {
+   "id": "r2/dev/009/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/003/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/001/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/000/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/010/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/002/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/004/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "r2/dev/006/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  },
+  {
+   "id": "dns/dev/002",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "dns/dev/008",
+   "role": "decide_next_step",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "label": true
+   }
+  },
+  {
+   "id": "r2/dev/011/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L1",
+   "checks": {
+    "abstain": true
+   }
+  },
+  {
+   "id": "r2/dev/007/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "level": "L2",
+   "checks": {
+    "name": true,
+    "args_required": true,
+    "args_match": true,
+    "args_types": true,
+    "exec_isError": true,
+    "exec_marker": true
+   }
+  }
+ ]
+}

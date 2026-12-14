@@ -1,0 +1,82 @@
+{
+ "declared_at": "2026-12-14T13:14:18+00:00",
+ "sim_version": "archspine-sim/v1.1",
+ "keyword_dev_L2": {
+  "acc": 0.3115,
+  "ci95": [
+   0.2377,
+   0.3934
+  ],
+  "n": 122,
+  "file": "results/keyword_dev_L2.json",
+  "accept_max": 0.7,
+  "pass": true
+ },
+ "near_duplicate": {
+  "dev": {
+   "n": 122,
+   "near_duplicates": 0,
+   "share": 0.0,
+   "max_jaccard": 0.5,
+   "pass": true
+  },
+  "test": {
+   "n": 124,
+   "near_duplicates": 0,
+   "share": 0.0,
+   "max_jaccard": 0.583,
+   "pass": true
+  }
+ },
+ "sandbox_runs": {
+  "count": 22,
+  "valid": 22,
+  "invalid": 0
+ },
+ "nondeterministic_calls": 0,
+ "host_model_budget_ceiling": {
+  "dev_tasks": 122,
+  "model_calls": 138,
+  "prompt_chars": 96307,
+  "est_input_tokens_per_run": 38522,
+  "est_output_tokens_per_run": 20700,
+  "runs": 2,
+  "input_tokens_max": 96305,
+  "output_tokens_max": 51750,
+  "token_ratio_assumed": "2.5 символа/токен (кириллица, консервативно), ×1.25 запас",
+  "money": "= input_tokens_max × тариф_входных + output_tokens_max × тариф_выходных; тариф хост-модели [ТРЕБУЕТ ПРОВЕРКИ] по конфигу провайдера"
+ },
+ "host_model_status": {
+  "state": "BLOCKED до запуска",
+  "at": "2026-12-14T14:36:05+00:00",
+  "reasons": [
+   "тариф из конфига провайдера нечитаем: ~/.config/arch-harness/config.toml вне разрешённой зоны (контроль полномочий ADR-169); в ~/.arch-harness цен нет",
+   "в spine 0.8.31 нет маршрута «промпт → сырой ответ модели»: eval run — проверки agent-config + судья; judge — вердикт по критерию; ключи провайдеров в bash харнесса скрыты"
+  ],
+  "needed": [
+   "тариф (входные/выходные за 1M) для deepseek-flash и deepseek-pro|glm-5.3 — из конфига или от владельца",
+   "маршрут вызова модели с сохранением сырых ответов и usage"
+  ],
+  "token_ceiling_per_run": {
+   "dev_tasks": 122,
+   "model_calls": 138,
+   "prompt_chars": 96307,
+   "est_input_tokens_per_run": 38522,
+   "est_output_tokens_per_run": 20700,
+   "runs": 2,
+   "input_tokens_max": 96305,
+   "output_tokens_max": 51750,
+   "token_ratio_assumed": "2.5 символа/токен (кириллица, консервативно), ×1.25 запас",
+   "money": "= input_tokens_max × тариф_входных + output_tokens_max × тариф_выходных; тариф хост-модели [ТРЕБУЕТ ПРОВЕРКИ] по конфигу провайдера"
+  }
+ },
+ "budget_ledger": {
+  "spent_tokens_est": 0,
+  "entries": [],
+  "heldout_generation_reserved": {
+   "input_tokens": 2500,
+   "output_tokens": 4000,
+   "state": "reserved, not spent"
+  }
+ }
+}

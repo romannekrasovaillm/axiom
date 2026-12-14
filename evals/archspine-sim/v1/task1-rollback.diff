@@ -1,0 +1,10 @@
+--- a/.arch/swarm/board.jsonl (до: 66 строк)
++++ b/.arch/swarm/board.jsonl (после: 63 строки)
+-{"ts":"2026-12-14T14:35:38.168991309+03:00","from":"swarm","topic":"verified","payload":{"actor":{"attested":"local_channel_not_verified_identity","channel":"cli"},"assurance":"public_gate_not_hidden_independent_assurance","attestation_sha256":"ac78b860d33490114ecc551e2f52308aefac4f87198f9988e4d41b305f3f90b1","board_revision":63,"channel":"cli","head":"591957775bb30d53b93e33273e1156ab38084628","not_checked":["mode_chain"],"origin":"public_gate","outcome":"FAIL","verified":false,"worktree_dirty":false}}
+-{"ts":"2026-12-14T14:35:48.302993571+03:00","from":"swarm","topic":"verified","payload":{"actor":{"attested":"local_channel_not_verified_identity","channel":"cli"},"assurance":"public_gate_not_hidden_independent_assurance","attestation_sha256":"c07f942549e09a623f40a873b70fdefdc26e0e72a347dabcf3e284c27eca72e0","board_revision":64,"channel":"cli","head":"591957775bb30d53b93e33273e1156ab38084628","not_checked":["mode_chain"],"origin":"public_gate","outcome":"FAIL","verified":false,"worktree_dirty":false}}
+-{"ts":"2026-12-14T15:18:12.586123922+03:00","from":"swarm","topic":"verified","payload":{"actor":{"attested":"local_channel_not_verified_identity","channel":"cli"},"assurance":"public_gate_not_hidden_independent_assurance","attestation_sha256":"5fac835c39a79f47f3ecdd392e7124370309cca081c5a49852bf8e4dad879be1","board_revision":65,"channel":"cli","head":"591957775bb30d53b93e33273e1156ab38084628","not_checked":["mode_chain"],"origin":"public_gate","outcome":"FAIL","verified":false,"worktree_dirty":false}}
+--- a/.arch/swarm/board.json
++++ b/.arch/swarm/board.json
+@@ line 3 @@
+-  "updated_at": "2026-12-14T15:18:12.589052540+03:00",
++  "updated_at": "2026-12-13T20:41:53.512779711+03:00",

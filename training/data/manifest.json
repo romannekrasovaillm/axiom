@@ -1,0 +1,28 @@
+{
+ "built_at": "2026-12-14T15:22:05+00:00",
+ "sources": [
+  "archspine-sim/v1.1 train",
+  "archspine-sim/v1 train"
+ ],
+ "dev_test_touched": false,
+ "format": "ADR-086: assistant = <think>…</think>\\n{contract json}",
+ "carveout_share": 0.2,
+ "seed": 1337,
+ "n_total": 731,
+ "n_train": 585,
+ "n_carveout": 146,
+ "by_role_train": {
+  "r2_call": 400,
+  "r4_findings": 63,
+  "r9_contract": 61,
+  "decide_next_step": 61
+ },
+ "by_role_carveout": {
+  "r2_call": 100,
+  "r4_findings": 16,
+  "r9_contract": 15,
+  "decide_next_step": 15
+ },
+ "sft_train.jsonl_sha256": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+ "sft_carveout.jsonl_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75"
+}

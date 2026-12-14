@@ -1,0 +1,99 @@
+{
+ "name": "decide_next_step",
+ "x-scope": "sim-v2 (только симулятор; боевой контракт specs/mcp/decide_next_step.tool.json не меняется)",
+ "version": "sim-v2",
+ "derived_from": {
+  "file": "specs/mcp/decide_next_step.tool.json",
+  "production_catalog": 12
+ },
+ "inputSchema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "query"
+  ],
+  "properties": {
+   "query": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000,
+    "description": "Запрос человека как есть. Длинный текст не сокращай вручную: сервер сам соберёт информативный срез (pack_query, ≤ 128 токенов)."
+   },
+   "session": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 256
+      },
+      "maxItems": 20,
+      "description": "Пути, уже упомянутые в сессии (без содержимого файлов)"
+     },
+     "last_tool": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "last_error_class": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "step_index": {
+      "type": "integer",
+      "minimum": 0
+     }
+    }
+   },
+   "mode": {
+    "type": "string",
+    "enum": [
+     "shadow",
+     "block-only"
+    ],
+    "default": "shadow",
+    "description": "Режим влияния совета. enforce в MCP-сценарии не существует (ADR-006)."
+   }
+  }
+ },
+ "outputSchema": {
+  "type": "object",
+  "required": [
+   "decision"
+  ],
+  "properties": {
+   "decision": {
+    "type": [
+     "string",
+     "null"
+    ],
+    "enum": [
+     "significance_score",
+     "kb_search",
+     "skill_search",
+     "skill_load",
+     "adr_new",
+     "adr_registry",
+     "spine_lint",
+     "readiness",
+     "finish",
+     null
+    ],
+    "description": "следующий шаг цепочки режима по mode_status; null — воздержание"
+   },
+   "rationale": {
+    "type": "string"
+   },
+   "confidence": {
+    "type": "number"
+   }
+  }
+ },
+ "semantics": [
+  "Шаг считается пройденным, если записан в журнале с вердиктом ok или со скипом (skipped).",
+  "Шаг с вердиктом error повторяется: next = этот шаг, даже если позже есть непройденные.",
+  "Если все шаги пройдены без error — finish.",
+  "Модель только предлагает; политика АрхСпайна решает (ADR-004)."
+ ]
+}

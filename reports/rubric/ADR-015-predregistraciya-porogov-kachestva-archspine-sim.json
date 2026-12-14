@@ -1,0 +1,138 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-015-predregistraciya-porogov-kachestva-archspine-sim.md",
+  "target_sha256": "54dbdc210f0de8647b7cd25b5100df680adcf077aef38a75f4adb59b7c9b0acc",
+  "judge_model": "deepseek-flash",
+  "author_model": "anthropic:claude (solution-архитектор, режим design)",
+  "weighted_total": 5.0,
+  "verdict": "ADR хорошо проработан: контекст измеряемый, альтернативы включая статус-кво с ценой, издержки адресны с митигациями, обратимость и статус-дисциплина расставлены. Главный риск — все пороги пока Proposed и единственный необратимый ресурс (GPU-часы) требует подписи владельца до запуска прогонов.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "judge_config": {
+    "samples": 3,
+    "unstable_stdev": 1.0,
+    "evidence_min_similarity": 0.8,
+    "adaptive_samples": false
+  },
+  "independence": "launched_cross_family",
+  "author_source": "header",
+  "author_model_declared": "anthropic:claude",
+  "provenance": {
+    "mode": "launched",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "launcher": {
+      "provider": "deepseek-flash"
+    },
+    "samples": [
+      {
+        "sha256": "821e19d583e537cbd2f333179aa9e9b7660db9b14f72cfec732b15e276809223",
+        "dropped": false
+      },
+      {
+        "sha256": "cffb51e14e95480e2a2154a070855e834ccc7afb115c850b2c14b5d35f9d111f",
+        "dropped": false
+      },
+      {
+        "sha256": "16fdaafe013a743beeddd73d5bee9198e3d84cce1d33921566e046a53339849d",
+        "dropped": false
+      }
+    ],
+    "operator": "Roman Nekrasov <rn8300292@gmail.com>"
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"Бейзлайн keyword на dev, уровень L2: 100 % по всем ролям (94/94)\" — контекст исчерпывающе описывает силы и ограничения: замороженный сплит, отсутствие адаптера и CPU-JAX загрузки, отсутствие 199M у jev-slm, несовместимость каталога 12 классов, плюс цена бездействия (несравнимые числа, ложные «улучшения»). Из текста через год ясно, почему решение потребовалось и какие предпосылки могут устареть (v1.1).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"Ничего не делать (числа «на глаз»)\" — рассмотрены реальные альтернативы (порог на v1, +2/+10 п.п., 1 сид, перенос с правкой гиперпараметров, ждать v1.1, статус-кво) с причинами отказа, а также условие смены выбора: \"если v1.1 покажет, что keyword ≤ 70 % на R2/DNS, порог D3 поднимается до +8 п.п.\"",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"**v1 не измеряет рассуждение** (keyword = 100 %). Любая публикация чисел v1 как «качества ризонинга» — ошибка\" — издержки адресны и конкретны (21 эффективная фраза R2, потеря /tmp fixtures, отсутствие чисел jev-slm, незапущенная хост-модель), для каждой названа митигация или сознательное принятие.",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"**reversible**: пороги — числа в этом файле; смена = новый ADR (Superseded), старые числа не пересчитываются. Замороженные сплиты не меняются; v1.1 — новая версия tasks с новым sha256. Необратимы только GPU-часы на прогоны по этим порогам — они и есть предмет подписи (A3).\" Категория названа честно, для изменяемой части описан путь назад (новый ADR, стабильные сплиты), а единственный необратимый ресурс эскалирован на человеческое решение владельца.",
+      "samples": [
+        4,
+        5,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 5,
+      "rationale": "Цитата: \"Status: Proposed (пороги — на подпись владельца; до подписи никакие числа не являются «улучшением»)\" — ADR написан до реализации, заданы Expiry: 2026-12-21, review_by в допущениях, правило Superseded через новый ADR и явное указание на пересмотр после v1.1.",
+      "samples": [
+        5,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-14T15:18:11.714776939+03:00"
+}

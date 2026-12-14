@@ -1,0 +1,48 @@
+{
+ "ts": "2026-12-14T13:53:03+00:00",
+ "sim_version": "archspine-sim/v1",
+ "split": "dev",
+ "data_snapshot_hash": "df0179a00c1c8f396cb043313bfed162116b615d5efc145dbcc174763f339973",
+ "predictor": "jev-slm-skeleton-32m",
+ "level": "L0-contract (валидность формата, без accuracy)",
+ "max_new_tokens": 32,
+ "config_hash": "6d08cb9c844b2873e60fc87cbd5656fc5d007d6d6f879d0f8b453af6ff663126",
+ "config_note": "derived: stability.qk_norm=false добавлено явно (ADR-013 D1), артефакт не менялся",
+ "weights_sha256": "693e4d3cc873c80dff2fad2470b02610769e4e185b86100668b792d5cffd0e39",
+ "manifest_checkpoint_hash": null,
+ "params": 31990272,
+ "seed": 1337,
+ "machine": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "device": "cpu",
+ "load_seconds": 2.6,
+ "format_valid": {
+  "r2_call": {
+   "valid": 0,
+   "n": 2,
+   "rate": 0.0
+  }
+ },
+ "n": 2,
+ "total_seconds": 182.2,
+ "rows": [
+  {
+   "id": "r2/dev/003/abstain",
+   "role": "r2_call",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 423,
+   "out_tokens": 32,
+   "ms": 126101
+  },
+  {
+   "id": "r2/dev/004/spine_lint",
+   "role": "r2_call",
+   "valid": false,
+   "head": "__unparseable__",
+   "prompt_tokens": 443,
+   "out_tokens": 32,
+   "ms": 53213
+  }
+ ]
+}

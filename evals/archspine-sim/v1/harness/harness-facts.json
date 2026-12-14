@@ -1,0 +1,95 @@
+{
+ "collected_at": "2026-12-14T12:00:31+00:00",
+ "spine_version": "spine 0.8.31",
+ "spine_path": "/home/roman/.local/bin/spine",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "spine_mtime": "2026-12-14T11:22:16+00:00",
+ "cli_subcommands_count": 100,
+ "mcp_initialize_meta": {
+  "caller": {
+   "client_name": "sim-recon",
+   "client_version": "0",
+   "host": "sim-recon",
+   "identity": "anonymous"
+  },
+  "toolkit": "read-only"
+ },
+ "mcp_tools_count": 103,
+ "mcp_tools_list_deterministic": true,
+ "mcp_tools_sha256": "fbc0d974c0a59c95de9703fdcabd6832f01df1f96b1b1ef61fdc364854543b64",
+ "mcp_calls_determinism": [
+  {
+   "tool": "spine_lint",
+   "deterministic": true,
+   "sha256": "18bc020e7e65d353",
+   "len": 180,
+   "runs": [
+    {
+     "isError": false,
+     "ms": 2
+    },
+    {
+     "isError": false,
+     "ms": 1
+    }
+   ],
+   "head": "[{\"text\":\"{\\n  \\\"error_count\\\": 0,\\n  \\\"issue_count\\\": 0,\\n  \\\"issues\\\": [],\\n  \\\"passed\\\": true,\\n  \\\"summary\\\": \\\"spine: нарушений нет\\\",\\"
+  },
+  {
+   "tool": "adr_registry",
+   "deterministic": true,
+   "sha256": "e907e492e93e5b92",
+   "len": 553,
+   "runs": [
+    {
+     "isError": false,
+     "ms": 1
+    },
+    {
+     "isError": false,
+     "ms": 1
+    }
+   ],
+   "head": "[{\"text\":\"{\\n  \\\"active_only\\\": false,\\n  \\\"entries\\\": 1,\\n  \\\"finding_count\\\": 0,\\n  \\\"findings\\\": [],\\n  \\\"passed\\\": true,\\n  \\\"report_mar"
+  },
+  {
+   "tool": "read_file",
+   "deterministic": true,
+   "sha256": "74234e98afe7498f",
+   "len": 4,
+   "runs": [
+    {
+     "isError": false,
+     "ms": 0
+    },
+    {
+     "isError": false,
+     "ms": 0
+    }
+   ],
+   "head": "null"
+  }
+ ],
+ "cli_determinism": [
+  {
+   "cmd": "lint SPINE-BAD.md",
+   "returncodes": [
+    2,
+    2
+   ],
+   "deterministic": true,
+   "sha256": "dea77c076df7ff92",
+   "head": " | error: unrecognized subcommand 'lint' |  |   tip: a similar subcommand exists: 'init' |  | Usage: spine [OPTIONS] [COMMAND] |  | For more information, try '--help'. | "
+  },
+  {
+   "cmd": "adr --path .",
+   "returncodes": [
+    2,
+    2
+   ],
+   "deterministic": true,
+   "sha256": "48257e0d96060c51",
+   "head": " | error: unexpected argument '--path' found |  | Usage: spine adr [OPTIONS] <COMMAND> |  | For more information, try '--help'. | "
+  }
+ ]
+}

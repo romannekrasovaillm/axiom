@@ -1,0 +1,19 @@
+{
+ "state": "BLOCKED",
+ "tariff": null,
+ "tariff_source": "конфиг провайдера недоступен для чтения (A-169); не из памяти",
+ "ceiling_tokens_per_run": {
+  "dev_tasks": 122,
+  "model_calls": 138,
+  "prompt_chars": 96307,
+  "est_input_tokens_per_run": 38522,
+  "est_output_tokens_per_run": 20700,
+  "runs": 2,
+  "input_tokens_max": 96305,
+  "output_tokens_max": 51750,
+  "token_ratio_assumed": "2.5 символа/токен (кириллица, консервативно), ×1.25 запас",
+  "money": "= input_tokens_max × тариф_входных + output_tokens_max × тариф_выходных; тариф хост-модели [ТРЕБУЕТ ПРОВЕРКИ] по конфигу провайдера"
+ },
+ "currency_cost_max": null,
+ "note": "заполняется владельцем или после открытия доступа к конфигу"
+}

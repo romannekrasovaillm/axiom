@@ -1,0 +1,19 @@
+{
+ "built_at": "2026-12-14T16:36:29+00:00",
+ "n": 2528,
+ "by_role": {
+  "r2_call": 1058,
+  "r4_findings": 870,
+  "r9_contract": 600
+ },
+ "by_kind": {
+  "r4": 870,
+  "traj": 810,
+  "r9": 600,
+  "r2": 248
+ },
+ "sha256": "29d0cd8e5dd4a7494f8cdeaee36bdcb5e73379818b6aa75f9e330bf6acdf3a88",
+ "verified": true,
+ "dev_test_touched": false,
+ "next_step_renders_used": 42
+}

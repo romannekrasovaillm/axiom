@@ -1,0 +1,138 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-014-parallelnyy-kontur-obucheniya-na-dvuh-mashinah.md",
+  "target_sha256": "d1d6a1fa3f1b2913dabccb39eda493af6696007a7fccd11d89aff6171eed1177",
+  "judge_model": "deepseek-flash",
+  "author_model": "anthropic:claude (solution-архитектор, режим design)",
+  "weighted_total": 4.7,
+  "verdict": "ADR сильный по контексту, альтернативам и честной оценке издержек; главный риск — решение принято по рекомендации без подтверждения владельца (AS-1) и опирается на гейт качества 199M и бюджет GB10-часов, которые ещё не подтверждены. Решение близко к готовности, но перед переходом в Accepted нужны ответ владельца по A (вариант) и бюджету, а также явное поле Superseded/условий пересмотра.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "judge_config": {
+    "samples": 3,
+    "unstable_stdev": 1.0,
+    "evidence_min_similarity": 0.8,
+    "adaptive_samples": false
+  },
+  "independence": "launched_cross_family",
+  "author_source": "header",
+  "author_model_declared": "anthropic:claude",
+  "provenance": {
+    "mode": "launched",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "launcher": {
+      "provider": "deepseek-flash"
+    },
+    "samples": [
+      {
+        "sha256": "c2f7e6062428b6171c2f647a35b913bf8d1994aa9f2f41be3b8edddf39cb850c",
+        "dropped": false
+      },
+      {
+        "sha256": "ceac55a166bb7c1e1d06a24589cf062264a87d124f57e0663e1aa0d2db90e75e",
+        "dropped": false
+      },
+      {
+        "sha256": "91db21ddcb975eb282111eb8fdf1885171d21fc63b46c19b45d0c37f41e37260",
+        "dropped": false
+      }
+    ],
+    "operator": "Roman Nekrasov <rn8300292@gmail.com>"
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"Фактическое состояние на 2026-12-14T11:31Z: **Axiom (репозиторий `/home/roman/axiom`, ADR-070…089).** - Носитель 40M: претрейн завершён до step 1221 (ADR-089). Ролевая модель v1 — уровень proof-of-concept\". Контекст плотный и проверяемый: названы текущее состояние обеих моделей, метрики (macro-F1 0,109, ECE 0,160, 68,3 %), живой прогон претрейна со step/loss/ETA, внешние блокеры (D5, юридическая очистка), ограничения железа (16 ГБ, одна нагрузка на gb10 — AD-7), отсутствие SSH-маршрута, дефект SIGTERM и цена бездействия (срок ADR-089 2026-12-20, простой 4080). Через год по такому контексту восстанавливается, почему решение потребовалось и каковы были предпосылки.",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"Условия смены выбора: если гейт 199M (после претрейна) покажет качество не лучше 40M — вариант A вырождается в B, а 4080 переключается на C до решения о новом носителе.\" Рассмотрены четыре варианта, включая статус-кво (D) с его конкретной ценой (сериальная очередь экспериментов при AD-7), у каждого — причина отказа, а не только минусы; явно заданы условия смены выбора. Альтернативы не картонные: у B и C названы реальные плюсы, а отказ мотивирован блокерами (D5 не закрывается GPU-часами).",
+      "samples": [
+        5,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"**GB10-часы владельца:** подтверждение рецептов на 199M ≈ 10–16 GB10-ч (бюджет ADR-089, решение владельца) + mid-training 199M ≈ 100–150 M токенов ≈ 18–26 ч при 16K\". Издержки адресны и количественно оценены (часы владельца, риск расхождения 40M↔199M, дисциплина реестра, двойной источник данных с маскировкой, дефект паузы SIGTERM), у большинства есть митигация или явное принятие. Не до 5: часть митигаций отложена (бюджет «согласовывается отдельно», маскировка до D5) и остаётся риск, что 40M-пилот окажется нерепрезентативным без отдельного плана измерения.",
+      "samples": [
+        4,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"**reversible** (по всем четырём решениям, кроме потраченных GPU-часов): - D1/D2/D3 — конфиги, данные и реестр; откат = вернуть предыдущий `config_hash`.\" Категория названа честно, путь отката описан по каждому решению (возврат config_hash, выключатель experimental.features.models=false, ветка pocket вне main), необратимое (GPU-часы) выделено и привязано к подписи владельца A3.",
+      "samples": [
+        5,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"- Date: 2026-12-14 - Status: Proposed - Модель-автор: anthropic:claude (solution-архитектор, режим design) - Expiry: 2026-12-21 (привязан к стоп-правилу Axiom ADR-089 от 2026-12-20)\". Статус Proposed, решение принято до реализации, есть expiry с привязкой к внешнему стоп-правилу и реестр допущений с review_by — сильная дисциплина пересмотра. Не 5: отдельный раздел Superseded-связей отсутствует (только упоминания ADR в References), и выбор варианта A зафиксирован при неполученном ответе владельца (AS-1), то есть статус слегка опережает согласие.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-14T14:43:31.481867615+03:00"
+}

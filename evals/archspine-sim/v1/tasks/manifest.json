@@ -1,0 +1,48 @@
+{
+ "version": "archspine-sim/v1",
+ "seed": 1337,
+ "built_at": "2026-12-14T12:14:10+00:00",
+ "spine_version": "spine 0.8.31",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "sandbox": "/tmp/archspine-sim-v1",
+ "nondeterministic_calls": [],
+ "splits": {
+  "train": {
+   "file": "train.jsonl",
+   "sha256": "35cec9bc0c23e160db1515d83b9242b0ac363d95c85dccf9f2513b066b5e3c45",
+   "n": 316,
+   "by_role": {
+    "r2_call": 200,
+    "r4_findings": 36,
+    "decide_next_step": 40,
+    "r9_contract": 40
+   },
+   "policy": ""
+  },
+  "dev": {
+   "file": "dev.jsonl",
+   "sha256": "df0179a00c1c8f396cb043313bfed162116b615d5efc145dbcc174763f339973",
+   "n": 94,
+   "by_role": {
+    "r2_call": 60,
+    "decide_next_step": 12,
+    "r9_contract": 12,
+    "r4_findings": 10
+   },
+   "policy": ""
+  },
+  "test": {
+   "file": "test.jsonl",
+   "sha256": "71bc2676e4acb8fa40bc6f81c2b0b7c1995fe12e515677d93beeda9a2010d7ae",
+   "n": 94,
+   "by_role": {
+    "r9_contract": 12,
+    "decide_next_step": 12,
+    "r2_call": 60,
+    "r4_findings": 10
+   },
+   "policy": "test: не вычислять до гейта (ADR-015)"
+  }
+ },
+ "normalization": "сравнение выводов после удаления execution.duration_ms и durations[].ms (тайминги бинаря); остальное — побайтно"
+}

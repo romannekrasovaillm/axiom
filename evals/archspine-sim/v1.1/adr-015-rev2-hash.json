@@ -1,0 +1,8 @@
+{
+ "adr": "ADR-015",
+ "rev": "rev2-prehost",
+ "edited_at": "2026-12-14T13:35:29+00:00",
+ "sha256": "c7c6a08555a9da3e74af075d560b14d38c59cfb9d124e0b5d17d1b1be90ef4f0",
+ "file": "docs/adr/ADR-015-predregistraciya-porogov-kachestva-archspine-sim.md",
+ "rule": "D3: ≥+5 п.п. над keyword_v1.1, парный bootstrap CI без 0, ≥3 сидов; n≥30 — гейт, n<30 — отчёт; хост−15 — ориентир"
+}

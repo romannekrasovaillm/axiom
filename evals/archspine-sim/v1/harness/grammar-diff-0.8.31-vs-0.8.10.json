@@ -1,0 +1,178 @@
+{
+ "sources": {
+  "new": "v0.8.31: бинар spine spine 0.8.31, sha256=f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7, MCP tools/list (исполнено)",
+  "old": "release/0.8.10-pocket-r4: только исходники /home/roman/archspine, файлов с inputSchema=1, каталог=src/mcp_server/protocol.rs::tool_specs (бинарь на хосте отсутствует; регекс-оценка)"
+ },
+ "mcp_tools": {
+  "count_0.8.31": 103,
+  "count_0.8.10_src": 27,
+  "only_0.8.10": [
+   "design_propose",
+   "lessons_record"
+  ],
+  "only_0.8.31": [
+   "adr_registry",
+   "agentsmd_lint",
+   "arch_diff",
+   "archify_validate",
+   "architect_review",
+   "asyncapi_lint",
+   "audit_compare",
+   "audit_quality_evaluate",
+   "audit_run",
+   "bank_discover",
+   "bank_graph",
+   "bank_validate",
+   "change_impact",
+   "constraints_harvest",
+   "contract_diff",
+   "cross_review",
+   "decision_delta_preview",
+   "decision_events",
+   "decision_merge_proof",
+   "decision_passport",
+   "decision_start",
+   "decision_status",
+   "delegate_capabilities",
+   "delegate_events",
+   "delegate_result",
+   "delegate_status",
+   "delegate_wait",
+   "delta_guard",
+   "evidence_verify",
+   "fleet_audit",
+   "landscape_report",
+   "mission_lift",
+   "mission_list",
+   "mission_show",
+   "mode_resolve",
+   "mode_status",
+   "model_drift",
+   "model_graph",
+   "model_validate",
+   "nfr_check",
+   "openapi_lint",
+   "openspec_coverage",
+   "plugin_list",
+   "quality_tree",
+   "recover",
+   "report",
+   "rubric_accept",
+   "rubric_handover",
+   "rubric_list",
+   "rule_template_list",
+   "rule_template_show",
+   "rules_for",
+   "rules_report",
+   "sa_agreements",
+   "sa_b26_validate",
+   "sa_budget",
+   "sa_catalog",
+   "sa_check",
+   "sa_codecheck",
+   "sa_confluence",
+   "sa_context",
+   "sa_cr_text",
+   "sa_decisions",
+   "sa_describe",
+   "sa_export",
+   "sa_gate",
+   "sa_import_preview",
+   "sa_index",
+   "sa_openspec_config",
+   "sa_pack_preview",
+   "sa_page_preview",
+   "sa_registry",
+   "sa_review_package",
+   "sa_sketch",
+   "studio_challenge",
+   "studio_status",
+   "swarm_board_read",
+   "swarm_peer_status"
+  ],
+  "args_changed": []
+ },
+ "cli": {
+  "count_0.8.31": 100,
+  "count_0.8.10": "не проверено (бинаря 0.8.10 на хосте нет; в 0.8.31 нет подкоманды lint — spine_lint только MCP-инструмент)"
+ },
+ "r2_closed_set_status": {
+  "fitness_check": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": true
+  },
+  "model_query": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": true
+  },
+  "mode_status": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": false
+  },
+  "spine_lint": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": true
+  },
+  "adr_registry": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": false
+  },
+  "significance_score": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": true
+  },
+  "tool_search": {
+   "in_0.8.31_mcp": false,
+   "in_0.8.10_src": false
+  },
+  "recover": {
+   "in_0.8.31_mcp": true,
+   "in_0.8.10_src": false
+  },
+  "read_file": {
+   "in_0.8.31_mcp": false,
+   "in_0.8.10_src": false
+  },
+  "grep": {
+   "in_0.8.31_mcp": false,
+   "in_0.8.10_src": false
+  }
+ },
+ "contracts_r4_r9": {
+  "schema_file": "/home/roman/axiom/docs/specs/role-sft-v1.schema.json",
+  "r4_schema": {
+   "quote_minLength": 20,
+   "ru_comment_maxLength": 200,
+   "severity_enum": [
+    "info",
+    "warn",
+    "error"
+   ],
+   "finding_id_pattern": "^F-[0-9a-f]{12}$"
+  },
+  "r9_schema": {
+   "status_enum": [
+    "complete",
+    "partial",
+    "blocked"
+   ]
+  },
+  "pocket_parser_facts": {
+   "quote_min_in_src": [
+    12,
+    20,
+    64
+   ],
+   "mentions_severity_error": true,
+   "mentions_status_blocked": false,
+   "has_json_schema_validation": true,
+   "r4_rs_lines": 477,
+   "r5_rs_lines": 873
+  }
+ },
+ "caveats": [
+  "0.8.10 не исполнялся: имена инструментов извлечены регексом из тела fn tool_specs() в src/mcp_server/protocol.rs ветки; плагинные инструменты ветки не учтены.",
+  "read_file/grep — инструменты агентного рантайма, не бинаря spine: в MCP tools/list их нет (ошибка -32602 «неизвестный инструмент»).",
+  "Плагинные инструменты (ru-architecture и др.) входят в tools/list 0.8.31; в исходниках ветки их нет — попадают в only_0.8.31."
+ ]
+}

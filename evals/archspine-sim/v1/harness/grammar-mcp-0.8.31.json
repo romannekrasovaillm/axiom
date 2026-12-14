@@ -1,0 +1,4482 @@
+{
+ "spine_version": "spine 0.8.31",
+ "spine_sha256": "f11d5761830bfcefd084d2efbcf86a8c62e0661d7072a416584729e23c8fded7",
+ "collected_at": "2026-12-14T12:00:31+00:00",
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Линтер ARCHITECTURE-SPINE.md: дубли AD-id, пустые/отсутствующие Binds/Prevents/Rule, заглушки (TODO/TBD), непиннутые версии, ссылки на несуществующие AD. Verdict: passed=false (есть находки error) — spine нарушен, отказать изменению с перечнем находок",
+   "inputSchema": {
+    "properties": {
+     "path": {
+      "description": "Путь к ARCHITECTURE-SPINE.md",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "spine_lint"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Fitness-контроль репозитория по CONSTRAINTS.yaml: must_contain / must_not_contain (regex по glob), file_exists, command_succeeds (с таймаутом). Вызывать ПЕРЕД коммитом: verdict passed=false — изменение нарушает архитектурные правила (AD-*), отказать и перечислить находки. Модель доверия (ADR-053): в MCP-режиме command_succeeds по умолчанию НЕ исполняются (no-exec) — такие правила возвращаются пропусками command_untrusted (поле untrusted_skipped); снятие — ARCH_NO_EXEC=0 в окружении сервера, доверие реестру — `spine rules allow` (CLI). no_exec=true — быстрый цикл без команд (обычно секунды); false наследует политику сервера. С командами — минуты, возможны сборка и запись артефактов. complete=false — пропуски или пустой glob; passed=true при этом НЕ означает полную приёмку. content_coverage сообщает выбранные и прочитанные файлы по текстовым правилам",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База git для сверки состава правил (анти-ослабление, П5): по умолчанию merge-base с основной веткой, иначе HEAD",
+      "type": "string"
+     },
+     "constraints": {
+      "description": "Путь к CONSTRAINTS.yaml (по умолчанию <repo>/.arch-handoff/CONSTRAINTS.yaml)",
+      "type": "string"
+     },
+     "no_exec": {
+      "default": false,
+      "description": "Быстрый цикл: запретить command_succeeds для вызова. false не снимает серверный no-exec или ограничения allow-файла",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень репозитория",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "fitness_check"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Architecture Significance Score по 15 триггерам → маршрут изменения: Fast (0–1), Standard (2–4), Critical (5+ или критические триггеры security_boundary_change / irreversible_migration / criticality_or_exception)",
+   "inputSchema": {
+    "properties": {
+     "triggers": {
+      "description": "Триггеры: карта «триггер → true/false» (ключи — из 15 канонических) ЛИБО массив строк \"name=true\" / \"name=false\" / голое \"name\" (= true). Незнакомое имя — ошибка вызова (-32602) с перечнем канонических триггеров и ближайшим совпадением: выдуманный триггер не поднимает маршрут",
+      "oneOf": [
+       {
+        "additionalProperties": {
+         "type": "boolean"
+        },
+        "type": "object"
+       },
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       }
+      ]
+     }
+    },
+    "required": [
+     "triggers"
+    ],
+    "type": "object"
+   },
+   "name": "significance_score"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Трассируемость как fitness-функция: покрытие звеньев REQ → NFR → AD/ADR → CMP → правило CONSTRAINTS.yaml, поимённые сироты, сверка модели с ARCHITECTURE-SPINE.md. AD без правила и без unverifiable — error. Verdict: passed=false — отказать изменению; report_markdown пригоден для evidence bundle",
+   "inputSchema": {
+    "properties": {
+     "path": {
+      "description": "Корень кейса (каталог с model/)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "trace_check"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Запрос к типизированной модели архитектуры (каталог model/): карточка сущности по id со связями и обратными ссылками, либо список сущностей (фильтр по типу: cap, sys, cmp, int, nfr, req, ad, adr, risk, owner, qas, flow)",
+   "inputSchema": {
+    "properties": {
+     "id": {
+      "description": "ID сущности (ADR-001, CMP-002, …): карточка со связями",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса или каталог `model/` — инструмент находит модель сам (по умолчанию `model` от cwd сервера)",
+      "type": "string"
+     },
+     "type": {
+      "description": "Фильтр списка по типу (cmp, adr, …)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "model_query"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   },
+   "description": "Оценка документа рубрикой архитектурного контроля через LLM-судью (evidence-bound, ADR-004; требует API-ключ провайдера из конфига arch — без ключа понятная JSON-RPC ошибка). Укажите ровно один из target / target_text",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный target резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель-судья (имя из [models]; по умолчанию — дефолтная)",
+      "type": "string"
+     },
+     "rubric": {
+      "description": "Рубрика: имя в каталоге рубрик arch или путь к YAML",
+      "type": "string"
+     },
+     "target": {
+      "description": "Путь к оцениваемому документу (md/txt)",
+      "type": "string"
+     },
+     "target_text": {
+      "description": "Текст документа inline (альтернатива target)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rubric"
+    ],
+    "type": "object"
+   },
+   "name": "rubric_run"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Поиск по локальной базе знаний архитектора (каталоги knowledge.dirs из конфига arch): ранжированные хиты — путь, строка, сниппет с контекстом. Вызывай, когда нужен доменный материал (ADRs, заметки, статьи)",
+   "inputSchema": {
+    "properties": {
+     "limit": {
+      "description": "Максимум хитов (по умолчанию 10, не больше 20)",
+      "type": "integer"
+     },
+     "query": {
+      "description": "Поисковый запрос: термины через пробел",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "kb_search"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Поиск по библиотеке архитектурных скиллов (плагины arch: навыки, MCP, субагенты). Вызывай, когда нужна методика по теме (ADR, saga, NFR, рубрики…)",
+   "inputSchema": {
+    "properties": {
+     "domain": {
+      "description": "Домен: security, data, api, domain, operations и др.",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Максимум результатов (по умолчанию 8, не больше 20)",
+      "type": "integer"
+     },
+     "namespace": {
+      "description": "all (по умолчанию — вся библиотека), architecture, tooling, renderer, ai, help",
+      "type": "string"
+     },
+     "query": {
+      "description": "Поисковый запрос",
+      "type": "string"
+     },
+     "scope": {
+      "description": "generic, organization, banking, provider или all",
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   },
+   "name": "skill_search"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Загрузить полный текст архитектурного скилла: короткое имя (когда оно уникально в индексе) или plugin:skill из выдачи skill_search. Скилл — методика: приёмы, чек-листы, антипаттерны. Одноимённый скилл из разных библиотек — ошибка со списком владельцев, а не «не найден»",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "description": "Имя скилла: короткое (уникальное в индексе) или plugin:skill",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "skill_load"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Рендерит mermaid-диаграмму (flowchart, sequenceDiagram, erDiagram или C4Context/C4Container/C4Component) в ASCII-арт. Вход: 'code' (исходник) или 'path' (путь к .mmd-файлу относительно cwd сервера)",
+   "inputSchema": {
+    "properties": {
+     "code": {
+      "description": "Исходный код mermaid-диаграммы",
+      "type": "string"
+     },
+     "path": {
+      "description": "Путь к .mmd-файлу (резолвится от cwd сервера)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "mermaid_render"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Split-judge, фаза 1 (без API-ключа): собирает system+user промпты архитектурного судьи по рубрике и целевому документу + JSON-схему ответа + judge_config (число сэмплов k). Вместо документа можно указать досье (pack+subject) — вход смысловой рубрики, который собирается из репозитория вместе с хэшами источников. Выполните промпт k раз СВОЕЙ моделью и передайте сырые ответы массивом 'answers' в rubric_verify с теми же rubric и target/target_text (или pack/subject/root)",
+   "inputSchema": {
+    "properties": {
+     "dynamic_subject": {
+      "description": "НЕ поддерживается в MCP-режиме (нужен LLM у сервера): сгенерируйте рубрику своей моделью и передайте путь в rubric",
+      "type": "string"
+     },
+     "pack": {
+      "description": "Вид досье смысловой рубрики (ADR-051): adr_vs_spine | entity_links | nfr_mechanism | code_vs_spine; взаимоисключающ с target/target_text",
+      "type": "string"
+     },
+     "root": {
+      "description": "Опц.: корень репозитория для сборки досье (по умолчанию — текущий каталог)",
+      "type": "string"
+     },
+     "rubric": {
+      "description": "Рубрика: имя в каталоге рубрик arch или путь к YAML",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Субъект досье: путь к ADR или файлу кода (можно с диапазоном строк, 'src/gate.rs#12-88') либо идентификатор сущности модели (CMP-001)",
+      "type": "string"
+     },
+     "target": {
+      "description": "Путь к оцениваемому документу (md/txt)",
+      "type": "string"
+     },
+     "target_text": {
+      "description": "Текст документа inline (альтернатива target)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rubric"
+    ],
+    "type": "object"
+   },
+   "name": "rubric_prompt"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Split-judge, фаза 2 (без API-ключа): принимает сырые ответы вашей модели на промпт rubric_prompt (массив строк 'answers') и строит отчёт рубрики: медиана баллов по сэмплам, метки unstable (разброс) и evidence_not_found (цитата не подтверждена target'ом). Битые ответы отбрасываются со счётчиком в answers.dropped. Под `--rw` отчёт ложится в reports/rubric/ и его находит гейт: для досье — с хэшем досье и поимёнными хэшами источников (ADR-051)",
+   "inputSchema": {
+    "properties": {
+     "answers": {
+      "description": "Сырые ответы модели хоста (каждый — JSON судьи по response_json_schema)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "author_model": {
+      "description": "Опц.: модель-АВТОР документа — если совпадает с судьёй, отчёт помечается «судья судил свою работу» (Н7, ADR-042); попадает в отчёт рубрики и в находку judge_is_author составляющей гейта decision_quality",
+      "type": "string"
+     },
+     "judge_model": {
+      "description": "Опц.: метка судьи, перекрывает model — фиксируйте фактическую модель-судью (anti-bias «автор = судья»: судья ДОЛЖЕН отличаться от модели-автора документа)",
+      "type": "string"
+     },
+     "model": {
+      "description": "Опц.: метка судьи для отчёта (имя модели хоста)",
+      "type": "string"
+     },
+     "pack": {
+      "description": "Тот же вид досье, что в rubric_prompt (ADR-051): adr_vs_spine | entity_links | nfr_mechanism | code_vs_spine",
+      "type": "string"
+     },
+     "root": {
+      "description": "Опц.: корень репозитория для сборки досье — тот же, что в rubric_prompt",
+      "type": "string"
+     },
+     "rubric": {
+      "description": "Та же рубрика, что в rubric_prompt",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Тот же субъект досье, что в rubric_prompt (с диапазоном строк, если досье фрагментировано)",
+      "type": "string"
+     },
+     "target": {
+      "description": "Тот же документ (путь), что судился — для проверки цитат",
+      "type": "string"
+     },
+     "target_text": {
+      "description": "Тот же текст inline (альтернатива target)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "rubric",
+     "answers"
+    ],
+    "type": "object"
+   },
+   "name": "rubric_verify"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Split-judge агентных функций, фаза 1 (без API-ключа): механика собирает досье и промпты судьи. kind=adr_drift — качественные допущения ADR против свидетельств после решения (инциденты, опровержения, смена CODEOWNERS; F3); kind=audit_pair — кандидаты сравнительного аудита попарно в двух порядках предъявления (reports — пути AUDIT-REPORT.md из audit_run; F5). Исполните system_prompt + item.user_prompt своей моделью и передайте сырые ответы в agentic_verify",
+   "inputSchema": {
+    "properties": {
+     "adr": {
+      "description": "adr_drift: только этот ADR",
+      "type": "string"
+     },
+     "assumption": {
+      "description": "adr_drift: только это допущение",
+      "type": "string"
+     },
+     "kind": {
+      "description": "Вид суждения (по умолчанию adr_drift)",
+      "enum": [
+       "adr_drift",
+       "audit_pair"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (ADR); по умолчанию \".\"",
+      "type": "string"
+     },
+     "reports": {
+      "description": "audit_pair: отчёты аудита кандидатов (≥ 2)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "today": {
+      "description": "Опц.: дата сверки ГГГГ-ММ-ДД",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "agentic_prompt"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Split-judge агентных функций, фаза 2 (без API-ключа): сырые ответы модели хоста → вердикт agentic-verdict/v1, решение и confidence считает механика. Противоречие детерминированному исходу (опровержение допущения инцидентом, матрица правил кандидатов) — решение человека; сдвиг балла от порядка предъявления выше порога — position_sensitive. Под --rw вердикт ложится в reports/agentic/, для adr_drift — и в ящик reports/inbox/adr-drift-agentic.json",
+   "inputSchema": {
+    "properties": {
+     "adr": {
+      "description": "adr_drift: ADR",
+      "type": "string"
+     },
+     "against": {
+      "description": "audit_pair: отчёт соперника",
+      "type": "string"
+     },
+     "answers": {
+      "description": "adr_drift: сырые ответы модели",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "answers_first": {
+      "description": "audit_pair: ответы на промпт order=first",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "answers_second": {
+      "description": "audit_pair: ответы на промпт order=second",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "assumption": {
+      "description": "adr_drift: допущение",
+      "type": "string"
+     },
+     "candidate": {
+      "description": "audit_pair: отчёт судимого кандидата",
+      "type": "string"
+     },
+     "judge_model": {
+      "description": "Опц.: фактическая модель-судья хоста",
+      "type": "string"
+     },
+     "kind": {
+      "description": "Вид суждения (по умолчанию adr_drift)",
+      "enum": [
+       "adr_drift",
+       "audit_pair"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (ADR; куда писать архив под --rw)",
+      "type": "string"
+     },
+     "today": {
+      "description": "Опц.: та же дата сверки, что в agentic_prompt",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "agentic_verify"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Маршрут значимости Fast/Standard/Critical, выведенный из git-диффа репозитория (anti-bypass S-1, ADR-034): детекторы new_component / new_vendor / api_contract_change / cross_domain_integration / significant_nfr / rto_rpo_targets / irreversible_migration / new_datastore объединяются с заявленными 'declared' (детектор только добавляет). Ответ: route+score, sources каждого триггера (declared/diff/declared+diff), undeclared — найденные диффом, но не заявленные триггеры с файлами-основаниями. Информационный инструмент (без passed)",
+   "inputSchema": {
+    "properties": {
+     "base_ref": {
+      "description": "Опц.: база диффа — голая ревизия (git diff BASE_REF...HEAD) или готовый диапазон A...HEAD как есть; без неё — рабочее дерево против HEAD (staged + unstaged + untracked)",
+      "type": "string"
+     },
+     "declared": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "description": "Опц.: заявленные триггеры («триггер → true/false», ключи — из 15 канонических, как у significance_score). Незнакомое имя — ошибка вызова (-32602): опечатка молча оставила бы настоящий триггер незаявленным",
+      "type": "object"
+     },
+     "path": {
+      "description": "Корень git-репозитория (по умолчанию — рабочий каталог процесса сервера)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "significance_from_diff"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Кандидатные fitness-правила из содержательных пробелов кейса (read-only эвристики): EARS-критерии приёмки, численные таймауты в контрактах, декомпозиция REQ→работы, RTO/RPO без ADR, аудит операторских действий. Ответ: candidates (id, rationale, source_skill, yaml — готовый фрагмент CONSTRAINTS.yaml или null для честного advisory) + report_markdown. Информационный инструмент, без passed",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса (каталог с docs/, model/, .arch-handoff/)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "rules_suggest"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метрика доверия к контуру: положение на шкале 1–5 с ЯКОРЯМИ и ДОКАЗАТЕЛЬСТВАМИ — контур подключён (журнал вызовов), гейт останавливал работу (fail → починка), правила сопровождаются (владелец, срок, проверка поведения), пакет защищён измеренно (доля обнаружения redteam), вердикт полон и подписан. У каждого якоря: чем подтверждён и почему не достигнут. Ничего не блокирует: отвечает, насколько можно верить зелёному контура. Прогон гейта внутри оценки подчиняется модели доверия (ADR-053): command_succeeds по умолчанию не исполняются (no-exec, снятие — ARCH_NO_EXEC=0 в окружении сервера)",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий или кейс (по умолчанию — каталог вызова)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "trust_report"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Паспорт вердикта: прогон гейта + страница «что зелёный НЕ означает» в трёх блоках — проверено (составляющие с числами), заявлено, но механикой не проверяется (подпись A3, семантика ссылок, независимость судьи и ревьюера, адекватность решения), не проверено (SKIP с причиной). Отвечает тем же вердиктом, что `spine gate`, и его границами; решения не принимает. Модель доверия (ADR-053): в MCP-режиме command_succeeds по умолчанию не исполняются (no-exec) — блок «не проверено» перечисляет их как command_untrusted; снятие — ARCH_NO_EXEC=0 в окружении сервера",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База git для диффа (по умолчанию — рабочее дерево против HEAD)",
+      "type": "string"
+     },
+     "constraints": {
+      "description": "Файл ограничений (по умолчанию <repo>/.arch-handoff/CONSTRAINTS.yaml)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий (по умолчанию — каталог вызова)",
+      "type": "string"
+     },
+     "route": {
+      "description": "auto (по умолчанию) | fast | standard | critical",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "verdict_explain"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Единая архитектурная сводка Pull Request (ADR-163/ADR-168): маршрут значимости с триггерами, архитектурная дельта модели, затронутые владельцы и контур, составляющие гейта, паспорт границ проверки, рантайм-дрейф и протухшие допущения ADR — одна карточка. Read-only: command_succeeds не исполняются (no-exec), файлы клиента не пишутся. Ответ: report (JSON), report_markdown (GFM-карточка), gate_outcome, exit_code",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База git-диффа (по умолчанию HEAD — рабочее дерево против HEAD)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий (по умолчанию — каталог вызова)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "pr_summary"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Сверка снимка живого рантайма (OpenTelemetry/Jaeger service graph, Prometheus vector) с model/ — теневые вызовы, превышение бюджета латентности и нарушение доступности. Read-only и без сети: снимок читается из .arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json (либо явного snapshot). Снимка нет — available=false, а не пустой PASS. Ответ: report (RuntimeDriftReport), snapshot, passed",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий (по умолчанию — каталог вызова)",
+      "type": "string"
+     },
+     "snapshot": {
+      "description": "Явный путь снимка (по умолчанию — канонические кандидаты в репозитории)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "runtime_check"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Реестр уроков контура (Lesson Ledger, ADR-085): уроки с доказательствами (`run_id`), детерминированным статусом (observed → candidate → confirmed → promoted → retired) и областью действия. Фильтры: `id`, `status`, `scope`; возвращает карточки уроков, счётчики журнала и рендер в Markdown. Read-only: файлов не создаёт. Межсессионная память, проверенная вердиктом гейта, — статус урока движут только счётчики доказательств, а не формулировка",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный `path` резолвится от него",
+      "type": "string"
+     },
+     "id": {
+      "description": "Идентификатор урока (`LSN-…`): карточка одного урока",
+      "type": "string"
+     },
+     "path": {
+      "description": "Каталог с реестром (по умолчанию — каталог вызова)",
+      "type": "string"
+     },
+     "scope": {
+      "description": "Фильтр по уровню области: file | module | package | repo | user | org",
+      "type": "string"
+     },
+     "status": {
+      "description": "Фильтр по статусу: observed | candidate | confirmed | promoted | retired",
+      "type": "string"
+     },
+     "user": {
+      "description": "Пользовательский реестр $ARCH_HOME/lessons вместо репозиторного",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "name": "lessons_query"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Префлайт-подбор уроков реестра (Lesson Ledger, ADR-085) под задачу (L4): детерминированный отбор без LLM — по области действия (глобы путей задачи и путей из текста), BM25 текста задачи против формулировки и сигнатуры урока, приоритет статусов confirmed > candidate > observed. Возвращает top-K уроков (K — из [lessons] k) и рендер в Markdown. Read-only: файлов не создаёт. Используй перед упаковкой handoff или запуском исполнителя, чтобы отобрать релевантные правила",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный `path` резолвится от него",
+      "type": "string"
+     },
+     "k": {
+      "description": "Максимум уроков в выдаче (по умолчанию — [lessons] k)",
+      "type": "integer"
+     },
+     "path": {
+      "description": "Каталог с реестром (по умолчанию — каталог вызова)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "Явные пути задачи (глобы или файлы); объединяются с путями из текста",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "task": {
+      "description": "Текст задачи (опционально): подбор против statement и signature, пути извлекаются из текста; пусто — вся область репозитория",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "lessons_match"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Сессия проектирования (ADR-137, D-09/D-04): сводка «где остановились» — что решено и кем, что открыто, какие входы изменились — и повестка с ключевыми развилками. Read-only",
+   "inputSchema": {
+    "properties": {
+     "change": {
+      "description": "Изменение (ключ, например CR-77)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (по умолчанию — каталог вызова)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "design_session_status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Карточка следующей развилки повестки (схема В.3: вопрос, почему важно, что уже решено, действия). Варианты предлагает модель; выбор засчитывается только командой человека `spine design confirm`. Read-only",
+   "inputSchema": {
+    "properties": {
+     "change": {
+      "description": "Изменение",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "design_next"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Описание решения из Комнаты решений (.arch/solution/): что и зачем, границы, затронутые системы, интеграции с контрактами, версиями и таймаутами, сценарий, ограничения и НФТ, развилка, долги. Каждое поле помечено: подтверждено архитектором или черновик. Прочитайте ДО изменения кода; черновики — не требования. Read-only",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента",
+      "type": "string"
+     },
+     "format": {
+      "description": "markdown (по умолчанию) или json",
+      "enum": [
+       "markdown",
+       "json"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (по умолчанию — каталог вызова)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "solution_description"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Манифест возможностей делегирования `spine.delegate/v1`: события, инструменты, полномочия, бюджет, исходы человека, потолок задач. Зови перед первым делегированием, чтобы не угадывать контракт",
+   "inputSchema": {
+    "properties": {},
+    "type": "object"
+   },
+   "name": "delegate_capabilities"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Состояние делегированной задачи: state, причина, исчерпанный бюджет",
+   "inputSchema": {
+    "properties": {
+     "job": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "type": "object"
+   },
+   "name": "delegate_status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "События задачи после `seq` (replay): job_created, session_update, needs_human, gate_verdict, job_done и др.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "type": "integer"
+     },
+     "job": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "type": "object"
+   },
+   "name": "delegate_events"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Ждать до терминального состояния или до вопроса человеку (`needs_human`); ограниченный таймаут, без блокировки навсегда",
+   "inputSchema": {
+    "properties": {
+     "job": {
+      "type": "string"
+     },
+     "timeout_secs": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "type": "object"
+   },
+   "name": "delegate_wait"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Конверт `spine.delegate/v1`: статус, артефакты, изменения, приёмка, открытые вопросы, бюджет, провенанс",
+   "inputSchema": {
+    "properties": {
+     "job": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "job"
+    ],
+    "type": "object"
+   },
+   "name": "delegate_result"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Прочитать доску роя (ADR-181): task-offer (open/claimed/done), последние находки, вопросы и предложения коллег для проверки (practice_candidates). Аргумент role фильтрует task-offer по роли; from — свои вопросы и их ответы. Без .arch/swarm/ — «рой не инициализирован»",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный `path` резолвится от него",
+      "type": "string"
+     },
+     "from": {
+      "description": "Агент: вернуть его вопросы и ответы на них",
+      "type": "string"
+     },
+     "json": {
+      "description": "true — снимок доски целиком (JSON); false — сводка",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Репозиторий роя (по умолчанию — рабочий каталог клиента)",
+      "type": "string"
+     },
+     "role": {
+      "description": "Фильтр task-offer по роли: implementation|adversarial|verification|integration|spine",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "swarm_board_read"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Прочитать peer-сообщение и полную цепочку квитанций accepted/processing/replied/applied; без message_id — все peer-сообщения Board",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный `path` резолвится от него",
+      "type": "string"
+     },
+     "message_id": {
+      "description": "Идентификатор peer-сообщения; необязательный",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий роя (по умолчанию — рабочий каталог клиента)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "swarm_peer_status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Список миссий с актуальным input_hash, жизненным циклом и current_choice. Не меняет журнал, объекты или Workgraph",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий миссии (по умолчанию — cwd клиента)",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "mission_list"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "План spine/mission/v1 и полная DecisionView: claims, source hashes, независимые подтверждения, missing facts, развилки и бюджет. Read-only",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него",
+      "type": "string"
+     },
+     "mission_id": {
+      "description": "Безопасный идентификатор миссии",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий миссии (по умолчанию — cwd клиента)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "mission_id"
+    ],
+    "type": "object"
+   },
+   "name": "mission_show"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Явный legacy v1 или typed v2 Swarm Lift. input/baseline обязательны; plan и labels разрешены только вместе. Общий bounded loader; exec/network отсутствуют",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "baseline": {
+      "description": "Явная база: strong-single|single|independent|dag|adaptive-swarm|adaptive_swarm",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительный path резолвится от него",
+      "type": "string"
+     },
+     "input": {
+      "description": "Относительный путь к JSON/JSONL внутри репозитория",
+      "type": "string"
+     },
+     "labels": {
+      "description": "Опц.: independent labels v2; обязательны вместе с plan",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий миссии (по умолчанию — cwd клиента)",
+      "type": "string"
+     },
+     "plan": {
+      "description": "Опц.: preregistered plan v2; обязателен вместе с labels",
+      "type": "string"
+     }
+    },
+    "required": [
+     "input",
+     "baseline"
+    ],
+    "type": "object"
+   },
+   "name": "mission_lift"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Глобальный реестр ADR по набору проектов (ADR-036): скан самого ROOT и непосредственных подкаталогов, источники — docs/adr/*.md (проза) и model/ADR-*.md (типизированные сущности). Проза и сущность одного проекта с одним номером сливаются в одну запись с двумя гранями. Ответ — JSON: passed + счётчики entries/findings + находки (расхождение прозы и модели, коллизия номеров, дубль заголовка, пропуск даты/статуса) + report_markdown. Реестр — отчёт, а не гейт: passed=false только в strict-режиме при наличии находок. Когда: нужен свод ADR по нескольким проектам или поиск расхождений прозы и модели.",
+   "inputSchema": {
+    "properties": {
+     "active_only": {
+      "description": "Только действующие решения: superseded/deprecated/rejected/obsolete скрыты (ADR-161)",
+      "type": "boolean"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корневой каталог набора проектов",
+      "type": "string"
+     },
+     "strict": {
+      "description": "Гейт: passed=false при любой находке (по умолчанию false — отчёт)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "adr_registry"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Проверить AGENTS.md репозитория: свежесть (дрейф источников), ссылки, заглушки. Когда: после правки AGENTS.md или архитектурных артефактов.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "путь к репозиторию",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "agentsmd_lint"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Архитектурный дифф PR (K1/K2, ADR-063): что изменилось в системе между ревизиями — связи компонентов, внешние системы, хранилища, контракты, NFR, задетые инварианты, предложение правки модели. Формат json — схема spine/arch-diff/v1. Read-only: рабочее дерево не изменяется. Когда: нужно понять, что изменилось в архитектуре между ревизиями. Предпочитай git diff.",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База диффа (ветка/тег/sha или диапазон A...B)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "md | json | mermaid | sarif (по умолчанию json)",
+      "type": "string"
+     },
+     "head": {
+      "description": "Голова диффа (по умолчанию HEAD)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (относительно cwd или абсолютный)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "base"
+    ],
+    "type": "object"
+   },
+   "name": "arch_diff"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Валидирует Archify-диаграмму (JSON IR: architecture, workflow, sequence, dataflow, lifecycle) через Node CLI: 9 artifact checks + composition-профиль. При провале возвращает машиночитаемые диагностики с supportedFixes — применяйте их для точечного ремонта IR и повторяйте вызов. Когда: после создания или правки Archify-диаграммы.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Путь к JSON IR (резолвится от рабочего каталога)",
+      "type": "string"
+     },
+     "quality": {
+      "description": "Composition-профиль приёмки (по умолчанию showcase)",
+      "enum": [
+       "standard",
+       "showcase"
+      ],
+      "type": "string"
+     },
+     "type": {
+      "description": "Тип диаграммы Archify",
+      "enum": [
+       "architecture",
+       "workflow",
+       "sequence",
+       "dataflow",
+       "lifecycle"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "archify_validate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Составное архитектурное ревью (review) репозитория одним вызовом: маршрут значимости из git-диффа + весь контур контроля (fitness CONSTRAINTS.yaml, гейт правок спайна, анти-ослабление правил, линт spine, трассировка; на Standard/Critical — сенсоры спецификаций docs/spec, NFR и evidence) + целостность модели + линт контрактов OpenAPI/AsyncAPI. Ответ — JSON: passed + route + components (секции со статусами PASS/FAIL/SKIP и находками) + summary. На Standard/Critical блок atam показывает задетые сценарии качества, их меры и проверки, записанные компромиссы и заявки, которые требуют подтверждения. Правила command_succeeds подчиняются модели доверия (ADR-053): при no-exec (дефолт MCP-сервера) команды не исполняются — секция fitness SKIP с находкой command_untrusted; снятие — ARCH_NO_EXEC=0 в окружении сервера. Когда: нужен общий вердикт перед выводом. Предпочитай серии отдельных проверок.",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База git для диффа (по умолчанию — рабочее дерево против HEAD; для CI — напр. origin/main...HEAD)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий (по умолчанию текущий каталог)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "architect_review"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Проверить контракт AsyncAPI 2.x/3.x: версионирование, схемы сообщений, идемпотентность событий (транш T1, ADR-015). Когда: после правки контракта AsyncAPI.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Путь к файлу контракта AsyncAPI (yaml/yml/json)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "asyncapi_lint"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Сравнить 2–N своих/чужих репозиториев одной линейкой; versioned comparison в state dir, оригиналы не изменяются. Когда: сравниваешь несколько репозиториев одной линейкой.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "audit_compare"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Precision error-находок и recall внешних хостов на versioned corpus. Когда: проверяешь точность самого аудита на эталонном наборе.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "audit_quality_evaluate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Режим audit (ADR-103) одним вызовом: снимок объекта в копию (объект только читается), обязательная цепочка механикой — significance_score, recover, report, reverse_survey, constraints_harvest, rules_suggest, fitness_check по банковскому стандарту (overlay .arch-audit/CONSTRAINTS.yaml, auditor_draft), architect_review. Итог: находки с адресами файл:строка и ID правил, журнал native, вердикт FAIL | PASS (self-graded) | INCOMPLETE и путь к отчёту. Зови ПЕРВЫМ при «оцени / аудит / можно ли брать» по чужому репозиторию — до grep. Когда: нужен полный аудит репозитория. Предпочитай ручному обходу кода.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "max_files": {
+      "description": "Потолок числа читаемых файлов для recover/report (по умолчанию 20000 или [gate.arch_drift] max_files); сверх потолка граф строится по приоритетной части с пометкой «неполный»",
+      "type": "integer"
+     },
+     "owner_rules": {
+      "description": "Реестр требований владельца (owner_requirement)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень объекта аудита (по умолчанию \".\" — рабочий каталог)",
+      "type": "string"
+     },
+     "workdir": {
+      "description": "Каталог копии строго внутри ~/.arch-harness/state/audit/ (иначе копия прогона <sha12>-… создаётся автоматически); каталог вне зоны или непустой чужой — отказ",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "audit_run"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Read-only inventory code/plugin/skill/MCP; ничего не исполняет. Когда: нужно перечислить код, плагины, скиллы и MCP без запуска.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "bank_discover"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Граф банковской метамодели и authored implementation links. Когда: нужны связи банковской метамодели.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "bank_graph"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Проверить BEM AS→FP→module→submodule и authored bindings. Когда: проверяешь цепочку AS, FP, модуль и подмодуль.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "bank_validate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Что заденет изменение и с кем согласовывать: от сущности (id) или файлов (paths → компоненты по code_roots) транзитивный обход графа связей модели → затронутые CMP/SYS/INT/AD/ADR/NFR/QAS, правила CONSTRAINTS.yaml (C-NNN с владельцами), контракты интеграций, владельцы OWNER. Ответ — JSON: seeds + affected (по типам) + rules + contracts + owners + gaps (пути без покрытия моделью) + summary; отчёт, а не гейт — passed не применим. Когда: до правки сущности или файлов, чтобы узнать, что она заденет и кто согласует. Предпочитай ручному grep по ссылкам.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "id": {
+      "description": "ID сущности-источника (CMP-001, INT-002, …)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса (каталог с model/; по умолчанию текущий каталог)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "Файлы изменения (источники — CMP по code_roots, ADR-030)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "name": "change_impact"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Факты-ограничения репозитория (ADR-073): нагрузочные ориентиры, владение, лицензии/EOL, зависимости, env-поверхность, скрытые инварианты кода — только факты с доказательством файл:строка и явные [gap]. Детерминизм: два прогона байт-в-байт. Read-only. Происхождение — generated_fact (не норма). Форматы: md | json. Когда: нужно собрать ограничения репозитория с адресами. Предпочитай ручному чтению конфигов.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "md | json (по умолчанию md)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "constraints_harvest"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Сравнить две версии контракта на breaking changes: OpenAPI 3.x (CD-001..CD-010 — тело запроса/ответа, CD-007: ломающий дифф без смены major info.version), protobuf/gRPC .proto (удалённые/перенумерованные поля, rpc, CD-P06 major пакета), Avro .avsc (поля без default, несовместимые типы), JSON Schema топиков (required/properties/тип), DDL-миграции .sql (DROP/ALTER/NOT NULL без DEFAULT). format=auto — детектор по расширению/содержимому. model — корень кейса с model/: ломающий дифф сразу возвращает потребителей и владельцев по полю contract у INT (ADR-035). semantic=true — семантические зонды AB-12 (enum, единица измерения в имени поля, default, ключ партиционирования) в списке semantic_changes. Когда: сравниваешь версии контракта. Предпочитай обычному diff.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат: auto (по умолчанию — детектор) | openapi | proto | avro | jsonschema | ddl",
+      "enum": [
+       "auto",
+       "openapi",
+       "proto",
+       "avro",
+       "jsonschema",
+       "ddl"
+      ],
+      "type": "string"
+     },
+     "model": {
+      "description": "Корень кейса с model/ — секция impact: потребители/владельцы ломаемого контракта (ADR-035)",
+      "type": "string"
+     },
+     "new": {
+      "description": "Путь к новой версии контракта (тот же формат)",
+      "type": "string"
+     },
+     "old": {
+      "description": "Путь к старой версии контракта (yaml/yml/json/proto/avsc/sql)",
+      "type": "string"
+     },
+     "semantic": {
+      "description": "Семантические зонды (AB-12): enum (удаление/добавление значений), единица измерения в имени поля, default, ключ партиционирования — отдельный список semantic_changes; при заданном model ещё и потребители полей [inferred]. По умолчанию false",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "old",
+     "new"
+    ],
+    "type": "object"
+   },
+   "name": "contract_diff"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Ревью изменения между несколькими репозиториями: итог arch-diff каждого, изменённые контракты (OpenAPI/AsyncAPI/proto) и их потребители в других репозиториях набора с файл:строка; ломающее изменение при не обновлённом потребителе — FAIL. Только чтение. Пути — относительно рабочего каталога. Когда: изменение затрагивает несколько репозиториев.",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "база изменения для всех (например origin/main)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "head": {
+      "description": "голова (по умолчанию HEAD)",
+      "type": "string"
+     },
+     "map": {
+      "description": "карта межрепозиторных зависимостей (по умолчанию SPINE_CROSS_MAP или .arch/cross-map.json в репозиториях набора)",
+      "type": "string"
+     },
+     "repos": {
+      "description": "корни репозиториев набора (поставщики и потребители)",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 2,
+      "type": "array"
+     }
+    },
+    "required": [
+     "repos",
+     "base"
+    ],
+    "type": "object"
+   },
+   "name": "cross_review"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Versioned architecture delta с invalidated evidence и required checks, без записи. Когда: нужно увидеть, какие доказательства устареют от изменения, ничего не записывая.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_delta_preview"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Durable Decision Loop events после offset без дублей. Когда: нужны новые события Decision Loop после известного смещения.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_events"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Fail-closed Merge Proof на свежем evidence; merge не выполняется. Когда: нужно подтвердить готовность к слиянию на свежих доказательствах.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_merge_proof"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Audit/Greenfield Decision Passport projection без подписи модели. Когда: нужен паспорт решения для аудита или новой системы.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_passport"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Создать Decision Loop run и run.started вне проверяемого workspace. Когда: начинается новый Decision Loop.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_start"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Canonical Decision Room snapshot: один run/verdict/freshness для всех ролей. Когда: нужен текущий вердикт и свежесть решения.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "decision_status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Гейт прямых правок спайна мимо дельты (модель 5.2): каждый изменённый файл под защищёнными путями (по умолчанию model/, ARCHITECTURE-SPINE.md, CONSTRAINTS.yaml) обязан упоминаться в активной дельте changes/<name>/DELTA.md или change OpenSpec (openspec/changes/<id>/: proposal.md, design.md, tasks.md, specs/**/*.md — источники задаёт [delta] sources кейса, ADR-062). Ответ — JSON: passed + violations (непокрытые правки) + covered + mentions (все источники по каждому файлу, метки delta:<name>/openspec:<id>) + active_deltas + active_changes + sources + self_approved (покрытие из диапазона исполнителя, ADR-055) + summary; passed=false — основание отказать изменению. Когда: нужно проверить, что защищённые файлы правились только через дельту.",
+   "inputSchema": {
+    "properties": {
+     "base": {
+      "description": "База diff (по умолчанию HEAD; для CI — напр. origin/main...HEAD)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий (по умолчанию — текущий каталог)",
+      "type": "string"
+     },
+     "protect": {
+      "description": "Защищаемые пути/префиксы (непустой список заменяет дефолт целиком)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "name": "delta_guard"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Проверить Evidence Bundle (EVIDENCE.yaml в каталоге изменения): полнота по профилю маршрута (Fast/Standard/Critical) + целостность хэшей артефактов (подмена/дрейф после упаковки). Ответ — JSON: passed + issues (missing/tampered) + summary; passed=false — выпуск заблокирован. Когда: нужно проверить полноту и целостность доказательств.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Каталог изменения с EVIDENCE.yaml",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "evidence_verify"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Аудит флота worktree (модель «5.2 + дельта-протокол»): находит точные дубли документации и дрейф копий архитектурного спайна по набору worktree. Для каждого расходящегося файла канон — majority-версия (при равенстве голосов — версия основного, первого, дерева; ничья без основного дерева помечается явно, отступник не назначается), отступники называются поимённо. Сканируются **/*.md|yaml|yml|json (без .git/target/node_modules/.arch-handoff). Дрейф хотя бы одного файла — сигнал нарушения SSOT: спайн обязан жить в одной копии, изменения — только дельтами changes/<id> (spine delta …). Когда: ищешь дубли документации и дрейф копий спайна между worktree.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат сводки (по умолчанию text)",
+      "enum": [
+       "text",
+       "json"
+      ],
+      "type": "string"
+     },
+     "include": {
+      "description": "Сузить сканирование glob'ами, напр. [\"model/**\"]",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Git-репозиторий: worktree перечисляются из `git worktree list` (добавляются к paths)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "Каталоги-worktree (относительно cwd или абсолютные)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "name": "fleet_audit"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Ландшафт систем набора проектов (EA-3, ADR-037): агрегация model/ самого ROOT и непосредственных подкаталогов в реестр систем SYS/INT с дедупликацией по нормализованному имени; id локальны для проекта — цель связи разрешается сначала в своём проекте, квалифицированная ссылка `проект:SYS-001` — строго в указанном проекте. Находки (id-divergence, status-conflict, dangling-ref), отдельная секция фактов (cross-project-link) и топ связности. Ответ — JSON: format + счётчики systems/edges/findings/facts + summary + report (markdown-отчёт или mermaid graph TD). Отчёт, а не гейт: verdict passed не применим. Когда: нужен ландшафт систем по набору проектов.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат отчёта: markdown (по умолчанию) | mermaid",
+      "enum": [
+       "markdown",
+       "mermaid"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корневой каталог набора проектов",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "landscape_report"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Режим работы Spine (ADR-100): механика выбирает режим по состоянию репозитория (git, model/, спайн, CONSTRAINTS, handoff, владение) и намерению запроса (словарь RU/EN + BM25, без LLM) и возвращает ОБЯЗАТЕЛЬНУЮ цепочку инструментов. Зови ПЕРВЫМ на новой задаче: «оцени/аудит/сравни/обследуй/ревью/спроектируй/инцидент». Неоднозначно — варианты для propose_options. start=true фиксирует режим (.arch-handoff/mode.json): дальше гейт требует цепочку (mode_chain), вызовы через bash видны как via_cli. Когда: начинается новая задача. Вызывай первым.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "event": {
+      "description": "Событие без текста: pr | cron | handoff",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Текст запроса пользователя",
+      "type": "string"
+     },
+     "path": {
+      "description": "Каталог репозитория (по умолчанию cwd)",
+      "type": "string"
+     },
+     "route": {
+      "description": "Маршрут fast|standard|critical (fast сокращает цепочку pr_review)",
+      "type": "string"
+     },
+     "start": {
+      "description": "Зафиксировать выбранный режим (mode.json)",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "name": "mode_resolve"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Статус активного режима (ADR-101): какие шаги обязательной цепочки выполнены и каким каналом (native / via_cli / skipped), что пропущено (mode_chain_missing), доля native и смесь происхождения артефактов (owner_accepted / auditor_draft / generated_fact; PASS на черновиках аудитора — PASS (self-graded)). Read-only. Когда: нужно узнать, какие шаги режима ещё не пройдены.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Каталог репозитория (по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "mode_status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Дрейф «модель ↔ код» (корень кейса с model/): CMP с несуществующими code_roots (ADR-030) — error; каталог с манифестом сборки без покрывающего CMP — warn; INT с битым путём contract — error, без поля contract — warn (ADR-035, семантика trace check). Ответ — JSON: passed + issues (severity/rule/file/message/fix_hint) + summary; passed=false — основание отказать изменению. Когда: нужно сверить модель с кодом; предпочитай ручному сравнению.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса или каталог `model/` — инструмент находит модель сам (по умолчанию текущий каталог)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "model_drift"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Граф связей типизированной модели архитектуры (каталог model/, ADR-003): format=text — список сущностей с исходящими связями (depends_on/implements/affects/verified_by), format=mermaid — flowchart LR (совместим с mermaid_render). Ответ — JSON: format + счётчики entities/edges + summary + graph. Отчёт, а не гейт: verdict passed не применим (целостность — model_validate). Когда: нужна общая картина связей, вместо обхода файлов model/.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат графа: text (по умолчанию) | mermaid",
+      "enum": [
+       "text",
+       "mermaid"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса или каталог `model/` — инструмент находит модель сам (по умолчанию `model`)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "model_graph"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Ссылочная целостность типизированной модели архитектуры (каталог model/, ADR-003): битая ссылка/дубль ID/цикл depends_on — error; ADR без CMP, NFR без способа проверки, QAS с незаполненным сценарием — warn. Ответ — JSON: passed + issues (severity/rule/file/message) + summary; passed=false — основание отказать изменению. Когда: сразу после любой правки model/* и до вывода о готовности.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса или каталог `model/` — инструмент находит модель сам (по умолчанию `model`)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "model_validate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Количественные NFR поверх типизированной модели кейса (ADR-007): budget (сумма latency-бюджетов hop'ов INT против цели p99), availability (композиция доступности против SLA + RTO/RPO), capacity (RPS-цель против ёмкости компонентов), cost (TCO и цена выхода). kind=all — все четыре, агрегат. Ответ — JSON: passed + issues (расхождения с виновными hop'ами/звеньями, поля check/severity/rule/message) + summary; passed=false — основание отказать изменению kind=runs сверяет цели НФТ с прогонами, датасетами и метриками runs/*.json: оценка LLM-судьи без калибровки ничего не подтверждает. Когда: нужно подтвердить цели задержки, доступности, ёмкости или стоимости. Не считай вручную.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "kind": {
+      "description": "runs — цели НФТ против замеров runs/*.json. Проверка: budget | availability | capacity | cost | all (по умолчанию all — все четыре)",
+      "enum": [
+       "budget",
+       "availability",
+       "capacity",
+       "cost",
+       "all",
+       "runs"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса (каталог с model/)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "nfr_check"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Проверить контракт OpenAPI 3.x: версионирование, идемпотентность mutating-endpoint'ов, ошибки RFC 7807 (транш T1, ADR-015). Когда: после правки контракта OpenAPI.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Путь к файлу контракта OpenAPI (yaml/yml/json)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "openapi_lint"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Покрытие требований OpenSpec (openspec/specs/ + активные changes) правилами CONSTRAINTS.yaml (связь — поле covers: правила): SHALL всего / покрыто детектором / unverifiable с owner / без решения, непокрытые поимённо; осиротевшие ссылки covers: на исчезнувший id — covers_orphans с кандидатом на перелинковку (F4, warn-уровень). Покрытие детектором расщеплено по зубьям правил (F2): covered_teeth (подтверждены измерением .arch-handoff/teeth.json) и covered_text (покрытие текстом). Ответ — JSON: passed + счётчики total/covered/covered_teeth/covered_text/unverifiable/unresolved + unresolved_items + report_markdown. passed=false только в strict-режиме при требованиях «без решения». Когда: проверяешь, покрыты ли требования OpenSpec правилами.",
+   "inputSchema": {
+    "properties": {
+     "constraints": {
+      "description": "Файл ограничений (по умолчанию авто-детект: <root>/.arch-handoff/CONSTRAINTS.yaml, иначе <root>/CONSTRAINTS.yaml)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория с разметкой OpenSpec",
+      "type": "string"
+     },
+     "strict": {
+      "description": "Гейт: passed=false при требованиях «без решения» (по умолчанию false — отчёт)",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "openspec_coverage"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Список плагинов библиотеки (скиллы + MCP + субагенты + хуки). Когда: нужно узнать, какие плагины установлены.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "plugin_list"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Дерево полезности атрибутов качества (Живой ATAM, ISO/IEC 25010) по модели: атрибут → уточнение NFR → сценарий QAS с приоритетом, решения ADR/AD (напрямую или через компоненты), проверки (правила CONSTRAINTS.yaml, бюджеты NFR, условия) и свежесть их исходов. Статус листа: failing/warning/uncovered/declared/indirect/unmeasured/stale/verified — отличает «подтверждено в окне свежести» от «записано словами». Ответ — JSON `spine/quality-tree/v1`; `section: analysis` — точки чувствительности и компромиссов (`degrades:` со статусом проверки ослабляемых сценариев), темы рисков и не-риски ATAM (`spine/quality-analysis/v1`), `all` — оба; `paths` — влияние изменения: файлы → компоненты по code_roots → задетые сценарии и чем они проверяются (`spine/quality-impact/v1`). Отчёт, не гейт. Для исследования возьми один записанный компромисс с важным QAS и пробелом в доказательствах. Кандидата обозначь как гипотезу. Назови ADR/QAS, меры, правила и свежесть исходов. При устаревшем исходе перепроверь с check=true (no-exec). Предложи один сравнительный опыт и результат, который изменит выбор. При нехватке порога задай владельцу один вопрос. Ожидаемые значения отделяй от замеров. Если связей нет, укажи пробел. Когда: нужны приоритеты сценариев качества или исследование компромисса ATAM.",
+   "inputSchema": {
+    "properties": {
+     "check": {
+      "description": "Прогнать `control check` в режиме no-exec для свежих исходов (по умолчанию — журнал проверок и детекторы)",
+      "type": "boolean"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "fresh_days": {
+      "description": "Окно свежести исхода, дней (по умолчанию 30)",
+      "type": "integer"
+     },
+     "path": {
+      "description": "Корень кейса или каталог `model/` (по умолчанию текущий каталог)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "Изменённые файлы (относительно корня) — для section=impact; если заданы, section по умолчанию impact",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "section": {
+      "description": "tree (по умолчанию) — дерево полезности; analysis — компромиссы, чувствительность, риски; all — оба; impact — влияние изменения (нужен paths)",
+      "enum": [
+       "tree",
+       "analysis",
+       "all",
+       "impact"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "quality_tree"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Полный граф архитектуры ревизии (as-built) без диффа и merge-base (R5, ADR-069): узлы (компоненты, внешние системы, хранилища, контракты, топики) и рёбра (импорты, обращения, контрактные ссылки, вызовы) с основаниями файл:строка. Форматы: md | json (схема spine/recover/v1) | mermaid | structurizr | c4-plantuml. Read-only: рабочее дерево не изменяется, черновик модели не пишется (для черновика — CLI `spine recover --model-out`). Тестовый код не читается; на больших репозиториях сверх потолка max_files граф строится по приоритетной части (манифесты, контракты, конфиги, верхние каталоги) с полем coverage. Детерминизм: два прогона на одном SHA дают байт-в-байт тот же JSON. Когда: нужно понять устройство незнакомого кода. Предпочитай tree, find и grep: граф даёт основания файл:строка.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "md | json | mermaid | structurizr | c4-plantuml (по умолчанию json)",
+      "type": "string"
+     },
+     "max_files": {
+      "description": "Потолок числа читаемых файлов (по умолчанию 20000 или [gate.arch_drift] max_files). Сверх потолка граф строится по приоритетной части и помечается неполным (поле coverage)",
+      "type": "integer"
+     },
+     "path": {
+      "description": "Каталог репозитория (относительно cwd или абсолютный)",
+      "type": "string"
+     },
+     "rev": {
+      "description": "Ревизия (ветка/тег/sha; по умолчанию HEAD)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "recover"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Отчёт о восстановленной архитектуре ревизии (ADR-080): §1–§14 + приложения, элементы с уверенностью A/B/C и основаниями файл:строка. Форматы: md | json (схема spine/report/v1) | check. Read-only: рабочее дерево не изменяется. Fail-closed: находки error блокируют выдачу (байпас-флага нет). Детерминизм: два прогона на одном SHA дают байт-в-байт тот же JSON. Когда: нужен полный отчёт об устройстве системы с уровнем уверенности.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "md | json | check (по умолчанию json)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Каталог репозитория (относительно cwd или абсолютный)",
+      "type": "string"
+     },
+     "rev": {
+      "description": "Ревизия (ветка/тег/sha; по умолчанию HEAD)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "report"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Приёмка судейства по кейсу: по каждому принятому ADR — есть ли свежий отчёт, кто судил, какой уровень независимости, сходится ли отчёт со своими сырыми ответами; итог одной строкой и вердикт гейта. Когда: проверяешь, что по принятым ADR есть свежая независимая оценка.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса (по умолчанию — рабочий каталог)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "rubric_accept"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Перечень принятых ADR без свежего отчёта рубрики: рубрика, путь, модель-автор из шапки, доступные судьи CLI, и два готовых текста передачи судейства (запуск самим Spine или вторым харнессом). Ничего не пишет. Когда: нужно передать ADR без свежей оценки независимым судьям.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень кейса (по умолчанию — рабочий каталог)",
+      "type": "string"
+     },
+     "rubric": {
+      "description": "Рубрика оценки решений (по умолчанию adr_quality)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "rubric_handover"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Список рубрик архитектурного контроля (имя, описание, число критериев). Когда: выбираешь рубрику для оценки.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "rubric_list"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Список шаблонов исполняемых fitness-правил: id, версия, что проверяет каждый шаблон. Применение — `rule_template_apply`. Когда: ищешь готовый шаблон исполняемого правила.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "rule_template_list"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Шаблон исполняемого правила: проверяемые свойства, словарь подбора, состав файлов, команды прогона и проверка зубов. Когда: нужно изучить шаблон правила перед применением.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "id": {
+      "description": "Id шаблона (см. rule_template_list)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "name": "rule_template_show"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Правила CONSTRAINTS.yaml, применимые к файлам ДО правки: что правило требует, зачем, как соблюсти, закреплено ли, действует ли override. Когда: перед правкой незнакомого модуля — гейт проверит те же правила после. Файловые типы (content-правила, dependency_direction, context_boundary, outbound_allowlist, deny_dependency, conditional); правила уровня репозитория не выдаются. Read-only.",
+   "inputSchema": {
+    "properties": {
+     "constraints": {
+      "description": "Путь к CONSTRAINTS.yaml (по умолчанию .arch-handoff/CONSTRAINTS.yaml, иначе CONSTRAINTS.yaml)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория (по умолчанию рабочий каталог)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "Файлы, которые собираешься править (относительно репозитория)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "paths"
+    ],
+    "type": "object"
+   },
+   "name": "rules_for"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Отчёт по реестру правил CONSTRAINTS.yaml: сводка (всего/по типам/по severity), таблица карточек (owner, expiry, exclude_glob, effort_hours), находки (правила без owner/expiry, просроченные, с exclude_glob), качество реестра (исключения, которые ничего не прикрывают; must_contain, выполняемое несколькими файлами), git-прокси стоимости сопровождения. Ответ — JSON: счётчики rules_total/by_kind/by_severity + registry_quality + summary + report_markdown. Отчёт, а не гейт: passed всегда true. Когда: нужен обзор реестра правил. Предпочитай чтению CONSTRAINTS.yaml.",
+   "inputSchema": {
+    "properties": {
+     "constraints": {
+      "description": "Путь к CONSTRAINTS.yaml (по умолчанию <repo>/.arch-handoff/CONSTRAINTS.yaml, иначе <repo>/CONSTRAINTS.yaml)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Корень репозитория",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "rules_report"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №10: реестр договорённостей «Результаты договоренностей» — стороны, контракт, обязательства по операциям, лимиты, статус и замены, отпечаток из contracts.lock, покрытые ИВ (область Д-23). Без записи. CLI: `spine sa agreements`. Когда: нужны стороны, контракт и обязательства договорённостей изменения.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_agreements"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, движок 2.6: проверка документа Б (форма migrated, YAML) встроенными схемой и реестрами — вердикт по документу и находки V-*/CORP-* (без записи отчётов). CLI: `spine sa b26 validate`. Когда: проверяешь документ Б формы migrated.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Документ Б (YAML) или каталог с документами *.yaml",
+      "type": "string"
+     },
+     "phase": {
+      "description": "Этап проверки",
+      "enum": [
+       "sketch",
+       "review",
+       "implementation"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "sa_b26_validate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: бюджет времени ответа изменения (VP-4, Д-26) — цель, резерв, слагаемые по ИВ, тайм-ауты против профиля; short=true — «две строки и итог». Без записи. CLI: `spine sa budget`. Когда: нужно сверить бюджет времени ответа изменения SA v3.",
+   "inputSchema": {
+    "properties": {
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "short": {
+      "description": "Короткий вид",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_budget"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: справочник — правила R-* со строгостью по уровням, профили описаний и политики вызова, точки зрения VP-1…VP-12, сущности и их файлы native. CLI: `spine sa catalog`. Когда: нужны правила, профили или точки зрения SA v3.",
+   "inputSchema": {
+    "properties": {
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "kind": {
+      "description": "Раздел (по умолчанию rules; all — все разделы)",
+      "enum": [
+       "rules",
+       "profiles",
+       "viewpoints",
+       "entities",
+       "all"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_catalog"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: проверки R-01…R-48 и CORP-* по репозиторию архитектуры native и документам Б формы migrated (migrated — как `sa check --migrated`; находки V-* переводятся в R-*), достигнутый уровень изменений (Н/Р/Д/В) против целевого. Read-only: отчёты не пишутся. Ответ — сводка и report.md (текст) + JSON {passed, changes[{key, target, achieved, blocking}]}. code — каталог кода (R-14 по фактам: корни code_roots активных компонентов есть и содержат исходники); confirmations — confirmations.json (R-42: записи, слитые одобренным MR, подтверждены; по умолчанию build/confirmations.json). CLI: `spine sa check`. Когда: после правки репозитория архитектуры SA v3.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "code": {
+      "description": "Каталог кода: от него разрешаются code_roots компонентов (R-14)",
+      "type": "string"
+     },
+     "confirmations": {
+      "description": "confirmations.json от sa_confirmations (R-42; по умолчанию <path>/build/confirmations.json, если есть)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated, YAML; пути относительно cwd): входят в модель, ссылки <код>#<ключ> разрешаются по ним (как --migrated CLI)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_check"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: сверка «код ↔ модель» среза (Д-9) — clients.yaml против модели, литералы тайм-аутов в коде, версии API против contracts.lock. Вердикт PASS/FAIL + находки (JSON), без записи. CLI: `spine sa codecheck`. Когда: сверяешь код с моделью среза SA v3.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "clients": {
+      "description": "clients.yaml (по умолчанию <code>/clients.yaml)",
+      "type": "string"
+     },
+     "code": {
+      "description": "Каталог кода среза",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "slice": {
+      "description": "Срез изменения",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change",
+     "slice",
+     "code"
+    ],
+    "type": "object"
+   },
+   "name": "sa_codecheck"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №20: страница Confluence описания — формат хранения (XHTML с макросами info, details, code для Mermaid) и конверт публикации (title, space, ancestors, version). Сеть не используется, без записи. CLI: `spine sa confluence`. Когда: описание нужно подготовить для Confluence.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "description": {
+      "description": "Код описания (docs/descriptions/<код>/); или change",
+      "type": "string"
+     },
+     "parent": {
+      "description": "Родительская страница (id)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "profile": {
+      "description": "Профиль описания вместо указанного в описании",
+      "type": "string"
+     },
+     "space": {
+      "description": "Ключ пространства",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_confluence"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №6: срез контекста CTX изменения — context-snapshot 1.1, черновик для агента КА (record_status proposed): системы и роли, потоки, применимые правила ДКА, рекомендации переиспользования, источники с хэшами (документ под изменением — не источник, R-04). Без записи. CLI: `spine sa context`. Когда: нужен срез контекста изменения SA v3.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_context"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №11: тексты заявок CR смежникам для трекера (format md | jira): что просим, вызовы среза системы-адресата, числа, основание, срок; перечень CR. Без записи. CLI: `spine sa cr`. Когда: готовишь заявки смежникам.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат (по умолчанию md)",
+      "enum": [
+       "md",
+       "jira"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_cr_text"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №9: журнал решений (VP-8) — вид, статус, состояние записи, подтверждение, цепочка замен, вопрос, затрагиваемое; закрытые и открытые вопросы. Весь репозиторий или change. Без записи. CLI: `spine sa decisions`. Когда: нужен журнал решений изменения SA v3.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_decisions"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: описание по профилю (АрхС КБ/Розничного блока, Арх. решение, service_page, change_page) — markdown, без записи. Выбор: change, или description (код описания), или all=true; migrated — документы Б: описание перенесённой страницы (description = код документа). CLI: `spine sa describe`. Когда: нужно описание по профилю АрхС или решения.",
+   "inputSchema": {
+    "properties": {
+     "all": {
+      "description": "Все описания репозитория",
+      "type": "boolean"
+     },
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "colors": {
+      "description": "Схема VP-2 с цветами «прошлое / новое / проблема» (Д-10)",
+      "type": "boolean"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "description": {
+      "description": "Код описания (docs/descriptions/<код>/)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated, YAML; пути относительно cwd): входят в модель, ссылки <код>#<ключ> разрешаются по ним (как --migrated CLI)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "profile": {
+      "description": "Профиль вместо указанного в описании",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_describe"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: выгрузка модели (или области изменения) в FINOS CALM 1.0, Structurizr DSL или каталог Backstage — текст, без записи. CLI: `spine sa export`. Когда: модель нужна в CALM, Structurizr или Backstage.",
+   "inputSchema": {
+    "properties": {
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "format": {
+      "description": "Формат (по умолчанию calm)",
+      "enum": [
+       "calm",
+       "structurizr",
+       "backstage",
+       "all"
+      ],
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_export"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: гейт уровня изменения (model, corp, context, projection, review, spine, rubric) → вердикт PASS/INCOMPLETE/FAIL с проверками и хэшами входов (JSON verdict.json, без записи). CLI: `spine sa gate` (exit 0/2/1). Когда: проверяешь готовность изменения SA v3.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "level": {
+      "description": "Уровень Н/Р/Д/В или набросок/к ревью/к разработке/к выпуску (по умолчанию readiness изменения)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated, YAML; пути относительно cwd): входят в модель, ссылки <код>#<ключ> разрешаются по ним (как --migrated CLI)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_gate"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: превью переноса страницы АрхС / Арх. решения (.docx, .md, .html) в документ Б 2.6 по профилю шаблона (Д-34) — YAML документа текстом, находки импорта, счёт записей и ИВ со схем (mermaid, PlantUML, draw.io, Archify JSON; схема-картинка — находка), с reference — покрытие против ручного документа Б. Ничего не пишет; запись — sa_import (--rw), затем sa_b26_validate, sa_check {migrated}, sa_convert. CLI: `spine sa import --print`. Когда: нужно посмотреть результат переноса страницы до записи.",
+   "inputSchema": {
+    "properties": {
+     "code": {
+      "description": "Код документа, если его нет в странице",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "from": {
+      "description": "Страница (.docx, .md, .html)",
+      "type": "string"
+     },
+     "profile": {
+      "description": "Профиль шаблона",
+      "enum": [
+       "kb_arhs_2026",
+       "retail_arhs_2026",
+       "solution_page_2026",
+       "requirements_page_2026"
+      ],
+      "type": "string"
+     },
+     "reference": {
+      "description": "Ручной документ Б той же страницы — посчитать покрытие ИВ, систем, сценариев",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from",
+     "profile"
+    ],
+    "type": "object"
+   },
+   "name": "sa_import_preview"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: «Что уже решено» (Д-23) — действующие ADR, договорённости, CR, исключения и правила ДКА для области изменения (change) или сервиса (service); markdown + JSON индекса, без записи. CLI: `spine sa index`. Когда: нужно узнать, что уже решено в области изменения.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated, YAML; пути относительно cwd): входят в модель, ссылки <код>#<ключ> разрешаются по ним (как --migrated CLI)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "service": {
+      "description": "Сервис: ключ или название корневой системы (вместо change)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_index"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №13: шаблоны openspec/config.yaml команд срезов изменения — контекст системы, правила proposal/specs/design/tasks из политик, ограничений и решений. Без записи. CLI: `spine sa openspec-config`. Когда: нужны шаблоны config.yaml для команд срезов.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "slice": {
+      "description": "Только этот срез",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_openspec_config"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: превью пакетов срезов OpenSpec изменения (proposal/specs/design/tasks + clients.yaml) — текст файлов, рабочее дерево не меняется. Запись — `sa_pack`. Когда: нужно посмотреть пакеты срезов без записи.",
+   "inputSchema": {
+    "properties": {
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "slice": {
+      "description": "Только этот срез",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_pack_preview"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №21 (способ К): адреса ячеек страницы описания «таблица / строка / колонка» с текстом и источником — какое поле какого файла правит адрес или почему колонка выводится. Без записи; HTML-страницу пишет sa_artifact_write (artifact=page), правку — sa_edit. CLI: `spine sa page`. Когда: нужен адрес ячейки описания для правки.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "description": {
+      "description": "Код описания (docs/descriptions/<код>/); или change",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     },
+     "profile": {
+      "description": "Профиль описания вместо указанного в описании",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_page_preview"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, №17: реестр АрхС (service-architectures), ландшафт систем с вариантами имён и КЭ (VP-11), происхождение записей и расхождения «Влияния» (VP-12) по репозиторию и документам migrated. Без записи. CLI: `spine sa registry`. Когда: нужен реестр АрхС или ландшафт систем.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "sa_registry"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3: пакет ревью КА изменения — «Что требует суждения КА» + «Что проверено автоматически» (markdown, без записи). CLI: `spine sa review`. Когда: готовишь материалы ревью корпоративному архитектору.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "migrated": {
+      "description": "Документы Б 2.6 (форма migrated, YAML; пути относительно cwd): входят в модель, ссылки <код>#<ключ> разрешаются по ним (как --migrated CLI)",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_review_package"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Метамодель SA v3, каталог 13.3 №5: скетч SOL изменения — шапка-индекс solution-sketch 1.1 (участники, ИВ, требования, решения, договорённости, открытые вопросы), проверенная схемой; текст и JSON {header, schema_errors}, без записи. CLI: `spine sa sketch`. Когда: нужен скетч решения изменения.",
+   "inputSchema": {
+    "properties": {
+     "as_of": {
+      "description": "Дата проверки сроков ГГГГ-ММ-ДД (по умолчанию сегодня)",
+      "type": "string"
+     },
+     "change": {
+      "description": "Ключ изменения (каталог changes/<ключ>/)",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "path": {
+      "description": "Репозиторий архитектуры формы native (относительно cwd или абсолютный; по умолчанию cwd)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "change"
+    ],
+    "type": "object"
+   },
+   "name": "sa_sketch"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Семь обязательных мутаций контроля на in-memory копии. Когда: проверяешь, ловит ли контроль обязательные мутации.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "studio_challenge"
+  },
+  {
+   "annotations": {
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "description": "Состояние Design Studio без нового запуска. Когда: нужно состояние Design Studio без запуска.",
+   "inputSchema": {
+    "properties": {
+     "after": {
+      "description": "Offset событий",
+      "type": "integer"
+     },
+     "after_change": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "checks": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "comparison": {
+      "description": "comparison.json, условия которого переносятся в Studio",
+      "type": "string"
+     },
+     "corpus": {
+      "description": "Внешний quality corpus",
+      "type": "string"
+     },
+     "critic_model": {
+      "description": "Модель независимого critic из config.toml",
+      "type": "string"
+     },
+     "cwd": {
+      "description": "Рабочий каталог клиента: относительные пути вызова резолвятся от него (по умолчанию — cwd процесса сервера)",
+      "type": "string"
+     },
+     "entity": {
+      "type": "string"
+     },
+     "false_positive_repo": {
+      "type": "string"
+     },
+     "format": {
+      "description": "json|mermaid",
+      "type": "string"
+     },
+     "intent": {
+      "description": "Постановка проектной задачи",
+      "type": "string"
+     },
+     "kind": {
+      "description": "requirement|adr|nfr|alternative",
+      "type": "string"
+     },
+     "model": {
+      "description": "Модель авторских линий из config.toml",
+      "type": "string"
+     },
+     "offline": {
+      "description": "Явный offline scaffold; иначе требуется настроенный LLM provider",
+      "type": "boolean"
+     },
+     "path": {
+      "description": "Корень workspace или bank-model (по умолчанию .)",
+      "type": "string"
+     },
+     "paths": {
+      "description": "2–N репозиториев для audit_compare",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "patterns": {
+      "description": "Раскрытые файлы паттернов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "profile": {
+      "description": "advisory|enforce для Decision Loop; fast_audit|comparative_audit|design_sprint|deep_design для Studio",
+      "type": "string"
+     },
+     "route": {
+      "description": "fast|standard|critical",
+      "type": "string"
+     },
+     "standards": {
+      "description": "Раскрытые файлы стандартов для Design Studio",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "workspace": {
+      "description": "Пустой greenfield workspace для studio_run",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "studio_status"
+  }
+ ]
+}

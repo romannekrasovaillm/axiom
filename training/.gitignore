@@ -1,2 +1,8 @@
+runs/*.pkl
 runs/*.pt
+runs/*.bin
+data/*.jsonl
+*.log
+*.pt
 __pycache__/
+.jax_cache/

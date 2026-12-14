@@ -1,0 +1,138 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-018-pravila-bez-ml-protiv-modeley-a-b-na-odnih.md",
+  "target_sha256": "3d036457a219e26ed5d0c1ae531fa351e99dbb1e2f5e1c2b392674703422ee32",
+  "judge_model": "deepseek-flash",
+  "author_model": "anthropic:claude (solution-архитектор, режим design)",
+  "weighted_total": 3.2,
+  "verdict": "ADR качественно измерительный и честный по данным, но слабее в управленческой части: альтернативы и особенно статус-кво и отрицательные последствия не проработаны, путь отката не описан. Главный риск — решение по трудному срезу (n=7) может быть принято до расширения выборки без формального expiry; готовность к принятию — средняя, требует доработки статус-дисциплины и раздела последствий.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "judge_config": {
+    "samples": 3,
+    "unstable_stdev": 1.0,
+    "evidence_min_similarity": 0.8,
+    "adaptive_samples": false
+  },
+  "independence": "launched_cross_family",
+  "author_source": "header",
+  "author_model_declared": "anthropic:claude",
+  "provenance": {
+    "mode": "launched",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "launcher": {
+      "provider": "deepseek-flash"
+    },
+    "samples": [
+      {
+        "sha256": "82b0a0cd4576373e77570912e29acdb02d7e566e4ea2a8664d9c0ce2f2d6b72c",
+        "dropped": false
+      },
+      {
+        "sha256": "568deb9cee2442ad00c812aeeac679a83e42e4b992993e788d4ae778ef3af96b",
+        "dropped": false
+      },
+      {
+        "sha256": "b648e991a741e5e32dc963e1c0c2fcca85b83d15d678e6c9d817de957dd0c844",
+        "dropped": false
+      }
+    ],
+    "operator": "Roman Nekrasov <rn8300292@gmail.com>"
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"Шаг 1 плана владельца (2026-12-15): детерминированные решатели без ML (`training/rules_baseline.py`) на тех же срезах и с теми же verifier'ами, что чистые модели (`*-clean`, 3 сида)\". Контекст даёт измерительную постановку, данные по срезам с доверительными интервалами и ясно, какого результата ждали («модель нужна на трудном срезе») — предпосылки решения через год восстановимы. Ограничения частичны: не названы бюджет, сроки и цена бездействия (почему не оставить всё как есть инженерно), а регуляторные/организационные силы вообще не упомянуты.",
+      "samples": [
+        5,
+        4,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 3,
+      "rationale": "Цитата: \"Дистракторы через расширенный словарь правил | Правильно по существу; проверяемо: правила v1 дают 0/7 — словарь надо писать; это и есть следующий шаг\". Три альтернативы перечислены с причинами отказа, но картонны: у всех нет количественно сопоставимой оценки стоимости и усилий, вариант «ничего не делать» (оставить текущее состояние моделей/инфраструктуры) как отдельная альтернатива с его ценой не оценён, а условия, при которых выбор изменился бы, заданы только для возврата к модели (D4), не для альтернатив.",
+      "samples": [
+        4,
+        3,
+        3
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 3,
+      "rationale": "Цитата: \"Отрицательный результат для SFT-контура: 2 917 чистых записей на 32M-скелете дают r4 = 0 и полный отказ от abstain\". Минусы названы, но они в основном констатируют результат экспериментов, а не издержки самого решения: не сказано, кого заденет (команда, владелец, стоимость уже потраченных записей), какова митигация или какое принятие сознательное. Пункт про отзыв ADR-016 тоже без оценки последствий.",
+      "samples": [
+        4,
+        3,
+        3
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 3,
+      "rationale": "Цитата: \"**reversible**: решение по срезам пересматривается новыми измерениями на v1.2 (чистый dev/test, ≥30 дистракторов, abstain-задачи).\" Категория обратимости названа честно, и указано условие пересмотра (новые измерения на v1.2). Однако описанного пути назад нет: не сказано, что конкретно откатывается и как (переключатель serving-адаптера? отзыв ADR-016?), и нет следа явного человеческого решения по обратимости — пункт D5 отдаёт выбор владельцу, но это касается судьбы моделей, а не отката данного решения. Для reversible-категории путь назад должен быть описан и проверен — здесь этого нет.",
+      "samples": [
+        3,
+        3,
+        3
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 3,
+      "rationale": "Цитата: \"- Status: Proposed\" Статус указан и соответствует моменту до интеграции (D3: \"В АрхСпайн ничего не интегрируется\"), есть ссылка на заменяемый документ \"ADR-016 (отзыв)\", а допущения AS-1/AS-2 имеют \"review_by: 2026-12-16\". При этом связи Superseded не оформлены как статус-связь (отзыв ADR-016 упомянут только текстом и в References), срок пересмотра задан лишь для допущений, а не для самого решения, и не указано условие его expiry; номера стабильны, но жизненный цикл описан не полностью.",
+      "samples": [
+        3,
+        3,
+        3
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-14T21:09:23.421799977+03:00"
+}

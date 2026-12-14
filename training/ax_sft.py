@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""SFT Axiom-чекпойнта Spark (arch195m, vocab 48k) на чистом sim-наборе + eval на carve-out.
+
+Зачем: взять последний претрейн-чекпойнт Spark и на нём провести то же переобучение,
+что и для 32M (data = clean A, think-mix 0.5, 2 эпохи, lr 3e-4), затем сравнить с 32M и правилами.
+
+  python3 training/ax_sft.py --ckpt <spark ckpt dir> --eval-only
+  python3 training/ax_sft.py --ckpt <dir> --epochs 2 --lr 3e-4 --seed 1337 --out training/runs/ax199-...
+
+Требует GPU-JAX (`pip install "jax[cuda12]==0.11.2"` в venv-axiom-0112cpu-py312) и ~/axiom.
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import pickle
+import random
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+AXIOM = Path("/home/roman/axiom")
+sys.path.insert(0, str(AXIOM))
+sys.path.insert(0, str(ROOT / "evals/archspine-sim/v1"))
+
+TOKENIZER = "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json"
+BOS, EOS, PAD = 1, 2, 0
+MAX_SEQ = 640           # Axiom 48k BPE: p95=322, max=580 (измерено)
+CE_CHUNK = 256
+THINK_MIX = 0.5
+TARGET_STOP = "\n\n"
+PROMPT_TMPL = "### User\n{p}\n### Assistant\n"
+
+
+def load_cfg():
+    from net.config import load_config
+    cfg = load_config(str(AXIOM / "net/config-arch195m.json"))
+    return dataclasses.replace(cfg, grad_ckpt_policy="per_layer")
+
+
+def _nm(p):
+    for a in ("name", "key", "idx"):
+        if hasattr(p, a):
+            return getattr(p, a)
+    return str(p)
+
+
+def load_params(ckpt_dir: str | Path, cfg):
+    """orbax OCDBT-чекпойнт (fp32 master) → ModelParams, с шардингом на текущее устройство."""
+    import jax
+    import orbax.checkpoint as ocp
+    from orbax.checkpoint import type_handlers as th
+    from net import model
+
+    params_dir = str(Path(ckpt_dir) / "params")
+    cp = ocp.PyTreeCheckpointer()
+    md = cp.metadata(params_dir)
+    sh = jax.sharding.SingleDeviceSharding(jax.devices()[0])
+    ra = jax.tree_util.tree_map(lambda m: th.ArrayRestoreArgs(sharding=sh), md.item_metadata.tree)
+    t = cp.restore(params_dir, args=ocp.args.PyTreeRestore(item=None, restore_args=ra))
+    structure = model.init_params(jax.random.PRNGKey(0), cfg)
+    sp = [(tuple(_nm(x) for x in p), v) for p, v in jax.tree_util.tree_flatten_with_path(structure)[0]]
+    rp = {tuple(_nm(x) for x in p): v for p, v in jax.tree_util.tree_flatten_with_path(t)[0]}
+    miss = [k for k, _ in sp if k not in rp]
+    if miss:
+        raise RuntimeError(f"leaf paths not found in checkpoint: {miss[:5]}")
+    bad = [(k, v.shape, rp[k].shape) for k, v in sp if v.shape != rp[k].shape]
+    if bad:
+        raise RuntimeError(f"shape mismatch: {bad[:3]}")
+    _, tds = jax.tree_util.tree_flatten(structure)
+    return jax.tree_util.tree_unflatten(tds, [rp[k] for k, _ in sp])
+
+
+class TokWrap:
+    """Обёртка HF-токенизатора под интерфейс, который ждёт net.data."""
+    bos_id, eos_id, pad_id = 1, 2, 0
+
+    def __init__(self, hf):
+        self.hf = hf
+
+    def encode(self, text: str):
+        return self.hf.encode(text, add_special_tokens=False).ids
+
+    def decode(self, ids):
+        return self.hf.decode(list(ids), skip_special_tokens=False)
+
+
+def tok_load():
+    from tokenizers import Tokenizer
+    return TokWrap(Tokenizer.from_file(TOKENIZER))
+
+
+def read_rows():
+    rows = []
+    for f in ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl"):
+        for l in open(ROOT / "training/data" / f):
+            if l.strip():
+                rows.append(json.loads(l))
+    return [r for r in rows if r["role"] in ("r2_call", "r4_findings", "r9_contract")]
+
+
+def answer_text(row):
+    use_thought = (int(hashlib.sha256(row["id"].encode()).hexdigest()[:8], 16) % 1000) < THINK_MIX * 1000
+    return (f"<think>{row['thought']}</think>\n" if use_thought else "") + row["target"]
+
+
+def encode(tok, row):
+    """Родной формат Axiom: <|user|>…<eos><|assistant|>…<eos>+BOS; маска — только ассистент."""
+    import jax.numpy as jnp
+    from net.data import message_token_mask, pack_sequence_masked
+    msgs = [{"role": "user", "content": row["prompt"]},
+            {"role": "assistant", "content": answer_text(row)}]
+    ids, mask = message_token_mask(tok, msgs, eos_id=EOS)
+    x, lab, mk = pack_sequence_masked(ids, mask, MAX_SEQ, pad_id=PAD, bos_id=BOS, eos_id=EOS)
+    return x, lab, mk
+
+
+def make_batch(tok, rows, bs, rng):
+    idx = rng.sample(range(len(rows)), min(bs, len(rows)))
+    ex = [encode(tok, rows[i]) for i in idx]
+    x = np.stack([np.asarray(a, np.int32) for a, _, _ in ex])
+    lab = np.stack([np.asarray(b, np.int32) for _, b, _ in ex])
+    mk = np.stack([np.asarray(c, np.float32) for _, _, c in ex])
+    return x, lab, mk
+
+
+def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print):
+    import jax
+    import jax.numpy as jnp
+    import optax
+    from net import model as M
+    from net.data import masked_chunked_cross_entropy
+
+    def loss_fn(p, x, lab, mk):
+        h = M.forward(p, cfg, x, chunk_size=CE_CHUNK, grad_ckpt_policy=cfg.grad_ckpt_policy,
+                      remat_policy="none", emit_logits=False, return_hidden=True)
+        return masked_chunked_cross_entropy(h, lab, mk, p.embedding, CE_CHUNK)
+
+    opt = optax.chain(optax.clip_by_global_norm(1.0),
+                      optax.adamw(lr, b1=0.9, b2=0.95, weight_decay=0.01))
+
+    @jax.jit
+    def step(p, s, x, lab, mk):
+        l, g = jax.value_and_grad(loss_fn)(p, x, lab, mk)
+        u, s2 = opt.update(g, s, p)
+        return optax.apply_updates(p, u), s2, l
+
+    state = opt.init(params)
+    rng = random.Random(seed)
+    t0 = time.time(); nstep = 0
+    for ep in range(epochs):
+        rng.shuffle(rows)
+        for b in range(0, len(rows), bs):
+            chunk = rows[b:b + bs]
+            x, lab, mk = make_batch(tok, chunk, bs, random.Random(seed * 10 + ep * 1000 + b))
+            params, state, loss = step(params, state, jnp.asarray(x), jnp.asarray(lab), jnp.asarray(mk))
+            nstep += 1
+            if nstep % 20 == 0 or nstep == 1:
+                log(f"step {nstep} ep {ep+1} loss {float(loss):.4f} elapsed {time.time()-t0:.0f}s")
+    return params, {"steps": nstep, "loss_last": float(loss), "duration_s": round(time.time() - t0, 1)}
+
+
+def eval_carveout(params, tok, cfg, log=print):
+    """carve-out (131 non-dns): greedy generate -> sim.verify (тот же verifier, что у 32M)."""
+    import jax
+    from net import infer
+    import sim as S
+
+    grammar = {t["name"]: t for t in json.load(open(ROOT / "evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json"))["tools"]}
+    cv = [json.loads(l) for l in open(ROOT / "training/data/sft_carveout.jsonl") if l.strip()]
+    rows = [r for r in cv if r["role"] != "decide_next_step"]
+    out, n_ok = [], 0
+    for i, r in enumerate(rows):
+        pids = tok.encode("<|user|>") + tok.encode(r["prompt"]) + [EOS] + tok.encode("<|assistant|>")
+        gen = infer.generate_fast(params, cfg, [BOS] + pids, max_new_tokens=320, temperature=0.0, seed=0,
+                                  chunk_size=CE_CHUNK, compile_cache_dir=str(ROOT / "training/.jax_cache"))
+        raw = tok.decode(gen)[:400]
+        v = S.verify(r["task"], raw, grammar, None)
+        out.append({"id": r["id"], "role": r["role"], "ok": bool(v["ok"]), "raw": raw[:200]})
+        n_ok += int(v["ok"])
+        if i % 20 == 0:
+            log(f"eval {i}/{len(rows)} ok={n_ok}")
+    by = {}
+    for r in out:
+        s = by.setdefault(r["role"], [0, 0]); s[0] += int(r["ok"]); s[1] += 1
+    return {"n": len(out), "acc": round(n_ok / max(1, len(out)), 4), "by_role": {k: f"{v[0]}/{v[1]}" for k, v in by.items()}, "rows": out}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--epochs", type=int, default=2)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--bs", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--out", default="training/runs/ax199-sft")
+    ap.add_argument("--eval-only", action="store_true")
+    ap.add_argument("--skip-before", action="store_true")
+    a = ap.parse_args()
+    log = lambda s: print(s, flush=True)
+    import jax
+    log(f"devices: {jax.devices()}")
+    cfg = load_cfg(); tok = tok_load()
+    t0 = time.time(); params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
+
+    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ}
+    if a.skip_before:
+        res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
+    else:
+        t0 = time.time(); ev0 = eval_carveout(params, tok, cfg, log); res["eval_before"] = ev0
+        log(f"eval_before {ev0['acc']} {ev0['by_role']} in {time.time()-t0:.0f}s")
+    if not a.eval_only:
+        rows = read_rows(); log(f"n_train {len(rows)}")
+        params, tr = train(params, tok, cfg, rows, a.lr, a.seed, a.epochs, a.bs, log)
+        res["train"] = tr
+        ev1 = eval_carveout(params, tok, cfg, log); res["eval_after"] = ev1
+        log(f"eval_after {ev1['acc']} {ev1['by_role']}")
+        out = Path(a.out + ".pkl")
+        with open(out, "wb") as f:
+            pickle.dump(jax.tree_util.tree_map(np.asarray, params), f)
+        log(f"saved {out}")
+    Path(a.out + ".json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    log(f"wrote {a.out}.json")
+
+
+if __name__ == "__main__":
+    main()

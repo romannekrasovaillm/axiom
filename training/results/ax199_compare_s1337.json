@@ -1,0 +1,65 @@
+{
+ "model": "axiom arch195m step-1400 (Spark pretrain) + SFT 2ep lr3e-4 bs2 seed1337",
+ "n": 131,
+ "rules": 83,
+ "ax199": 90,
+ "acc": 0.687,
+ "delta_pp": 5.3,
+ "ci95": [
+  -5.3,
+  16.8
+ ],
+ "slices": {
+  "traj-step": {
+   "n": 18,
+   "rules": 8,
+   "ax199": 17
+  },
+  "v1_other": {
+   "n": 31,
+   "rules": 31,
+   "ax199": 17
+  },
+  "abstain_hard": {
+   "n": 5,
+   "rules": 5,
+   "ax199": 0
+  },
+  "paraphrase": {
+   "n": 26,
+   "rules": 0,
+   "ax199": 25
+  },
+  "abstain_plain": {
+   "n": 3,
+   "rules": 3,
+   "ax199": 0
+  },
+  "distractor": {
+   "n": 7,
+   "rules": 0,
+   "ax199": 7
+  },
+  "abstain_v1": {
+   "n": 10,
+   "rules": 5,
+   "ax199": 0
+  },
+  "lint": {
+   "n": 10,
+   "rules": 10,
+   "ax199": 3
+  },
+  "registry": {
+   "n": 6,
+   "rules": 6,
+   "ax199": 6
+  },
+  "r9": {
+   "n": 15,
+   "rules": 15,
+   "ax199": 15
+  }
+ },
+ "note": "1 сид; 32M-clean (3 сида): 0,397/0,344/0,305; не улучшение до 3 сидов"
+}

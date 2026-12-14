@@ -1,0 +1,157 @@
+{
+ "predictor": "router-v2 (правила v2 → модель на null-без-запрета)",
+ "n_r2": 100,
+ "extension_derived_from": "train abstain (v1+v1.1), не carve-out",
+ "EXT": [
+  "позвони",
+  "перезапусти",
+  "удали",
+  "запушь",
+  "отправь",
+  "составь",
+  "подготовь",
+  "поставь",
+  "придумай",
+  "пересоздай"
+ ],
+ "slices": {
+  "traj-step": {
+   "n": 18,
+   "rules_v1": 8,
+   "rules_v2": 8,
+   "hybrid": [
+    8,
+    8,
+    8
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "v1_other": {
+   "n": 31,
+   "rules_v1": 31,
+   "rules_v2": 31,
+   "hybrid": [
+    31,
+    31,
+    31
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "abstain_hard": {
+   "n": 5,
+   "rules_v1": 5,
+   "rules_v2": 5,
+   "hybrid": [
+    5,
+    5,
+    5
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "paraphrase": {
+   "n": 26,
+   "rules_v1": 0,
+   "rules_v2": 0,
+   "hybrid": [
+    13,
+    11,
+    11
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "abstain_plain": {
+   "n": 3,
+   "rules_v1": 3,
+   "rules_v2": 3,
+   "hybrid": [
+    3,
+    3,
+    3
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "distractor": {
+   "n": 7,
+   "rules_v1": 0,
+   "rules_v2": 0,
+   "hybrid": [
+    4,
+    4,
+    5
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  },
+  "abstain_v1": {
+   "n": 10,
+   "rules_v1": 5,
+   "rules_v2": 10,
+   "hybrid": [
+    10,
+    10,
+    10
+   ],
+   "loss_vs_v2": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "ci": {
+  "1337": {
+   "delta_pp": 17.0,
+   "ci95": [
+    4.0,
+    30.0
+   ],
+   "rules_v2": 57,
+   "hybrid": 74,
+   "n": 100
+  },
+  "2027": {
+   "delta_pp": 15.0,
+   "ci95": [
+    2.0,
+    28.0
+   ],
+   "rules_v2": 57,
+   "hybrid": 72,
+   "n": 100
+  },
+  "31337": {
+   "delta_pp": 16.0,
+   "ci95": [
+    3.0,
+    29.0
+   ],
+   "rules_v2": 57,
+   "hybrid": 73,
+   "n": 100
+  }
+ },
+ "note": "exploratory: срезы post-hoc, carve-out производен от train; для гейта нужен новый чистый тест"
+}

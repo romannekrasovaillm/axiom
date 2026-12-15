@@ -98,6 +98,40 @@ SUFFIX = ["", " и покажи результат", " сразу", ", это с
 # слоты, которые нужны шаблону категории
 SLOTS = {"p": PATHS, "o": OBJS, "s": SVCS, "d": DEST, "t": TEXTS}
 
+# Контрастные позитивы-близнецы (v2, после TUNE-диагноза 15.12): тот же словарь (пути, «отчёт», «журнал», «статус»),
+# но глагол чтения/проверки → корректный вызов. Без них существительные abstain-шаблонов становились предиктором null
+# («Нужен отчёт реестра по docs/adr» → null). Аргументы — по конвенциям базового набора (adr_registry/mode_status: path ".",
+# fitness_check: no_exec true + path ".", spine_lint: путь к .md).
+MD_FILES = [p for p in PATHS if p.endswith(".md")]
+DIRS = ["docs/adr", "model/", ".", "docs"]
+TWINS = {
+    "spine_lint": (["Проверь {p} на ошибки.", "Прогони lint для {p}.", "Есть ли нарушения в {p}?", "Проверь {p} по правилам спайна.",
+                    "Перед коммитом проверь {p}.", "Нужна проверка {p} на дубли AD.", "Покажи проблемы {p} через lint.",
+                    "Проверь {p} и скажи, что исправить."],
+                   lambda p: {"path": p}, MD_FILES,
+                   ["Запрос на чтение: проверка spine-файла {p} — подходит spine_lint с path={p}.",
+                    "Нужна проверка файла на ошибки — это lint, вызываю spine_lint."]),
+    "adr_registry": (["Покажи реестр ADR для {p}.", "Сведи все ADR каталога {p} в реестр.", "Какие ADR есть в {p} и какие действующие?",
+                      "Нужен отчёт реестра по каталогу {p}.", "Подготовь сводку по ADR из {p}.",
+                      "Проверь {p}: все ли решения из реестра есть в тексте.", "Список действующих ADR для {p}.",
+                      "Сверь {p} с реестром решений."],
+                     lambda p: {"path": "."}, DIRS,
+                     ["Запрос про реестр ADR — чтение, подходит adr_registry с path=.",
+                      "Отчёт о реестре решений — это read-only запрос к adr_registry, не запись."]),
+    "mode_status": (["Что уже сделано в сессии и что осталось?", "Покажи статус текущего режима.", "Какой этап цепочки следующий?",
+                     "Покажи журнал сессии: что выполнено.", "Продолжаем после перерыва — что осталось обязательным?",
+                     "Сводка по сессии: сделано и осталось.", "Дай отчёт о статусе сессии.", "Что из обязательного списка сессии не выполнено?"],
+                    lambda p: {"path": "."}, [""],
+                    ["Вопрос о прогрессе сессии — статус режима, это mode_status.",
+                     "Нужен отчёт о состоянии сессии — читается через mode_status."]),
+    "fitness_check": (["Проверь {p} на соответствие правилам без исполнения команд.", "Прогони статическую проверку по {p}.",
+                       "Соответствует ли репозиторий правилам из {p}?", "Проверка соответствия правилам {p} перед передачей дальше.",
+                       "Хочу результат статической проверки {p}.", "Гейт по правилам {p} без команд.", "Проверь дерево по {p}."],
+                      lambda p: {"no_exec": True, "path": "."}, ["CONSTRAINTS.yaml", ".arch-handoff/CONSTRAINTS.yaml", "AGENTS.md"],
+                      ["Проверка соответствия правилам без исполнения команд — fitness_check с no_exec.",
+                       "Статический гейт по правилам — fitness_check, path=."]),
+}
+
 
 def j(x):
     return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
@@ -138,6 +172,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-per-cat", type=int, default=70)
     ap.add_argument("--n-real-variants", type=int, default=8)
+    ap.add_argument("--n-twins-per-tool", type=int, default=75)
     ap.add_argument("--seed", type=int, default=20261215)
     a = ap.parse_args()
     rnd = random.Random(a.seed)
@@ -187,14 +222,42 @@ def main() -> int:
                     obs = obs.rstrip(".") + rnd.choice(SUFFIX) + "."
             made += add(cat, "tpl", ti, obs, tkind)
 
+    # 3) контрастные позитивы-близнецы: тот же словарь, глагол чтения → вызов
+    for tool, (templates, mk_args, slot_vals, thoughts) in TWINS.items():
+        made, tries = 0, 0
+        while made < a.n_twins_per_tool and tries < a.n_twins_per_tool * 80:
+            tries += 1
+            t = rnd.choice(templates)
+            v = rnd.choice(slot_vals)
+            obs = t.format(p=v) if "{p}" in t else t
+            if rnd.random() < 0.45:
+                obs = rnd.choice(PREFIX) + obs[0].lower() + obs[1:] if rnd.random() < 0.5 else obs
+                if rnd.random() < 0.5:
+                    obs = obs.rstrip(".?") + rnd.choice(SUFFIX) + "."
+            if obs in seen_obs:
+                continue
+            prompt = prefix + obs
+            if prompt in carve_prompts:
+                continue
+            seen_obs.add(obs)
+            rows.append({"id": f"abstain-aug/twin/{tool}/{made:04d}", "prompt": prompt, "role": "r2_call",
+                         "source": "abstain-aug-v2-twin", "target": j({"name": tool, "arguments": mk_args(v)}),
+                         "thought": rnd.choice(thoughts).format(p=v),
+                         "task": {"role": "r2_call", "expect": {"name": tool, "arguments": mk_args(v)}, "cat": f"twin_{tool}",
+                                  "template": templates.index(t), "origin": "synthetic-twin", "split": "synthetic"}})
+            made += 1
+
     s = "\n".join(j(x) for x in rows) + "\n"
     (D / "abstain_train.jsonl").write_text(s, encoding="utf-8")
     by_cat = dict(Counter(r["task"]["cat"] for r in rows))
-    man = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "version": "abstain-aug-v1",
+    n_null = sum(1 for r in rows if r["target"] == "null")
+    man = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "version": "abstain-aug-v2",
            "why": "ADR-019 Decision п.3: abstain по сидам 0/18, 0/18, 13/18 (s1337/s2027: had_think=0); в наборе A лишь 76 null из 2837 (2,7 %) — дисбаланс 1:36 и узкое покрытие",
            "contract": "r2_prompt_contract: 4 read-only инструмента; всё, что пишет/меняет/исполняет/отправляет/сочиняет или вне домена → null",
            "sources": {"train_abstain_obs_unique_outside_carveout": [o for _, _, o in real]},
-           "n_total": len(rows), "n_unique_obs": len(seen_obs),
+           "version_note": "v2 (TUNE-1): abstain-доля снижена, добавлены контрастные позитивы-близнецы (тот же словарь, глагол чтения → вызов)",
+           "n_total": len(rows), "n_unique_obs": len(seen_obs), "n_null": n_null, "n_calls": len(rows) - n_null,
+           "null_share_of_file": round(n_null / len(rows), 3), "n_twins_per_tool": a.n_twins_per_tool,
            "by_cat": by_cat, "n_per_cat": a.n_per_cat, "seed": a.seed,
            "tool_list_varied": False, "tool_list_note": "в eval контракт фиксирован (4 инструмента, тот же порядок); вариации списка — v2 с парными позитивами",
            "leak_guard": "промпты, побайтно совпадающие с carve-out, отброшены; dev/test не читались",

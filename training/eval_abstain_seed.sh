@@ -4,7 +4,7 @@
 #   ./eval_abstain_seed.sh <run-name> [baseline-run=ax199-sft-1337] [out=ax199_abstain_<run>]
 #   run/baseline — имена прогонов training/runs/<name>.pkl и <name>-thinkeval.json
 set -euo pipefail
-RUN="${1:?run-name}"; BASE="${2:-ax199-sft-1337}"; OUT="${3:-ax199_abstain_${RUN#ax199-}}"
+RUN="${1:?run-name}"; BASE="${2:-ax199-sft-1337}"; OUT="${3:-ax199_abstain_${RUN#ax199-abstain-}}"
 cd "$(dirname "$0")/.."
 NV=$(ls -d /home/roman/miniconda3/lib/python3.*/site-packages/nvidia | head -1)
 LDLP=""; for d in "$NV"/*/lib "$NV"/*/lib64; do [ -d "$d" ] && LDLP="$LDLP:$d"; done; LDLP="${LDLP#:}"

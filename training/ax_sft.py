@@ -106,7 +106,8 @@ def read_rows(extra=()):
 
 
 def answer_text(row):
-    use_thought = (int(hashlib.sha256(row["id"].encode()).hexdigest()[:8], 16) % 1000) < THINK_MIX * 1000
+    # пустой thought → строка без <think> (для синтетических позитивов-близнецов abstain-набора; базовый набор мыслей не меняет)
+    use_thought = bool(row.get("thought")) and (int(hashlib.sha256(row["id"].encode()).hexdigest()[:8], 16) % 1000) < THINK_MIX * 1000
     return (f"<think>{row['thought']}</think>\n" if use_thought else "") + row["target"]
 
 

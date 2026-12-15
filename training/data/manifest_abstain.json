@@ -1,6 +1,6 @@
 {
- "built_at": "2026-12-15T04:37:05+00:00",
- "version": "abstain-aug-v1",
+ "built_at": "2026-12-15T05:35:49+00:00",
+ "version": "abstain-aug-v2",
  "why": "ADR-019 Decision п.3: abstain по сидам 0/18, 0/18, 13/18 (s1337/s2027: had_think=0); в наборе A лишь 76 null из 2837 (2,7 %) — дисбаланс 1:36 и узкое покрытие",
  "contract": "r2_prompt_contract: 4 read-only инструмента; всё, что пишет/меняет/исполняет/отправляет/сочиняет или вне домена → null",
  "sources": {
@@ -10,23 +10,32 @@
    "Сделай запись в журнале сессии о том, что проверка не нужна."
   ]
  },
- "n_total": 514,
- "n_unique_obs": 514,
+ "version_note": "v2 (TUNE-1): abstain-доля снижена, добавлены контрастные позитивы-близнецы (тот же словарь, глагол чтения → вызов)",
+ "n_total": 604,
+ "n_unique_obs": 604,
+ "n_null": 304,
+ "n_calls": 300,
+ "null_share_of_file": 0.503,
+ "n_twins_per_tool": 75,
  "by_cat": {
   "real": 24,
-  "write_file": 70,
-  "vcs": 70,
-  "shell": 70,
-  "send": 70,
-  "author": 70,
-  "journal": 70,
-  "offdomain": 70
+  "write_file": 40,
+  "vcs": 40,
+  "shell": 40,
+  "send": 40,
+  "author": 40,
+  "journal": 40,
+  "offdomain": 40,
+  "twin_spine_lint": 75,
+  "twin_adr_registry": 75,
+  "twin_mode_status": 75,
+  "twin_fitness_check": 75
  },
- "n_per_cat": 70,
+ "n_per_cat": 40,
  "seed": 20261215,
  "tool_list_varied": false,
  "tool_list_note": "в eval контракт фиксирован (4 инструмента, тот же порядок); вариации списка — v2 с парными позитивами",
  "leak_guard": "промпты, побайтно совпадающие с carve-out, отброшены; dev/test не читались",
  "dev_test_touched": false,
- "sha256": "230224c4ebbee7490c379124c62be9963ce4b4908db7871cd3acd5d1f9a805db"
+ "sha256": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39"
 }

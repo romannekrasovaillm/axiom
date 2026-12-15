@@ -32,17 +32,17 @@ done
 [ "$done_" = 1 ] || { log "48 ч истекли, ckpt1570 нет — выход"; exit 2; }
 
 EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
+TMIX=$(python3 -c "import json;d=json.load(open('$STATE'));t=d.get('think_mix_for_final');print('' if t is None or abs(float(t)-0.5)<1e-9 else t)" 2>/dev/null || echo "")
 for s in 1337 2027 31337; do
   wait_gpu
   log "SFT ckpt1570 seed $s (extra='${EXTRA:-нет}')"
-  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
+  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final THINK_MIX="$TMIX" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
   sleep 90
   while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done
   [ -f "training/runs/ax199-final-s$s.pkl" ] || { log "seed $s: pkl нет — см. training/runs/ax199-final-s$s.log; стоп цепочки"; exit 3; }
-  if [ -f "training/runs/ax199-abstain-s$s-thinkeval.json" ]; then BASE="ax199-abstain-s$s"; else BASE="ax199-sft-s$s"; fi
+  BASE="ax199-sft-$s"   # база для сравнения — всегда исходные сиды (abstain-прогоны линию STOP, см. ax199_abstain_final.json)
   ./training/eval_abstain_seed.sh "ax199-final-s$s" "$BASE" "ax199_final_s$s" >> "$LOG" 2>&1 || log "eval seed $s: код $? — см. журнал"
 done
 python3 training/ax199_slices_3seed.py --runs ax199-final-s1337,ax199-final-s2027,ax199-final-s31337 \
-  --baseline ax199-abstain-s1337,ax199-abstain-s2027,ax199-abstain-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 \
-  || python3 training/ax199_slices_3seed.py --runs ax199-final-s1337,ax199-final-s2027,ax199-final-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 || true
+  --baseline ax199-sft-s1337,ax199-sft-s2027,ax199-sft-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 || true
 log "цепочка завершена: training/results/ax199_compare_final_3seed.md"

@@ -1,0 +1,9 @@
+{
+ "decided_at": "2026-12-15T09:25Z",
+ "verdict": "STOP",
+ "recipe_extra_for_final": [],
+ "think_mix_for_final": 0.5,
+ "summary": "5 прогонов (v1 15,4 %; TUNE-1 +близнецы; TUNE-2 без think; TUNE-3 7,2 %; R-A THINK_MIX=0) — ни один не прошёл предрегистрированные гарды. Abstain через SFT-данные у 199M при greedy не достигается без обвала tool-call/r4/r9: аттрактор <think> маскирует abstain (без think abstain 13/18 без данных), но think-токены нужны как регуляризация (no-think база 0,595 против 0,687). Решение ADR-019 п.3 остаётся: abstain за маршрутизатором (модель B), модель A без маршрутизатора не подключать.",
+ "runs": {"ax199-abstain-s1337": "abstain 16/18, carve-out 63/131", "ax199-abstain-s1337-t1": "abstain 16/18, r4 0/16, carve-out 100/131", "ax199-abstain-s1337-t2": "abstain 15/18, r4 0/16, r2 tool-call 57/82", "ax199-abstain-s1337-t3": "abstain 18/18, n_think 84, tool-call 28/82", "ax199-nothink-s1337": "abstain 13/18, carve-out 78/131 (0,595 < 0,66)"},
+ "next": "цепочка ckpt1570 (watch_spark_then_sft) идёт на базовом рецепте (THINK_MIX 0.5, без abstain), сравнение с ax199-sft-s* — это ответ ADR-019 AS-1 (1400 vs 1570)"
+}

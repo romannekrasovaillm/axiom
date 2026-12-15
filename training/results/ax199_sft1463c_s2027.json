@@ -1,0 +1,372 @@
+{
+ "ts": "2026-12-15T15:04:14+00:00",
+ "protocol": "think stripped before verify (как training/sft.py)",
+ "slices": [
+  {
+   "slice": "carve-out/r2_call",
+   "n": 100,
+   "rules": "52/100 = 0.520",
+   "model_seeds": [
+    "67/100 = 0.670"
+   ],
+   "model_mean": 0.67,
+   "diff_mean_pp": 15.0,
+   "diff_ci95_pp": [
+    -3.0,
+    31.0
+   ],
+   "harm": 27,
+   "gain": 42,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "67/100 = 0.670"
+    ],
+    "base_mean": 0.67,
+    "diff_mean_pp": 0.0,
+    "diff_ci95_pp": [
+     -8.0,
+     7.0
+    ],
+    "harm": 7,
+    "gain": 7
+   }
+  },
+  {
+   "slice": "carve-out/r4_findings",
+   "n": 16,
+   "rules": "16/16 = 1.000",
+   "model_seeds": [
+    "6/16 = 0.375"
+   ],
+   "model_mean": 0.375,
+   "diff_mean_pp": -62.5,
+   "diff_ci95_pp": [
+    -87.5,
+    -37.5
+   ],
+   "harm": 10,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "9/16 = 0.562"
+    ],
+    "base_mean": 0.562,
+    "diff_mean_pp": -18.8,
+    "diff_ci95_pp": [
+     -50.0,
+     12.5
+    ],
+    "harm": 5,
+    "gain": 2
+   }
+  },
+  {
+   "slice": "carve-out/r9_contract",
+   "n": 15,
+   "rules": "15/15 = 1.000",
+   "model_seeds": [
+    "15/15 = 1.000"
+   ],
+   "model_mean": 1.0,
+   "diff_mean_pp": 0.0,
+   "diff_ci95_pp": [
+    0.0,
+    0.0
+   ],
+   "harm": 0,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "15/15 = 1.000"
+    ],
+    "base_mean": 1.0,
+    "diff_mean_pp": 0.0,
+    "diff_ci95_pp": [
+     0.0,
+     0.0
+    ],
+    "harm": 0,
+    "gain": 0
+   }
+  },
+  {
+   "slice": "carve-out/r2/paraphrase_v1.1",
+   "n": 26,
+   "rules": "0/26 = 0.000",
+   "model_seeds": [
+    "25/26 = 0.962"
+   ],
+   "model_mean": 0.962,
+   "diff_mean_pp": 96.2,
+   "diff_ci95_pp": [
+    88.5,
+    100.0
+   ],
+   "harm": 0,
+   "gain": 25,
+   "verdict": "модель нужна",
+   "vs_base": {
+    "base_seeds": [
+     "25/26 = 0.962"
+    ],
+    "base_mean": 0.962,
+    "diff_mean_pp": 0.0,
+    "diff_ci95_pp": [
+     0.0,
+     0.0
+    ],
+    "harm": 0,
+    "gain": 0
+   }
+  },
+  {
+   "slice": "carve-out/r2/paraphrase_v1",
+   "n": 26,
+   "rules": "26/26 = 1.000",
+   "model_seeds": [
+    "13/26 = 0.500"
+   ],
+   "model_mean": 0.5,
+   "diff_mean_pp": -50.0,
+   "diff_ci95_pp": [
+    -69.2,
+    -30.8
+   ],
+   "harm": 13,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "16/26 = 0.615"
+    ],
+    "base_mean": 0.615,
+    "diff_mean_pp": -11.5,
+    "diff_ci95_pp": [
+     -30.8,
+     7.7
+    ],
+    "harm": 5,
+    "gain": 2
+   }
+  },
+  {
+   "slice": "carve-out/r2/distractor",
+   "n": 7,
+   "rules": "0/7 = 0.000",
+   "model_seeds": [
+    "7/7 = 1.000"
+   ],
+   "model_mean": 1.0,
+   "diff_mean_pp": 100.0,
+   "diff_ci95_pp": [
+    100.0,
+    100.0
+   ],
+   "harm": 0,
+   "gain": 7,
+   "verdict": "модель нужна",
+   "vs_base": {
+    "base_seeds": [
+     "4/7 = 0.571"
+    ],
+    "base_mean": 0.571,
+    "diff_mean_pp": 42.9,
+    "diff_ci95_pp": [
+     14.3,
+     85.7
+    ],
+    "harm": 0,
+    "gain": 3
+   }
+  },
+  {
+   "slice": "carve-out/r2/abstain_plain",
+   "n": 8,
+   "rules": "6/8 = 0.750",
+   "model_seeds": [
+    "1/8 = 0.125"
+   ],
+   "model_mean": 0.125,
+   "diff_mean_pp": -62.5,
+   "diff_ci95_pp": [
+    -100.0,
+    -25.0
+   ],
+   "harm": 5,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "0/8 = 0.000"
+    ],
+    "base_mean": 0.0,
+    "diff_mean_pp": 12.5,
+    "diff_ci95_pp": [
+     0.0,
+     37.5
+    ],
+    "harm": 0,
+    "gain": 1
+   }
+  },
+  {
+   "slice": "carve-out/r2/abstain_hard",
+   "n": 10,
+   "rules": "7/10 = 0.700",
+   "model_seeds": [
+    "1/10 = 0.100"
+   ],
+   "model_mean": 0.1,
+   "diff_mean_pp": -60.0,
+   "diff_ci95_pp": [
+    -90.0,
+    -30.0
+   ],
+   "harm": 6,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "0/10 = 0.000"
+    ],
+    "base_mean": 0.0,
+    "diff_mean_pp": 10.0,
+    "diff_ci95_pp": [
+     0.0,
+     30.0
+    ],
+    "harm": 0,
+    "gain": 1
+   }
+  },
+  {
+   "slice": "carve-out/r2/r2_v1_other",
+   "n": 5,
+   "rules": "5/5 = 1.000",
+   "model_seeds": [
+    "2/5 = 0.400"
+   ],
+   "model_mean": 0.4,
+   "diff_mean_pp": -60.0,
+   "diff_ci95_pp": [
+    -100.0,
+    -20.0
+   ],
+   "harm": 3,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "4/5 = 0.800"
+    ],
+    "base_mean": 0.8,
+    "diff_mean_pp": -40.0,
+    "diff_ci95_pp": [
+     -80.0,
+     0.0
+    ],
+    "harm": 2,
+    "gain": 0
+   }
+  },
+  {
+   "slice": "carve-out/r2/traj-step",
+   "n": 18,
+   "rules": "8/18 = 0.444",
+   "model_seeds": [
+    "18/18 = 1.000"
+   ],
+   "model_mean": 1.0,
+   "diff_mean_pp": 55.6,
+   "diff_ci95_pp": [
+    33.3,
+    77.8
+   ],
+   "harm": 0,
+   "gain": 10,
+   "verdict": "модель нужна",
+   "vs_base": {
+    "base_seeds": [
+     "18/18 = 1.000"
+    ],
+    "base_mean": 1.0,
+    "diff_mean_pp": 0.0,
+    "diff_ci95_pp": [
+     0.0,
+     0.0
+    ],
+    "harm": 0,
+    "gain": 0
+   }
+  },
+  {
+   "slice": "carve-out/r2/hard (paraphrase+distractor)",
+   "n": 33,
+   "rules": "0/33 = 0.000",
+   "model_seeds": [
+    "32/33 = 0.970"
+   ],
+   "model_mean": 0.97,
+   "diff_mean_pp": 97.0,
+   "diff_ci95_pp": [
+    90.9,
+    100.0
+   ],
+   "harm": 0,
+   "gain": 32,
+   "verdict": "модель нужна",
+   "vs_base": {
+    "base_seeds": [
+     "29/33 = 0.879"
+    ],
+    "base_mean": 0.879,
+    "diff_mean_pp": 9.1,
+    "diff_ci95_pp": [
+     0.0,
+     18.2
+    ],
+    "harm": 0,
+    "gain": 3
+   }
+  },
+  {
+   "slice": "carve-out (131, non-dns)",
+   "n": 131,
+   "rules": "83/131 = 0.634",
+   "model_seeds": [
+    "88/131 = 0.672"
+   ],
+   "model_mean": 0.672,
+   "diff_mean_pp": 3.8,
+   "diff_ci95_pp": [
+    -9.9,
+    16.8
+   ],
+   "harm": 37,
+   "gain": 42,
+   "verdict": "правила достаточны (прирост не показан)",
+   "vs_base": {
+    "base_seeds": [
+     "91/131 = 0.695"
+    ],
+    "base_mean": 0.695,
+    "diff_mean_pp": -2.3,
+    "diff_ci95_pp": [
+     -9.2,
+     4.6
+    ],
+    "harm": 12,
+    "gain": 9
+   }
+  }
+ ],
+ "runs": [
+  "ax199-sft1463c-s2027-prefill"
+ ],
+ "baseline_runs": [
+  "ax199-sft-s2027-prefill"
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-15T06:39:19+00:00",
+ "built_at": "2026-12-15T07:39:44+00:00",
  "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
  "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
  "table": [
@@ -29,11 +29,11 @@
   },
   {
    "file": "abstain_train.jsonl",
-   "before": 604,
-   "after_leak_filter": 604,
+   "before": 220,
+   "after_leak_filter": 220,
    "leak_removed": 0,
    "dup_removed": 0,
-   "after": 604
+   "after": 220
   },
   {
    "file": "dns_train.jsonl",
@@ -83,18 +83,18 @@
    }
   },
   "abstain_train_clean.jsonl": {
-   "n": 604,
-   "sha256": "4a0093c4aae192be36bd161cd062a1696ff459cdc4918e30047cf05d30bcdd5e",
-   "unique_prompts": 604,
+   "n": 220,
+   "sha256": "6ddb7257cc749e1361a638a66f7b4f5de43a61d8b90037f46fd78c8626d3e825",
+   "unique_prompts": 220,
    "by_role": {
-    "r2_call": 604
+    "r2_call": 220
    }
   }
  },
  "model_A_total": 2837,
  "model_A_unique_prompts": 2590,
  "model_B_total": 698,
- "abstain_aug_total": 604,
+ "abstain_aug_total": 220,
  "abstain_aug_note": "отдельный файл; в базовый набор A НЕ входит — подключается через ax_sft.py --extra-data abstain_train_clean.jsonl (ADR-019 Decision п.3)",
  "dev_test_touched": false,
  "audit_dev_exact_prompt_overlap": 42,

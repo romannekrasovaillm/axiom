@@ -180,8 +180,9 @@ def eval_carveout(params, tok, cfg, log=print):
         gen = infer.generate_fast(params, cfg, [BOS] + pids, max_new_tokens=320, temperature=0.0, seed=0,
                                   chunk_size=CE_CHUNK, compile_cache_dir=str(ROOT / "training/.jax_cache"))
         raw = tok.decode(gen)[:400]
-        v = S.verify(r["task"], raw, grammar, None)
-        out.append({"id": r["id"], "role": r["role"], "ok": bool(v["ok"]), "raw": raw[:200]})
+        ans = raw.split("</think>", 1)[1].lstrip() if "</think>" in raw else raw  # как training/sft.py: think не входит в ответ
+        v = S.verify(r["task"], ans, grammar, None)
+        out.append({"id": r["id"], "role": r["role"], "ok": bool(v["ok"]), "raw": raw[:1000]})
         n_ok += int(v["ok"])
         if i % 20 == 0:
             log(f"eval {i}/{len(rows)} ok={n_ok}")

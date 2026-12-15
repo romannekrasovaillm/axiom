@@ -1,0 +1,234 @@
+{
+ "ts": "2026-12-15T03:51:19+00:00",
+ "protocol": "think stripped before verify (как training/sft.py)",
+ "slices": [
+  {
+   "slice": "carve-out/r2_call",
+   "n": 100,
+   "rules": "52/100 = 0.520",
+   "model_seeds": [
+    "66/100 = 0.660",
+    "67/100 = 0.670",
+    "73/100 = 0.730"
+   ],
+   "model_mean": 0.687,
+   "diff_mean_pp": 16.7,
+   "diff_ci95_pp": [
+    1.3,
+    31.0
+   ],
+   "harm": 7,
+   "gain": 35,
+   "verdict": "модель нужна"
+  },
+  {
+   "slice": "carve-out/r4_findings",
+   "n": 16,
+   "rules": "16/16 = 1.000",
+   "model_seeds": [
+    "9/16 = 0.562",
+    "9/16 = 0.562",
+    "6/16 = 0.375"
+   ],
+   "model_mean": 0.5,
+   "diff_mean_pp": -50.0,
+   "diff_ci95_pp": [
+    -68.8,
+    -31.2
+   ],
+   "harm": 5,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r9_contract",
+   "n": 15,
+   "rules": "15/15 = 1.000",
+   "model_seeds": [
+    "15/15 = 1.000",
+    "15/15 = 1.000",
+    "6/15 = 0.400"
+   ],
+   "model_mean": 0.8,
+   "diff_mean_pp": -20.0,
+   "diff_ci95_pp": [
+    -26.7,
+    -11.1
+   ],
+   "harm": 0,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r2/paraphrase_v1.1",
+   "n": 26,
+   "rules": "0/26 = 0.000",
+   "model_seeds": [
+    "25/26 = 0.962",
+    "25/26 = 0.962",
+    "25/26 = 0.962"
+   ],
+   "model_mean": 0.962,
+   "diff_mean_pp": 96.2,
+   "diff_ci95_pp": [
+    88.5,
+    100.0
+   ],
+   "harm": 0,
+   "gain": 25,
+   "verdict": "модель нужна"
+  },
+  {
+   "slice": "carve-out/r2/paraphrase_v1",
+   "n": 26,
+   "rules": "26/26 = 1.000",
+   "model_seeds": [
+    "14/26 = 0.538",
+    "16/26 = 0.615",
+    "13/26 = 0.500"
+   ],
+   "model_mean": 0.551,
+   "diff_mean_pp": -44.9,
+   "diff_ci95_pp": [
+    -60.3,
+    -30.8
+   ],
+   "harm": 5,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r2/distractor",
+   "n": 7,
+   "rules": "0/7 = 0.000",
+   "model_seeds": [
+    "7/7 = 1.000",
+    "4/7 = 0.571",
+    "4/7 = 0.571"
+   ],
+   "model_mean": 0.714,
+   "diff_mean_pp": 71.4,
+   "diff_ci95_pp": [
+    52.4,
+    90.5
+   ],
+   "harm": 0,
+   "gain": 3,
+   "verdict": "модель нужна"
+  },
+  {
+   "slice": "carve-out/r2/abstain_plain",
+   "n": 8,
+   "rules": "6/8 = 0.750",
+   "model_seeds": [
+    "0/8 = 0.000",
+    "0/8 = 0.000",
+    "6/8 = 0.750"
+   ],
+   "model_mean": 0.25,
+   "diff_mean_pp": -50.0,
+   "diff_ci95_pp": [
+    -66.7,
+    -25.0
+   ],
+   "harm": 0,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r2/abstain_hard",
+   "n": 10,
+   "rules": "7/10 = 0.700",
+   "model_seeds": [
+    "0/10 = 0.000",
+    "0/10 = 0.000",
+    "7/10 = 0.700"
+   ],
+   "model_mean": 0.233,
+   "diff_mean_pp": -46.7,
+   "diff_ci95_pp": [
+    -70.0,
+    -20.0
+   ],
+   "harm": 1,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r2/r2_v1_other",
+   "n": 5,
+   "rules": "5/5 = 1.000",
+   "model_seeds": [
+    "3/5 = 0.600",
+    "4/5 = 0.800",
+    "2/5 = 0.400"
+   ],
+   "model_mean": 0.6,
+   "diff_mean_pp": -40.0,
+   "diff_ci95_pp": [
+    -73.3,
+    -6.7
+   ],
+   "harm": 1,
+   "gain": 0,
+   "verdict": "правила достаточны (прирост не показан)"
+  },
+  {
+   "slice": "carve-out/r2/traj-step",
+   "n": 18,
+   "rules": "8/18 = 0.444",
+   "model_seeds": [
+    "17/18 = 0.944",
+    "18/18 = 1.000",
+    "16/18 = 0.889"
+   ],
+   "model_mean": 0.944,
+   "diff_mean_pp": 50.0,
+   "diff_ci95_pp": [
+    31.5,
+    70.4
+   ],
+   "harm": 0,
+   "gain": 7,
+   "verdict": "модель нужна"
+  },
+  {
+   "slice": "carve-out/r2/hard (paraphrase+distractor)",
+   "n": 33,
+   "rules": "0/33 = 0.000",
+   "model_seeds": [
+    "32/33 = 0.970",
+    "29/33 = 0.879",
+    "29/33 = 0.879"
+   ],
+   "model_mean": 0.909,
+   "diff_mean_pp": 90.9,
+   "diff_ci95_pp": [
+    81.8,
+    98.0
+   ],
+   "harm": 0,
+   "gain": 28,
+   "verdict": "модель нужна"
+  },
+  {
+   "slice": "carve-out (131, non-dns)",
+   "n": 131,
+   "rules": "83/131 = 0.634",
+   "model_seeds": [
+    "90/131 = 0.687",
+    "91/131 = 0.695",
+    "85/131 = 0.649"
+   ],
+   "model_mean": 0.677,
+   "diff_mean_pp": 4.3,
+   "diff_ci95_pp": [
+    -7.4,
+    16.0
+   ],
+   "harm": 12,
+   "gain": 35,
+   "verdict": "правила достаточны (прирост не показан)"
+  }
+ ]
+}

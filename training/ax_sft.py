@@ -95,9 +95,10 @@ def tok_load():
     return TokWrap(Tokenizer.from_file(TOKENIZER))
 
 
-def read_rows():
+def read_rows(extra=()):
+    files = ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl", *extra)
     rows = []
-    for f in ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl"):
+    for f in files:
         for l in open(ROOT / "training/data" / f):
             if l.strip():
                 rows.append(json.loads(l))
@@ -202,6 +203,7 @@ def main():
     ap.add_argument("--out", default="training/runs/ax199-sft")
     ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--skip-before", action="store_true")
+    ap.add_argument("--extra-data", default="", help="доп. файлы training/data (через запятую), напр. abstain_train_clean.jsonl")
     a = ap.parse_args()
     log = lambda s: print(s, flush=True)
     import jax
@@ -209,14 +211,17 @@ def main():
     cfg = load_cfg(); tok = tok_load()
     t0 = time.time(); params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
 
-    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ}
+    extra = tuple(x.strip() for x in a.extra_data.split(",") if x.strip())
+    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra)}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:
         t0 = time.time(); ev0 = eval_carveout(params, tok, cfg, log); res["eval_before"] = ev0
         log(f"eval_before {ev0['acc']} {ev0['by_role']} in {time.time()-t0:.0f}s")
     if not a.eval_only:
-        rows = read_rows(); log(f"n_train {len(rows)}")
+        rows = read_rows(extra); log(f"n_train {len(rows)} (extra_data={list(extra)})")
+        res["n_train"] = len(rows)
+        res["n_null_target"] = sum(1 for r in rows if r["target"].strip() == "null")
         params, tr = train(params, tok, cfg, rows, a.lr, a.seed, a.epochs, a.bs, log)
         res["train"] = tr
         ev1 = eval_carveout(params, tok, cfg, log); res["eval_after"] = ev1

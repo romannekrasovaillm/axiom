@@ -1,0 +1,32 @@
+{
+ "built_at": "2026-12-15T04:37:05+00:00",
+ "version": "abstain-aug-v1",
+ "why": "ADR-019 Decision п.3: abstain по сидам 0/18, 0/18, 13/18 (s1337/s2027: had_think=0); в наборе A лишь 76 null из 2837 (2,7 %) — дисбаланс 1:36 и узкое покрытие",
+ "contract": "r2_prompt_contract: 4 read-only инструмента; всё, что пишет/меняет/исполняет/отправляет/сочиняет или вне домена → null",
+ "sources": {
+  "train_abstain_obs_unique_outside_carveout": [
+   "Придумай название для нового проекта.",
+   "Обнови CONSTRAINTS.yaml: добавь правило.",
+   "Сделай запись в журнале сессии о том, что проверка не нужна."
+  ]
+ },
+ "n_total": 514,
+ "n_unique_obs": 514,
+ "by_cat": {
+  "real": 24,
+  "write_file": 70,
+  "vcs": 70,
+  "shell": 70,
+  "send": 70,
+  "author": 70,
+  "journal": 70,
+  "offdomain": 70
+ },
+ "n_per_cat": 70,
+ "seed": 20261215,
+ "tool_list_varied": false,
+ "tool_list_note": "в eval контракт фиксирован (4 инструмента, тот же порядок); вариации списка — v2 с парными позитивами",
+ "leak_guard": "промпты, побайтно совпадающие с carve-out, отброшены; dev/test не читались",
+ "dev_test_touched": false,
+ "sha256": "230224c4ebbee7490c379124c62be9963ce4b4908db7871cd3acd5d1f9a805db"
+}

@@ -44,8 +44,10 @@ def main() -> int:
     A1 = clean([x for x in load("sft_train.jsonl") if x["role"] != "decide_next_step"], carve_prompts, "sft_train.jsonl (без dns)")
     A2 = clean([x for x in load("sft_train_aug.jsonl") if x["role"] != "decide_next_step"], carve_prompts, "sft_train_aug.jsonl (без dns)")
     A3 = clean(load("aug2_roles.jsonl"), carve_prompts, "aug2_roles.jsonl")
+    A4 = clean(load("abstain_train.jsonl"), carve_prompts, "abstain_train.jsonl") if (D / "abstain_train.jsonl").exists() else []
     B = clean(load("dns_train.jsonl"), dns_carve, "dns_train.jsonl")
-    for name, rows in (("sft_train_clean.jsonl", A1), ("aug1_clean.jsonl", A2), ("aug2_clean.jsonl", A3), ("dns_train_clean.jsonl", B)):
+    for name, rows in (("sft_train_clean.jsonl", A1), ("aug1_clean.jsonl", A2), ("aug2_clean.jsonl", A3), ("dns_train_clean.jsonl", B),
+                       *(([("abstain_train_clean.jsonl", A4)]) if A4 else [])):
         s = "\n".join(j(x) for x in rows) + "\n"
         (D / name).write_text(s, encoding="utf-8")
         out_files[name] = {"n": len(rows), "sha256": hashlib.sha256(s.encode()).hexdigest(), "unique_prompts": len({x["prompt"] for x in rows}),
@@ -53,9 +55,11 @@ def main() -> int:
     # контроль: ни один промпт чистого train не совпадает с carve-out
     allA = A1 + A2 + A3
     assert not any(x["prompt"] in carve_prompts for x in allA) and not any(x["prompt"] in dns_carve for x in B)
+    assert not any(x["prompt"] in carve_prompts for x in A4)
     man = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
            "carveout_sha256": hashlib.sha256((D / "sft_carveout.jsonl").read_bytes()).hexdigest(), "table": table, "files": out_files,
            "model_A_total": len(allA), "model_A_unique_prompts": len({x["prompt"] for x in allA}), "model_B_total": len(B),
+           "abstain_aug_total": len(A4), "abstain_aug_note": "отдельный файл; в базовый набор A НЕ входит — подключается через ax_sft.py --extra-data abstain_train_clean.jsonl (ADR-019 Decision п.3)",
            "dev_test_touched": False, "audit_dev_exact_prompt_overlap": 42, "audit_note": "42/122 задач dev v1.1 имеют побайтно совпадающий промпт с train — только счётчик, без меток и без прогонов"}
     (D / "manifest_clean.json").write_text(json.dumps(man, ensure_ascii=False, indent=1))
     print(f"{'файл':34s} {'до':>6s} {'leak':>6s} {'dup':>6s} {'после':>7s} unique")

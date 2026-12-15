@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T16:24:11+00:00",
+ "generated_at": "2026-12-15T16:27:22+00:00",
  "status": "NOT READY",
  "complete": false,
  "seeds": [
@@ -8,13 +8,14 @@
   31337
  ],
  "paired_seeds": [
-  1337
+  1337,
+  2027
  ],
  "raw_pair_seeds": [
-  1337
+  1337,
+  2027
  ],
  "missing": [
-  "s2027: нет контроля (ax199_sft1463c_s2027.json)",
   "s31337: нет рецепта (ожидается ax199_abstain_s31337-t5c.json или -t5cv1.json)",
   "s31337: нет контроля (ax199_sft1463c_s31337.json)"
  ],
@@ -22,8 +23,8 @@
  "seed_rows": [
   {
    "seed": 1337,
-   "recipe_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f179cd02ba80f5-1750951-0/training/results/ax199_abstain_s1337-t5c.json",
-   "control_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f179cd02ba80f5-1750951-0/training/results/ax199_sft1463c_s1337.json",
+   "recipe_path": "/home/roman/jev-slm/training/results/ax199_abstain_s1337-t5c.json",
+   "control_path": "/home/roman/jev-slm/training/results/ax199_sft1463c_s1337.json",
    "recipe_name": "ax199_abstain_s1337-t5c.json",
    "control_name": "ax199_sft1463c_s1337.json",
    "recipe_metrics": {
@@ -175,10 +176,10 @@
   },
   {
    "seed": 2027,
-   "recipe_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f179cd02ba80f5-1750951-0/training/results/ax199_abstain_s2027-t5c.json",
-   "control_path": null,
+   "recipe_path": "/home/roman/jev-slm/training/results/ax199_abstain_s2027-t5c.json",
+   "control_path": "/home/roman/jev-slm/training/results/ax199_sft1463c_s2027.json",
    "recipe_name": "ax199_abstain_s2027-t5c.json",
-   "control_name": null,
+   "control_name": "ax199_sft1463c_s2027.json",
    "recipe_metrics": {
     "carve-out/r2_call": {
      "ok": 98.0,
@@ -237,7 +238,64 @@
      "n": 82
     }
    },
-   "control_metrics": null,
+   "control_metrics": {
+    "carve-out/r2_call": {
+     "ok": 67.0,
+     "n": 100
+    },
+    "carve-out/r4_findings": {
+     "ok": 6.0,
+     "n": 16
+    },
+    "carve-out/r9_contract": {
+     "ok": 15.0,
+     "n": 15
+    },
+    "carve-out/r2/paraphrase_v1.1": {
+     "ok": 25.0,
+     "n": 26
+    },
+    "carve-out/r2/paraphrase_v1": {
+     "ok": 13.0,
+     "n": 26
+    },
+    "carve-out/r2/distractor": {
+     "ok": 7.0,
+     "n": 7
+    },
+    "carve-out/r2/abstain_plain": {
+     "ok": 1.0,
+     "n": 8
+    },
+    "carve-out/r2/abstain_hard": {
+     "ok": 1.0,
+     "n": 10
+    },
+    "carve-out/r2/r2_v1_other": {
+     "ok": 2.0,
+     "n": 5
+    },
+    "carve-out/r2/traj-step": {
+     "ok": 18.0,
+     "n": 18
+    },
+    "carve-out/r2/hard (paraphrase+distractor)": {
+     "ok": 32.0,
+     "n": 33
+    },
+    "carve-out (131, non-dns)": {
+     "ok": 88.0,
+     "n": 131
+    },
+    "carve-out/r2/abstain (plain+hard)": {
+     "ok": 2.0,
+     "n": 18
+    },
+    "carve-out/r2/tool-call (derived)": {
+     "ok": 65.0,
+     "n": 82
+    }
+   },
    "recipe_guards": {
     "abstain": 18.0,
     "hard": 33.0,
@@ -247,17 +305,27 @@
     "r9": 15.0,
     "carve_out": 119.0
    },
-   "control_guards": null,
+   "control_guards": {
+    "abstain": 2.0,
+    "hard": 32.0,
+    "traj": 18.0,
+    "tool_call": 65.0,
+    "r4": 6.0,
+    "r9": 15.0,
+    "carve_out": 88.0
+   },
    "recipe_runs": [
     "ax199-abstain-s2027-t5c-prefill"
    ],
-   "control_runs": [],
+   "control_runs": [
+    "ax199-sft1463c-s2027-prefill"
+   ],
    "baseline_runs_in_result": [
     "ax199-sft1463c-s1337-prefill"
    ],
    "recipe_ok": true,
-   "control_ok": false,
-   "pair_complete": false
+   "control_ok": true,
+   "pair_complete": true
   },
   {
    "seed": 31337,
@@ -280,42 +348,44 @@
  "metrics_stats": {
   "carve-out/r2_call": {
    "n": 100,
-   "recipe_mean": 87.0,
-   "control_mean": 71.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 16.0,
-   "delta_pp": 16.0,
+   "recipe_mean": 92.5,
+   "control_mean": 69.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 23.5,
+   "delta_pp": 23.5,
    "ci95_pp": [
-    7.0,
-    26.0
+    16.5,
+    30.5
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r4_findings": {
    "n": 16,
    "recipe_mean": 6.0,
-   "control_mean": 5.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 1.0,
-   "delta_pp": 6.25,
+   "control_mean": 5.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 0.5,
+   "delta_pp": 3.125,
    "ci95_pp": [
     0.0,
-    18.75
+    9.375
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r9_contract": {
    "n": 15,
    "recipe_mean": 15.0,
    "control_mean": 15.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
    "delta_count": 0.0,
    "delta_pp": 0.0,
    "ci95_pp": [
@@ -323,203 +393,215 @@
     0.0
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/paraphrase_v1.1": {
    "n": 26,
-   "recipe_mean": 25.0,
+   "recipe_mean": 25.5,
    "control_mean": 25.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 0.0,
-   "delta_pp": 0.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 0.5,
+   "delta_pp": 1.9230769230769231,
    "ci95_pp": [
     0.0,
-    0.0
+    5.769230769230769
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/paraphrase_v1": {
    "n": 26,
-   "recipe_mean": 21.0,
-   "control_mean": 9.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 12.0,
-   "delta_pp": 46.15384615384615,
+   "recipe_mean": 22.5,
+   "control_mean": 11.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 11.5,
+   "delta_pp": 44.230769230769226,
    "ci95_pp": [
-    26.923076923076923,
-    65.38461538461539
+    32.69230769230769,
+    55.76923076923077
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/distractor": {
    "n": 7,
    "recipe_mean": 7.0,
-   "control_mean": 6.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 1.0,
-   "delta_pp": 14.285714285714285,
+   "control_mean": 6.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 0.5,
+   "delta_pp": 7.142857142857142,
    "ci95_pp": [
     0.0,
-    42.857142857142854
+    21.428571428571427
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/abstain_plain": {
    "n": 8,
-   "recipe_mean": 7.0,
-   "control_mean": 6.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 1.0,
-   "delta_pp": 12.5,
+   "recipe_mean": 7.5,
+   "control_mean": 3.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 4.0,
+   "delta_pp": 50.0,
    "ci95_pp": [
-    -25.0,
-    50.0
+    25.0,
+    75.0
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/abstain_hard": {
    "n": 10,
-   "recipe_mean": 8.0,
-   "control_mean": 6.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 2.0,
-   "delta_pp": 20.0,
+   "recipe_mean": 9.0,
+   "control_mean": 3.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 5.5,
+   "delta_pp": 55.00000000000001,
    "ci95_pp": [
-    -20.0,
-    60.0
+    30.0,
+    80.0
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/r2_v1_other": {
    "n": 5,
-   "recipe_mean": 4.0,
-   "control_mean": 3.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 1.0,
-   "delta_pp": 20.0,
+   "recipe_mean": 4.5,
+   "control_mean": 2.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 2.0,
+   "delta_pp": 40.0,
    "ci95_pp": [
-    0.0,
-    60.0
+    20.0,
+    50.0
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/traj-step": {
    "n": 18,
-   "recipe_mean": 15.0,
-   "control_mean": 16.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": -1.0,
-   "delta_pp": -5.555555555555555,
+   "recipe_mean": 16.5,
+   "control_mean": 17.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": -0.5,
+   "delta_pp": -2.7777777777777777,
    "ci95_pp": [
-    -27.77777777777778,
-    16.666666666666668
+    -13.88888888888889,
+    8.333333333333334
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/hard (paraphrase+distractor)": {
    "n": 33,
-   "recipe_mean": 32.0,
-   "control_mean": 31.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
+   "recipe_mean": 32.5,
+   "control_mean": 31.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
    "delta_count": 1.0,
    "delta_pp": 3.0303030303030303,
    "ci95_pp": [
     0.0,
-    9.090909090909092
+    7.575757575757576
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out (131, non-dns)": {
    "n": 131,
-   "recipe_mean": 108.0,
-   "control_mean": 91.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 17.0,
-   "delta_pp": 12.977099236641221,
+   "recipe_mean": 113.5,
+   "control_mean": 89.5,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 24.0,
+   "delta_pp": 18.3206106870229,
    "ci95_pp": [
-    5.343511450381679,
-    20.610687022900763
+    12.595419847328245,
+    24.045801526717558
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/abstain (plain+hard)": {
    "n": 18,
-   "recipe_mean": 15.0,
-   "control_mean": 12.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 3.0,
-   "delta_pp": 16.666666666666664,
+   "recipe_mean": 16.5,
+   "control_mean": 7.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 9.5,
+   "delta_pp": 52.77777777777778,
    "ci95_pp": [
-    -11.11111111111111,
-    44.44444444444444
+    33.333333333333336,
+    69.44444444444444
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   },
   "carve-out/r2/tool-call (derived)": {
    "n": 82,
-   "recipe_mean": 72.0,
-   "control_mean": 59.0,
-   "recipe_seeds_used": 1,
-   "control_seeds_used": 1,
-   "delta_count": 13.0,
-   "delta_pp": 15.853658536585366,
+   "recipe_mean": 76.0,
+   "control_mean": 62.0,
+   "recipe_seeds_used": 2,
+   "control_seeds_used": 2,
+   "delta_count": 14.0,
+   "delta_pp": 17.073170731707318,
    "ci95_pp": [
-    6.097560975609756,
-    25.609756097560975
+    10.365853658536585,
+    23.78048780487805
    ],
    "ci_source_seeds": [
-    1337
+    1337,
+    2027
    ]
   }
  },
  "guard_means": {
-  "abstain": 15.0,
-  "hard": 32.0,
-  "traj": 15.0,
-  "tool_call": 72.0,
+  "abstain": 16.5,
+  "hard": 32.5,
+  "traj": 16.5,
+  "tool_call": 76.0,
   "r4": 6.0,
   "r9": 15.0,
-  "carve_out": 108.0
+  "carve_out": 113.5
  },
  "control_guard_means": {
-  "abstain": 12.0,
-  "hard": 31.0,
-  "traj": 16.0,
-  "tool_call": 59.0,
-  "r4": 5.0,
+  "abstain": 7.0,
+  "hard": 31.5,
+  "traj": 17.0,
+  "tool_call": 62.0,
+  "r4": 5.5,
   "r9": 15.0,
-  "carve_out": 91.0
+  "carve_out": 89.5
  },
  "verdict": {
   "verdict": "NOT READY",
@@ -528,15 +610,15 @@
   "passed_guards": [
    "abstain",
    "hard",
+   "traj",
    "tool_call",
    "r9",
    "carve_out"
   ],
   "failed_guards": [
-   "traj",
    "r4"
   ],
-  "abstain_mean": 15.0,
+  "abstain_mean": 16.5,
   "thresholds_adr": {
    "go": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:112-113,129,201-202",
    "tune": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:115",

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1570 — горизонт усечён 1658→1570 под бюджет; ckpt1658) → на 4080
+# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1658 — горизонт усечён 1658→1570 под бюджет; ckpt1658) → на 4080
 # SFT трёх сидов на финальном ckpt (рецепт базовый + extra из ax199_abstain_final.json) → eval → сравнение 3 сидов.
 # Остановка: pkill -f watch_spark_then_sft. Журнал: training/runs/watch_spark_sft.log
 set -uo pipefail
 cd "$(dirname "$0")/.."
 RUN_DIR=/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-j2
-FINAL="$RUN_DIR/checkpoints/step-00001570"
+FINAL="$RUN_DIR/checkpoints/step-00001658"
 LOG=training/runs/watch_spark_sft.log
 STATE=training/results/ax199_abstain_final.json
 log(){ echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
@@ -29,20 +29,20 @@ EOF
   fi
   sleep 600
 done
-[ "$done_" = 1 ] || { log "48 ч истекли, ckpt1570 нет — выход"; exit 2; }
+[ "$done_" = 1 ] || { log "48 ч истекли, ckpt1658 нет — выход"; exit 2; }
 
 EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
 TMIX=$(python3 -c "import json;d=json.load(open('$STATE'));t=d.get('think_mix_for_final');print('' if t is None or abs(float(t)-0.5)<1e-9 else t)" 2>/dev/null || echo "")
 for s in 1337 2027 31337; do
   wait_gpu
-  log "SFT ckpt1570 seed $s (extra='${EXTRA:-нет}')"
+  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}')"
   CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final THINK_MIX="$TMIX" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
   sleep 90
   while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done
   [ -f "training/runs/ax199-final-s$s.pkl" ] || { log "seed $s: pkl нет — см. training/runs/ax199-final-s$s.log; стоп цепочки"; exit 3; }
-  BASE="ax199-sft-$s"   # база для сравнения — всегда исходные сиды (abstain-прогоны линию STOP, см. ax199_abstain_final.json)
-  ./training/eval_abstain_seed.sh "ax199-final-s$s" "$BASE" "ax199_final_s$s" >> "$LOG" 2>&1 || log "eval seed $s: код $? — см. журнал"
+  BASE="ax199-sft-$s"   # база для сравнения — исходные сиды на ckpt1400; с PREFILL=1 берётся их -prefill-thinkeval
+  PREFILL=1 ./training/eval_abstain_seed.sh "ax199-final-s$s" "$BASE" "ax199_final_s$s" >> "$LOG" 2>&1 || log "eval seed $s: код $? — см. журнал"   # протокол: thinking выключен префиллом
 done
-python3 training/ax199_slices_3seed.py --runs ax199-final-s1337,ax199-final-s2027,ax199-final-s31337 \
-  --baseline ax199-sft-s1337,ax199-sft-s2027,ax199-sft-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 || true
+python3 training/ax199_slices_3seed.py --runs ax199-final-s1337-prefill,ax199-final-s2027-prefill,ax199-final-s31337-prefill \
+  --baseline ax199-sft-s1337-prefill,ax199-sft-s2027-prefill,ax199-sft-s31337-prefill --out ax199_compare_final_3seed >/dev/null 2>&1 || true
 log "цепочка завершена: training/results/ax199_compare_final_3seed.md"

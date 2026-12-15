@@ -200,10 +200,24 @@ decay начинается ≈ 22:20 UTC 15.12, финиш ≈ 08:50 UTC 16.12. 
    из генераторов augment2 с другим seed; lint-семейство по построению даёт лишь ~11 уникальных промптов) → доля r4 13,8 %, база 1463.
    Критерии GO (под префиллом, против базы-prefill 93/131): abstain ≥ 14, hard ≥ 31, traj ≥ 16, tool-call ≥ 64, r4 ≥ 8, r9 ≥ 14,
    carve-out ≥ 92/131; затем сиды 2027/31337 и парный база-on-1463.
+4. **TUNE-4 → 0,573; парная база на 1463 → r9 0/15, r4 2/16, r2 80/100.** Тот же рецепт на 1400 и 1463 переворачивает целые роли.
+   Корень: **LR 3e-4 константный** (`optax.adamw(lr)`, без warmup/затухания) — итоговые веса = снимок на пиковой LR, отсюда лотерея
+   сидов/базы (abstain 0/0/13, r9 15/0, r4 9/2). Soup трёх базовых сидов (веса усреднены, `training/soup.py`) = 0,656 < среднего 0,692 —
+   снимки несовместимы, усреднение смешивает поведения; отложено.
+   **Решение: `--lr-schedule cosine`** (warmup 3 % + косинус к 1 % пика; `const` остаётся по умолчанию для воспроизводимости старых
+   прогонов). Контроль (cosine, базовые данные, база 1463, префилл): **r9 15/15, carve-out 91/131 (0,695), abstain 12/18 без abstain-строк**
+   (затухание снимает приоры), r4 5/16. Альтернативы: lr 1e-4 const (медленнее, то же отсутствие сходимости), 3–4 эпохи (×2 времени,
+   не устраняет причину), soup (не работает на const-снимках). Обратимость: флаг.
+5. **TUNE-5c** (abstain v4 + r4_extra, cosine, база 1463, префилл, сид 1337) = **0,824 (108/131)** против 0,710 у лучшего базового сида:
+   abstain **15/18** (plain 7/8, hard 8/10), hard 32/33, distractor 7/7, paraphrase_v1 9→**21/26**, tool-call 72/82, r9 15/15;
+   **r4 6/16** (контроль 5, база-1400 9), **traj-step 15/18** (контроль 16, база-1400 17). Абсолютные гарды r4 ≥ 8 и traj ≥ 16 не пройдены;
+   относительно парного контроля r4 +1, traj −1 (шум). Решение: гарды не подгонять — репликация на 3 сидах с парными контролями
+   (`training/replicate3.sh`), вердикт по средним трёх сидов против трёх контролев; r4 остаётся известной слабой ролью (правила
+   достаточны — ADR-018), её улучшение — отдельная работа (контент находок, не формат).
 
 ## References
 
 - `training/ax_sft.py`, `training/runs/ax199-sft-s1337.json`, `training/results/ax199_compare_s1337.json`
-- `training/build_abstain.py`, `training/build_r4_extra.py`, `training/data/manifest_abstain.json`, `training/data/manifest_r4_extra.json`, `training/run_abstain_seed.sh`, `training/eval_abstain_seed.sh` (PREFILL=1), `training/eval_prefill_all.sh`
+- `training/build_abstain.py`, `training/build_r4_extra.py`, `training/data/manifest_abstain.json`, `training/data/manifest_r4_extra.json`, `training/run_abstain_seed.sh`, `training/eval_abstain_seed.sh` (PREFILL=1), `training/eval_prefill_all.sh`, `training/soup.py`, `training/replicate3.sh`
 - GB10: `~/axiom-r4/pretrain-j-launch.sh`, `~/axiom-r4/pretrain-j2-resume.sh`, `evidence/budget/pretrain-199m-domain-48k-j.json`, `~/gb10-shared/run_after_1658.sh`, `~/gb10-shared/checkpoints/pretrain-199m-domain-48k-j2/` (ручная копия 1463)
 - ADR-017 (утечка), ADR-018 (правила vs модель)

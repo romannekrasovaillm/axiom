@@ -88,7 +88,7 @@ def main():
                 idx = [rnd2.randrange(n) for _ in range(n)]
                 d2.append(sum(db[j] for j in idx) / n)
             d2.sort()
-            nb = [sum(int(m[i]["ok"]) for m in base) for i in ids]
+            nb = [sum(int(m[i]["ok"]) for i in ids) for m in base]  # по задачам на каждую модель базы
             vs_base = {"base_seeds": [fmt(k, n) for k in nb], "base_mean": round(sum(nb) / len(nb) / n, 3),
                        "diff_mean_pp": round(sum(db) / n * 100, 1), "diff_ci95_pp": [round(d2[25] * 100, 1), round(d2[974] * 100, 1)],
                        "harm": sum(1 for i in ids if all(m[i]["ok"] for m in base) and all(not m[i]["ok"] for m in models)),

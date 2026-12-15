@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1658) → на 4080
+# SFT трёх сидов на финальном ckpt (рецепт базовый + extra из ax199_abstain_final.json) → eval → сравнение 3 сидов.
+# Остановка: pkill -f watch_spark_then_sft. Журнал: training/runs/watch_spark_sft.log
+set -uo pipefail
+cd "$(dirname "$0")/.."
+RUN_DIR=/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-j2
+FINAL="$RUN_DIR/checkpoints/step-00001658"
+LOG=training/runs/watch_spark_sft.log
+STATE=training/results/ax199_abstain_final.json
+log(){ echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+gpu_free(){ ! nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; }
+wait_gpu(){ while ! gpu_free; do log "GPU занята — жду"; sleep 300; done; }
+
+log "watcher запущен (pid $$): жду $FINAL; проверка каждые 10 мин, до 48 ч"
+done_=0
+for i in $(seq 1 288); do
+  if [ -e "$FINAL/params" ]; then
+    st=$(python3 -c "import json;print(json.load(open('$RUN_DIR/journal.json')).get('status'))" 2>/dev/null || echo "?")
+    hb_age=$(python3 - "$RUN_DIR/heartbeat.json" <<'EOF'
+import json,sys,time,datetime
+try: print(int(time.time()-datetime.datetime.fromisoformat(json.load(open(sys.argv[1]))['ts']).timestamp()))
+except Exception: print(99999)
+EOF
+)
+    if [ "$st" != "running" ]; then log "финальный ckpt есть, journal.status=$st → старт цепочки"; done_=1; break; fi
+    if [ "$hb_age" -gt 3600 ]; then log "финальный ckpt есть, journal.status=running, но heartbeat молчит ${hb_age}s → считаю претрейн завершённым"; done_=1; break; fi
+    log "финальный ckpt есть, journal.status=running, heartbeat ${hb_age}s — жду закрытия журнала"
+  fi
+  sleep 600
+done
+[ "$done_" = 1 ] || { log "48 ч истекли, ckpt1658 нет — выход"; exit 2; }
+
+EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
+for s in 1337 2027 31337; do
+  wait_gpu
+  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}')"
+  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
+  sleep 90
+  while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done
+  [ -f "training/runs/ax199-final-s$s.pkl" ] || { log "seed $s: pkl нет — см. training/runs/ax199-final-s$s.log; стоп цепочки"; exit 3; }
+  if [ -f "training/runs/ax199-abstain-s$s-thinkeval.json" ]; then BASE="ax199-abstain-s$s"; else BASE="ax199-sft-s$s"; fi
+  ./training/eval_abstain_seed.sh "ax199-final-s$s" "$BASE" "ax199_final_s$s" >> "$LOG" 2>&1 || log "eval seed $s: код $? — см. журнал"
+done
+python3 training/ax199_slices_3seed.py --runs ax199-final-s1337,ax199-final-s2027,ax199-final-s31337 \
+  --baseline ax199-abstain-s1337,ax199-abstain-s2027,ax199-abstain-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 \
+  || python3 training/ax199_slices_3seed.py --runs ax199-final-s1337,ax199-final-s2027,ax199-final-s31337 --out ax199_compare_final_3seed >/dev/null 2>&1 || true
+log "цепочка завершена: training/results/ax199_compare_final_3seed.md"

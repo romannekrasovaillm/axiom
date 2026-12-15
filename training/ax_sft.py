@@ -76,6 +76,55 @@ def load_params(ckpt_dir: str | Path, cfg):
     return jax.tree_util.tree_unflatten(tds, [rp[k] for k, _ in sp])
 
 
+def _tree_all_finite(tree):
+    """True, если все листья дерева конечны (пустое дерево — True)."""
+    import jax
+    import jax.numpy as jnp
+    leaves = jax.tree_util.tree_leaves(tree)
+    if not leaves:
+        return jnp.asarray(True)
+    return jnp.all(jnp.stack([jnp.all(jnp.isfinite(jnp.asarray(x))) for x in leaves]))
+
+
+def guarded_apply(opt, p, s, g, l):
+    """Один шаг оптимизатора под NaN-защитой — контракт `opt.update` / `apply_updates`.
+
+    Фон (abstain-s31337-t5c, 15.12): loss 0.0092 → nan на шаге ~3480 (LR ~6e-6 косинуса, clip 1.0),
+    после NaN веса испорчены и eval 0/131. nonfinite = NOT (isfinite(l) AND все листья g конечны):
+    одной проверки loss мало — переполнение в backward даёт КОНЕЧНЫЙ loss и NaN-градиент.
+    Если шаг негодный, не меняем НИ параметры, НИ состояние оптимизатора: `opt.update` успевает
+    записать NaN в моменты AdamW (mu/nu), после чего NaN идут все следующие шаги и обнуление
+    updates уже не спасает. Поэтому s2 маскируется обратно к s.
+    Возвращает (p_new, s_new, skipped): skipped — булев скаляр (счётчик ведётся под jit).
+    """
+    import jax
+    import jax.numpy as jnp
+    import optax
+    u, s2 = opt.update(g, s, p)
+    ok = jnp.logical_and(jnp.isfinite(l), _tree_all_finite(g))
+    p_new = jax.tree_util.tree_map(lambda a, b: jnp.where(ok, a, b), optax.apply_updates(p, u), p)
+    s_new = jax.tree_util.tree_map(lambda a, b: jnp.where(ok, a, b), s2, s)
+    return p_new, s_new, jnp.logical_not(ok)
+
+
+def _peak_mem_gb():
+    """Пиковая память устройства в ГиБ; None, если API недоступен (CPU / другой jax)."""
+    try:
+        import jax
+        st = None
+        if hasattr(jax, "device_memory_info"):
+            info = jax.device_memory_info()
+            st = info if isinstance(info, dict) else None
+        if st is None:
+            dev = jax.local_devices()[0]
+            st = dev.memory_stats() if hasattr(dev, "memory_stats") else None
+        if not isinstance(st, dict) or st.get("peak_bytes_in_use") is None:
+            return None
+        return round(float(st["peak_bytes_in_use"]) / 2 ** 30, 2)
+    except Exception:
+        return None
+
+
 class TokWrap:
     """Обёртка HF-токенизатора под интерфейс, который ждёт net.data."""
     bos_id, eos_id, pad_id = 1, 2, 0
@@ -125,6 +174,11 @@ def encode(tok, row):
 def make_batch(tok, rows, bs, rng):
     idx = rng.sample(range(len(rows)), min(bs, len(rows)))
     ex = [encode(tok, rows[i]) for i in idx]
+    # NaN-защита 1 (15.12, abstain-s31337: loss 0.009→nan на шаге ~3450): строка без токенов-целей после обрезки MAX_SEQ
+    # даёт 0/0 в masked CE. Такие примеры в батч не берём (если не осталось ни одного — шаг пропустит защита 2).
+    kept = [e for e in ex if float(e[2].sum()) > 0]
+    if kept:
+        ex = kept
     x = np.stack([np.asarray(a, np.int32) for a, _, _ in ex])
     lab = np.stack([np.asarray(b, np.int32) for _, b, _ in ex])
     mk = np.stack([np.asarray(c, np.float32) for _, _, c in ex])
@@ -157,22 +211,29 @@ def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print, schedule="con
     @jax.jit
     def step(p, s, x, lab, mk):
         l, g = jax.value_and_grad(loss_fn)(p, x, lab, mk)
-        u, s2 = opt.update(g, s, p)
-        return optax.apply_updates(p, u), s2, l
+        # NaN-защита 2: non-finite loss ИЛИ non-finite градиент → шаг пропущен (p и state без изменений)
+        p2, s2, skipped = guarded_apply(opt, p, s, g, l)
+        return p2, s2, l, skipped
 
     state = opt.init(params)
     rng = random.Random(seed)
-    t0 = time.time(); nstep = 0
+    t0 = time.time(); nstep = 0; n_skipped = 0
     for ep in range(epochs):
         rng.shuffle(rows)
         for b in range(0, len(rows), bs):
             chunk = rows[b:b + bs]
             x, lab, mk = make_batch(tok, chunk, bs, random.Random(seed * 10 + ep * 1000 + b))
-            params, state, loss = step(params, state, jnp.asarray(x), jnp.asarray(lab), jnp.asarray(mk))
+            params, state, loss, skipped = step(params, state, jnp.asarray(x), jnp.asarray(lab), jnp.asarray(mk))
             nstep += 1
+            if bool(skipped):
+                n_skipped += 1
+                log(f"step {nstep} ep {ep+1} loss {float(loss)} NON-FINITE loss/grad — шаг пропущен "
+                    f"(параметры и состояние оптимизатора не менялись)")
             if nstep % 20 == 0 or nstep == 1:
-                log(f"step {nstep} ep {ep+1} loss {float(loss):.4f} elapsed {time.time()-t0:.0f}s")
-    return params, {"steps": nstep, "loss_last": float(loss), "duration_s": round(time.time() - t0, 1)}
+                pm = _peak_mem_gb()
+                log(f"step {nstep} ep {ep+1} loss {float(loss):.4f} elapsed {time.time()-t0:.0f}s"
+                    + (f" peak_mem {pm:.2f}GiB" if pm is not None else ""))
+    return params, {"steps": nstep, "loss_last": float(loss), "duration_s": round(time.time() - t0, 1), "steps_skipped_nonfinite": n_skipped}
 
 
 def eval_carveout(params, tok, cfg, log=print):

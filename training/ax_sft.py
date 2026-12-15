@@ -32,7 +32,7 @@ TOKENIZER = "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json"
 BOS, EOS, PAD = 1, 2, 0
 MAX_SEQ = 640           # Axiom 48k BPE: p95=322, max=580 (измерено)
 CE_CHUNK = 256
-THINK_MIX = 0.5
+THINK_MIX = 0.5  # доля строк с <think>; --think-mix переопределяет (ADR-019, обновление 15.12: 0 → без аттрактора <think>)
 TARGET_STOP = "\n\n"
 PROMPT_TMPL = "### User\n{p}\n### Assistant\n"
 
@@ -204,6 +204,7 @@ def main():
     ap.add_argument("--out", default="training/runs/ax199-sft")
     ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--skip-before", action="store_true")
+    ap.add_argument("--think-mix", type=float, default=0.5, help="доля обучающих строк с <think> (0 — без think вообще)")
     ap.add_argument("--extra-data", default="", help="доп. файлы training/data (через запятую), напр. abstain_train_clean.jsonl")
     a = ap.parse_args()
     log = lambda s: print(s, flush=True)
@@ -213,7 +214,9 @@ def main():
     t0 = time.time(); params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
 
     extra = tuple(x.strip() for x in a.extra_data.split(",") if x.strip())
-    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra)}
+    global THINK_MIX
+    THINK_MIX = a.think_mix
+    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:

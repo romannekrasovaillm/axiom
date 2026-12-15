@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1658) → на 4080
+# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1570 — горизонт усечён 1658→1570 под бюджет; ckpt1658) → на 4080
 # SFT трёх сидов на финальном ckpt (рецепт базовый + extra из ax199_abstain_final.json) → eval → сравнение 3 сидов.
 # Остановка: pkill -f watch_spark_then_sft. Журнал: training/runs/watch_spark_sft.log
 set -uo pipefail
 cd "$(dirname "$0")/.."
 RUN_DIR=/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-j2
-FINAL="$RUN_DIR/checkpoints/step-00001658"
+FINAL="$RUN_DIR/checkpoints/step-00001570"
 LOG=training/runs/watch_spark_sft.log
 STATE=training/results/ax199_abstain_final.json
 log(){ echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
@@ -29,12 +29,12 @@ EOF
   fi
   sleep 600
 done
-[ "$done_" = 1 ] || { log "48 ч истекли, ckpt1658 нет — выход"; exit 2; }
+[ "$done_" = 1 ] || { log "48 ч истекли, ckpt1570 нет — выход"; exit 2; }
 
 EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
 for s in 1337 2027 31337; do
   wait_gpu
-  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}')"
+  log "SFT ckpt1570 seed $s (extra='${EXTRA:-нет}')"
   CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
   sleep 90
   while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done

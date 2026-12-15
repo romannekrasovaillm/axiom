@@ -34,16 +34,24 @@ done
 EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
 TMIX=$(python3 -c "import json;d=json.load(open('$STATE'));t=d.get('think_mix_for_final');print('' if t is None or abs(float(t)-0.5)<1e-9 else t)" 2>/dev/null || echo "")
 LRS=$(python3 -c "import json;d=json.load(open('$STATE'));print(d.get('lr_schedule_for_final') or '')" 2>/dev/null || echo "")   # '' = const (базовый рецепт)
-for s in 1337 2027 31337; do
+run_one(){  # $1=seed $2=prefix $3=extra $4=baseline-run(без -prefill) $5=out-name
+  local s="$1" pre="$2" ex="$3" base="$4" outn="$5" run="${pre}-s${1}"
   wait_gpu
-  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}', lr_schedule='${LRS:-const}', think_mix='${TMIX:-0.5}')"
-  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final THINK_MIX="$TMIX" LR_SCHED="$LRS" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
+  log "SFT ckpt1658 seed $s → $run (extra='${ex:-нет}', lr_schedule='${LRS:-const}', think_mix='${TMIX:-0.5}')"
+  CKPT="$FINAL" EXTRA="$ex" PREFIX="$pre" THINK_MIX="$TMIX" LR_SCHED="$LRS" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск $run failed; стоп"; return 1; }
   sleep 90
-  while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done
-  [ -f "training/runs/ax199-final-s$s.pkl" ] || { log "seed $s: pkl нет — см. training/runs/ax199-final-s$s.log; стоп цепочки"; exit 3; }
-  BASE="ax199-sft-$s"   # база для сравнения — исходные сиды на ckpt1400; с PREFILL=1 берётся их -prefill-thinkeval
-  PREFILL=1 ./training/eval_abstain_seed.sh "ax199-final-s$s" "$BASE" "ax199_final_s$s" >> "$LOG" 2>&1 || log "eval seed $s: код $? — см. журнал"   # протокол: thinking выключен префиллом
+  while pgrep -f "ax_sft.py.*/${run}( |$)" >/dev/null; do sleep 120; done
+  [ -f "training/runs/${run}.pkl" ] || { log "$run: pkl нет — см. training/runs/${run}.log; стоп"; return 1; }
+  PREFILL=1 ./training/eval_abstain_seed.sh "$run" "$base" "$outn" >> "$LOG" 2>&1 || log "eval $run: код $? — см. журнал"
+}
+for s in 1337 2027 31337; do
+  run_one "$s" ax199-final "$EXTRA" "ax199-sft-$s" "ax199_final_s$s" || exit 3
+  run_one "$s" ax199-ctrl "" "ax199-sft-$s" "ax199_ctrl1658_s$s" || exit 3      # парный контроль: тот же lr_schedule, без abstain-данных
 done
-python3 training/ax199_slices_3seed.py --runs ax199-final-s1337-prefill,ax199-final-s2027-prefill,ax199-final-s31337-prefill \
-  --baseline ax199-sft-s1337-prefill,ax199-sft-s2027-prefill,ax199-sft-s31337-prefill --out ax199_compare_final_3seed >/dev/null 2>&1 || true
+F=ax199-final-s1337-prefill,ax199-final-s2027-prefill,ax199-final-s31337-prefill
+C=ax199-ctrl-s1337-prefill,ax199-ctrl-s2027-prefill,ax199-ctrl-s31337-prefill
+B=ax199-sft-s1337-prefill,ax199-sft-s2027-prefill,ax199-sft-s31337-prefill
+python3 training/ax199_slices_3seed.py --runs "$F" --baseline "$C" --out ax199_compare_final_vs_ctrl1658 >/dev/null 2>&1 || true
+python3 training/ax199_slices_3seed.py --runs "$F" --baseline "$B" --out ax199_compare_final_3seed >/dev/null 2>&1 || true
+python3 training/ax199_slices_3seed.py --runs "$C" --baseline "$B" --out ax199_compare_ctrl1658_vs_1400 >/dev/null 2>&1 || true
 log "цепочка завершена: training/results/ax199_compare_final_3seed.md"

@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-15T10:46:59+00:00",
+ "built_at": "2026-12-15T14:21:35+00:00",
  "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
  "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
  "table": [
@@ -37,11 +37,11 @@
   },
   {
    "file": "r4_extra.jsonl",
-   "before": 131,
-   "after_leak_filter": 131,
+   "before": 431,
+   "after_leak_filter": 431,
    "leak_removed": 0,
    "dup_removed": 0,
-   "after": 131
+   "after": 431
   },
   {
    "file": "dns_train.jsonl",
@@ -99,11 +99,11 @@
    }
   },
   "r4_extra_clean.jsonl": {
-   "n": 131,
-   "sha256": "e6cac48068740c7e16fc9556db2ecf058747a11313f31316d199f5abfc2a1d3f",
-   "unique_prompts": 131,
+   "n": 431,
+   "sha256": "fa372065436f62475b70889570bfdc32d7cccfc9f1d0f9875cb71f32414db451",
+   "unique_prompts": 431,
    "by_role": {
-    "r4_findings": 131
+    "r4_findings": 431
    }
   }
  },
@@ -111,7 +111,7 @@
  "model_A_unique_prompts": 2590,
  "model_B_total": 698,
  "abstain_aug_total": 604,
- "r4_extra_total": 131,
+ "r4_extra_total": 431,
  "r4_extra_note": "отдельный файл; в базовый набор A НЕ входит — --extra-data r4_extra_clean.jsonl (ADR-019, обновление 15.12: доля/приор r4 после инъекции r2-строк)",
  "abstain_aug_note": "отдельный файл; в базовый набор A НЕ входит — подключается через ax_sft.py --extra-data abstain_train_clean.jsonl (ADR-019 Decision п.3)",
  "dev_test_touched": false,

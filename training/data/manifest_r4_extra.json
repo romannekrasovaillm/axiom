@@ -1,14 +1,15 @@
 {
- "built_at": "2026-12-15T09:36:24+00:00",
- "version": "aug2x-r4-v1",
+ "built_at": "2026-12-15T14:21:35+00:00",
+ "version": "aug2x-r4-v2 (lint_rich: расширенный генератор r4-lint)",
  "why": "восстановить долю r4 и приор находок после инъекции abstain+близнецы (TUNE-1 prefill: r4 3/16, 11× «[]» при наличии находок)",
- "n_total": 131,
+ "n_total": 431,
  "by_kind": {
   "lint": 11,
-  "registry": 120
+  "registry": 120,
+  "lint_rich": 300
  },
- "n_empty_target": 4,
+ "n_empty_target": 24,
  "seed": 20261216,
  "leak_guard": "промпты, совпадающие с carve-out, отброшены; dev/test не читались",
- "sha256": "67799340f024681cea4a22c5dc722714a5f811fae09934152b7519abbf92244d"
+ "sha256": "4b01852d32bbbe57166f82592b7fda5966b0f21deb737581b8fd100ba1514c94"
 }

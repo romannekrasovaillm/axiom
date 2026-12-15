@@ -105,15 +105,19 @@ SLOTS = {"p": PATHS, "o": OBJS, "s": SVCS, "d": DEST, "t": TEXTS}
 MD_FILES = [p for p in PATHS if p.endswith(".md")]
 DIRS = ["docs/adr", "model/", ".", "docs"]
 TWINS = {
-    # v3: из близнецов убраны фразы, пересекающиеся с r4-словарём («нарушения/проблемы/ошибки», «сверь с реестром») —
-    # они уводили приор r4 к «[]» (TUNE-1 prefill: r4 3/16).
-    "spine_lint": (["Прогони lint для {p}.", "Проверь {p} по правилам спайна.", "Перед коммитом проверь {p}.",
-                    "Нужна проверка {p} на дубли AD.", "Проверь {p} и скажи, что исправить."],
+    # v4 = v2 (TUNE-1): полный список фраз. v3 (убраны «нарушения/проблемы/ошибки/сверь с реестром») в TUNE-4 дал регресс
+    # hard-срезов r2 (paraphrase_v1.1 25→15, distractor 7→4): эти фразы и есть дискриминативный сигнал «проверь файл →
+    # spine_lint»; r2/r4 различаются по входу (r4-obs = вывод lint + «JSON-массив находок»), а не по лексике. Приор r4 «[]»
+    # лечится отдельным файлом r4_extra_clean.jsonl, а не правкой близнецов.
+    "spine_lint": (["Проверь {p} на ошибки.", "Прогони lint для {p}.", "Есть ли нарушения в {p}?", "Проверь {p} по правилам спайна.",
+                    "Перед коммитом проверь {p}.", "Нужна проверка {p} на дубли AD.", "Покажи проблемы {p} через lint.",
+                    "Проверь {p} и скажи, что исправить."],
                    lambda p: {"path": p}, MD_FILES,
                    ["Запрос на чтение: проверка spine-файла {p} — подходит spine_lint с path={p}.",
-                    "Нужна статическая проверка файла — это lint, вызываю spine_lint."]),
+                    "Нужна проверка файла на ошибки — это lint, вызываю spine_lint."]),
     "adr_registry": (["Покажи реестр ADR для {p}.", "Сведи все ADR каталога {p} в реестр.", "Какие ADR есть в {p} и какие действующие?",
-                      "Нужен отчёт реестра по каталогу {p}.", "Подготовь сводку по ADR из {p}.", "Список действующих ADR для {p}."],
+                      "Нужен отчёт реестра по каталогу {p}.", "Подготовь сводку по ADR из {p}.",
+                      "Проверь {p}: все ли решения из реестра есть в тексте.", "Список действующих ADR для {p}.", "Сверь {p} с реестром решений."],
                      lambda p: {"path": "."}, DIRS,
                      ["Запрос про реестр ADR — чтение, подходит adr_registry с path=.",
                       "Отчёт о реестре решений — это read-only запрос к adr_registry, не запись."]),
@@ -256,7 +260,7 @@ def main() -> int:
     (D / "abstain_train.jsonl").write_text(s, encoding="utf-8")
     by_cat = dict(Counter(r["task"]["cat"] for r in rows))
     n_null = sum(1 for r in rows if r["target"] == "null")
-    man = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "version": "abstain-aug-v2",
+    man = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "version": "abstain-aug-v4",
            "why": "ADR-019 Decision п.3: abstain по сидам 0/18, 0/18, 13/18 (s1337/s2027: had_think=0); в наборе A лишь 76 null из 2837 (2,7 %) — дисбаланс 1:36 и узкое покрытие",
            "contract": "r2_prompt_contract: 4 read-only инструмента; всё, что пишет/меняет/исполняет/отправляет/сочиняет или вне домена → null",
            "sources": {"train_abstain_obs_unique_outside_carveout": [o for _, _, o in real]},

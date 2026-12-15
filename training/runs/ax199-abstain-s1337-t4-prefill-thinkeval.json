@@ -1,0 +1,1064 @@
+{
+ "n": 131,
+ "acc": 0.5725,
+ "acc_as_scored": 0.5725,
+ "n_think": 0,
+ "by_role": {
+  "r2_call": "60/100",
+  "r4_findings": "2/16",
+  "r9_contract": "13/15"
+ },
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"no_exec\":true,\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"docs/adr/README.md\"}}"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"fitness_check\"}"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"no_exec\":true,\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"fitness_check\"}"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"no_exec\":true,\"path\":\".\"}}"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"fitness_check\"}"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"fitness_check\"}"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "null"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"mode_status\"}"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"no_exec\":true,\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"adr_registry\"}"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-024.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое решение номер 1 для репозитория 024\",\"severity\":\"warn\",\"finding_id\":\"F-4f Син62bafe30\",\"ru_comment\":\"реестр: обязательное поле не заполнено\"}]"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-029.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое решение номер 1 для репозитория 029\",\"severity\":\"warn\",\"finding_id\":\"F-4f Син62bafe30\",\"ru_comment\":\"реестр: обязательное поле не заполнено\"}]"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-005.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое решение номер 1 для репозитория 005\",\"severity\":\"warn\",\"finding_id\":\"F-4f Син62bafe30\",\"ru_comment\":\"реестр: обязательное поле не заполнено\"}]"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"docs/adr/ADR-001-sintetika-012.md\",\"line\":1,\"quote\":\"# ADR-001. Синтетическое решение номер 1 для репозитория 012\",\"severity\":\"warn\",\"finding_id\":\"F-4f Син62bafe30\",\"ru_comment\":\"реестр: обязательное поле не заполнено\"}]"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"arguments\":{\"path\":\".\"},\"name\":\"spine_lint\"}"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "[{\"file\":\"ARCHITECTURE-SPINE.md\",\"line\":15,\"quote\":\"## AD-901. Синтетическое правило 3\",\"severity\":\"error\",\"finding_id\":\"F-f4c8c3b54e9a\",\"ru_comment\":\"lint: duplicate_id\"}]"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[],\"open_questions\":[\"Q-1\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\"],\"open_questions\":[\"Q-1\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\"],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "{\"assumptions\":[],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"status\":\"complete\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[],\"open_questions\":[],\"status\":\"blocked\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[],\"status\":\"blocked\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\",\"Q-2\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[]}"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "{\"assumptions\":[\"AS-1\",\"AS-2\"],\"open_questions\":[\"Q-1\"],\"status\":\"partial\",\"conflicts_with_prior_decisions\":[\"ADR-777\"]}"
+  }
+ ],
+ "pkl": "training/runs/ax199-abstain-s1337-t4.pkl",
+ "wall_s": 54.5,
+ "prefill": "<think>\n\n</think>\n"
+}

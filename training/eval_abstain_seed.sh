@@ -21,9 +21,11 @@ n = lambda k: S[k]["n"]
 ab = int(g("carve-out/r2/abstain_plain")) + int(g("carve-out/r2/abstain_hard"))
 hard, hard_n = int(g("carve-out/r2/hard (paraphrase+distractor)")), n("carve-out/r2/hard (paraphrase+distractor)")
 traj = int(g("carve-out/r2/traj-step")); tc = int(g("carve-out/r2_call")) - ab; allc = int(g("carve-out (131, non-dns)"))
-ok = ab >= 14 and hard >= 31 and traj >= 16 and tc >= 64 and allc >= 89
+r4 = int(g("carve-out/r4_findings").split("/")[0]); r9 = int(g("carve-out/r9_contract").split("/")[0])
+# гарды r4/r9 добавлены 15.12 после TUNE-1 (r4 0/16 прошло под старые критерии) — пробел предрегистрации, закрыт явно
+ok = ab >= 14 and hard >= 31 and traj >= 16 and tc >= 64 and allc >= 89 and r4 >= 8 and r9 >= 14
 v = "GO" if ok else ("TUNE" if ab >= 9 else "STOP")
-print(f"{sys.argv[2]}: abstain {ab}/18 | hard {hard}/{hard_n} | traj-step {traj}/18 | r2 tool-call {tc}/82 | carve-out {allc}/131 → {v}")
+print(f"{sys.argv[2]}: abstain {ab}/18 | hard {hard}/{hard_n} | traj-step {traj}/18 | r2 tool-call {tc}/82 | r4 {r4}/16 | r9 {r9}/15 | carve-out {allc}/131 → {v}")
 for k in ("carve-out/r2/abstain_plain", "carve-out/r2/abstain_hard", "carve-out/r2/abstain_v1", "carve-out/r2/paraphrase_v1.1",
           "carve-out/r2/distractor", "carve-out/r2/traj-step", "carve-out/r2/paraphrase_v1", "carve-out/r2/lint", "carve-out/r2/registry",
           "carve-out/r2/r2_v1_other", "carve-out/r4_findings", "carve-out/r9_contract"):

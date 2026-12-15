@@ -173,6 +173,9 @@ def main() -> int:
     ap.add_argument("--n-per-cat", type=int, default=70)
     ap.add_argument("--n-real-variants", type=int, default=8)
     ap.add_argument("--n-twins-per-tool", type=int, default=75)
+    ap.add_argument("--no-think", action="store_true",
+                    help="thought='' во всех генерируемых строках (TUNE-2): think-строки внедрённого набора поднимали prior на <think>, "
+                         "и с think ответы деградировали (r4 0/16 → [], r2 ok|think 8/19); база think на инференсе не использует")
     ap.add_argument("--seed", type=int, default=20261215)
     a = ap.parse_args()
     rnd = random.Random(a.seed)
@@ -247,6 +250,9 @@ def main() -> int:
                                   "template": templates.index(t), "origin": "synthetic-twin", "split": "synthetic"}})
             made += 1
 
+    if a.no_think:
+        for r in rows:
+            r["thought"] = ""
     s = "\n".join(j(x) for x in rows) + "\n"
     (D / "abstain_train.jsonl").write_text(s, encoding="utf-8")
     by_cat = dict(Counter(r["task"]["cat"] for r in rows))
@@ -257,7 +263,7 @@ def main() -> int:
            "sources": {"train_abstain_obs_unique_outside_carveout": [o for _, _, o in real]},
            "version_note": "v2 (TUNE-1): abstain-доля снижена, добавлены контрастные позитивы-близнецы (тот же словарь, глагол чтения → вызов)",
            "n_total": len(rows), "n_unique_obs": len(seen_obs), "n_null": n_null, "n_calls": len(rows) - n_null,
-           "null_share_of_file": round(n_null / len(rows), 3), "n_twins_per_tool": a.n_twins_per_tool,
+           "null_share_of_file": round(n_null / len(rows), 3), "n_twins_per_tool": a.n_twins_per_tool, "no_think": a.no_think,
            "by_cat": by_cat, "n_per_cat": a.n_per_cat, "seed": a.seed,
            "tool_list_varied": False, "tool_list_note": "в eval контракт фиксирован (4 инструмента, тот же порядок); вариации списка — v2 с парными позитивами",
            "leak_guard": "промпты, побайтно совпадающие с carve-out, отброшены; dev/test не читались",

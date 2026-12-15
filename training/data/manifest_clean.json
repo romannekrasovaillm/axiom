@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-15T05:35:49+00:00",
+ "built_at": "2026-12-15T06:39:19+00:00",
  "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
  "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
  "table": [
@@ -84,7 +84,7 @@
   },
   "abstain_train_clean.jsonl": {
    "n": 604,
-   "sha256": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39",
+   "sha256": "4a0093c4aae192be36bd161cd062a1696ff459cdc4918e30047cf05d30bcdd5e",
    "unique_prompts": 604,
    "by_role": {
     "r2_call": 604

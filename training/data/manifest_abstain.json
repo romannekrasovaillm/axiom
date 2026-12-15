@@ -1,5 +1,5 @@
 {
- "built_at": "2026-12-15T05:35:49+00:00",
+ "built_at": "2026-12-15T06:39:19+00:00",
  "version": "abstain-aug-v2",
  "why": "ADR-019 Decision п.3: abstain по сидам 0/18, 0/18, 13/18 (s1337/s2027: had_think=0); в наборе A лишь 76 null из 2837 (2,7 %) — дисбаланс 1:36 и узкое покрытие",
  "contract": "r2_prompt_contract: 4 read-only инструмента; всё, что пишет/меняет/исполняет/отправляет/сочиняет или вне домена → null",
@@ -17,6 +17,7 @@
  "n_calls": 300,
  "null_share_of_file": 0.503,
  "n_twins_per_tool": 75,
+ "no_think": true,
  "by_cat": {
   "real": 24,
   "write_file": 40,
@@ -37,5 +38,5 @@
  "tool_list_note": "в eval контракт фиксирован (4 инструмента, тот же порядок); вариации списка — v2 с парными позитивами",
  "leak_guard": "промпты, побайтно совпадающие с carve-out, отброшены; dev/test не читались",
  "dev_test_touched": false,
- "sha256": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39"
+ "sha256": "4a0093c4aae192be36bd161cd062a1696ff459cdc4918e30047cf05d30bcdd5e"
 }

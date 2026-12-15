@@ -33,10 +33,11 @@ done
 
 EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
 TMIX=$(python3 -c "import json;d=json.load(open('$STATE'));t=d.get('think_mix_for_final');print('' if t is None or abs(float(t)-0.5)<1e-9 else t)" 2>/dev/null || echo "")
+LRS=$(python3 -c "import json;d=json.load(open('$STATE'));print(d.get('lr_schedule_for_final') or '')" 2>/dev/null || echo "")   # '' = const (базовый рецепт)
 for s in 1337 2027 31337; do
   wait_gpu
-  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}')"
-  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final THINK_MIX="$TMIX" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
+  log "SFT ckpt1658 seed $s (extra='${EXTRA:-нет}', lr_schedule='${LRS:-const}', think_mix='${TMIX:-0.5}')"
+  CKPT="$FINAL" EXTRA="$EXTRA" PREFIX=ax199-final THINK_MIX="$TMIX" LR_SCHED="$LRS" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск seed $s failed; стоп цепочки"; exit 3; }
   sleep 90
   while pgrep -f "ax_sft.py.*ax199-final-s$s" >/dev/null; do sleep 120; done
   [ -f "training/runs/ax199-final-s$s.pkl" ] || { log "seed $s: pkl нет — см. training/runs/ax199-final-s$s.log; стоп цепочки"; exit 3; }

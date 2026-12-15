@@ -131,7 +131,7 @@ def make_batch(tok, rows, bs, rng):
     return x, lab, mk
 
 
-def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print):
+def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print, schedule="const", warmup_frac=0.03):
     import jax
     import jax.numpy as jnp
     import optax
@@ -143,8 +143,16 @@ def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print):
                       remat_policy="none", emit_logits=False, return_hidden=True)
         return masked_chunked_cross_entropy(h, lab, mk, p.embedding, CE_CHUNK)
 
+    # Расписание LR (ADR-019, обновление 15.12): const = снимок на пиковой LR (лотерея сидов/базы: abstain 0/0/13, r9 15/0);
+    # cosine = warmup 3 % + косинус к 1 % пика — стандартный способ получить устойчивый итог.
+    total = epochs * ((len(rows) + bs - 1) // bs)
+    if schedule == "cosine":
+        lr_or_sched = optax.warmup_cosine_decay_schedule(init_value=0.0, peak_value=lr, warmup_steps=max(1, int(warmup_frac * total)),
+                                                          decay_steps=total, end_value=lr * 0.01)
+    else:
+        lr_or_sched = lr
     opt = optax.chain(optax.clip_by_global_norm(1.0),
-                      optax.adamw(lr, b1=0.9, b2=0.95, weight_decay=0.01))
+                      optax.adamw(lr_or_sched, b1=0.9, b2=0.95, weight_decay=0.01))
 
     @jax.jit
     def step(p, s, x, lab, mk):
@@ -199,6 +207,8 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--lr-schedule", choices=("const", "cosine"), default="const", help="cosine = warmup 3 % + косинус к 1 % пика")
+    ap.add_argument("--warmup-frac", type=float, default=0.03)
     ap.add_argument("--bs", type=int, default=8)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--out", default="training/runs/ax199-sft")
@@ -216,7 +226,7 @@ def main():
     extra = tuple(x.strip() for x in a.extra_data.split(",") if x.strip())
     global THINK_MIX
     THINK_MIX = a.think_mix
-    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix}
+    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:
@@ -226,7 +236,7 @@ def main():
         rows = read_rows(extra); log(f"n_train {len(rows)} (extra_data={list(extra)})")
         res["n_train"] = len(rows)
         res["n_null_target"] = sum(1 for r in rows if r["target"].strip() == "null")
-        params, tr = train(params, tok, cfg, rows, a.lr, a.seed, a.epochs, a.bs, log)
+        params, tr = train(params, tok, cfg, rows, a.lr, a.seed, a.epochs, a.bs, log, a.lr_schedule, a.warmup_frac)
         res["train"] = tr
         ev1 = eval_carveout(params, tok, cfg, log); res["eval_after"] = ev1
         log(f"eval_after {ev1['acc']} {ev1['by_role']}")

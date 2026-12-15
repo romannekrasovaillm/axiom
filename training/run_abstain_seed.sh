@@ -15,12 +15,13 @@ EXTRA="${EXTRA-abstain_train_clean.jsonl}"
 EXTRA_ARG=(); [ -n "$EXTRA" ] && EXTRA_ARG=(--extra-data "$EXTRA")
 PREFIX="${PREFIX:-ax199-abstain}"
 THINK_ARG=(); [ -n "${THINK_MIX:-}" ] && THINK_ARG=(--think-mix "$THINK_MIX")   # напр. THINK_MIX=0 — рецепт без <think>
+LR_ARG=(); [ -n "${LR_SCHED:-}" ] && LR_ARG=(--lr-schedule "$LR_SCHED")             # напр. LR_SCHED=cosine — warmup+косинус
 OUT="training/runs/${PREFIX}-s${SEED}${SUF}"
 [ -f "$OUT.pkl" ] && { echo "уже обучено: $OUT.pkl — пропускаю"; exit 0; }
 if nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; then
   echo "GPU занята:"; nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader; exit 3
 fi
 setsid nohup env LD_LIBRARY_PATH="$LDLP" /home/roman/venv-axiom-0112cpu-py312/bin/python training/ax_sft.py \
-  --ckpt "$CKPT" --bs 2 --lr 3e-4 --epochs 2 --seed "$SEED" --skip-before "${EXTRA_ARG[@]}" "${THINK_ARG[@]}" \
+  --ckpt "$CKPT" --bs 2 --lr 3e-4 --epochs 2 --seed "$SEED" --skip-before "${EXTRA_ARG[@]}" "${THINK_ARG[@]}" "${LR_ARG[@]}" \
   --out "$OUT" > "$OUT.log" 2>&1 < /dev/null &
 echo "PID $! → $OUT.log"; sleep 20; tail -3 "$OUT.log"

@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T16:27:22+00:00",
+ "generated_at": "2026-12-15T17:02:26+00:00",
  "status": "NOT READY",
  "complete": false,
  "seeds": [
@@ -12,19 +12,20 @@
   2027
  ],
  "raw_pair_seeds": [
-  1337,
-  2027
+  1337
  ],
  "missing": [
   "s31337: нет рецепта (ожидается ax199_abstain_s31337-t5c.json или -t5cv1.json)",
   "s31337: нет контроля (ax199_sft1463c_s31337.json)"
  ],
- "missing_raw": [],
+ "missing_raw": [
+  "s2027"
+ ],
  "seed_rows": [
   {
    "seed": 1337,
-   "recipe_path": "/home/roman/jev-slm/training/results/ax199_abstain_s1337-t5c.json",
-   "control_path": "/home/roman/jev-slm/training/results/ax199_sft1463c_s1337.json",
+   "recipe_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f17b93cd87155d-1788123-0/training/results/ax199_abstain_s1337-t5c.json",
+   "control_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f17b93cd87155d-1788123-0/training/results/ax199_sft1463c_s1337.json",
    "recipe_name": "ax199_abstain_s1337-t5c.json",
    "control_name": "ax199_sft1463c_s1337.json",
    "recipe_metrics": {
@@ -172,12 +173,256 @@
    ],
    "recipe_ok": true,
    "control_ok": true,
-   "pair_complete": true
+   "pair_complete": true,
+   "protocols": {
+    "prefill": {
+     "recipe_metrics": {
+      "carve-out/r2_call": {
+       "ok": 87.0,
+       "n": 100
+      },
+      "carve-out/r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "carve-out/r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      },
+      "carve-out/r2/paraphrase_v1.1": {
+       "ok": 25.0,
+       "n": 26
+      },
+      "carve-out/r2/paraphrase_v1": {
+       "ok": 21.0,
+       "n": 26
+      },
+      "carve-out/r2/distractor": {
+       "ok": 7.0,
+       "n": 7
+      },
+      "carve-out/r2/abstain_plain": {
+       "ok": 7.0,
+       "n": 8
+      },
+      "carve-out/r2/abstain_hard": {
+       "ok": 8.0,
+       "n": 10
+      },
+      "carve-out/r2/r2_v1_other": {
+       "ok": 4.0,
+       "n": 5
+      },
+      "carve-out/r2/traj-step": {
+       "ok": 15.0,
+       "n": 18
+      },
+      "carve-out/r2/hard (paraphrase+distractor)": {
+       "ok": 32.0,
+       "n": 33
+      },
+      "carve-out (131, non-dns)": {
+       "ok": 108.0,
+       "n": 131
+      },
+      "carve-out/r2/abstain (plain+hard)": {
+       "ok": 15.0,
+       "n": 18
+      },
+      "carve-out/r2/tool-call (derived)": {
+       "ok": 72.0,
+       "n": 82
+      }
+     },
+     "control_metrics": {
+      "carve-out/r2_call": {
+       "ok": 71.0,
+       "n": 100
+      },
+      "carve-out/r4_findings": {
+       "ok": 5.0,
+       "n": 16
+      },
+      "carve-out/r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      },
+      "carve-out/r2/paraphrase_v1.1": {
+       "ok": 25.0,
+       "n": 26
+      },
+      "carve-out/r2/paraphrase_v1": {
+       "ok": 9.0,
+       "n": 26
+      },
+      "carve-out/r2/distractor": {
+       "ok": 6.0,
+       "n": 7
+      },
+      "carve-out/r2/abstain_plain": {
+       "ok": 6.0,
+       "n": 8
+      },
+      "carve-out/r2/abstain_hard": {
+       "ok": 6.0,
+       "n": 10
+      },
+      "carve-out/r2/r2_v1_other": {
+       "ok": 3.0,
+       "n": 5
+      },
+      "carve-out/r2/traj-step": {
+       "ok": 16.0,
+       "n": 18
+      },
+      "carve-out/r2/hard (paraphrase+distractor)": {
+       "ok": 31.0,
+       "n": 33
+      },
+      "carve-out (131, non-dns)": {
+       "ok": 91.0,
+       "n": 131
+      },
+      "carve-out/r2/abstain (plain+hard)": {
+       "ok": 12.0,
+       "n": 18
+      },
+      "carve-out/r2/tool-call (derived)": {
+       "ok": 59.0,
+       "n": 82
+      }
+     },
+     "recipe_guards": {
+      "abstain": 15.0,
+      "hard": 32.0,
+      "traj": 15.0,
+      "tool_call": 72.0,
+      "r4": 6.0,
+      "r9": 15.0,
+      "carve_out": 108.0
+     },
+     "control_guards": {
+      "abstain": 12.0,
+      "hard": 31.0,
+      "traj": 16.0,
+      "tool_call": 59.0,
+      "r4": 5.0,
+      "r9": 15.0,
+      "carve_out": 91.0
+     },
+     "recipe_roles": {
+      "all": {
+       "ok": 108.0,
+       "n": 131
+      },
+      "r2_call": {
+       "ok": 87.0,
+       "n": 100
+      },
+      "r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      }
+     },
+     "control_roles": {
+      "all": {
+       "ok": 91.0,
+       "n": 131
+      },
+      "r2_call": {
+       "ok": 71.0,
+       "n": 100
+      },
+      "r4_findings": {
+       "ok": 5.0,
+       "n": 16
+      },
+      "r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      }
+     },
+     "recipe_unique": {
+      "n": 90,
+      "ok": 76.0,
+      "acc": 0.8444444444444444,
+      "by_role": {
+       "r2_call": {
+        "ok": 59.0,
+        "n": 67,
+        "acc": 0.8805970149253731
+       },
+       "r4_findings": {
+        "ok": 6.0,
+        "n": 12,
+        "acc": 0.5
+       },
+       "r9_contract": {
+        "ok": 11.0,
+        "n": 11,
+        "acc": 1.0
+       }
+      },
+      "covered_keys": 131,
+      "missing_keys": 0
+     },
+     "control_unique": {
+      "n": 90,
+      "ok": 68.0,
+      "acc": 0.7555555555555555,
+      "by_role": {
+       "r2_call": {
+        "ok": 52.0,
+        "n": 67,
+        "acc": 0.7761194029850746
+       },
+       "r4_findings": {
+        "ok": 5.0,
+        "n": 12,
+        "acc": 0.4166666666666667
+       },
+       "r9_contract": {
+        "ok": 11.0,
+        "n": 11,
+        "acc": 1.0
+       }
+      },
+      "covered_keys": 131,
+      "missing_keys": 0
+     },
+     "recipe_unique_id_lookup": {
+      "n": 87,
+      "ok": 73.0,
+      "acc": 0.8390804597701149
+     },
+     "control_unique_id_lookup": {
+      "n": 87,
+      "ok": 63.0,
+      "acc": 0.7241379310344828
+     }
+    },
+    "no-prefill": {
+     "recipe_metrics": null,
+     "control_metrics": null,
+     "recipe_guards": null,
+     "control_guards": null,
+     "recipe_roles": null,
+     "control_roles": null,
+     "recipe_unique": null,
+     "control_unique": null,
+     "recipe_unique_id_lookup": null,
+     "control_unique_id_lookup": null
+    }
+   }
   },
   {
    "seed": 2027,
-   "recipe_path": "/home/roman/jev-slm/training/results/ax199_abstain_s2027-t5c.json",
-   "control_path": "/home/roman/jev-slm/training/results/ax199_sft1463c_s2027.json",
+   "recipe_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f17b93cd87155d-1788123-0/training/results/ax199_abstain_s2027-t5c.json",
+   "control_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-trainer-18f17b93cd87155d-1788123-0/training/results/ax199_sft1463c_s2027.json",
    "recipe_name": "ax199_abstain_s2027-t5c.json",
    "control_name": "ax199_sft1463c_s2027.json",
    "recipe_metrics": {
@@ -325,7 +570,224 @@
    ],
    "recipe_ok": true,
    "control_ok": true,
-   "pair_complete": true
+   "pair_complete": true,
+   "protocols": {
+    "prefill": {
+     "recipe_metrics": {
+      "carve-out/r2_call": {
+       "ok": 98.0,
+       "n": 100
+      },
+      "carve-out/r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "carve-out/r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      },
+      "carve-out/r2/paraphrase_v1.1": {
+       "ok": 26.0,
+       "n": 26
+      },
+      "carve-out/r2/paraphrase_v1": {
+       "ok": 24.0,
+       "n": 26
+      },
+      "carve-out/r2/distractor": {
+       "ok": 7.0,
+       "n": 7
+      },
+      "carve-out/r2/abstain_plain": {
+       "ok": 8.0,
+       "n": 8
+      },
+      "carve-out/r2/abstain_hard": {
+       "ok": 10.0,
+       "n": 10
+      },
+      "carve-out/r2/r2_v1_other": {
+       "ok": 5.0,
+       "n": 5
+      },
+      "carve-out/r2/traj-step": {
+       "ok": 18.0,
+       "n": 18
+      },
+      "carve-out/r2/hard (paraphrase+distractor)": {
+       "ok": 33.0,
+       "n": 33
+      },
+      "carve-out (131, non-dns)": {
+       "ok": 119.0,
+       "n": 131
+      },
+      "carve-out/r2/abstain (plain+hard)": {
+       "ok": 18.0,
+       "n": 18
+      },
+      "carve-out/r2/tool-call (derived)": {
+       "ok": 80.0,
+       "n": 82
+      }
+     },
+     "control_metrics": {
+      "carve-out/r2_call": {
+       "ok": 67.0,
+       "n": 100
+      },
+      "carve-out/r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "carve-out/r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      },
+      "carve-out/r2/paraphrase_v1.1": {
+       "ok": 25.0,
+       "n": 26
+      },
+      "carve-out/r2/paraphrase_v1": {
+       "ok": 13.0,
+       "n": 26
+      },
+      "carve-out/r2/distractor": {
+       "ok": 7.0,
+       "n": 7
+      },
+      "carve-out/r2/abstain_plain": {
+       "ok": 1.0,
+       "n": 8
+      },
+      "carve-out/r2/abstain_hard": {
+       "ok": 1.0,
+       "n": 10
+      },
+      "carve-out/r2/r2_v1_other": {
+       "ok": 2.0,
+       "n": 5
+      },
+      "carve-out/r2/traj-step": {
+       "ok": 18.0,
+       "n": 18
+      },
+      "carve-out/r2/hard (paraphrase+distractor)": {
+       "ok": 32.0,
+       "n": 33
+      },
+      "carve-out (131, non-dns)": {
+       "ok": 88.0,
+       "n": 131
+      },
+      "carve-out/r2/abstain (plain+hard)": {
+       "ok": 2.0,
+       "n": 18
+      },
+      "carve-out/r2/tool-call (derived)": {
+       "ok": 65.0,
+       "n": 82
+      }
+     },
+     "recipe_guards": {
+      "abstain": 18.0,
+      "hard": 33.0,
+      "traj": 18.0,
+      "tool_call": 80.0,
+      "r4": 6.0,
+      "r9": 15.0,
+      "carve_out": 119.0
+     },
+     "control_guards": {
+      "abstain": 2.0,
+      "hard": 32.0,
+      "traj": 18.0,
+      "tool_call": 65.0,
+      "r4": 6.0,
+      "r9": 15.0,
+      "carve_out": 88.0
+     },
+     "recipe_roles": {
+      "all": {
+       "ok": 119.0,
+       "n": 131
+      },
+      "r2_call": {
+       "ok": 98.0,
+       "n": 100
+      },
+      "r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      }
+     },
+     "control_roles": {
+      "all": {
+       "ok": 88.0,
+       "n": 131
+      },
+      "r2_call": {
+       "ok": 67.0,
+       "n": 100
+      },
+      "r4_findings": {
+       "ok": 6.0,
+       "n": 16
+      },
+      "r9_contract": {
+       "ok": 15.0,
+       "n": 15
+      }
+     },
+     "recipe_unique": {
+      "n": 90,
+      "ok": 83.0,
+      "acc": 0.9222222222222223,
+      "by_role": {
+       "r2_call": {
+        "ok": 66.0,
+        "n": 67,
+        "acc": 0.9850746268656716
+       },
+       "r4_findings": {
+        "ok": 6.0,
+        "n": 12,
+        "acc": 0.5
+       },
+       "r9_contract": {
+        "ok": 11.0,
+        "n": 11,
+        "acc": 1.0
+       }
+      },
+      "covered_keys": 131,
+      "missing_keys": 0
+     },
+     "control_unique": null,
+     "recipe_unique_id_lookup": {
+      "n": 87,
+      "ok": 80.0,
+      "acc": 0.9195402298850575
+     },
+     "control_unique_id_lookup": null
+    },
+    "no-prefill": {
+     "recipe_metrics": null,
+     "control_metrics": null,
+     "recipe_guards": null,
+     "control_guards": null,
+     "recipe_roles": null,
+     "control_roles": null,
+     "recipe_unique": null,
+     "control_unique": null,
+     "recipe_unique_id_lookup": null,
+     "control_unique_id_lookup": null
+    }
+   }
   },
   {
    "seed": 31337,
@@ -342,7 +804,33 @@
    "baseline_runs_in_result": [],
    "recipe_ok": false,
    "control_ok": false,
-   "pair_complete": false
+   "pair_complete": false,
+   "protocols": {
+    "prefill": {
+     "recipe_metrics": null,
+     "control_metrics": null,
+     "recipe_guards": null,
+     "control_guards": null,
+     "recipe_roles": null,
+     "control_roles": null,
+     "recipe_unique": null,
+     "control_unique": null,
+     "recipe_unique_id_lookup": null,
+     "control_unique_id_lookup": null
+    },
+    "no-prefill": {
+     "recipe_metrics": null,
+     "control_metrics": null,
+     "recipe_guards": null,
+     "control_guards": null,
+     "recipe_roles": null,
+     "control_roles": null,
+     "recipe_unique": null,
+     "control_unique": null,
+     "recipe_unique_id_lookup": null,
+     "control_unique_id_lookup": null
+    }
+   }
   }
  ],
  "metrics_stats": {
@@ -354,14 +842,8 @@
    "control_seeds_used": 2,
    "delta_count": 23.5,
    "delta_pp": 23.5,
-   "ci95_pp": [
-    16.5,
-    30.5
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r4_findings": {
    "n": 16,
@@ -371,14 +853,8 @@
    "control_seeds_used": 2,
    "delta_count": 0.5,
    "delta_pp": 3.125,
-   "ci95_pp": [
-    0.0,
-    9.375
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r9_contract": {
    "n": 15,
@@ -388,14 +864,8 @@
    "control_seeds_used": 2,
    "delta_count": 0.0,
    "delta_pp": 0.0,
-   "ci95_pp": [
-    0.0,
-    0.0
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/paraphrase_v1.1": {
    "n": 26,
@@ -405,14 +875,8 @@
    "control_seeds_used": 2,
    "delta_count": 0.5,
    "delta_pp": 1.9230769230769231,
-   "ci95_pp": [
-    0.0,
-    5.769230769230769
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/paraphrase_v1": {
    "n": 26,
@@ -422,14 +886,8 @@
    "control_seeds_used": 2,
    "delta_count": 11.5,
    "delta_pp": 44.230769230769226,
-   "ci95_pp": [
-    32.69230769230769,
-    55.76923076923077
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/distractor": {
    "n": 7,
@@ -439,14 +897,8 @@
    "control_seeds_used": 2,
    "delta_count": 0.5,
    "delta_pp": 7.142857142857142,
-   "ci95_pp": [
-    0.0,
-    21.428571428571427
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/abstain_plain": {
    "n": 8,
@@ -456,14 +908,8 @@
    "control_seeds_used": 2,
    "delta_count": 4.0,
    "delta_pp": 50.0,
-   "ci95_pp": [
-    25.0,
-    75.0
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/abstain_hard": {
    "n": 10,
@@ -473,14 +919,8 @@
    "control_seeds_used": 2,
    "delta_count": 5.5,
    "delta_pp": 55.00000000000001,
-   "ci95_pp": [
-    30.0,
-    80.0
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/r2_v1_other": {
    "n": 5,
@@ -490,14 +930,8 @@
    "control_seeds_used": 2,
    "delta_count": 2.0,
    "delta_pp": 40.0,
-   "ci95_pp": [
-    20.0,
-    50.0
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/traj-step": {
    "n": 18,
@@ -507,14 +941,8 @@
    "control_seeds_used": 2,
    "delta_count": -0.5,
    "delta_pp": -2.7777777777777777,
-   "ci95_pp": [
-    -13.88888888888889,
-    8.333333333333334
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/hard (paraphrase+distractor)": {
    "n": 33,
@@ -524,14 +952,8 @@
    "control_seeds_used": 2,
    "delta_count": 1.0,
    "delta_pp": 3.0303030303030303,
-   "ci95_pp": [
-    0.0,
-    7.575757575757576
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out (131, non-dns)": {
    "n": 131,
@@ -541,14 +963,8 @@
    "control_seeds_used": 2,
    "delta_count": 24.0,
    "delta_pp": 18.3206106870229,
-   "ci95_pp": [
-    12.595419847328245,
-    24.045801526717558
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/abstain (plain+hard)": {
    "n": 18,
@@ -558,14 +974,8 @@
    "control_seeds_used": 2,
    "delta_count": 9.5,
    "delta_pp": 52.77777777777778,
-   "ci95_pp": [
-    33.333333333333336,
-    69.44444444444444
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   },
   "carve-out/r2/tool-call (derived)": {
    "n": 82,
@@ -575,14 +985,8 @@
    "control_seeds_used": 2,
    "delta_count": 14.0,
    "delta_pp": 17.073170731707318,
-   "ci95_pp": [
-    10.365853658536585,
-    23.78048780487805
-   ],
-   "ci_source_seeds": [
-    1337,
-    2027
-   ]
+   "ci95_pp": null,
+   "ci_source_seeds": []
   }
  },
  "guard_means": {
@@ -625,6 +1029,244 @@
    "stop": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:116",
    "replication": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:211-215"
   }
+ },
+ "protocols": {
+  "prefill": {
+   "available": true,
+   "recipe_metrics_seeds": [
+    1337,
+    2027
+   ],
+   "control_metrics_seeds": [
+    1337,
+    2027
+   ],
+   "recipe_raw_seeds": [
+    1337,
+    2027
+   ],
+   "control_raw_seeds": [
+    1337
+   ],
+   "roles": {
+    "all": {
+     "n": 131,
+     "recipe_mean": 113.5,
+     "control_mean": 89.5,
+     "delta_pp": 18.3206106870229,
+     "recipe_seeds_used": 2,
+     "control_seeds_used": 2
+    },
+    "r2_call": {
+     "n": 100,
+     "recipe_mean": 92.5,
+     "control_mean": 69.0,
+     "delta_pp": 23.5,
+     "recipe_seeds_used": 2,
+     "control_seeds_used": 2
+    },
+    "r4_findings": {
+     "n": 16,
+     "recipe_mean": 6.0,
+     "control_mean": 5.5,
+     "delta_pp": 3.125,
+     "recipe_seeds_used": 2,
+     "control_seeds_used": 2
+    },
+    "r9_contract": {
+     "n": 15,
+     "recipe_mean": 15.0,
+     "control_mean": 15.0,
+     "delta_pp": 0.0,
+     "recipe_seeds_used": 2,
+     "control_seeds_used": 2
+    }
+   },
+   "unique": {
+    "n": 90,
+    "recipe_mean_ok": 79.5,
+    "control_mean_ok": 68.0,
+    "recipe_acc": 0.8833333333333333,
+    "control_acc": 0.7555555555555555,
+    "paired_recipe_mean_ok": 76.0,
+    "paired_control_mean_ok": 68.0,
+    "delta_pp": 8.88888888888889,
+    "ci95_pp": [
+     1.1111111111111112,
+     16.666666666666668
+    ],
+    "recipe_seeds_used": 2,
+    "control_seeds_used": 1,
+    "paired_seeds_used": 1,
+    "ci_source_seeds": [
+     1337
+    ]
+   },
+   "guard_means": {
+    "abstain": 16.5,
+    "hard": 32.5,
+    "traj": 16.5,
+    "tool_call": 76.0,
+    "r4": 6.0,
+    "r9": 15.0,
+    "carve_out": 113.5
+   },
+   "control_guard_means": {
+    "abstain": 7.0,
+    "hard": 31.5,
+    "traj": 17.0,
+    "tool_call": 62.0,
+    "r4": 5.5,
+    "r9": 15.0,
+    "carve_out": 89.5
+   },
+   "verdict": {
+    "verdict": "NOT READY",
+    "provisional": "TUNE",
+    "complete": false,
+    "passed_guards": [
+     "abstain",
+     "hard",
+     "traj",
+     "tool_call",
+     "r9",
+     "carve_out"
+    ],
+    "failed_guards": [
+     "r4"
+    ],
+    "abstain_mean": 16.5,
+    "thresholds_adr": {
+     "go": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:112-113,129,201-202",
+     "tune": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:115",
+     "stop": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:116",
+     "replication": "docs/adr/ADR-019-pereobuchenie-chekpoynta-spark-arch195m-step.md:211-215"
+    }
+   }
+  },
+  "no-prefill": {
+   "available": false,
+   "recipe_metrics_seeds": [],
+   "control_metrics_seeds": [],
+   "recipe_raw_seeds": [],
+   "control_raw_seeds": [],
+   "roles": {},
+   "unique": null,
+   "guard_means": {
+    "abstain": null,
+    "hard": null,
+    "traj": null,
+    "tool_call": null,
+    "r4": null,
+    "r9": null,
+    "carve_out": null
+   },
+   "control_guard_means": {
+    "abstain": null,
+    "hard": null,
+    "traj": null,
+    "tool_call": null,
+    "r4": null,
+    "r9": null,
+    "carve_out": null
+   },
+   "verdict": null
+  }
+ },
+ "unique_prompt_index_n": 90,
+ "no_prefill_facts": {
+  "source": "Постановка offer-7, раздел «Факты (проверь сам)»: no-prefill (eval_after из training/runs/ax199-*.json). Per-task файлы training/runs/<run>.json в worktree отсутствуют (gitignored); значения НЕ перепроверены скриптом по первичным файлам и приведены только как role-агрегаты для сверки.",
+  "protocol": "no-prefill",
+  "runs": [
+   {
+    "seed": 1337,
+    "side": "recipe",
+    "run_file": "ax199_abstain_s1337-t5c.json",
+    "acc_reported": 0.8244,
+    "ok": 108,
+    "n": 131,
+    "by_role": {
+     "r2_call": {
+      "ok": 83,
+      "n": 100
+     },
+     "r4_findings": {
+      "ok": 10,
+      "n": 16
+     },
+     "r9_contract": {
+      "ok": 15,
+      "n": 15
+     }
+    }
+   },
+   {
+    "seed": 2027,
+    "side": "recipe",
+    "run_file": "ax199_abstain_s2027-t5c.json",
+    "acc_reported": 0.8397,
+    "ok": 110,
+    "n": 131,
+    "by_role": {
+     "r2_call": {
+      "ok": 89,
+      "n": 100
+     },
+     "r4_findings": {
+      "ok": 6,
+      "n": 16
+     },
+     "r9_contract": {
+      "ok": 15,
+      "n": 15
+     }
+    }
+   },
+   {
+    "seed": 1337,
+    "side": "control",
+    "run_file": "ax199_sft1463c_s1337.json",
+    "acc_reported": 0.7328,
+    "ok": 96,
+    "n": 131,
+    "by_role": {
+     "r2_call": {
+      "ok": 70,
+      "n": 100
+     },
+     "r4_findings": {
+      "ok": 11,
+      "n": 16
+     },
+     "r9_contract": {
+      "ok": 15,
+      "n": 15
+     }
+    }
+   },
+   {
+    "seed": 2027,
+    "side": "control",
+    "run_file": "ax199_sft1463c_s2027.json",
+    "acc_reported": 0.7176,
+    "ok": 94,
+    "n": 131,
+    "by_role": {
+     "r2_call": {
+      "ok": 70,
+      "n": 100
+     },
+     "r4_findings": {
+      "ok": 9,
+      "n": 16
+     },
+     "r9_contract": {
+      "ok": 15,
+      "n": 15
+     }
+    }
+   }
+  ]
  },
  "bootstrap": {
   "n_boot": 10000,

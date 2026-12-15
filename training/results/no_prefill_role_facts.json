@@ -1,0 +1,58 @@
+{
+ "source": "Постановка offer-7, раздел «Факты (проверь сам)»: no-prefill (eval_after из training/runs/ax199-*.json). Per-task файлы training/runs/<run>.json в worktree отсутствуют (gitignored); значения НЕ перепроверены скриптом по первичным файлам и приведены только как role-агрегаты для сверки.",
+ "protocol": "no-prefill",
+ "runs": [
+  {
+   "seed": 1337,
+   "side": "recipe",
+   "run_file": "ax199_abstain_s1337-t5c.json",
+   "acc_reported": 0.8244,
+   "ok": 108,
+   "n": 131,
+   "by_role": {
+    "r2_call": {"ok": 83, "n": 100},
+    "r4_findings": {"ok": 10, "n": 16},
+    "r9_contract": {"ok": 15, "n": 15}
+   }
+  },
+  {
+   "seed": 2027,
+   "side": "recipe",
+   "run_file": "ax199_abstain_s2027-t5c.json",
+   "acc_reported": 0.8397,
+   "ok": 110,
+   "n": 131,
+   "by_role": {
+    "r2_call": {"ok": 89, "n": 100},
+    "r4_findings": {"ok": 6, "n": 16},
+    "r9_contract": {"ok": 15, "n": 15}
+   }
+  },
+  {
+   "seed": 1337,
+   "side": "control",
+   "run_file": "ax199_sft1463c_s1337.json",
+   "acc_reported": 0.7328,
+   "ok": 96,
+   "n": 131,
+   "by_role": {
+    "r2_call": {"ok": 70, "n": 100},
+    "r4_findings": {"ok": 11, "n": 16},
+    "r9_contract": {"ok": 15, "n": 15}
+   }
+  },
+  {
+   "seed": 2027,
+   "side": "control",
+   "run_file": "ax199_sft1463c_s2027.json",
+   "acc_reported": 0.7176,
+   "ok": 94,
+   "n": 131,
+   "by_role": {
+    "r2_call": {"ok": 70, "n": 100},
+    "r4_findings": {"ok": 9, "n": 16},
+    "r9_contract": {"ok": 15, "n": 15}
+   }
+  }
+ ]
+}

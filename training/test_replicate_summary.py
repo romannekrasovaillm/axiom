@@ -274,6 +274,199 @@ def test_slice_index_matches_result_json_denominators():
     assert len(idx[rs.CARVEOUT]) == 146  # 131 carve-out + 15 decide_next_step (отсекутся по raw keys)
 
 
+# --------------------------------------------------------------------------- протоколы и уникальные промпты
+
+def test_unique_prompt_outcomes_dedup_and_all_repeats():
+    prompt_index = [
+        {"key": "a#0", "id": "a", "role": "r2_call", "prompt_norm": "q one"},
+        {"key": "b#0", "id": "b", "role": "r2_call", "prompt_norm": "q one"},
+        {"key": "c#0", "id": "c", "role": "r4_findings", "prompt_norm": "r four"},
+        {"key": "d#0", "id": "d", "role": "r4_findings", "prompt_norm": "s five"},
+    ]
+    raw_map = {"a#0": 1.0, "b#0": 1.0, "c#0": 0.0, "d#0": 1.0}
+    u = rs.unique_prompt_outcomes(prompt_index, raw_map)
+    assert u["n"] == 3 and u["ok"] == 2.0 and abs(u["acc"] - 2 / 3) < 1e-12
+    assert u["by_role"]["r2_call"] == {"ok": 1.0, "n": 1, "acc": 1.0}
+    assert u["by_role"]["r4_findings"] == {"ok": 1.0, "n": 2, "acc": 0.5}
+    # один повтор провален -> весь промпт провален
+    u2 = rs.unique_prompt_outcomes(prompt_index, {"a#0": 1.0, "b#0": 0.0, "c#0": 1.0, "d#0": 1.0})
+    assert u2["ok"] == 2.0 and u2["prompt_ok"]["q one"] == 0.0
+    assert rs.unique_prompt_outcomes(prompt_index, None) is None
+    assert rs.unique_prompt_outcomes([], raw_map) is None
+
+
+def test_unique_prompt_id_lookup_artifact_merges_different_prompts():
+    # дублирующийся id с разными промптами: last-wins join склеивает их в один промпт
+    prompt_index = [
+        {"key": "x#0", "id": "x", "role": "r2_call", "prompt_norm": "prompt a"},
+        {"key": "x#1", "id": "x", "role": "r2_call", "prompt_norm": "prompt b"},
+        {"key": "y#0", "id": "y", "role": "r2_call", "prompt_norm": "prompt c"},
+    ]
+    raw_map = {"x#0": 1.0, "x#1": 1.0, "y#0": 0.0}
+    proper = rs.unique_prompt_outcomes(prompt_index, raw_map)
+    legacy = rs.unique_prompt_outcomes_id_lookup(prompt_index, raw_map)
+    assert proper["n"] == 3 and proper["ok"] == 2.0
+    assert legacy["n"] == 2 and legacy["ok"] == 1.0  # x#0 и x#1 -> prompt b, y -> prompt c
+
+
+def test_build_prompt_index_real_carveout_counts():
+    idx = rs.build_prompt_index(ROOT)
+    assert len(idx) == 131
+    assert len({item["prompt_norm"] for item in idx}) == 90
+    assert len({item["id"] for item in idx}) == 119
+    assert rs.normalize_prompt("  A \n\t B  ") == "a b"
+
+
+def test_protocol_loader_prefill_and_eval_after():
+    with tempfile.TemporaryDirectory() as td:
+        runs = Path(td)
+        prefill_rows = [
+            {"id": "a", "role": "r2_call", "ok": True},
+            {"id": "a", "role": "r2_call", "ok": False},
+            {"id": "b", "role": "r4_findings", "ok": True},
+        ]
+        noprefill_rows = [
+            {"id": "a", "role": "r2_call", "ok": True},
+            {"id": "a", "role": "r2_call", "ok": True},
+            {"id": "b", "role": "r4_findings", "ok": False},
+        ]
+        (runs / "rec-prefill-thinkeval.json").write_text(
+            json.dumps({"rows": prefill_rows}), encoding="utf-8")
+        (runs / "rec.json").write_text(
+            json.dumps({"eval_after": {"rows": noprefill_rows}}), encoding="utf-8")
+        pm, roles = rs.load_protocol_map(["rec-prefill"], runs, rs.PROTOCOL_PREFILL)
+        nm, _ = rs.load_protocol_map(["rec-prefill"], runs, rs.PROTOCOL_NO_PREFILL)
+        assert pm == {"a#0": 1.0, "a#1": 0.0, "b#0": 1.0}
+        assert nm == {"a#0": 1.0, "a#1": 1.0, "b#0": 0.0}
+        assert roles["b#0"] == "r4_findings"
+        assert rs.load_protocol_map(["missing"], runs, rs.PROTOCOL_PREFILL)[0] is None
+        assert rs.load_protocol_map(["missing"], runs, rs.PROTOCOL_NO_PREFILL)[0] is None
+
+
+def _rows_for_map(raw_map, role_by_key):
+    rows = []
+    for key, val in raw_map.items():
+        rows.append({
+            "id": key.rsplit("#", 1)[0],
+            "role": role_by_key.get(key),
+            "ok": bool(val >= 0.5),
+        })
+    return rows
+
+
+def test_summarize_two_protocols_roles_unique_and_verdict_stability():
+    prompt_index = rs.build_prompt_index(ROOT)
+    slice_index = rs.build_slice_task_index(ROOT)
+    all_keys = [item["key"] for item in prompt_index]
+    role_by_key = {item["key"]: item["role"] for item in prompt_index}
+    r4_keys = set(slice_index[rs.R4])
+
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        results = td / "results"
+        runs = td / "runs"
+        results.mkdir()
+        runs.mkdir()
+        # prefill-слайсы результата: все 7 гардов пройдены -> GO
+        recipe_slices = full_slices(abstain_plain=7, abstain_hard=8, r4=9, traj=17,
+                                    carve_ok=108)
+        ctrl_slices = full_slices(abstain_plain=6, abstain_hard=6, r4=5, traj=16)
+        write_result(results / "ax199_abstain_s1337-t5c.json", recipe_slices,
+                     runs=["rec-prefill"])
+        write_result(results / "ax199_sft1463c_s1337.json", ctrl_slices,
+                     runs=["ctrl-prefill"])
+        # prefill per-task: рецепт решает все уникальные промпты, контроль — ни одного
+        prefill_recipe = {k: 1.0 for k in all_keys}
+        prefill_ctrl = {k: 0.0 for k in all_keys}
+        (runs / "rec-prefill-thinkeval.json").write_text(
+            json.dumps({"rows": _rows_for_map(prefill_recipe, role_by_key)}), encoding="utf-8")
+        (runs / "ctrl-prefill-thinkeval.json").write_text(
+            json.dumps({"rows": _rows_for_map(prefill_ctrl, role_by_key)}), encoding="utf-8")
+        # no-prefill eval_after: r4 провален (0/16) -> r4 гард не пройден -> TUNE
+        nop_recipe = {k: (0.0 if k in r4_keys else 1.0) for k in all_keys}
+        nop_ctrl = {k: 0.0 for k in all_keys}
+        (runs / "rec.json").write_text(
+            json.dumps({"eval_after": {"rows": _rows_for_map(nop_recipe, role_by_key)}}),
+            encoding="utf-8")
+        (runs / "ctrl.json").write_text(
+            json.dumps({"eval_after": {"rows": _rows_for_map(nop_ctrl, role_by_key)}}),
+            encoding="utf-8")
+
+        s = rs.summarize(results, runs, seeds=(1337,), n_boot=100,
+                         slice_index=slice_index, prompt_index=prompt_index, root=ROOT)
+        assert s["status"] == "READY"
+        assert s["verdict"]["verdict"] == "GO"
+        pre = s["protocols"][rs.PROTOCOL_PREFILL]
+        nop = s["protocols"][rs.PROTOCOL_NO_PREFILL]
+        assert pre["available"] and nop["available"]
+        # роли: prefill from result slices; no-prefill из eval_after.rows
+        assert pre["roles"]["all"]["recipe_mean"] == 108.0
+        assert nop["roles"]["all"]["recipe_mean"] == 115.0  # 131 - 16 r4
+        assert nop["roles"]["r4_findings"]["recipe_mean"] == 0.0
+        # уникальные промпты: n=90; ok=все повторы
+        assert pre["unique"]["n"] == 90
+        assert pre["unique"]["recipe_mean_ok"] == 90.0
+        assert pre["unique"]["control_mean_ok"] == 0.0
+        assert pre["unique"]["delta_pp"] == 100.0
+        expected_nop_ok = rs.unique_prompt_outcomes(prompt_index, nop_recipe)["ok"]
+        assert nop["unique"]["recipe_mean_ok"] == expected_nop_ok < 90.0
+        # вердикты по протоколам: prefill GO, no-prefill TUNE (r4 0/16 < 8)
+        assert pre["verdict"]["verdict"] == "GO"
+        assert nop["verdict"]["provisional"] == "TUNE"
+        assert "r4" in nop["verdict"]["failed_guards"]
+        md = rs.render_markdown(s)
+        assert "Два протокола" in md
+        assert "Уникальные промпты" in md
+        assert "устойчив" in md.lower()
+
+
+def test_summarize_without_eval_after_is_graceful():
+    prompt_index = rs.build_prompt_index(ROOT)
+    slice_index = rs.build_slice_task_index(ROOT)
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        results = td / "results"
+        runs = td / "runs"
+        results.mkdir()
+        runs.mkdir()
+        write_result(results / "ax199_abstain_s1337-t5c.json",
+                     full_slices(r4=9, traj=17), runs=["rec-prefill"])
+        write_result(results / "ax199_sft1463c_s1337.json",
+                     full_slices(abstain_plain=6, abstain_hard=6, r4=5, traj=16),
+                     runs=["ctrl-prefill"])
+        s = rs.summarize(results, runs, seeds=(1337,), n_boot=10,
+                         slice_index=slice_index, prompt_index=prompt_index, root=ROOT)
+        nop = s["protocols"][rs.PROTOCOL_NO_PREFILL]
+        assert nop["available"] is False
+        assert nop["verdict"] is None
+        assert nop["unique"] is None
+        md = rs.render_markdown(s)
+        assert "no-prefill" in md and "н/д" in md
+        assert "rec.json" in md
+        # агрегаты постановки (если переданы) идут отдельным блоком и не смешиваются с расчётом
+        facts_path = td / "facts.json"
+        facts_path.write_text(json.dumps({
+            "source": "тестовая постановка (не первичные файлы)",
+            "runs": [
+                {"seed": 1337, "side": "recipe", "ok": 108, "n": 131,
+                 "by_role": {"r2_call": {"ok": 83, "n": 100},
+                             "r4_findings": {"ok": 10, "n": 16},
+                             "r9_contract": {"ok": 15, "n": 15}}},
+                {"seed": 1337, "side": "control", "ok": 92, "n": 131,
+                 "by_role": {"r2_call": {"ok": 70, "n": 100},
+                             "r4_findings": {"ok": 5, "n": 16},
+                             "r9_contract": {"ok": 15, "n": 15}}},
+            ],
+        }), encoding="utf-8")
+        s2 = rs.summarize(results, runs, seeds=(1337,), n_boot=10,
+                          slice_index=slice_index, prompt_index=prompt_index, root=ROOT,
+                          no_prefill_facts=facts_path)
+        assert s2["protocols"][rs.PROTOCOL_NO_PREFILL]["roles"] == {}
+        md2 = rs.render_markdown(s2)
+        assert "агрегаты постановки" in md2 and "не перепроверено" in md2
+        assert "r4 10.0/16 ≥ 8/16 — пройден" in md2
+
+
 def main():
     tests = [
         test_parse_model_counts_and_derived_guards,
@@ -286,6 +479,12 @@ def main():
         test_summarize_ready_go_and_t5cv1_name,
         test_raw_loader_and_bootstrap_pipeline,
         test_slice_index_matches_result_json_denominators,
+        test_unique_prompt_outcomes_dedup_and_all_repeats,
+        test_unique_prompt_id_lookup_artifact_merges_different_prompts,
+        test_build_prompt_index_real_carveout_counts,
+        test_protocol_loader_prefill_and_eval_after,
+        test_summarize_two_protocols_roles_unique_and_verdict_stability,
+        test_summarize_without_eval_after_is_graceful,
     ]
     for t in tests:
         t()

@@ -32,7 +32,7 @@ def strip_think(raw: str) -> str:
     return raw[m[-1].end():].lstrip() if m else raw.lstrip()
 
 
-def eval_carveout(params, tok, cfg, log=print):
+def eval_carveout(params, tok, cfg, log=print, prefill=""):
     import jax
     from net import infer
     import sim as S
@@ -43,6 +43,8 @@ def eval_carveout(params, tok, cfg, log=print):
     out, n_ok, n_ok_raw = [], 0, 0
     for i, r in enumerate(rows):
         pids = tok.encode("<|user|>") + tok.encode(r["prompt"]) + [A.EOS] + tok.encode("<|assistant|>")
+        if prefill:  # thinking выключен префиллом пустого блока (как Qwen3 enable_thinking=False): модель не может уйти в <think>-цикл
+            pids = pids + tok.encode(prefill)
         gen = infer.generate_fast(params, cfg, [A.BOS] + pids, max_new_tokens=320, temperature=0.0, seed=0,
                                   chunk_size=A.CE_CHUNK, compile_cache_dir=str(ROOT / "training/.jax_cache"))
         raw = tok.decode(gen)[:1200]
@@ -66,6 +68,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pkl", required=True)
     ap.add_argument("--out", default="")
+    ap.add_argument("--prefill", default="", help="текст после <|assistant|>; '<think>\n\n</think>\n' = thinking выключен")
     a = ap.parse_args()
     log = lambda s: print(s, flush=True)
     import jax
@@ -74,9 +77,9 @@ def main():
     with open(a.pkl, "rb") as f:
         params = jax.tree_util.tree_map(jax.numpy.asarray, pickle.load(f))
     t0 = time.time()
-    ev = eval_carveout(params, tok, cfg, log)
-    ev["pkl"] = a.pkl; ev["wall_s"] = round(time.time() - t0, 1)
-    out = a.out or (str(a.pkl)[:-4] + "-thinkeval.json")
+    ev = eval_carveout(params, tok, cfg, log, a.prefill)
+    ev["pkl"] = a.pkl; ev["wall_s"] = round(time.time() - t0, 1); ev["prefill"] = a.prefill
+    out = a.out or (str(a.pkl)[:-4] + ("-prefill" if a.prefill else "") + "-thinkeval.json")
     Path(out).write_text(json.dumps(ev, ensure_ascii=False, indent=1))
     log(f"acc(think-stripped)={ev['acc']} acc(as_scored)={ev['acc_as_scored']} n_think={ev['n_think']} {ev['by_role']} -> {out}")
 

@@ -8,12 +8,15 @@ RUN="${1:?run-name}"; BASE="${2:-ax199-sft-1337}"; OUT="${3:-ax199_abstain_${RUN
 cd "$(dirname "$0")/.."
 NV=$(ls -d /home/roman/miniconda3/lib/python3.*/site-packages/nvidia | head -1)
 LDLP=""; for d in "$NV"/*/lib "$NV"/*/lib64; do [ -d "$d" ] && LDLP="$LDLP:$d"; done; LDLP="${LDLP#:}"
-if [ ! -f "training/runs/${RUN}-thinkeval.json" ]; then
+# PREFILL=1 → thinking выключен префиллом пустого <think> (Qwen3 enable_thinking=False); прогоны/база получают суффикс -prefill
+PARG=(); RUNB="$RUN"; BASEB="$BASE"
+if [ "${PREFILL:-0}" = 1 ]; then PARG=(--prefill $'<think>\n\n</think>\n'); RUNB="$RUN-prefill"; BASEB="$BASE-prefill"; fi
+if [ ! -f "training/runs/${RUNB}-thinkeval.json" ]; then
   while nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; do echo "GPU занята, жду"; sleep 60; done
-  LD_LIBRARY_PATH="$LDLP" /home/roman/venv-axiom-0112cpu-py312/bin/python training/ax_eval.py --pkl "training/runs/${RUN}.pkl" 2>&1 | grep -v "^E1215\|^W1215\|^I1215"
+  LD_LIBRARY_PATH="$LDLP" /home/roman/venv-axiom-0112cpu-py312/bin/python training/ax_eval.py --pkl "training/runs/${RUN}.pkl" "${PARG[@]}" 2>&1 | grep -v "^E1215\|^W1215\|^I1215"
 fi
-python3 training/ax199_slices_3seed.py --runs "$RUN" --baseline "$BASE" --out "$OUT" > /dev/null
-python3 - "training/results/${OUT}.json" "$RUN" <<'EOF'
+python3 training/ax199_slices_3seed.py --runs "$RUNB" --baseline "$BASEB" --out "$OUT" > /dev/null
+python3 - "training/results/${OUT}.json" "$RUNB" <<'EOF'
 import json, sys
 d = json.load(open(sys.argv[1])); S = {s["slice"]: s for s in d["slices"]}
 g = lambda k: S[k]["model_seeds"][0].split("/")[0]

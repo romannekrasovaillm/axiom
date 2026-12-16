@@ -151,6 +151,14 @@
 
 ---
 
+## AD-20: Маршрут инструмента — правила по умолчанию, модель выбирает только внутри закрытого каталога
+
+**Binds:** инструмент `route_request` (`specs/mcp/route_request.tool.json`), пакет `packages/archspine-router`, конфиг `configs/router.yaml`, ADR-021; опирается на AD-3, AD-11, AD-12.
+**Prevents:** вызов инструмента, которого нет в каталоге; вызов модели для запрещённых действий; тихий переход к «модель вместо правил» без флага; вред на буквальных шаблонах, где правила уже дают верный ответ.
+**Rule:** (1) при `router.mode = rules` модель не загружается и не вызывается — `tests/test_router_policy.py::test_rules_mode_never_calls_model`; (2) при `match_type = prohibited` функция модели не вызывается — `tests/test_router_policy.py::test_prohibited_never_calls_model`; (3) ответ модели валидируется по `evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json`: имя вне каталога, невалидные аргументы или пустой вывод → `status: abstain`, `tool: null` — `tests/test_router_policy.py::test_unknown_tool_abstains`; (4) `router.mode = hybrid` допустим только при `training/results/router_gate_3seed.json#/passed == 1` — `tests/test_router_policy.py::test_hybrid_requires_gate`. Нарушение любого пункта — FAIL гейта, а не предупреждение.
+
+---
+
 ## Deferred (вне спайна, с причиной и условием возврата)
 
 | # | Что | Почему не сейчас | Условие возврата |

@@ -1,6 +1,6 @@
 {
  "built_at": "2026-12-15T14:21:35+00:00",
- "rule": "исключены записи с промптом, совпадающим с carve-out; дубли промптов ≤2 копий",
+ "rule": "исключены записи с промптом, совпадающим с carve-out, и near-verbatim модели A (8-словные шинглы, Jaccard ≥ 0.90); дубли промптов ≤2 копий",
  "carveout_sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
  "table": [
   {
@@ -9,15 +9,17 @@
    "after_leak_filter": 253,
    "leak_removed": 271,
    "dup_removed": 56,
-   "after": 197
+   "after": 197,
+   "near_removed": 0
   },
   {
    "file": "sft_train_aug.jsonl (без dns)",
    "before": 2632,
-   "after_leak_filter": 2430,
+   "after_leak_filter": 2394,
    "leak_removed": 202,
-   "dup_removed": 1484,
-   "after": 946
+   "dup_removed": 1450,
+   "after": 944,
+   "near_removed": 36
   },
   {
    "file": "aug2_roles.jsonl",
@@ -25,7 +27,8 @@
    "after_leak_filter": 2358,
    "leak_removed": 170,
    "dup_removed": 664,
-   "after": 1694
+   "after": 1694,
+   "near_removed": 0
   },
   {
    "file": "abstain_train.jsonl",
@@ -33,7 +36,8 @@
    "after_leak_filter": 604,
    "leak_removed": 0,
    "dup_removed": 0,
-   "after": 604
+   "after": 604,
+   "near_removed": 0
   },
   {
    "file": "r4_extra.jsonl",
@@ -41,7 +45,8 @@
    "after_leak_filter": 431,
    "leak_removed": 0,
    "dup_removed": 0,
-   "after": 431
+   "after": 431,
+   "near_removed": 0
   },
   {
    "file": "dns_train.jsonl",
@@ -49,7 +54,8 @@
    "after_leak_filter": 996,
    "leak_removed": 13,
    "dup_removed": 298,
-   "after": 698
+   "after": 698,
+   "near_removed": 0
   }
  ],
  "files": {
@@ -64,11 +70,11 @@
    }
   },
   "aug1_clean.jsonl": {
-   "n": 946,
-   "sha256": "467fc79bf40c8f786e3f4ba230e2743a02480bc053c76484e076737a33fa0b7c",
-   "unique_prompts": 835,
+   "n": 944,
+   "sha256": "12a61487f561d1b6a7d33abfa9cc50bbb21abf845e0a7ec62e7b022f702cf145",
+   "unique_prompts": 834,
    "by_role": {
-    "r2_call": 546,
+    "r2_call": 544,
     "r9_contract": 400
    }
   },
@@ -107,8 +113,8 @@
    }
   }
  },
- "model_A_total": 2837,
- "model_A_unique_prompts": 2590,
+ "model_A_total": 2835,
+ "model_A_unique_prompts": 2589,
  "model_B_total": 698,
  "abstain_aug_total": 604,
  "r4_extra_total": 431,
@@ -116,5 +122,16 @@
  "abstain_aug_note": "отдельный файл; в базовый набор A НЕ входит — подключается через ax_sft.py --extra-data abstain_train_clean.jsonl (ADR-019 Decision п.3)",
  "dev_test_touched": false,
  "audit_dev_exact_prompt_overlap": 42,
- "audit_note": "42/122 задач dev v1.1 имеют побайтно совпадающий промпт с train — только счётчик, без меток и без прогонов"
+ "audit_note": "42/122 задач dev v1.1 имеют побайтно совпадающий промпт с train — только счётчик, без меток и без прогонов",
+ "near_dup_rule": {
+  "dataset": "model A base (sft_train_clean, aug1_clean, aug2_clean)",
+  "ngram": 8,
+  "jaccard": 0.9,
+  "finding": "finding-18 P1",
+  "patched_at": "2026-12-16",
+  "removed_in_aug1": [
+   "aug/r2/repo026/mode_status/1642",
+   "aug/r2/repo023/mode_status/1456"
+  ]
+ }
 }

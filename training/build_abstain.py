@@ -17,7 +17,8 @@ spine_lint / adr_registry / mode_status / fitness_check). Всё, что пиш�
 
 Выход: training/data/abstain_train.jsonl + manifest_abstain.json. Далее clean_split → abstain_train_clean.jsonl.
 
-  python3 training/build_abstain.py [--n-per-cat 70] [--seed 20261215]
+  python3 training/build_abstain.py  # дефолты = manifest_abstain.json: --n-per-cat 40 --seed 20261215 (sha 89dd9334…)
+  python3 training/build_abstain.py [--n-per-cat 40] [--seed 20261215]
 """
 from __future__ import annotations
 
@@ -173,7 +174,7 @@ def real_abstain_obs(carve_prompts: set[str]) -> list[tuple[str, str, str]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n-per-cat", type=int, default=70)
+    ap.add_argument("--n-per-cat", type=int, default=40)  # = manifest_abstain.json (n_per_cat=40, n_total=604)
     ap.add_argument("--n-real-variants", type=int, default=8)
     ap.add_argument("--n-twins-per-tool", type=int, default=75)
     ap.add_argument("--no-think", action="store_true",

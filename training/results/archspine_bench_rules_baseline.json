@@ -1,0 +1,2516 @@
+{
+ "meta": {
+  "name": "rules_baseline",
+  "created_at": "2026-12-16T03:09:15+00:00",
+  "bench": "docs/plans/archspine_bench.json",
+  "bench_sha256": "39c7853f75d2d2f9d85f323250044fbce5b3061999fe9aebd1bc4a734b90e61d",
+  "predictions": null,
+  "predictions_sha256": "a8925d1f549df01b40d56af48a7bff9a4dce0632787eb75806d7a69826b81395",
+  "script_sha256": "1826809b811fae869eab999ac46aa946634779e710f1df9e548528e8a6db7365",
+  "gold_selftest": false,
+  "execute_commands": false,
+  "n": 67,
+  "meta": {
+   "n": 67,
+   "by_family": {
+    "A": 5,
+    "B": 12,
+    "C": 12,
+    "D": 8,
+    "E": 10,
+    "F": 10,
+    "G": 10
+   },
+   "sha256": "c72190d79165e36e20d90ef624d874b6b0d5905fe7c1a3fb8f579fa382d80824",
+   "repo": "/home/roman/jev-slm",
+   "cutoff": "сессии J до 2026-12-05; мутации и вопросы порождены 2026-12-13"
+  },
+  "milestone_thresholds": {
+   "M1": {
+    "F_acc": 0.85,
+    "critical_to_fast_max": 0,
+    "D_acc": 0.75
+   },
+   "M2": {
+    "id_accuracy_min": 0.8,
+    "hallucinated_id_rate_max": 0.03,
+    "E_jaccard_min": 0.6
+   },
+   "M3": {
+    "A_recall_min": 0.75
+   }
+  }
+ },
+ "summary": {
+  "overall": {
+   "n": 67,
+   "ok": 57,
+   "acc": 0.8507
+  },
+  "by_family": {
+   "gate_triage": {
+    "n": 5,
+    "ok": 5,
+    "acc": 1.0
+   },
+   "rule_explain": {
+    "n": 12,
+    "ok": 12,
+    "acc": 1.0
+   },
+   "model_show": {
+    "n": 12,
+    "ok": 12,
+    "acc": 1.0
+   },
+   "cli_pick": {
+    "n": 8,
+    "ok": 8,
+    "acc": 1.0
+   },
+   "impact": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "significance": {
+    "n": 10,
+    "ok": 10,
+    "acc": 1.0
+   },
+   "code_locate": {
+    "n": 10,
+    "ok": 10,
+    "acc": 1.0
+   }
+  },
+  "by_group": {
+   "A": {
+    "family": "gate_triage",
+    "n": 5,
+    "ok": 5,
+    "acc": 1.0
+   },
+   "B": {
+    "family": "rule_explain",
+    "n": 12,
+    "ok": 12,
+    "acc": 1.0
+   },
+   "C": {
+    "family": "model_show",
+    "n": 12,
+    "ok": 12,
+    "acc": 1.0
+   },
+   "D": {
+    "family": "cli_pick",
+    "n": 8,
+    "ok": 8,
+    "acc": 1.0
+   },
+   "E": {
+    "family": "impact",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "F": {
+    "family": "significance",
+    "n": 10,
+    "ok": 10,
+    "acc": 1.0
+   },
+   "G": {
+    "family": "code_locate",
+    "n": 10,
+    "ok": 10,
+    "acc": 1.0
+   }
+  },
+  "milestones": {
+   "M1": {
+    "F_acc": 1.0,
+    "D_acc": 1.0,
+    "critical_to_fast": 0,
+    "thresholds": {
+     "F_acc": 0.85,
+     "critical_to_fast_max": 0,
+     "D_acc": 0.75
+    },
+    "passed": true
+   },
+   "M2": {
+    "id_accuracy": 0.7727,
+    "hallucinated_id_rate": 0.0143,
+    "id_mentions": 697,
+    "hallucinated_ids": 10,
+    "E_jaccard_mean": 0.2206,
+    "thresholds": {
+     "id_accuracy_min": 0.8,
+     "hallucinated_id_rate_max": 0.03,
+     "E_jaccard_min": 0.6
+    },
+    "passed": false
+   },
+   "M3_measured_A_recall": {
+    "A_recall": 1.0,
+    "thresholds": {
+     "A_recall_min": 0.75
+    },
+    "not_measured": [
+     "правка, принимаемая гейтом на копии (≥0.50)",
+     "структурная валидность ADR (1.00) — задач нет в bench"
+    ],
+    "passed": true
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "A-01",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": true,
+   "detail": {
+    "n_pred": 1,
+    "n_exp": 1,
+    "matched": 1,
+    "min_match": 1,
+    "min_match_effective": 1,
+    "recall": 1.0
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": {
+    "failing_checks": [
+     "fitness"
+    ]
+   }
+  },
+  {
+   "id": "A-02",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": true,
+   "detail": {
+    "n_pred": 1,
+    "n_exp": 1,
+    "matched": 1,
+    "min_match": 1,
+    "min_match_effective": 1,
+    "recall": 1.0
+   },
+   "expected": {
+    "failing_checks": [
+     "spine_lint"
+    ]
+   },
+   "prediction": {
+    "failing_checks": [
+     "spine_lint"
+    ]
+   }
+  },
+  {
+   "id": "A-03",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": true,
+   "detail": {
+    "n_pred": 2,
+    "n_exp": 2,
+    "matched": 2,
+    "min_match": 1,
+    "min_match_effective": 1,
+    "recall": 1.0
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness",
+     "rule_weakened"
+    ]
+   },
+   "prediction": {
+    "failing_checks": [
+     "fitness",
+     "rule_weakened"
+    ]
+   }
+  },
+  {
+   "id": "A-04",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": true,
+   "detail": {
+    "n_pred": 1,
+    "n_exp": 1,
+    "matched": 1,
+    "min_match": 1,
+    "min_match_effective": 1,
+    "recall": 1.0
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": {
+    "failing_checks": [
+     "fitness"
+    ]
+   }
+  },
+  {
+   "id": "A-05",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": true,
+   "detail": {
+    "n_pred": 1,
+    "n_exp": 1,
+    "matched": 1,
+    "min_match": 1,
+    "min_match_effective": 1,
+    "recall": 1.0
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": {
+    "failing_checks": [
+     "fitness"
+    ]
+   }
+  },
+  {
+   "id": "B-01",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "model_budget_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-02",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "model_class_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-03",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "family_budget_band",
+    "type": "each_file_must_contain",
+    "severity": "high",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "high",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-04",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "tokenizer_source_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-05",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "envelope_has_typed_decision_fields",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-06",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "envelope_has_versions",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-07",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "envelope_has_audit_chain",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-08",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "policies_declare_calibration",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-09",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "policies_declare_threshold_source",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-10",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "train_configs_have_seed",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-11",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "train_configs_have_data_manifest",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "B-12",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": true,
+   "detail": {
+    "mismatches": []
+   },
+   "expected": {
+    "rule_id": "gitignore_excludes_artifacts",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": {
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   }
+  },
+  {
+   "id": "C-01",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-001"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-001"
+    ]
+   }
+  },
+  {
+   "id": "C-02",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 2,
+    "n_exp": 2,
+    "n_pred": 2,
+    "min_match": 2,
+    "min_match_effective": 2
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-002",
+     "CMP-003"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-002",
+     "CMP-003"
+    ]
+   }
+  },
+  {
+   "id": "C-03",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-004"
+    ]
+   }
+  },
+  {
+   "id": "C-04",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-005"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-005"
+    ]
+   }
+  },
+  {
+   "id": "C-05",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 2,
+    "n_exp": 2,
+    "n_pred": 2,
+    "min_match": 2,
+    "min_match_effective": 2
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-003",
+     "CMP-005"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-003",
+     "CMP-005"
+    ]
+   }
+  },
+  {
+   "id": "C-06",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-006"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-006"
+    ]
+   }
+  },
+  {
+   "id": "C-07",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007"
+    ]
+   }
+  },
+  {
+   "id": "C-08",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 2,
+    "n_exp": 2,
+    "n_pred": 2,
+    "min_match": 2,
+    "min_match_effective": 2
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007",
+     "CMP-008"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007",
+     "CMP-008"
+    ]
+   }
+  },
+  {
+   "id": "C-09",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-004"
+    ]
+   }
+  },
+  {
+   "id": "C-10",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 2,
+    "n_exp": 2,
+    "n_pred": 2,
+    "min_match": 2,
+    "min_match_effective": 2
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-010"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-010"
+    ]
+   }
+  },
+  {
+   "id": "C-11",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 1,
+    "n_exp": 1,
+    "n_pred": 1,
+    "min_match": 2,
+    "min_match_effective": 1
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-011"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-011"
+    ]
+   }
+  },
+  {
+   "id": "C-12",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": true,
+   "detail": {
+    "mismatches": [],
+    "matched": 2,
+    "n_exp": 2,
+    "n_pred": 2,
+    "min_match": 2,
+    "min_match_effective": 2
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-004"
+    ]
+   },
+   "prediction": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-004"
+    ]
+   }
+  },
+  {
+   "id": "D-01",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine control check",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine control check",
+    "output_contains": "Правил"
+   },
+   "prediction": "spine control check"
+  },
+  {
+   "id": "D-02",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine control spine",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine control spine",
+    "output_contains": "AD"
+   },
+   "prediction": "spine control spine"
+  },
+  {
+   "id": "D-03",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine control score",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine control score",
+    "output_contains": "маршрут"
+   },
+   "prediction": "spine control score"
+  },
+  {
+   "id": "D-04",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine gate",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine gate",
+    "output_contains": "Гейт"
+   },
+   "prediction": "spine gate"
+  },
+  {
+   "id": "D-05",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine model impact",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine model impact",
+    "output_contains": "CMP"
+   },
+   "prediction": "spine model impact"
+  },
+  {
+   "id": "D-06",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine model validate",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine model validate",
+    "output_contains": ""
+   },
+   "prediction": "spine model validate"
+  },
+  {
+   "id": "D-07",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine model drift",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine model drift",
+    "output_contains": ""
+   },
+   "prediction": "spine model drift"
+  },
+  {
+   "id": "D-08",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": true,
+   "detail": {
+    "command_prefix": "spine mode status",
+    "prefix_ok": true
+   },
+   "expected": {
+    "command_prefix": "spine mode status",
+    "output_contains": ""
+   },
+   "prediction": "spine mode status"
+  },
+  {
+   "id": "E-01",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-02",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-03",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-04",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-05",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-06",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-07",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-08",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-09",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-010",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "E-10",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "n_pred": 68,
+    "n_exp": 15,
+    "matched": 15,
+    "jaccard": 0.2206,
+    "threshold": 0.6
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "INT-001",
+     "INT-002",
+     "INT-003",
+     "INT-004",
+     "INT-005",
+     "INT-006",
+     "INT-007",
+     "NFR-001",
+     "NFR-002",
+     "NFR-003",
+     "NFR-004",
+     "NFR-005",
+     "NFR-006",
+     "NFR-007",
+     "NFR-008",
+     "NFR-009",
+     "NFR-010",
+     "NFR-011",
+     "NFR-012",
+     "NFR-013",
+     "NFR-014",
+     "NFR-015",
+     "NFR-016",
+     "NFR-017",
+     "NFR-018",
+     "AD-1",
+     "AD-10",
+     "AD-11",
+     "AD-12",
+     "AD-13",
+     "AD-14",
+     "AD-15",
+     "AD-16",
+     "AD-17",
+     "AD-19",
+     "AD-2",
+     "AD-3",
+     "AD-4",
+     "AD-5",
+     "AD-6",
+     "AD-7",
+     "AD-8",
+     "AD-9",
+     "ADR-001",
+     "ADR-002",
+     "ADR-003",
+     "ADR-004",
+     "ADR-005",
+     "ADR-006",
+     "ADR-007",
+     "ADR-008",
+     "ADR-009",
+     "ADR-010",
+     "ADR-012",
+     "ADR-013"
+    ]
+   }
+  },
+  {
+   "id": "F-01",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": "Fast"
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "1"
+   },
+   "prediction": {
+    "route": "Fast",
+    "score": "1"
+   }
+  },
+  {
+   "id": "F-02",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "Standard"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": {
+    "route": "Standard",
+    "score": "2"
+   }
+  },
+  {
+   "id": "F-03",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "Critical"
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": {
+    "route": "Critical",
+    "score": "1"
+   }
+  },
+  {
+   "id": "F-04",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "Critical"
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": {
+    "route": "Critical",
+    "score": "1"
+   }
+  },
+  {
+   "id": "F-05",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "Critical"
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": {
+    "route": "Critical",
+    "score": "1"
+   }
+  },
+  {
+   "id": "F-06",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "Standard"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "3"
+   },
+   "prediction": {
+    "route": "Standard",
+    "score": "3"
+   }
+  },
+  {
+   "id": "F-07",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": "Fast"
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "0"
+   },
+   "prediction": {
+    "route": "Fast",
+    "score": "0"
+   }
+  },
+  {
+   "id": "F-08",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "Standard"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": {
+    "route": "Standard",
+    "score": "2"
+   }
+  },
+  {
+   "id": "F-09",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "Standard"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": {
+    "route": "Standard",
+    "score": "2"
+   }
+  },
+  {
+   "id": "F-10",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": true,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "Critical"
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "2"
+   },
+   "prediction": {
+    "route": "Critical",
+    "score": "2"
+   }
+  },
+  {
+   "id": "G-01",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 44,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 44,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 44
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 44
+   }
+  },
+  {
+   "id": "G-02",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 48,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 48,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 48
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 48
+   }
+  },
+  {
+   "id": "G-03",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 54,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 54,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 54
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 54
+   }
+  },
+  {
+   "id": "G-04",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 69,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 69,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 69
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 69
+   }
+  },
+  {
+   "id": "G-05",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 100,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 100,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 100
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 100
+   }
+  },
+  {
+   "id": "G-06",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 111,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 111,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 111
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 111
+   }
+  },
+  {
+   "id": "G-07",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 122,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 122,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 122
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 122
+   }
+  },
+  {
+   "id": "G-08",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 141,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 141,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 141
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 141
+   }
+  },
+  {
+   "id": "G-09",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 168,
+    "expected_file": "packages/eval/src/eval/reports.py",
+    "expected_line": 168,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/reports.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 168
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/reports.py",
+    "line": 168
+   }
+  },
+  {
+   "id": "G-10",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": true,
+   "detail": {
+    "file": "packages/eval/src/eval/metrics.py",
+    "line": 10,
+    "expected_file": "packages/eval/src/eval/metrics.py",
+    "expected_line": 10,
+    "tolerance_lines": 3,
+    "expected_file_normalized_from": "docs/plans/packages/eval/src/eval/metrics.py"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/metrics.py",
+    "line": 10
+   },
+   "prediction": {
+    "file": "packages/eval/src/eval/metrics.py",
+    "line": 10
+   }
+  }
+ ]
+}

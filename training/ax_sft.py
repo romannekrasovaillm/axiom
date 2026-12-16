@@ -15,6 +15,7 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import os
 import pickle
 import random
 import sys
@@ -144,14 +145,17 @@ def tok_load():
     return TokWrap(Tokenizer.from_file(TOKENIZER))
 
 
-def read_rows(extra=()):
-    files = ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl", *extra)
-    rows = []
-    for f in files:
-        for l in open(ROOT / "training/data" / f):
-            if l.strip():
-                rows.append(json.loads(l))
-    return [r for r in rows if r["role"] in ("r2_call", "r4_findings", "r9_contract")]
+DATA_DIR = ROOT / "training/data"
+sys.path.insert(0, str(ROOT / "training"))
+import data_manifest_guard as DMG  # noqa: E402  (stdlib-only: fail-fast сверка манифестов, finding-43)
+READ_FINGERPRINTS = DMG.READ_FINGERPRINTS
+
+
+def read_rows(extra=(), verify: bool = True):
+    """Обёртка над data_manifest_guard.read_rows (тот же контракт; см. docstring модуля)."""
+    rows = DMG.read_rows(extra, verify=verify)
+    globals()["READ_FINGERPRINTS"] = DMG.READ_FINGERPRINTS
+    return rows
 
 
 def answer_text(row):
@@ -295,6 +299,7 @@ def main():
         log(f"eval_before {ev0['acc']} {ev0['by_role']} in {time.time()-t0:.0f}s")
     if not a.eval_only:
         rows = read_rows(extra); log(f"n_train {len(rows)} (extra_data={list(extra)})")
+        res["data_files"] = dict(READ_FINGERPRINTS)
         res["n_train"] = len(rows)
         res["n_null_target"] = sum(1 for r in rows if r["target"].strip() == "null")
         params, tr = train(params, tok, cfg, rows, a.lr, a.seed, a.epochs, a.bs, log, a.lr_schedule, a.warmup_frac)
@@ -305,6 +310,18 @@ def main():
         with open(out, "wb") as f:
             pickle.dump(jax.tree_util.tree_map(np.asarray, params), f)
         log(f"saved {out}")
+        # Манифест артефакта (finding-44 / component-model.md:58-63): артефакт без манифеста не существует.
+        try:
+            import artifact_manifest as AM
+            mp, man = AM.write_artifact_manifest(
+                out, res, tokenizer_path=TOKENIZER, config_path=str(AXIOM / "net/config-arch195m.json"),
+                data_dir=DATA_DIR, extra=extra, created_at=res.get("created_at"))
+            res["artifact_manifest"] = str(mp)
+            res["weights_sha256"] = man["weights_sha256"]
+            log(f"wrote manifest {mp} weights_sha256={man['weights_sha256'][:12]}…")
+        except Exception as e:  # noqa: BLE001
+            res["artifact_manifest_error"] = str(e)
+            log(f"WARNING: манифест артефакта не записан: {e}")
     Path(a.out + ".json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
     log(f"wrote {a.out}.json")
 

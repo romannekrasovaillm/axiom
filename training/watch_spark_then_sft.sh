@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (ckpt1658 — горизонт усечён 1658→1570 под бюджет; ckpt1658) → на 4080
-# SFT трёх сидов на финальном ckpt (рецепт базовый + extra из ax199_abstain_final.json) → eval → сравнение 3 сидов.
+# Автономная цепочка (ADR-019): дождаться финиша Spark-претрейна pretrain-199m-domain-48k-j2 (горизонт 1658) → на 4080
+# SFT трёх сидов на финальном ckpt1658 (рецепт из ax199_abstain_final.json) → prefill-eval → сравнение 3 сидов с парным контролем.
+# Рецепт и ключи — единый контракт со STATE (finding-42): recipe_extra_for_final (или legacy extra_for_final),
+# lr_schedule_for_final ∈ {const,cosine}, think_mix_for_final; при отсутствии/невалидности ключей — fail-fast (exit 4).
 # Остановка: pkill -f watch_spark_then_sft. Журнал: training/runs/watch_spark_sft.log
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -31,13 +33,18 @@ EOF
 done
 [ "$done_" = 1 ] || { log "48 ч истекли, ckpt1658 нет — выход"; exit 2; }
 
-EXTRA=$(python3 -c "import json;d=json.load(open('$STATE'));print(','.join(d.get('extra_for_final') or []))" 2>/dev/null || echo "")
-TMIX=$(python3 -c "import json;d=json.load(open('$STATE'));t=d.get('think_mix_for_final');print('' if t is None or abs(float(t)-0.5)<1e-9 else t)" 2>/dev/null || echo "")
-LRS=$(python3 -c "import json;d=json.load(open('$STATE'));print(d.get('lr_schedule_for_final') or '')" 2>/dev/null || echo "")   # '' = const (базовый рецепт)
+# Разбор и проверка STATE до старта SFT (finding-42): без молчаливого отката на const/пустой extra.
+recipe_parse(){ python3 training/final_recipe_check.py --require-files "$STATE" training/data; }
+_recipe="$(recipe_parse)" || { log "STATE-контракт рецепта невалиден: ${_recipe#ERR: }"; log "SFT не запущен (fail-fast finding-42)"; exit 4; }
+EXTRA=$(printf '%s\n' "$_recipe" | sed -n 's/^EXTRA=//p')
+LRS=$(printf '%s\n' "$_recipe" | sed -n 's/^LRS=//p')
+TMIX=$(printf '%s\n' "$_recipe" | sed -n 's/^TMIX=//p')
+log "рецепт финала из STATE: extra='${EXTRA:-нет}' lr_schedule='$LRS' think_mix='$TMIX'"
+
 run_one(){  # $1=seed $2=prefix $3=extra $4=baseline-run(без -prefill) $5=out-name
   local s="$1" pre="$2" ex="$3" base="$4" outn="$5" run="${pre}-s${1}"
   wait_gpu
-  log "SFT ckpt1658 seed $s → $run (extra='${ex:-нет}', lr_schedule='${LRS:-const}', think_mix='${TMIX:-0.5}')"
+  log "SFT ckpt1658 seed $s → $run (extra='${ex:-нет}', lr_schedule='$LRS', think_mix='$TMIX')"
   CKPT="$FINAL" EXTRA="$ex" PREFIX="$pre" THINK_MIX="$TMIX" LR_SCHED="$LRS" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск $run failed; стоп"; return 1; }
   sleep 90
   while pgrep -f "ax_sft.py.*/${run}( |$)" >/dev/null; do sleep 120; done
@@ -46,7 +53,7 @@ run_one(){  # $1=seed $2=prefix $3=extra $4=baseline-run(без -prefill) $5=out
 }
 for s in 1337 2027 31337; do
   run_one "$s" ax199-final "$EXTRA" "ax199-sft-$s" "ax199_final_s$s" || exit 3
-  run_one "$s" ax199-ctrl "" "ax199-sft-$s" "ax199_ctrl1658_s$s" || exit 3      # парный контроль: тот же lr_schedule, без abstain-данных
+  run_one "$s" ax199-ctrl "" "ax199-sft-$s" "ax199_ctrl1658_s$s" || exit 3      # парный контроль: тот же lr_schedule, без extra
 done
 F=ax199-final-s1337-prefill,ax199-final-s2027-prefill,ax199-final-s31337-prefill
 C=ax199-ctrl-s1337-prefill,ax199-ctrl-s2027-prefill,ax199-ctrl-s31337-prefill

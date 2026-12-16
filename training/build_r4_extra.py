@@ -6,7 +6,8 @@
 Новые r4-строки восстанавливают долю и приор находок; содержимое — то же семейство, что aug2/carve-out, с другими индексами.
 Защита от утечки — clean_split (точное совпадение промптов с carve-out).
 
-  python3 training/build_r4_extra.py [--n-lint 120] [--n-registry 120] [--seed 20261216]
+  python3 training/build_r4_extra.py  # дефолты = manifest_r4_extra.json (v2): --n-lint 11 --n-registry 120 --n-lint-rich 300 --seed 20261216 (sha 4b01852d…)
+  python3 training/build_r4_extra.py [--n-lint 11] [--n-registry 120] [--seed 20261216]
 """
 from __future__ import annotations
 
@@ -87,7 +88,7 @@ def r4_lint_rich(rnd: random.Random, i: int) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-lint-rich", type=int, default=300)
-    ap.add_argument("--n-lint", type=int, default=120)
+    ap.add_argument("--n-lint", type=int, default=11)  # = manifest_r4_extra.json by_kind.lint=11 (v2: 11+120+300=431)
     ap.add_argument("--n-registry", type=int, default=120)
     ap.add_argument("--seed", type=int, default=20261216)
     a = ap.parse_args()

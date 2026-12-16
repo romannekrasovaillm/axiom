@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-AXIOM = Path("/home/roman/axiom")
+AXIOM = Path(os.environ.get("AXIOM_DIR", "/home/roman/axiom"))
 sys.path.insert(0, str(AXIOM))
 sys.path.insert(0, str(ROOT / "evals/archspine-sim/v1"))
 

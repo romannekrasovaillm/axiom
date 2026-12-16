@@ -128,6 +128,12 @@ python3 scripts/router_pin_check.py
   бюджета 3 с не выполняется; рабочий профиль — GPU (RTX 4080 / GB10) с
   `LD_LIBRARY_PATH` из miniconda nvidia-библиотек. Честные числа и хосты — в
   `router_latency.json` / `router_latency_gb10.json`.
+- Стабильность сервиса (`training/results/router_service_stability.md`):
+  100 последовательных HTTP-вызовов, 0 ошибок; p50 513.6 / p95 835.8 / p99
+  942.4 мс (max 955.3, loadavg 16.3); клиентский таймаут 50 мс → `ModelTimeout`
+  за 51.1 мс; политика с timeout_ms=50 → `status=unavailable, reason=model_timeout`
+  за 127.6 мс; после таймаута сервис отвечает на следующий запрос (очередь
+  однопоточного сервера).
 - `docs/spec/nfr.md`: добавлены цели/факты по route_request; ECE 0.0522 слегка
   выше цели 0.05, p95 модели на CPU — открытый разрыв (гейт D7 уже провален по
   abstain, hybrid выключен).

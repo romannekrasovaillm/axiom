@@ -42,7 +42,8 @@ TMIX=$(printf '%s\n' "$_recipe" | sed -n 's/^TMIX=//p')
 log "рецепт финала из STATE: extra='${EXTRA:-нет}' lr_schedule='$LRS' think_mix='$TMIX'"
 
 run_one(){  # $1=seed $2=prefix $3=extra $4=baseline-run(без -prefill) $5=out-name
-  local s="$1" pre="$2" ex="$3" base="$4" outn="$5" run="${pre}-s${1}"
+  local s="$1" pre="$2" ex="$3" base="$4" outn="$5"
+  local run="${pre}-s${1}"
   wait_gpu
   log "SFT ckpt1658 seed $s → $run (extra='${ex:-нет}', lr_schedule='$LRS', think_mix='$TMIX')"
   CKPT="$FINAL" EXTRA="$ex" PREFIX="$pre" THINK_MIX="$TMIX" LR_SCHED="$LRS" ./training/run_abstain_seed.sh "$s" >> "$LOG" 2>&1 || { log "запуск $run failed; стоп"; return 1; }

@@ -460,13 +460,20 @@ def render_md(res: dict, meta: dict, name: str) -> str:
     m3 = m["M3_measured_A_recall"]
     lines.append(f"- **M3 (измеренная часть)** {'PASS' if m3['passed'] else 'FAIL'}: A recall павших проверок={m3['A_recall']:.4f} (≥0.75); "
                  f"не измеримо в bench: {', '.join(m3['not_measured'])}")
+    bench_ver = meta.get("version")
+    if bench_ver:
+        e_note = ("- E-01..E-10: `meta.version=%s`; `expected.affected` — полный набор `spine model impact --json` "
+                  "(68 сущностей, без усечения до 15). Прежний bench `archspine_bench.v39c7853f.json` "
+                  "(sha256 `39c7853f…`) сохранён как есть." % bench_ver)
+    else:
+        e_note = ("- E-01..E-10: `expected.affected` обрезан до 15 (`build_archspine_bench.py: affected[:15]`), тогда как "
+                  "`spine model impact --json` возвращает 68 сущностей; чекер `min_jaccard=0.6` наказывает полный корректный "
+                  "ответ (J=15/68=0.221 — 0/10 у rules-baseline). Требуется решение по expected/чекеру (вне training/**).")
     lines += ["", "## Дефекты bench, учтённые раннером (изменения в docs/plans вне границ training/**)", "",
               "- G-01..G-10: `expected.file` содержит префикс `docs/plans/` (артефакт запуска build из docs/plans); "
               "раннер нормализует ожидаемый путь, если без префикса файл существует.",
               "- C-01..C-12: `min_match=2` при `|expected.related|=1` у 8 задач; раннер зажимает порог до `|expected|`.",
-              "- E-01..E-10: `expected.affected` обрезан до 15 (`build_archspine_bench.py: affected[:15]`), тогда как "
-              "`spine model impact --json` возвращает 68 сущностей; чекер `min_jaccard=0.6` наказывает полный корректный "
-              "ответ (J=15/68=0.221 — 0/10 у rules-baseline). Требуется решение по expected/чекеру (вне training/**).", "",
+              e_note, "",
               "## По задачам", "", "| id | семейство | ok | деталь |", "|---|---|---|---|"]
     for it in res["items"]:
         det = it["detail"]

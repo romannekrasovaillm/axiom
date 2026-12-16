@@ -7,6 +7,8 @@ configs/router.yaml, закрытый каталог grammar-mcp-0.8.31.json, п
 
 from __future__ import annotations
 
+import os
+
 import sys
 from pathlib import Path
 from typing import Any
@@ -53,7 +55,9 @@ def route_request(ctx: ToolContext) -> ToolResult:
         fallback_root = Path(__file__).resolve().parents[5]
         if (fallback_root / "configs" / "router.yaml").is_file():
             repo_root = fallback_root
-    config_path = repo_root / "configs" / "router.yaml"
+    config_path = Path(os.environ.get("JEV_ROUTER_CONFIG") or (repo_root / "configs" / "router.yaml")).expanduser()
+    if not config_path.is_absolute():
+        config_path = repo_root / config_path
     try:
         cfg = mods["load_config"](config_path, repo_root=repo_root)
         catalog = mods["load_catalog"](repo_root=repo_root)

@@ -19,7 +19,9 @@ from .base import ModelBackend, ModelInfo, ModelOutput, ModelUnavailable
 class RouterBackend(ModelBackend):
     def __init__(self, repo_root: str | Path):
         root = Path(repo_root).expanduser().resolve()
-        cfg_path = root / "configs" / "router.yaml"
+        cfg_path = Path(os.environ.get("JEV_ROUTER_CONFIG") or (root / "configs" / "router.yaml")).expanduser()
+        if not cfg_path.is_absolute():
+            cfg_path = root / cfg_path
         try:
             sys_path = root / "packages" / "archspine-router" / "src"
             import sys

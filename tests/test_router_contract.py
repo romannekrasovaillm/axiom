@@ -119,6 +119,17 @@ def test_route_request_registered_and_validated_in_mcp_server():
         stub_model=True,
         specs_dir=SPECS_DIR,
     )
+    # Герметичность: тест не зависит от запущенного HTTP-сервиса модели —
+    # временный конфиг mode=rules (откат флагом), контракт/provenance проверяются те же.
+    import tempfile
+    tmpdir = tempfile.TemporaryDirectory()
+    old_cfg_env = os.environ.get("JEV_ROUTER_CONFIG")
+    rules_cfg = Path(tmpdir.name) / "router-rules.yaml"
+    rules_cfg.write_text(
+        (ROOT / "configs" / "router.yaml").read_text(encoding="utf-8").replace("mode: hybrid", "mode: rules", 1),
+        encoding="utf-8",
+    )
+    os.environ["JEV_ROUTER_CONFIG"] = str(rules_cfg)
     server = ArchServer(config)
     try:
         outcome = server.call_tool(
@@ -181,6 +192,11 @@ def test_route_request_registered_and_validated_in_mcp_server():
         assert bad_version.is_error
         assert bad_version.error_code == "invalid_input"
     finally:
+        if old_cfg_env is None:
+            os.environ.pop("JEV_ROUTER_CONFIG", None)
+        else:
+            os.environ["JEV_ROUTER_CONFIG"] = old_cfg_env
+        tmpdir.cleanup()
         if existed_before:
             log_path.write_text(previous, encoding="utf-8")
         elif log_path.exists():

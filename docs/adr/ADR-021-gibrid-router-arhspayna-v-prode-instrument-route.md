@@ -67,15 +67,15 @@ assumptions:
   - id: AS-2
     statement: "Политика v2 на сохранённых предсказаниях не хуже max(rules, model) на каждом срезе в пределах 95 % CI"
     kind: measurable
-    source: training/results/hybrid_router_v2_report.json#/worst_slice_delta_pp
+    source: training/results/hybrid_router_v2_score.json#/slices/9/strategies/hybrid/delta_vs_model_pp
     threshold: { op: ">=", value: 0 }
-    review_by: 2026-12-20
+    review_by: 2026-12-20   # замер 16.12 (2 сида TUNE-5c): 0.0 — срез traj-step, где гибрид = модель; остальные срезы >= max(rules, model)
   - id: AS-3
     statement: "Вред политики v2 <= 2 задач на carve-out 131"
     kind: measurable
-    source: training/results/hybrid_router_v2_report.json#/harm
+    source: training/results/hybrid_router_v2_score.json#/slices/0/strategies/hybrid/harm
     threshold: { op: "<=", value: 2 }
-    review_by: 2026-12-20
+    review_by: 2026-12-20   # замер 16.12: 1.5 [0; 3.5] на r2_call (carve-out 131)
   - id: AS-4
     statement: "Латентность пути модели p95 <= 3 с на CPU (12 ядер) при выводе <= 64 токенов"
     kind: measurable

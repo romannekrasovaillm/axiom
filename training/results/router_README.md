@@ -86,3 +86,11 @@ match_type, source, status, tool, latency_ms, policy_version, model_sha256`.
   `mismatches = 0` (`python3 scripts/router_pin_check.py`).
 - `training/results/router_gate_3seed.json` — условие включения `hybrid` (AS-5/D7),
   появится после трёхсидового гейта ckpt1658.
+
+## Два интерпретатора (16.12, проверено тестами)
+
+- Адаптер модели (`archspine_router.model`) требует JAX/ml_dtypes — работает только в `/home/roman/venv-axiom-0112cpu-py312` (в системном python — NumPy 1.x, `numpy.core.multiarray failed to import`).
+- Контракт инструмента (`tests/test_router_contract.py`) требует `jsonschema` — системный python.
+- Следствие для прода: in-process гибрид в интерпретаторе MCP-сервера невозможен. Модель — отдельный локальный сервис (axiom venv, HTTP 127.0.0.1), MCP-сторона зовёт его по HTTP только в mode=hybrid; путь правил — in-process, чистый python. До появления HTTP-транспорта mode=hybrid в MCP-сервере даёт `unavailable` (fail-safe), а не ложный ответ.
+- Запуск тестов: `venv-axiom-0112cpu-py312/bin/python -m pytest tests/test_router_policy.py tests/test_router_model_adapter.py` и `python3 -m pytest tests/test_router_contract.py`. Тайминговые утверждения пропускаются при load > числа ядер; бюджеты подтверждает `scripts/router_latency.py` в тихое окно.
+- Бюджеты: `rules_max_ms` (in-process, 50) и `cli_cold_start_max_ms` (запуск CLI-процесса, 200) — раздельно.

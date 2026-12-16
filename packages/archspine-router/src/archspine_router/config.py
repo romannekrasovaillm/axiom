@@ -19,13 +19,13 @@ ALLOWED_KEYS: dict[str, tuple[str, ...]] = {
     "router": ("mode", "policy_version", "gate_path"),
     "model": ("path", "sha256", "axiom_path", "axiom_commit", "timeout_ms", "max_new_tokens",
               "tokenizer_path", "prefill"),
-    "budgets": ("rules_max_ms", "model_p95_max_ms"),
+    "budgets": ("rules_max_ms", "model_p95_max_ms", "cli_cold_start_max_ms"),
 }
 TOP_LEVEL_KEYS = ("router", "model", "budgets", "log_path")
 REQUIRED_KEYS: dict[str, tuple[str, ...]] = {
     "router": ("mode",),
     "model": ("path", "sha256", "axiom_path", "axiom_commit", "timeout_ms", "max_new_tokens"),
-    "budgets": ("rules_max_ms", "model_p95_max_ms"),
+    "budgets": ("rules_max_ms", "model_p95_max_ms", "cli_cold_start_max_ms"),
 }
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
@@ -154,6 +154,7 @@ class RouterConfig:
         prefill: str = DEFAULT_PREFILL,
         rules_max_ms: float = 50.0,
         model_p95_max_ms: float = 3000.0,
+        cli_cold_start_max_ms: float = 200.0,
         log_path: str = "training/results/router_requests.jsonl",
         raw: dict[str, Any] | None = None,
     ):
@@ -172,6 +173,7 @@ class RouterConfig:
         self.prefill = prefill
         self.rules_max_ms = rules_max_ms
         self.model_p95_max_ms = model_p95_max_ms
+        self.cli_cold_start_max_ms = cli_cold_start_max_ms
         self.log_path = log_path
         self.raw = raw if raw is not None else {}
 
@@ -269,7 +271,7 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
     if not isinstance(prefill, str):
         raise ConfigError("model.prefill: ожидается строка")
 
-    for bkey in ("rules_max_ms", "model_p95_max_ms"):
+    for bkey in ("rules_max_ms", "model_p95_max_ms", "cli_cold_start_max_ms"):
         bval = budgets[bkey]
         if isinstance(bval, bool) or not isinstance(bval, (int, float)) or bval <= 0:
             raise ConfigError(f"budgets.{bkey}: ожидается положительное число")
@@ -294,6 +296,7 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
         prefill=prefill,
         rules_max_ms=float(budgets["rules_max_ms"]),
         model_p95_max_ms=float(budgets["model_p95_max_ms"]),
+        cli_cold_start_max_ms=float(budgets.get("cli_cold_start_max_ms", 200.0)),
         log_path=log_path,
         raw=data,
     )

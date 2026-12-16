@@ -1,0 +1,75 @@
+{
+ "generated_at": "2026-12-16T14:04:20+00:00",
+ "host": "spark-44c3",
+ "platform": "Linux-6.17.0-1029-nvidia-aarch64-with-glibc2.39",
+ "cpu_count": 20,
+ "loadavg": [
+  0.62890625,
+  1.33984375,
+  1.291015625
+ ],
+ "config": "/home/roman/gb10-shared/jev-slm-artifacts/router-gb10-latency.yaml",
+ "n_prompts": 24,
+ "rules": {
+  "n": 24,
+  "p50_ms": 1.981,
+  "p95_ms": 2.743,
+  "mean_ms": 2.153,
+  "max_ms": 5.726,
+  "method": "RouterPolicy(mode=rules).route (in-process, локальные правила)"
+ },
+ "model": {
+  "n": 24,
+  "p50_ms": 967.854,
+  "p95_ms": 1018.229,
+  "mean_ms": 944.996,
+  "max_ms": 1019.111,
+  "measured": true,
+  "method": "hybrid_policy_http_model",
+  "transport": "http",
+  "endpoint": "http://127.0.0.1:8791/generate",
+  "model_path": "/home/roman/gb10-shared/jev-slm-artifacts/ax199-final-s1337.pkl",
+  "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+  "axiom_commit": "c4e5cad8",
+  "note": "",
+  "error": null,
+  "health": {
+   "status": "ok",
+   "loaded": true,
+   "artifact_available": true,
+   "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+   "axiom_commit": "c4e5cad8",
+   "axiom_path": "/home/roman/gb10-shared/jev-slm-artifacts/axiom-pinned",
+   "load_error": null
+  },
+  "warmup_calls": 1,
+  "warmup_ms": 963.118,
+  "statuses": {
+   "ok": 20,
+   "abstain": 4
+  },
+  "success_calls": 24,
+  "failure_calls": 0,
+  "timeout_calls": 0,
+  "unavailable_reasons": [],
+  "max_new_tokens": 128,
+  "timeout_ms_budget": 3000
+ },
+ "rules_p50_ms": 1.981,
+ "rules_p95_ms": 2.743,
+ "model_p50_ms": 967.854,
+ "model_p95_ms": 1018.229,
+ "budgets": {
+  "rules_max_ms": 50.0,
+  "model_p95_max_ms": 3000.0
+ },
+ "within_budget": {
+  "rules_p95": true,
+  "rules_p50": true,
+  "model_p95": true
+ },
+ "notes": [
+  "Бюджет правил <= 50 мс (ADR-021 D6) проверяется по p50/p95 пути правил.",
+  "Бюджет модели p95 <= 3 с проверяется по реальному артефакту и настроенному транспорту; мок-адаптер не используется."
+ ]
+}

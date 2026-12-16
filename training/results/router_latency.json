@@ -1,31 +1,64 @@
 {
- "generated_at": "2026-12-16T07:22:39+00:00",
+ "generated_at": "2026-12-16T14:18:08+00:00",
+ "host": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "cpu_count": 12,
+ "loadavg": [
+  12.763671875,
+  41.375,
+  47.0048828125
+ ],
+ "config": "configs/router.yaml",
  "n_prompts": 24,
  "rules": {
   "n": 24,
-  "p50_ms": 0.29,
-  "p95_ms": 0.354,
-  "mean_ms": 0.5,
-  "max_ms": 5.716,
-  "method": "RouterPolicy(mode=rules).route (локальные правила)"
+  "p50_ms": 3.969,
+  "p95_ms": 5.638,
+  "mean_ms": 4.432,
+  "max_ms": 13.698,
+  "method": "RouterPolicy(mode=rules).route (in-process, локальные правила)"
  },
  "model": {
   "n": 24,
-  "p50_ms": 0.438,
-  "p95_ms": 0.807,
-  "mean_ms": 0.836,
-  "max_ms": 9.753,
-  "measured": false,
-  "method": "hybrid_policy_mock_model (real pkl/Axiom отсутствуют в worktree, AD-7)",
-  "note": "реальный артефакт вне git и не смонтирован в этом worktree; измерена латентность маршрута hybrid с мок-адаптером (без инференса)",
-  "real_model_available": false,
-  "saved_run_estimate_ms": 406.9,
-  "saved_run_source": "training/runs/ax199-abstain-s1337-t5c-prefill-thinkeval.json"
+  "p50_ms": 640.352,
+  "p95_ms": 716.534,
+  "mean_ms": 637.349,
+  "max_ms": 828.301,
+  "measured": true,
+  "method": "hybrid_policy_http_model",
+  "transport": "http",
+  "endpoint": "http://127.0.0.1:8793/generate",
+  "model_path": "training/runs/ax199-final-s1337.pkl",
+  "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+  "axiom_commit": "c4e5cad8",
+  "note": "",
+  "error": null,
+  "health": {
+   "status": "ok",
+   "loaded": true,
+   "artifact_available": true,
+   "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+   "axiom_commit": "c4e5cad8",
+   "axiom_path": "/home/roman/axiom",
+   "load_error": null
+  },
+  "warmup_calls": 1,
+  "warmup_ms": 664.265,
+  "statuses": {
+   "ok": 20,
+   "abstain": 4
+  },
+  "success_calls": 24,
+  "failure_calls": 0,
+  "timeout_calls": 0,
+  "unavailable_reasons": [],
+  "max_new_tokens": 128,
+  "timeout_ms_budget": 3000
  },
- "rules_p50_ms": 0.29,
- "rules_p95_ms": 0.354,
- "model_p50_ms": 0.438,
- "model_p95_ms": 0.807,
+ "rules_p50_ms": 3.969,
+ "rules_p95_ms": 5.638,
+ "model_p50_ms": 640.352,
+ "model_p95_ms": 716.534,
  "budgets": {
   "rules_max_ms": 50.0,
   "model_p95_max_ms": 3000.0
@@ -33,10 +66,10 @@
  "within_budget": {
   "rules_p95": true,
   "rules_p50": true,
-  "model_p95": null
+  "model_p95": true
  },
  "notes": [
   "Бюджет правил <= 50 мс (ADR-021 D6) проверяется по p50/p95 пути правил.",
-  "Бюджет модели p95 <= 3 с на CPU проверяется только при наличии реального pkl/Axiom."
+  "Бюджет модели p95 <= 3 с проверяется по реальному артефакту и настроенному транспорту; мок-адаптер не используется."
  ]
 }

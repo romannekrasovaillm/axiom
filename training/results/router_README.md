@@ -96,9 +96,14 @@ python3 scripts/router_calibrate.py --data training/data/router_calib_v11dev.jso
 - Выбраны θ=**0.5** (confidence) и θ_noul=**0.5** (noul) по сетке F1; политика
   читает их из артефакта (при совпадении `model.sha256`) и отдаёт
   `threshold_source: calibrated`, иначе `pending_calibration`.
-- Замер калибровки на GB10 (HTTP-сервис, реальный артефакт): p50 **2942.5 мс**,
-  p95 **3258.7 мс**, max 3297.1 мс (n=39, `max_new_tokens=128`; таймаут замера
-  30 с). Это выше бюджета ADR-021 AS-4 p95 ≤ 3000 мс на CPU/GB10-GPU.
+- Замер калибровки на GB10 (HTTP-сервис, реальный артефакт, jitted forward):
+  p50 **952.0 мс**, p95 **1009.3 мс**, max 1013.3 мс (n=39,
+  `max_new_tokens=128`; таймаут замера 30 с). Официальный замер
+  `scripts/router_latency.py` на GB10 (24 промпта): правила p50 1.981 / p95
+  2.743 мс; модель p50 **967.9** / p95 **1018.2** мс, статусы ok=20,
+  abstain=4, unavailable=0 (`training/results/router_latency_gb10.json`). Бюджет
+  ADR-021 AS-4 p95 ≤ 3000 мс на GB10-GPU выполняется; локальный CPU-профиль —
+  нет (см. ниже).
 
 ## Латентность и NFR
 
@@ -112,12 +117,17 @@ python3 scripts/router_pin_check.py
   реальный путь модели через настроенный транспорт (без мок-адаптера):
   фиксируются host/loadavg, статусы, таймауты, p50/p95, бюджеты; если сервис
   недоступен — `measured=false` и `error`, мок-числа не подставляются.
-- Правила: p95 ≪ 50 мс (in-process); CLI холодный старт — отдельный бюджет
-  `cli_cold_start_max_ms`.
-- Модель на CPU: пошаговый декод (`generate_fast`) memory-bound (~0.5 с/токен
-  на загруженном локальном CPU, один запрос ~88 с) — CPU-профиль бюджета 3 с не
-  выполняется; рабочий профиль — GPU (RTX 4080 / GB10) с `LD_LIBRARY_PATH` из
-  miniconda nvidia-библиотек. Честные числа и хосты — в `router_latency.json`.
+- Целевой стенд RTX 4080 (реальный артефакт, HTTP-сервис, loadavg 12.8,
+  `scripts/router_latency.py`): правила p50 3.969 / p95 **5.638** мс (≤50);
+  модель p50 **640.4** / p95 **716.5** мс (≤3000), статусы ok=20, abstain=4,
+  unavailable=0; калибровочный срез n=39: p50 731.9 / p95 1352.5 мс.
+- GB10 (`router_latency_gb10.json`): правила p95 2.743 мс; модель p50 967.9 /
+  p95 1018.2 мс; калибровка n=39: p50 952.0 / p95 1009.3 мс.
+- Модель на CPU: пошаговый декод (`generate_fast`) memory-bound (~0.4–0.5
+  с/токен на загруженном локальном CPU, один запрос ~88 с) — CPU-профиль
+  бюджета 3 с не выполняется; рабочий профиль — GPU (RTX 4080 / GB10) с
+  `LD_LIBRARY_PATH` из miniconda nvidia-библиотек. Честные числа и хосты — в
+  `router_latency.json` / `router_latency_gb10.json`.
 - `docs/spec/nfr.md`: добавлены цели/факты по route_request; ECE 0.0522 слегка
   выше цели 0.05, p95 модели на CPU — открытый разрыв (гейт D7 уже провален по
   abstain, hybrid выключен).

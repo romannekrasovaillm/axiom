@@ -168,7 +168,9 @@ spine mcp call jev-slm__route_request \
 и добавить новые имена в eager-набор ленивого профиля (как в TUI). Минимальная
 правка — отдельный worktree/ветка `jev-slm/e2e-webui-mcp`
 (`/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`), собственный
-коммит; main-репозиторий и бинарь пользователя не перезаписываются.
+коммит `0a5775ea57a9f83b96e1aac075f7df356355ccbb`; main-репозиторий и бинарь
+пользователя не перезаписываются. Проверено E2E: `training/results/router_e2e_archspine.md`
+(скриншот `router_e2e_archspine.png`, журнал `router_e2e_archspine_session.jsonl`).
 
 E2E-провайдер для браузера (НЕ модель jev-slm, а детерминированный локальный
 OpenAI-совместимый stub main-LLM для прогона агентного цикла):

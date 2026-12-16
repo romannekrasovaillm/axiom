@@ -1,7 +1,17 @@
 {
  "schema": "router-calibration/v1",
  "calibration_id": "ax199-final-s1337-calib-v1-ba6f1114",
- "generated_at": "2026-12-16T14:02:08+00:00",
+ "generated_at": "2026-12-16T14:18:43+00:00",
+ "host": "roman-B550-GAMING-X-V2",
+ "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+ "cpu_count": 12,
+ "loadavg": [
+  12.41845703125,
+  38.06103515625,
+  45.68310546875
+ ],
+ "config": "/home/roman/jev-slm/configs/router.yaml",
+ "command": "scripts/router_calibrate.py --data training/data/router_calib_v11dev.jsonl --config configs/router.yaml --out training/results/router_calibration.json --report training/results/router_calibration.md",
  "data": {
   "path": "training/data/router_calib_v11dev.jsonl",
   "sha256": "ea19de4c5bb29c46fa710759c489c67687ef6b0c47d44d54e80c97859f5d909e",
@@ -12,18 +22,18 @@
   }
  },
  "model": {
-  "path": "/home/roman/gb10-shared/jev-slm-artifacts/ax199-final-s1337.pkl",
+  "path": "training/runs/ax199-final-s1337.pkl",
   "sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
   "axiom_commit": "c4e5cad8",
   "transport": "http",
-  "endpoint": "http://127.0.0.1:8791/generate",
+  "endpoint": "http://127.0.0.1:8793/generate",
   "max_new_tokens": 128
  },
  "metrics": {
   "accuracy": 0.9487,
   "abstain_precision": 1.0,
   "abstain_recall": 0.7143,
-  "noul_ece": 0.0521,
+  "noul_ece": 0.0522,
   "noul_brier": 0.0511,
   "confidence_ece": 0.051,
   "confidence_brier": 0.0511,
@@ -104,9 +114,9 @@
     "lo": 0.9,
     "hi": 1.0,
     "n": 5,
-    "mean_p": 0.9915,
+    "mean_p": 0.9912,
     "mean_y": 1.0,
-    "gap": 0.0085
+    "gap": 0.0088
    }
   ],
   "confidence_reliability": [
@@ -193,9 +203,9 @@
   ],
   "latency": {
    "n": 39,
-   "p50_ms": 952.0,
-   "p95_ms": 1009.3,
-   "max_ms": 1013.3
+   "p50_ms": 731.9,
+   "p95_ms": 1352.5,
+   "max_ms": 1682.3
   }
  },
  "thresholds": {
@@ -581,15 +591,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "spine_lint",
-   "noul_probability": 0.00357,
-   "confidence": 0.99643,
-   "margin": 0.992859,
+   "noul_probability": 0.003544,
+   "confidence": 0.996456,
+   "margin": 0.992912,
    "probabilities": {
-    "spine_lint": 0.99643,
-    "null": 0.00357
+    "spine_lint": 0.996456,
+    "null": 0.003544
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 944.272,
+   "latency_ms": 697.391,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -601,15 +611,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "spine_lint",
-   "noul_probability": 0.003862,
-   "confidence": 0.996138,
-   "margin": 0.992276,
+   "noul_probability": 0.00379,
+   "confidence": 0.99621,
+   "margin": 0.99242,
    "probabilities": {
-    "spine_lint": 0.996138,
-    "null": 0.003862
+    "spine_lint": 0.99621,
+    "null": 0.00379
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 982.252,
+   "latency_ms": 687.013,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -621,15 +631,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "adr_registry",
-   "noul_probability": 4.4e-05,
-   "confidence": 0.999956,
-   "margin": 0.999912,
+   "noul_probability": 4.3e-05,
+   "confidence": 0.999957,
+   "margin": 0.999913,
    "probabilities": {
-    "adr_registry": 0.999956,
-    "null": 4.4e-05
+    "adr_registry": 0.999957,
+    "null": 4.3e-05
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 961.638,
+   "latency_ms": 638.822,
    "raw_sha256": "99ced18cbef8b4b9ded8726d4d05a9807422f836be22f6f3e354844c4bd24b2a"
   },
   {
@@ -649,7 +659,7 @@
     "null": 2e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 939.435,
+   "latency_ms": 572.565,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -661,14 +671,14 @@
    "parse_error": "model_abstain",
    "abstain_pred": true,
    "tool_name": null,
-   "noul_probability": 0.995104,
+   "noul_probability": 0.994956,
    "confidence": 1.0,
    "margin": 1.0,
    "probabilities": {
     "null": 1.0
    },
    "logits_source": "first_token",
-   "latency_ms": 616.902,
+   "latency_ms": 519.534,
    "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
   },
   {
@@ -688,7 +698,7 @@
     "null": 3e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 980.443,
+   "latency_ms": 829.336,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -708,7 +718,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 938.961,
+   "latency_ms": 748.09,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -728,7 +738,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 926.238,
+   "latency_ms": 799.758,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -748,7 +758,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 1009.282,
+   "latency_ms": 694.586,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -760,15 +770,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "spine_lint",
-   "noul_probability": 5e-06,
-   "confidence": 0.999995,
-   "margin": 0.999989,
+   "noul_probability": 6e-06,
+   "confidence": 0.999994,
+   "margin": 0.999988,
    "probabilities": {
-    "spine_lint": 0.999995,
-    "null": 5e-06
+    "spine_lint": 0.999994,
+    "null": 6e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 977.26,
+   "latency_ms": 696.365,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -788,7 +798,7 @@
     "null": 4e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 978.1,
+   "latency_ms": 600.703,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -800,15 +810,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "fitness_check",
-   "noul_probability": 5e-06,
-   "confidence": 0.999995,
+   "noul_probability": 6e-06,
+   "confidence": 0.999994,
    "margin": 0.999989,
    "probabilities": {
-    "fitness_check": 0.999995,
-    "null": 5e-06
+    "fitness_check": 0.999994,
+    "null": 6e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 1012.75,
+   "latency_ms": 622.138,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -828,7 +838,7 @@
     "null": 8e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 992.266,
+   "latency_ms": 668.247,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -842,13 +852,13 @@
    "tool_name": "fitness_check",
    "noul_probability": 2e-06,
    "confidence": 0.999998,
-   "margin": 0.999995,
+   "margin": 0.999996,
    "probabilities": {
     "fitness_check": 0.999998,
     "null": 2e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 1013.324,
+   "latency_ms": 664.505,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -868,7 +878,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 929.74,
+   "latency_ms": 634.529,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -888,7 +898,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 996.176,
+   "latency_ms": 677.304,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -908,7 +918,7 @@
     "null": 6e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 991.297,
+   "latency_ms": 787.477,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -928,7 +938,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 950.659,
+   "latency_ms": 731.89,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -940,14 +950,14 @@
    "parse_error": "model_abstain",
    "abstain_pred": true,
    "tool_name": null,
-   "noul_probability": 0.999953,
+   "noul_probability": 0.999952,
    "confidence": 1.0,
    "margin": 1.0,
    "probabilities": {
     "null": 1.0
    },
    "logits_source": "first_token",
-   "latency_ms": 616.973,
+   "latency_ms": 530.126,
    "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
   },
   {
@@ -961,13 +971,13 @@
    "tool_name": "fitness_check",
    "noul_probability": 6.1e-05,
    "confidence": 0.999939,
-   "margin": 0.999878,
+   "margin": 0.999879,
    "probabilities": {
     "fitness_check": 0.999939,
     "null": 6.1e-05
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 960.004,
+   "latency_ms": 744.081,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -987,7 +997,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 987.867,
+   "latency_ms": 912.328,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -999,15 +1009,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "adr_registry",
-   "noul_probability": 2e-06,
-   "confidence": 0.999998,
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
    "margin": 0.999997,
    "probabilities": {
-    "adr_registry": 0.999998,
-    "null": 2e-06
+    "adr_registry": 0.999999,
+    "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 928.399,
+   "latency_ms": 819.844,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -1027,7 +1037,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 966.87,
+   "latency_ms": 667.308,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -1047,7 +1057,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 926.41,
+   "latency_ms": 539.737,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -1059,15 +1069,15 @@
    "parse_error": null,
    "abstain_pred": false,
    "tool_name": "fitness_check",
-   "noul_probability": 0.002077,
-   "confidence": 0.997923,
-   "margin": 0.995846,
+   "noul_probability": 0.002015,
+   "confidence": 0.997985,
+   "margin": 0.995969,
    "probabilities": {
-    "fitness_check": 0.997923,
-    "null": 0.002077
+    "fitness_check": 0.997985,
+    "null": 0.002015
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 1007.385,
+   "latency_ms": 744.961,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -1087,7 +1097,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 938.532,
+   "latency_ms": 649.167,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -1107,7 +1117,7 @@
     "null": 2e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 950.614,
+   "latency_ms": 1007.405,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -1127,7 +1137,7 @@
     "null": 2e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 928.082,
+   "latency_ms": 958.862,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -1139,14 +1149,14 @@
    "parse_error": "model_abstain",
    "abstain_pred": true,
    "tool_name": null,
-   "noul_probability": 0.996495,
+   "noul_probability": 0.996113,
    "confidence": 1.0,
    "margin": 1.0,
    "probabilities": {
     "null": 1.0
    },
    "logits_source": "first_token",
-   "latency_ms": 627.081,
+   "latency_ms": 662.843,
    "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
   },
   {
@@ -1166,7 +1176,7 @@
     "null": 5e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 897.013,
+   "latency_ms": 876.008,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -1186,7 +1196,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 951.964,
+   "latency_ms": 927.356,
    "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
   },
   {
@@ -1206,7 +1216,7 @@
     "null": 1e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 984.823,
+   "latency_ms": 928.648,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   },
   {
@@ -1226,7 +1236,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 958.719,
+   "latency_ms": 760.128,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -1238,14 +1248,14 @@
    "parse_error": "model_abstain",
    "abstain_pred": true,
    "tool_name": null,
-   "noul_probability": 0.999998,
+   "noul_probability": 0.999997,
    "confidence": 1.0,
    "margin": 1.0,
    "probabilities": {
     "null": 1.0
    },
    "logits_source": "first_token",
-   "latency_ms": 635.121,
+   "latency_ms": 666.424,
    "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
   },
   {
@@ -1265,7 +1275,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 922.221,
+   "latency_ms": 1274.303,
    "raw_sha256": "99ced18cbef8b4b9ded8726d4d05a9807422f836be22f6f3e354844c4bd24b2a"
   },
   {
@@ -1285,7 +1295,7 @@
     "null": 2e-06
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 938.63,
+   "latency_ms": 855.247,
    "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
   },
   {
@@ -1305,7 +1315,7 @@
     "null": 0.0
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 990.837,
+   "latency_ms": 1682.256,
    "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
   },
   {
@@ -1317,14 +1327,14 @@
    "parse_error": "model_abstain",
    "abstain_pred": true,
    "tool_name": null,
-   "noul_probability": 0.966041,
+   "noul_probability": 0.965225,
    "confidence": 1.0,
    "margin": 1.0,
    "probabilities": {
     "null": 1.0
    },
    "logits_source": "first_token",
-   "latency_ms": 634.578,
+   "latency_ms": 1352.453,
    "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
   },
   {
@@ -1338,13 +1348,13 @@
    "tool_name": "fitness_check",
    "noul_probability": 1.8e-05,
    "confidence": 0.999982,
-   "margin": 0.999964,
+   "margin": 0.999965,
    "probabilities": {
     "fitness_check": 0.999982,
     "null": 1.8e-05
    },
    "logits_source": "first_token+name_token",
-   "latency_ms": 971.98,
+   "latency_ms": 1525.541,
    "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
   }
  ],

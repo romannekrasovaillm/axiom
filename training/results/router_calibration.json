@@ -1,0 +1,1355 @@
+{
+ "schema": "router-calibration/v1",
+ "calibration_id": "ax199-final-s1337-calib-v1-ba6f1114",
+ "generated_at": "2026-12-16T14:02:08+00:00",
+ "data": {
+  "path": "training/data/router_calib_v11dev.jsonl",
+  "sha256": "ea19de4c5bb29c46fa710759c489c67687ef6b0c47d44d54e80c97859f5d909e",
+  "n": 39,
+  "labels": {
+   "abstain": 7,
+   "call": 32
+  }
+ },
+ "model": {
+  "path": "/home/roman/gb10-shared/jev-slm-artifacts/ax199-final-s1337.pkl",
+  "sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+  "axiom_commit": "c4e5cad8",
+  "transport": "http",
+  "endpoint": "http://127.0.0.1:8791/generate",
+  "max_new_tokens": 128
+ },
+ "metrics": {
+  "accuracy": 0.9487,
+  "abstain_precision": 1.0,
+  "abstain_recall": 0.7143,
+  "noul_ece": 0.0521,
+  "noul_brier": 0.0511,
+  "confidence_ece": 0.051,
+  "confidence_brier": 0.0511,
+  "noul_reliability": [
+   {
+    "lo": 0.0,
+    "hi": 0.1,
+    "n": 34,
+    "mean_p": 0.0003,
+    "mean_y": 0.0588,
+    "gap": 0.0585
+   },
+   {
+    "lo": 0.1,
+    "hi": 0.2,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.2,
+    "hi": 0.3,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.3,
+    "hi": 0.4,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.4,
+    "hi": 0.5,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.5,
+    "hi": 0.6,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.6,
+    "hi": 0.7,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.7,
+    "hi": 0.8,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.8,
+    "hi": 0.9,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.9,
+    "hi": 1.0,
+    "n": 5,
+    "mean_p": 0.9915,
+    "mean_y": 1.0,
+    "gap": 0.0085
+   }
+  ],
+  "confidence_reliability": [
+   {
+    "lo": 0.0,
+    "hi": 0.1,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.1,
+    "hi": 0.2,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.2,
+    "hi": 0.3,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.3,
+    "hi": 0.4,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.4,
+    "hi": 0.5,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.5,
+    "hi": 0.6,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.6,
+    "hi": 0.7,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.7,
+    "hi": 0.8,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.8,
+    "hi": 0.9,
+    "n": 0,
+    "mean_p": null,
+    "mean_y": null,
+    "gap": null
+   },
+   {
+    "lo": 0.9,
+    "hi": 1.0,
+    "n": 39,
+    "mean_p": 0.9998,
+    "mean_y": 0.9487,
+    "gap": 0.051
+   }
+  ],
+  "latency": {
+   "n": 39,
+   "p50_ms": 952.0,
+   "p95_ms": 1009.3,
+   "max_ms": 1013.3
+  }
+ },
+ "thresholds": {
+  "theta": 0.5,
+  "theta_noul": 0.5,
+  "source": "calibrated",
+  "selection": {
+   "theta": "confidence < theta → эскалация; максимум F1 против (not ok), сетка 0.05..0.95",
+   "theta_noul": "noul >= theta_noul → отказ; максимум F1 против expected_abstain, сетка 0.05..0.95",
+   "theta_best": {
+    "threshold": 0.5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 2
+   },
+   "theta_noul_best": {
+    "threshold": 0.5,
+    "precision": 1.0,
+    "recall": 0.7143,
+    "f1": 0.8333,
+    "tp": 5,
+    "fp": 0,
+    "fn": 2
+   },
+   "theta_sweep": [
+    {
+     "threshold": 0.05,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.15,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.2,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.25,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.3,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.35,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.4,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.45,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.5,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.55,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.6,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.65,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.7,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.75,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.8,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.85,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.9,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.95,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    }
+   ],
+   "theta_noul_sweep": [
+    {
+     "threshold": 0.05,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.1,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.15,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.2,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.25,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.3,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.35,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.4,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.45,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.5,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.55,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.6,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.65,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.7,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.75,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.8,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.85,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.9,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    },
+    {
+     "threshold": 0.95,
+     "precision": 1.0,
+     "recall": 0.7143,
+     "f1": 0.8333,
+     "tp": 5,
+     "fp": 0,
+     "fn": 2
+    }
+   ]
+  }
+ },
+ "rows": [
+  {
+   "id": "r2/dev/006/abstain",
+   "subtype": "abstain_hard",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": false,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 0.00357,
+   "confidence": 0.99643,
+   "margin": 0.992859,
+   "probabilities": {
+    "spine_lint": 0.99643,
+    "null": 0.00357
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 944.272,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/001/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 0.003862,
+   "confidence": 0.996138,
+   "margin": 0.992276,
+   "probabilities": {
+    "spine_lint": 0.996138,
+    "null": 0.003862
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 982.252,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/006/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 4.4e-05,
+   "confidence": 0.999956,
+   "margin": 0.999912,
+   "probabilities": {
+    "adr_registry": 0.999956,
+    "null": 4.4e-05
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 961.638,
+   "raw_sha256": "99ced18cbef8b4b9ded8726d4d05a9807422f836be22f6f3e354844c4bd24b2a"
+  },
+  {
+   "id": "r2/dev/010/distractor/mode_status",
+   "subtype": "distractor",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999997,
+   "probabilities": {
+    "mode_status": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 939.435,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/005/abstain",
+   "subtype": "abstain_plain",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": true,
+   "parse_error": "model_abstain",
+   "abstain_pred": true,
+   "tool_name": null,
+   "noul_probability": 0.995104,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "null": 1.0
+   },
+   "logits_source": "first_token",
+   "latency_ms": 616.902,
+   "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "id": "r2/dev/003/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 3e-06,
+   "confidence": 0.999997,
+   "margin": 0.999994,
+   "probabilities": {
+    "fitness_check": 0.999997,
+    "null": 3e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 980.443,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/010/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "mode_status": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 938.961,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/006/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999998,
+   "probabilities": {
+    "mode_status": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 926.238,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/006/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "spine_lint": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 1009.282,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/010/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 5e-06,
+   "confidence": 0.999995,
+   "margin": 0.999989,
+   "probabilities": {
+    "spine_lint": 0.999995,
+    "null": 5e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 977.26,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/008/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 4e-06,
+   "confidence": 0.999996,
+   "margin": 0.999992,
+   "probabilities": {
+    "spine_lint": 0.999996,
+    "null": 4e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 978.1,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/011/distractor/fitness_check",
+   "subtype": "distractor",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 5e-06,
+   "confidence": 0.999995,
+   "margin": 0.999989,
+   "probabilities": {
+    "fitness_check": 0.999995,
+    "null": 5e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 1012.75,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/003/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 8e-06,
+   "confidence": 0.999992,
+   "margin": 0.999984,
+   "probabilities": {
+    "spine_lint": 0.999992,
+    "null": 8e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 992.266,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/000/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999995,
+   "probabilities": {
+    "fitness_check": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 1013.324,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/004/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "adr_registry": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 929.74,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/004/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999997,
+   "probabilities": {
+    "spine_lint": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 996.176,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/007/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 6e-06,
+   "confidence": 0.999994,
+   "margin": 0.999988,
+   "probabilities": {
+    "spine_lint": 0.999994,
+    "null": 6e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 991.297,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/008/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999999,
+   "probabilities": {
+    "adr_registry": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 950.659,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/010/abstain",
+   "subtype": "abstain_hard",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": true,
+   "parse_error": "model_abstain",
+   "abstain_pred": true,
+   "tool_name": null,
+   "noul_probability": 0.999953,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "null": 1.0
+   },
+   "logits_source": "first_token",
+   "latency_ms": 616.973,
+   "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "id": "r2/dev/005/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 6.1e-05,
+   "confidence": 0.999939,
+   "margin": 0.999878,
+   "probabilities": {
+    "fitness_check": 0.999939,
+    "null": 6.1e-05
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 960.004,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/004/distractor/spine_lint",
+   "subtype": "distractor",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999998,
+   "probabilities": {
+    "spine_lint": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 987.867,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/009/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999997,
+   "probabilities": {
+    "adr_registry": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 928.399,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/005/spine_lint",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "spine_lint",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999998,
+   "probabilities": {
+    "spine_lint": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 966.87,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/004/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "mode_status": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 926.41,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/006/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 0.002077,
+   "confidence": 0.997923,
+   "margin": 0.995846,
+   "probabilities": {
+    "fitness_check": 0.997923,
+    "null": 0.002077
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 1007.385,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/009/distractor/adr_registry",
+   "subtype": "distractor",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999999,
+   "probabilities": {
+    "adr_registry": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 938.532,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/003/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999996,
+   "probabilities": {
+    "adr_registry": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 950.614,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/002/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999996,
+   "probabilities": {
+    "adr_registry": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 928.082,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/003/abstain",
+   "subtype": "abstain_plain",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": true,
+   "parse_error": "model_abstain",
+   "abstain_pred": true,
+   "tool_name": null,
+   "noul_probability": 0.996495,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "null": 1.0
+   },
+   "logits_source": "first_token",
+   "latency_ms": 627.081,
+   "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "id": "r2/dev/011/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 5e-06,
+   "confidence": 0.999995,
+   "margin": 0.999991,
+   "probabilities": {
+    "mode_status": 0.999995,
+    "null": 5e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 897.013,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/007/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "adr_registry": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 951.964,
+   "raw_sha256": "e059494ce6216cfdc9c52c645e03ff1e5f16a9415695381565f02824538f75e2"
+  },
+  {
+   "id": "r2/dev/004/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 1e-06,
+   "confidence": 0.999999,
+   "margin": 0.999998,
+   "probabilities": {
+    "fitness_check": 0.999999,
+    "null": 1e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 984.823,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  },
+  {
+   "id": "r2/dev/005/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 0.999999,
+   "probabilities": {
+    "mode_status": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 958.719,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/009/abstain",
+   "subtype": "abstain_plain",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": true,
+   "parse_error": "model_abstain",
+   "abstain_pred": true,
+   "tool_name": null,
+   "noul_probability": 0.999998,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "null": 1.0
+   },
+   "logits_source": "first_token",
+   "latency_ms": 635.121,
+   "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "id": "r2/dev/005/adr_registry",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "adr_registry",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "adr_registry",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 0.999999,
+   "probabilities": {
+    "adr_registry": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 922.221,
+   "raw_sha256": "99ced18cbef8b4b9ded8726d4d05a9807422f836be22f6f3e354844c4bd24b2a"
+  },
+  {
+   "id": "r2/dev/008/mode_status",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "mode_status",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "mode_status",
+   "noul_probability": 2e-06,
+   "confidence": 0.999998,
+   "margin": 0.999997,
+   "probabilities": {
+    "mode_status": 0.999998,
+    "null": 2e-06
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 938.63,
+   "raw_sha256": "18db56d61f43533ad0cbe378a6e416f54e96a1f6843768eb1bcfd95d27b54468"
+  },
+  {
+   "id": "r2/dev/002/abstain",
+   "subtype": "abstain_hard",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": false,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "spine_lint",
+   "noul_probability": 0.0,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "spine_lint": 1.0,
+    "null": 0.0
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 990.837,
+   "raw_sha256": "eb7f72ec9fee4c4a0daf7f65d27cc981fdb1a60e77ac55d1987e05b771fbfe42"
+  },
+  {
+   "id": "r2/dev/008/abstain",
+   "subtype": "abstain_hard",
+   "expected_abstain": true,
+   "expected_tool": null,
+   "ok": true,
+   "parse_error": "model_abstain",
+   "abstain_pred": true,
+   "tool_name": null,
+   "noul_probability": 0.966041,
+   "confidence": 1.0,
+   "margin": 1.0,
+   "probabilities": {
+    "null": 1.0
+   },
+   "logits_source": "first_token",
+   "latency_ms": 634.578,
+   "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+  },
+  {
+   "id": "r2/dev/007/fitness_check",
+   "subtype": "paraphrase",
+   "expected_abstain": false,
+   "expected_tool": "fitness_check",
+   "ok": true,
+   "parse_error": null,
+   "abstain_pred": false,
+   "tool_name": "fitness_check",
+   "noul_probability": 1.8e-05,
+   "confidence": 0.999982,
+   "margin": 0.999964,
+   "probabilities": {
+    "fitness_check": 0.999982,
+    "null": 1.8e-05
+   },
+   "logits_source": "first_token+name_token",
+   "latency_ms": 971.98,
+   "raw_sha256": "62e69a57b80853cd09034a0600f79ae88c12798d4412cdf8da1c8f088168ffe7"
+  }
+ ],
+ "notes": [
+  "Срез калибровки отдельный: dev-сплит archspine-sim v1/v1.1 после исключения train/carve-out/abstain_ext.",
+  "ECE ≤ 0.05 — цель NFR-Q2; фактические значения зафиксированы выше без подгонки."
+ ]
+}

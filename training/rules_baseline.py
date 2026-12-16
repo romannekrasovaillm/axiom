@@ -243,14 +243,18 @@ def main() -> int:
     for t in tr:
         subtype.setdefault(t["id"], (t.get("subtype") or t["role"]) if t["role"] != "trajectory" else "traj-step")
     for sl in a.slices.split(","):
-        f = ROOT / "training/data" / {"carveout": "sft_carveout.jsonl", "calib": "dns_calib.jsonl"}[sl]
+        f = ROOT / "training/data" / {
+            "carveout": "sft_carveout.jsonl",
+            "calib": "dns_calib.jsonl",
+            "abstain_ext": "abstain_eval_ext.jsonl",
+        }[sl]
         rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l]
         res = []
         for t in rows:
             raw, mtype = predict_typed(t)
             v = S.verify_dns(t["task"], "null" if raw == "null" else raw) if t["role"] == "decide_next_step" else S.verify(t["task"], raw, grammar, None)
             sid = t["id"].split("#")[0]
-            row = {"id": t["id"], "role": t["role"], "subtype": subtype.get(sid, t["role"]), "ok": v["ok"], "match_type": mtype, "raw": str(raw)[:120]}
+            row = {"id": t["id"], "role": t["role"], "subtype": t.get("subtype") or subtype.get(sid, t["role"]), "ok": v["ok"], "match_type": mtype, "raw": str(raw)[:120]}
             if mtype == "abstain":
                 # корректность отказа (null) для политики v2; тип от метки не зависит
                 vr = S.verify_dns(t["task"], "null") if t["role"] == "decide_next_step" else S.verify(t["task"], "null", grammar, None)

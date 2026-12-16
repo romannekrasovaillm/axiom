@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "jev-slm": {
+      "command": "python3",
+      "args": [
+        "-m",
+        "mcp_server",
+        "--profile",
+        "router",
+        "--repo-root",
+        "/opt/jev-slm"
+      ],
+      "env": {
+        "PYTHONPATH": "/opt/jev-slm/packages/mcp-server/src:/opt/jev-slm/packages/archspine-router/src",
+        "JEV_SLM_ROOT": "/opt/jev-slm"
+      }
+    }
+  }
+}

@@ -302,6 +302,29 @@ def test_cli_rules_mode_fast_and_valid_json():
     assert not any("jax" in line for line in proc.stderr.splitlines())
 
 
+def test_hybrid_model_gets_canonical_r2_prompt_with_catalog():
+    """MCP-путь передаёт только observation: модель обязана получить полный r2-промпт."""
+    with tempfile.TemporaryDirectory() as tmp:
+        gate = _gate_file(Path(tmp), 1)
+        model = CountingModel('{"name": "adr_registry", "arguments": {"path": "."}}')
+        policy = _policy("hybrid", model=model, gate_path=gate)
+        obs = "Проверь ARCHITECTURE-SPINE.md на нарушения"
+        result = policy.route(obs, history=["шаг 1: вызов spine_lint"], log=False)
+        assert result["source"] == "model", result
+        assert len(model.calls) == 1
+        prompt = model.calls[0]["prompt"]
+        assert "Доступные инструменты (закрытый набор" in prompt
+        assert "Формат ответа — строго JSON" in prompt
+        assert "История:\nшаг 1: вызов spine_lint" in prompt
+        assert prompt.endswith("Наблюдение: " + obs)
+        # без истории — тот же канонический префикс и наблюдение
+        model2 = CountingModel('{"name": "adr_registry", "arguments": {"path": "."}}')
+        policy2 = _policy("hybrid", model=model2, gate_path=gate)
+        policy2.route(obs, log=False)
+        assert "Доступные инструменты (закрытый набор" in model2.calls[0]["prompt"]
+        assert model2.calls[0]["prompt"].endswith("Наблюдение: " + obs)
+
+
 def test_http_route_on_loopback():
     policy = build_policy(CONFIG_PATH, repo_root=ROOT, log_override="/tmp/archspine-router-test-http.jsonl")
     server = make_http_server(policy, host="127.0.0.1", port=0)

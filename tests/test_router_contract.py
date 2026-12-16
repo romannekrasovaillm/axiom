@@ -136,7 +136,13 @@ def test_route_request_registered_and_validated_in_mcp_server():
         assert payload["match_type"] in {"prohibited", "explicit", "inferred", "no_match"}
         assert payload["tool"]["name"] == "spine_lint"
         assert payload["readout"] == "logprob"
-        assert payload["thresholds_used"]["source"] == "pending_calibration"
+        # Артефакт калибровки в репозитории относится к текущей модели (sha256 совпадает):
+        # пороги берутся из него; без артефакта/при чужой модели — pending_calibration.
+        assert payload["thresholds_used"]["source"] in {"calibrated", "pending_calibration"}
+        if payload["thresholds_used"]["source"] == "calibrated":
+            assert payload["calibration_id"] and payload["calibration_id"] != "pending_calibration"
+        else:
+            assert payload["calibration_id"] == "pending_calibration"
         errors = validate_provenance(
             payload["provenance"], server.store, server.backend.info.transport_mode
         )

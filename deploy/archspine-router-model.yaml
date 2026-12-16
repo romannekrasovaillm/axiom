@@ -1,0 +1,41 @@
+# Декларативные требования к локальному сервису модели роутера (ADR-021 D6).
+# Проверка: curl http://127.0.0.1:8793/health; замер: scripts/router_latency.py.
+apiVersion: jev-slm/v1
+kind: ArchSpineRouterModelService
+metadata:
+  name: archspine-router-model
+  version: 1.0.0
+  owner: router
+spec:
+  contract: local-http
+  routes:
+    - "GET /health"
+    - "POST /generate"
+  network:
+    bind: "127.0.0.1"
+    port: 8793
+    external_calls: false
+  startup:
+    command: >-
+      python -m archspine_router.model_server --config configs/router.yaml
+      --repo-root <repo> --host 127.0.0.1 --port 8793 --preload
+    environment:
+      - PYTHONPATH=packages/archspine-router/src
+      - JAX_PLATFORMS=cpu
+      - XLA_PYTHON_CLIENT_PREALLOCATE=false
+  pins:
+    model_path: "training/runs/ax199-final-s1337.pkl"
+    model_sha256: "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece"
+    axiom_commit: "c4e5cad8"
+    verified_on_load: true
+  failure_codes:
+    bad_json: 400
+    unknown_route: 404
+    model_timeout: 504
+    model_unavailable: 503
+  fail_safe:
+    client: "ModelTimeout/ModelUnavailable → policy status=unavailable, правила продолжают работать (AD-4)"
+  acceptance:
+    health: "GET /health → status=ok, model_sha256 совпадает с configs/router.yaml"
+    latency: "scripts/router_latency.py → model.measured=true, model.p95_ms <= budgets.model_p95_max_ms"
+    tests: "pytest tests/test_router_model_http.py -q"

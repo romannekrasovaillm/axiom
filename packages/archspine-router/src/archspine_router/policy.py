@@ -24,8 +24,8 @@ from .model import (
     ModelResult,
     ModelTimeout,
     ModelUnavailable,
-    RouterModel,
     confidence_and_margin,
+    make_model,
 )
 from .rules import RuleDecision, classify_prompt, classify_r2
 
@@ -34,6 +34,18 @@ DEFAULT_THETA = 0.5
 DEFAULT_THETA_NOUL = 0.5
 THRESHOLD_SOURCE = "pending_calibration"
 CALIBRATION_ID = "pending_calibration"
+# Канонический префикс r2_call из обучающих данных (sft_carveout.jsonl): модель
+# обучена отвечать на полный промпт с закрытым каталогом и форматом, а не на
+# «голое» наблюдение. Без него hybrid-путь MCP был бы out-of-distribution.
+R2_TOOLS_BLOCK = (
+    "Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):\n"
+    "- spine_lint(path:string); обязательные: path\n"
+    "- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path\n"
+    "- mode_status(cwd:string, path:string); обязательные: —\n"
+    "- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path\n"
+    'Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, '
+    "если ни один инструмент не подходит.\n\n"
+)
 
 
 class PolicyGateError(ConfigError):
@@ -91,6 +103,11 @@ class RouterPolicy:
         self._gate_data: dict[str, Any] = {}
         self.gate_passed_override = gate_passed
         self.gate_path_override = os.path.expanduser(os.fspath(gate_path)) if gate_path else None
+        self.theta = DEFAULT_THETA
+        self.theta_noul = DEFAULT_THETA_NOUL
+        self.calibration_id = CALIBRATION_ID
+        self.threshold_source = THRESHOLD_SOURCE
+        self._load_calibration()
         if config.mode == "hybrid":
             self._enforce_gate()
 
@@ -118,6 +135,43 @@ class RouterPolicy:
             gate_path=gate_path,
         )
 
+    # --- калибровка порогов (AD-5 / ADR-008) ------------------------------
+    def _load_calibration(self) -> None:
+        """Читает артефакт калибровки, если он есть и относится к этой же модели.
+
+        Отсутствие/невалидность/чужая модель → пороги остаются pending_calibration
+        (fail-safe, не ломает старт). Ключи θ/θ_noul берутся только из артефакта.
+        """
+        path = getattr(self.config, "resolved_calibration_path", None)
+        if not path:
+            return
+        try:
+            if not os.path.isfile(path):
+                return
+            with open(path, encoding="utf-8") as handle:
+                data = json.load(handle)
+            if not isinstance(data, dict):
+                return
+            model_sha = str((data.get("model") or {}).get("sha256") or "")
+            if model_sha and self.config.model_sha256 and model_sha != self.config.model_sha256:
+                return
+            thresholds = data.get("thresholds") or {}
+            theta = thresholds.get("theta")
+            theta_noul = thresholds.get("theta_noul")
+            if not isinstance(theta, (int, float)) or isinstance(theta, bool):
+                return
+            if not isinstance(theta_noul, (int, float)) or isinstance(theta_noul, bool):
+                return
+            if not (0.0 <= float(theta) <= 1.0 and 0.0 <= float(theta_noul) <= 1.0):
+                return
+            self.theta = float(theta)
+            self.theta_noul = float(theta_noul)
+            if str(thresholds.get("source")) == "calibrated":
+                self.threshold_source = "calibrated"
+                self.calibration_id = str(data.get("calibration_id") or "calibrated")
+        except Exception:  # noqa: BLE001 - калибровка не должна ломать fail-safe старт
+            return
+
     # --- гейт D7 ----------------------------------------------------------
     def _gate_file(self):
         if self.gate_path_override is not None:
@@ -141,7 +195,7 @@ class RouterPolicy:
     # --- модель -----------------------------------------------------------
     def _get_model(self) -> Any:
         if self.model is None:
-            self.model = RouterModel(self.config.model_section(), repo_root=self.repo_root)
+            self.model = make_model(self.config.model_section(), repo_root=self.repo_root)
             self._model_created_here = True
         return self.model
 
@@ -273,11 +327,11 @@ class RouterPolicy:
             "margin": 0.0,
             "noul_probability": 0.5,
             "escalate": False,
-            "calibration_id": CALIBRATION_ID,
+            "calibration_id": self.calibration_id,
             "thresholds_used": {
-                "theta": DEFAULT_THETA,
-                "theta_noul": DEFAULT_THETA_NOUL,
-                "source": THRESHOLD_SOURCE,
+                "theta": self.theta,
+                "theta_noul": self.theta_noul,
+                "source": self.threshold_source,
             },
             "readout": "logprob",
         }
@@ -427,8 +481,8 @@ class RouterPolicy:
             )
         result["escalate"] = bool(
             result["status"] != "ok"
-            or result["noul_probability"] >= DEFAULT_THETA_NOUL
-            or result["confidence"] < DEFAULT_THETA
+            or result["noul_probability"] >= self.theta_noul
+            or result["confidence"] < self.theta
         )
         return result
 
@@ -503,7 +557,8 @@ class RouterPolicy:
 
     @staticmethod
     def _build_model_prompt(observation: str, history: Any) -> str:
-        parts = [observation or ""]
+        """Канонический r2_call промпт (как в sft_carveout.jsonl), а не голое наблюдение."""
+        obs = str(observation or "")
         if history:
             if isinstance(history, str):
                 hist = history
@@ -511,8 +566,8 @@ class RouterPolicy:
                 hist = "\n".join(str(x) for x in history)
             else:
                 hist = str(history)
-            parts.append("История:\n" + hist)
-        return "\n\n".join(parts)
+            return R2_TOOLS_BLOCK + "История:\n" + hist + "\n\nНаблюдение: " + obs
+        return R2_TOOLS_BLOCK + "Наблюдение: " + obs
 
     # --- provenance -------------------------------------------------------
     def _model_identity(self) -> tuple[str, str, str]:
@@ -610,6 +665,7 @@ def rules_mode_result(
 
 __all__ = [
     "CALIBRATION_ID",
+    "R2_TOOLS_BLOCK",
     "CatalogVersionError",
     "DEFAULT_THETA",
     "DEFAULT_THETA_NOUL",

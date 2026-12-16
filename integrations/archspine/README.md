@@ -114,3 +114,75 @@ python3 integrations/archspine/turnkey.py selftest
 - Недоступность endpoint — деградация без разрешающего дефолта (AD-4): клиент продолжает без совета.
 - Имя и схема файла настроек ArchSpine на хосте уточняются по версии клиента
   (`[ТРЕБУЕТ ПРОВЕРКИ]` — см. `docs/spec/gigacode-integration.md` §1 для аналогичного форка).
+
+## Гибрид-роутер route_request (ADR-021) — MCP-путь
+
+Потребитель вызывает инструмент `route_request` (advisory, без сети и записи) через
+MCP `server__tool`; путь правил — прямая локальная проверка, путь модели — локальный
+HTTP-сервис на `127.0.0.1:8793` (`model.transport: http` в `configs/router.yaml`).
+
+1. MCP-сервер профиля `router` (системный python, без JAX, без `--stub-model`/артефакта):
+
+```bash
+PYTHONPATH=/opt/jev-slm/packages/mcp-server/src:/opt/jev-slm/packages/archspine-router/src \
+  python3 -m mcp_server --profile router --repo-root /opt/jev-slm --transport stdio
+```
+
+2. `mcp.json` (фрагмент): `integrations/archspine/mcp_router.json` — ключ `mcpServers.jev-slm`;
+   в конфиге ArchSpine `[mcp] connect_on_start = true`, `servers_file = .../mcp.json`
+   (иначе серверы доступны лениво только по `/mcp list`/`spine mcp call`).
+
+3. Локальный сервис модели (только при будущем `router.mode: hybrid`; в текущем
+   режиме `rules` модель не загружается):
+
+```bash
+# venv Axiom (jax/tokenizers); на GPU-стенде добавьте LD_LIBRARY_PATH как в training/run_abstain_seed.sh
+PYTHONPATH=/opt/jev-slm/packages/archspine-router/src JAX_PLATFORMS=cpu \
+  /opt/jev-slm/.venv-axiom/bin/python -m archspine_router.model_server \
+  --config /opt/jev-slm/configs/router.yaml --repo-root /opt/jev-slm \
+  --host 127.0.0.1 --port 8793 --preload
+curl -sS http://127.0.0.1:8793/health
+```
+
+4. Проверка потребителем (установленный `spine 0.8.33`):
+
+```bash
+spine mcp list                                  # видит jev-slm__route_request
+spine mcp call jev-slm__route_request \
+  '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'
+# → {"status":"ok","source":"rules","match_type":"inferred","tool":{"name":"spine_lint",
+#     "arguments":{"path":"ARCHITECTURE-SPINE.md"}}, "calibration_id": "...",
+#     "thresholds_used": {"theta":0.5,"theta_noul":0.5,"source":"calibrated"},
+#     "provenance": {"mode":"rules","model_sha256":"ba6f1114…","axiom_commit":"c4e5cad8",...}}
+```
+
+### Браузерный `spine ui`: контракт и минимальная правка
+
+В установленной 0.8.33 браузерная сессия (`src/webui/session.rs`) собирает
+`tools::session_toolset`, но, в отличие от TUI (`src/tui/app.rs`), не подключает
+внешние MCP-серверы при `mcp.connect_on_start = true` — инструмент
+`jev-slm__route_request` не попадает к модели. Контракт интеграции: в
+`WebSession::create_inner` при `cfg.mcp.connect_on_start && cfg.mcp.servers_file.is_file()`
+подключить `McpManager::connect` на рантайме сервера (multi-thread
+`block_in_place`), вызвать `mcp::register_mcp_tools(&mut toolset.registry, &manager)`
+и добавить новые имена в eager-набор ленивого профиля (как в TUI). Минимальная
+правка — отдельный worktree/ветка `jev-slm/e2e-webui-mcp`
+(`/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`), собственный
+коммит; main-репозиторий и бинарь пользователя не перезаписываются.
+
+E2E-провайдер для браузера (НЕ модель jev-slm, а детерминированный локальный
+OpenAI-совместимый stub main-LLM для прогона агентного цикла):
+
+```bash
+python3 integrations/archspine/e2e_llm_stub.py --port 18899
+# в конфиге ArchSpine: default_model = "jev-e2e-stub",
+# [models.jev-e2e-stub] base_url="http://127.0.0.1:18899/v1", api_key_env="SLM_LOCAL_API_KEY"
+# [mcp] connect_on_start=true, servers_file=<mcp_router.json>
+spine ui --config <arch-harness.toml> --workspace <ws> --port 3998
+```
+
+Провайдер на запрос с tools вызывает `jev-slm__route_request`, а после
+tool-результата возвращает финальный текст с полями ответа (status/source/tool/
+calibration_id/thresholds_used) — так браузерный ArchSpine проходит реальный
+цикл «модель → MCP → валидированный ответ jev-slm → лента».
+

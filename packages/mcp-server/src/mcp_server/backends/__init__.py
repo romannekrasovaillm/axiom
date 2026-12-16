@@ -5,12 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from .artifact import ArtifactBackend, ArtifactError
+from .router import RouterBackend
 from .base import ModelBackend, ModelInfo, ModelOutput, ModelUnavailable
 from .stub import StubBackend
 
 __all__ = [
     "ArtifactBackend",
     "ArtifactError",
+    "RouterBackend",
     "ModelBackend",
     "ModelInfo",
     "ModelOutput",

@@ -16,9 +16,9 @@ class ConfigError(ValueError):
 
 # Разрешённая схема ключей (всё, чего здесь нет, — ошибка).
 ALLOWED_KEYS: dict[str, tuple[str, ...]] = {
-    "router": ("mode", "policy_version", "gate_path"),
+    "router": ("mode", "policy_version", "gate_path", "calibration_path"),
     "model": ("path", "sha256", "axiom_path", "axiom_commit", "timeout_ms", "max_new_tokens",
-              "tokenizer_path", "prefill"),
+              "tokenizer_path", "prefill", "transport", "endpoint"),
     "budgets": ("rules_max_ms", "model_p95_max_ms", "cli_cold_start_max_ms"),
 }
 TOP_LEVEL_KEYS = ("router", "model", "budgets", "log_path")
@@ -32,8 +32,13 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 MODES = ("rules", "hybrid")
 DEFAULT_POLICY_VERSION = "router-v2"
 DEFAULT_GATE_PATH = "training/results/router_gate_3seed.json"
+DEFAULT_CALIBRATION_PATH = "training/results/router_calibration.json"
 DEFAULT_TOKENIZER_PATH = "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json"
 DEFAULT_PREFILL = "<think>\n\n</think>\n"
+DEFAULT_TRANSPORT = "inproc"
+TRANSPORTS = ("inproc", "http")
+DEFAULT_ENDPOINT = "http://127.0.0.1:8793/generate"
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 # ---------------------------------------------------------------------------
@@ -144,6 +149,7 @@ class RouterConfig:
         mode: str = "rules",
         policy_version: str = DEFAULT_POLICY_VERSION,
         gate_path: str = DEFAULT_GATE_PATH,
+        calibration_path: str = DEFAULT_CALIBRATION_PATH,
         model_path: str = "",
         model_sha256: str = "",
         axiom_path: str = "/home/roman/axiom",
@@ -152,6 +158,8 @@ class RouterConfig:
         max_new_tokens: int = 64,
         tokenizer_path: str = DEFAULT_TOKENIZER_PATH,
         prefill: str = DEFAULT_PREFILL,
+        transport: str = DEFAULT_TRANSPORT,
+        endpoint: str = "",
         rules_max_ms: float = 50.0,
         model_p95_max_ms: float = 3000.0,
         cli_cold_start_max_ms: float = 200.0,
@@ -163,6 +171,7 @@ class RouterConfig:
         self.mode = mode
         self.policy_version = policy_version
         self.gate_path = gate_path
+        self.calibration_path = calibration_path
         self.model_path = model_path
         self.model_sha256 = model_sha256
         self.axiom_path = axiom_path
@@ -171,6 +180,8 @@ class RouterConfig:
         self.max_new_tokens = max_new_tokens
         self.tokenizer_path = tokenizer_path
         self.prefill = prefill
+        self.transport = transport
+        self.endpoint = endpoint
         self.rules_max_ms = rules_max_ms
         self.model_p95_max_ms = model_p95_max_ms
         self.cli_cold_start_max_ms = cli_cold_start_max_ms
@@ -196,6 +207,10 @@ class RouterConfig:
     def resolved_gate_path(self):
         return self.resolve(self.gate_path)
 
+    @property
+    def resolved_calibration_path(self):
+        return self.resolve(self.calibration_path)
+
     def model_section(self) -> dict[str, Any]:
         return {
             "path": self.model_path,
@@ -206,6 +221,8 @@ class RouterConfig:
             "max_new_tokens": self.max_new_tokens,
             "tokenizer_path": self.tokenizer_path,
             "prefill": self.prefill,
+            "transport": self.transport,
+            "endpoint": self.endpoint,
         }
 
 
@@ -245,6 +262,9 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
     gate_path = router.get("gate_path", DEFAULT_GATE_PATH)
     if not isinstance(gate_path, str) or not gate_path.strip():
         raise ConfigError("router.gate_path: ожидается непустая строка")
+    calibration_path = router.get("calibration_path", DEFAULT_CALIBRATION_PATH)
+    if not isinstance(calibration_path, str) or not calibration_path.strip():
+        raise ConfigError("router.calibration_path: ожидается непустая строка")
 
     model_path = model["path"]
     if not isinstance(model_path, str) or not model_path.strip():
@@ -270,6 +290,23 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
     prefill = model.get("prefill", DEFAULT_PREFILL)
     if not isinstance(prefill, str):
         raise ConfigError("model.prefill: ожидается строка")
+    transport = model.get("transport", DEFAULT_TRANSPORT)
+    if not isinstance(transport, str) or transport not in TRANSPORTS:
+        raise ConfigError(f"model.transport={transport!r}: допустимо {list(TRANSPORTS)}")
+    endpoint = model.get("endpoint", DEFAULT_ENDPOINT if transport == "http" else "")
+    if not isinstance(endpoint, str):
+        raise ConfigError("model.endpoint: ожидается строка")
+    if transport == "http":
+        if not endpoint.strip():
+            raise ConfigError("model.endpoint: обязателен при model.transport=http")
+        from urllib.parse import urlparse
+
+        parsed = urlparse(endpoint)
+        if parsed.scheme != "http" or (parsed.hostname or "") not in LOOPBACK_HOSTS or not parsed.port:
+            raise ConfigError(
+                "model.endpoint: допустим только http URL на loopback с портом "
+                f"(127.0.0.1|localhost|::1), получено {endpoint!r}"
+            )
 
     for bkey in ("rules_max_ms", "model_p95_max_ms", "cli_cold_start_max_ms"):
         bval = budgets[bkey]
@@ -286,6 +323,7 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
         mode=mode,
         policy_version=policy_version,
         gate_path=gate_path,
+        calibration_path=calibration_path,
         model_path=model_path,
         model_sha256=model_sha,
         axiom_path=axiom_path,
@@ -294,6 +332,8 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
         max_new_tokens=max_new_tokens,
         tokenizer_path=tokenizer_path,
         prefill=prefill,
+        transport=transport,
+        endpoint=endpoint,
         rules_max_ms=float(budgets["rules_max_ms"]),
         model_p95_max_ms=float(budgets["model_p95_max_ms"]),
         cli_cold_start_max_ms=float(budgets.get("cli_cold_start_max_ms", 200.0)),
@@ -352,10 +392,15 @@ def load_config(path, *, repo_root=None) -> RouterConfig:
 __all__ = [
     "ALLOWED_KEYS",
     "ConfigError",
+    "DEFAULT_CALIBRATION_PATH",
+    "DEFAULT_ENDPOINT",
     "DEFAULT_GATE_PATH",
     "DEFAULT_POLICY_VERSION",
+    "DEFAULT_TRANSPORT",
+    "LOOPBACK_HOSTS",
     "MODES",
     "REQUIRED_KEYS",
+    "TRANSPORTS",
     "RouterConfig",
     "find_repo_root",
     "load_config",

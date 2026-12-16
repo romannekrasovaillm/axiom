@@ -1,0 +1,32 @@
+# Локальный HTTP-сервис модели гибрид-роутера (ADR-021 D6, поправка 2026-12-16).
+# Слушает только 127.0.0.1; внешней сети не требует.
+# Запуск: systemctl enable --now archspine-router-model
+# Проверка: curl -sS http://127.0.0.1:8793/health
+[Unit]
+Description=jev-slm router model service (loopback HTTP, ADR-021)
+After=network.target
+
+[Service]
+Type=simple
+User=jev-slm
+Group=jev-slm
+WorkingDirectory=/opt/jev-slm
+EnvironmentFile=-/etc/jev-slm/archspine-router-model.env
+Environment=PYTHONPATH=/opt/jev-slm/packages/archspine-router/src
+Environment=JAX_PLATFORMS=cpu
+Environment=PYTHONUNBUFFERED=1
+# venv Axiom с jax/tokenizers; на GPU-стенде добавьте LD_LIBRARY_PATH как в training/run_abstain_seed.sh
+ExecStart=/opt/jev-slm/.venv-axiom/bin/python -m archspine_router.model_server \
+  --config /opt/jev-slm/configs/router.yaml --repo-root /opt/jev-slm \
+  --host 127.0.0.1 --port 8793 --preload
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

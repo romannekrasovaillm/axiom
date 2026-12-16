@@ -93,11 +93,19 @@ class ArchServer:
             self.rubrics = load_rubrics(config.rubrics_dir)
         except RubricError as exc:
             raise ConfigError(f"fail-fast: рубрики не загружены: {exc}") from exc
-        self.backend = backend or build_backend(
-            stub=config.stub_model,
-            artifact=config.model_artifact,
-            simulate_unavailable=config.simulate_model_unavailable,
-        )
+        router_only = bool(config.tools) and all(t == "route_request" for t in config.tools)
+        if backend is not None:
+            self.backend = backend
+        elif router_only and not config.stub_model and not config.model_artifact:
+            from .backends.router import RouterBackend
+
+            self.backend = RouterBackend(config.repo_root)
+        else:
+            self.backend = build_backend(
+                stub=config.stub_model,
+                artifact=config.model_artifact,
+                simulate_unavailable=config.simulate_model_unavailable,
+            )
         self.audit = AuditLog()
 
     # ------------------------------------------------------------------

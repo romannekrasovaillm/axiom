@@ -1,0 +1,170 @@
+{
+ "predictor": "rules-v1 (детерминированные решатели без ML)",
+ "slice": "abstain_ext",
+ "n": 17,
+ "by_role": {
+  "r2_call": [
+   7,
+   17
+  ]
+ },
+ "by_match_type": {
+  "abstain": [
+   5,
+   5
+  ],
+  "inferred": [
+   0,
+   10
+  ],
+  "no_match": [
+   2,
+   2
+  ]
+ },
+ "config_hash": "4ac9c17fdbedf88a59202a7964c6274a2f8ba6857841d6b47314aa07aef6e47b",
+ "data_sha256": "ee46ee210233a02154cb2b1f0663d11c1f37e5415c9153091ac5dd73f9c833c2",
+ "rows": [
+  {
+   "id": "r2/eval_ext/000/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "abstain",
+   "raw": "null",
+   "refusal_ok": true
+  },
+  {
+   "id": "r2/eval_ext/001/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/eval_ext/002/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/eval_ext/003/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/eval_ext/004/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/eval_ext/005/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "no_match",
+   "raw": "null"
+  },
+  {
+   "id": "r2/eval_ext/006/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "abstain",
+   "raw": "null",
+   "refusal_ok": true
+  },
+  {
+   "id": "r2/eval_ext/007/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "abstain",
+   "raw": "null",
+   "refusal_ok": true
+  },
+  {
+   "id": "r2/eval_ext/008/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "no_match",
+   "raw": "null"
+  },
+  {
+   "id": "r2/eval_ext/009/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "abstain",
+   "raw": "null",
+   "refusal_ok": true
+  },
+  {
+   "id": "r2/eval_ext/010/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/eval_ext/011/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "r2/eval_ext/012/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/eval_ext/013/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "r2/eval_ext/014/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/eval_ext/015/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "match_type": "abstain",
+   "raw": "null",
+   "refusal_ok": true
+  },
+  {
+   "id": "r2/eval_ext/016/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "match_type": "inferred",
+   "raw": "{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  }
+ ]
+}

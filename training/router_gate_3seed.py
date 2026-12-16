@@ -55,16 +55,23 @@ def build_checks(d: dict) -> tuple[dict, list[str]]:
             return None
         return (s.get("strategies") or {}).get(strat, {}).get("accuracy")
 
-    # abstain: >=0.80 на >=30 (для hybrid — решение D7)
+    # abstain: >=0.80 на >=30 задачах (carve-out plain+hard 18 + расширенный eval_ext 17 = 35);
+    # расширенный срез обязан присутствовать — без него n=18 < 30 и гейт не проходит.
     absl = sl.get("abstain")
+    abse = sl.get("abstain_ext")
+    ext_n = int(abse.get("n") or 0) if abse is not None else 0
+    checks["abstain_ext_n>=17"] = {"value": ext_n, "threshold": ">=17", "passed": ext_n >= 17}
     if absl is not None:
         n = int(absl.get("n") or 0)
         a = acc("abstain", "hybrid")
         checks["abstain_n>=30"] = {"value": n, "threshold": ">=30", "passed": n >= 30}
         checks["abstain_acc>=0.80"] = {"value": a, "threshold": ">=0.80", "passed": a is not None and a >= 0.80}
+        ae = acc("abstain_ext", "hybrid") if abse is not None else None
+        checks["abstain_ext_acc>=0.80"] = {"value": ae, "threshold": ">=0.80", "passed": ae is not None and ae >= 0.80}
     else:
         checks["abstain_n>=30"] = {"value": None, "threshold": ">=30", "passed": False}
         checks["abstain_acc>=0.80"] = {"value": None, "threshold": ">=0.80", "passed": False}
+        checks["abstain_ext_acc>=0.80"] = {"value": None, "threshold": ">=0.80", "passed": False}
 
     # трудный срез: >= +5 п.п. над правилами, n >= 30, CI разности без нуля
     hard = sl.get("hard")
@@ -128,7 +135,8 @@ def main(argv=None) -> int:
     out = {
         "gate": "D7/ADR-021",
         "criterion": "3 сида ckpt1658: на каждом срезе не хуже max(rules, model) в CI95; вред<=2 на 131; "
-                     "abstain>=0.80 на >=30; трудный срез >=+5 п.п. над правилами на >=30, CI без нуля; 3 сида",
+                     "abstain>=0.80 на >=30 (carve-out 18 + расширенный eval_ext 17 = 35; eval_ext >=0.80); "
+                     "трудный срез >=+5 п.п. над правилами на >=30, CI без нуля; 3 сида",
         "passed": passed,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "failed": failed,

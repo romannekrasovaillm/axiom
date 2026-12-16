@@ -150,7 +150,8 @@ class ServerConfig:
             raise ConfigError("Профиль не содержит инструментов.")
         if self.stub_model and self.model_artifact:
             raise ConfigError("--stub-model и --model-artifact взаимоисключающие.")
-        if not self.stub_model:
+        router_only = bool(self.tools) and all(t == "route_request" for t in self.tools)
+        if not self.stub_model and not router_only:
             if not self.model_artifact:
                 raise ConfigError(
                     "fail-fast: не задан артефакт модели. Укажите --model-artifact <path> "

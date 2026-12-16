@@ -81,6 +81,8 @@ MATCH_TYPES = ("exact_template", "inferred", "abstain", "no_match")
 RULE_ALWAYS_ROLES = ("r4_findings", "r9_contract")
 DEFAULT_OUT_JSON_V2 = "training/results/hybrid_router_v2_score.json"
 DEFAULT_OUT_REPORT_V2 = "training/results/hybrid_router_v2_report.md"
+EXT_RULES_PATH = "training/results/rules_abstain_ext.json"
+EXT_MODEL_SUFFIX = "-abstain-ext-prefill-thinkeval.json"
 
 
 # ---------------------------------------------------------------------------
@@ -315,11 +317,16 @@ def resolve_subtype(key: str, row: dict, ctx: dict) -> str:
     return "r2_v1_other"
 
 
+def _is_ext_row(p: dict) -> bool:
+    return p.get("subtype") == "abstain_ext"
+
+
 def _canonical_predicates(n_total: int):
     hard = ("paraphrase_v1.1", "distractor")
-    abstain = ("abstain_plain", "abstain_hard")
+    abstain = ("abstain_plain", "abstain_hard", "abstain_ext")
+    not_ext = lambda p: not _is_ext_row(p)
     return [
-        ("r2_call", "carve-out/r2_call", lambda p: p["role"] == "r2_call"),
+        ("r2_call", "carve-out/r2_call", lambda p: p["role"] == "r2_call" and not_ext(p)),
         ("r4_findings", "carve-out/r4_findings", lambda p: p["role"] == "r4_findings"),
         ("r9_contract", "carve-out/r9_contract", lambda p: p["role"] == "r9_contract"),
         ("paraphrase_v1.1", "carve-out/r2/paraphrase_v1.1",
@@ -332,15 +339,17 @@ def _canonical_predicates(n_total: int):
          lambda p: p["role"] == "r2_call" and p["subtype"] == "abstain_plain"),
         ("abstain_hard", "carve-out/r2/abstain_hard",
          lambda p: p["role"] == "r2_call" and p["subtype"] == "abstain_hard"),
+        ("abstain_ext", "abstain-ext (eval_ext, 17)",
+         lambda p: p["role"] == "r2_call" and p["subtype"] == "abstain_ext"),
         ("r2_v1_other", "carve-out/r2/r2_v1_other",
          lambda p: p["role"] == "r2_call" and p["subtype"] == "r2_v1_other"),
         ("traj-step", "carve-out/r2/traj-step",
          lambda p: p["role"] == "r2_call" and p["subtype"] == "traj-step"),
         ("hard", "carve-out/r2/hard (paraphrase+distractor)",
          lambda p: p["role"] == "r2_call" and p["subtype"] in hard),
-        ("abstain", "carve-out/r2/abstain (plain+hard)",
+        ("abstain", "abstain (plain+hard+ext)",
          lambda p: p["role"] == "r2_call" and p["subtype"] in abstain),
-        ("overall", f"carve-out ({n_total}, non-dns)", lambda p: True),
+        ("overall", f"carve-out ({n_total}, non-dns)", not_ext),
     ]
 
 
@@ -361,7 +370,8 @@ def build_slices(pairs: list[dict], subtype_ctx: dict | None = None, root: Path 
             g = groups.setdefault(name, {"key": name, "name": name, "predicate": None, "items": []})
             g["items"].append(p)
         return groups
-    for skey, name, pred in _canonical_predicates(len(pairs)):
+    n_total = sum(1 for p in pairs if not _is_ext_row(p))
+    for skey, name, pred in _canonical_predicates(n_total):
         items = [p for p in pairs if pred(p)]
         if items:
             groups[name] = {"key": skey, "name": name, "predicate": None, "items": items}
@@ -991,8 +1001,19 @@ def _display_path(path: Path, root: Path) -> str:
         return str(path)
 
 
+def ext_model_path(path: Path) -> Path:
+    """Путь предсказаний модели на расширенном abstain (17 промптов) для данного прогона."""
+    name = path.name
+    if name.endswith("-prefill-thinkeval.json"):
+        return path.with_name(name[: -len("-prefill-thinkeval.json")] + EXT_MODEL_SUFFIX)
+    if name.endswith(".json"):
+        return path.with_name(name[:-5] + EXT_MODEL_SUFFIX)
+    return path.with_name(name + EXT_MODEL_SUFFIX)
+
+
 def _run_one_model(rules_rows: list[dict], path: Path, subtype_ctx: dict, n_boot: int, seed: int,
-                   policy: str = "v1") -> dict:
+                   policy: str = "v1", ext_rules_rows: list[dict] | None = None,
+                   ext_model_path: Path | None = None) -> dict:
     model_rows, meta = load_predictions_file(path)
     if meta.get("seed") is None:
         inferred = _infer_seed_from_name(path)
@@ -1000,9 +1021,21 @@ def _run_one_model(rules_rows: list[dict], path: Path, subtype_ctx: dict, n_boot
             meta["seed"] = inferred
     if not meta.get("predictor"):
         meta["predictor"] = path.stem
-    res = score_seed(rules_rows, model_rows, subtype_ctx, n_boot=n_boot, seed=seed, policy=policy)
+    n_carveout = len(model_rows)
+    ext_rows: list[dict] = []
+    if ext_rules_rows is not None and ext_model_path is not None and Path(ext_model_path).exists():
+        ext_rows, _ = load_predictions_file(ext_model_path)
+        rules_combined = list(rules_rows) + list(ext_rules_rows)
+        model_combined = list(model_rows) + list(ext_rows)
+    else:
+        rules_combined, model_combined = rules_rows, model_rows
+    res = score_seed(rules_combined, model_combined, subtype_ctx, n_boot=n_boot, seed=seed, policy=policy)
     res["path"] = str(path)
     res["meta"] = meta
+    res["n_carveout"] = n_carveout
+    res["n_ext"] = len(ext_rows)
+    if ext_rows:
+        res["ext_path"] = str(ext_model_path)
     return res
 
 
@@ -1068,9 +1101,23 @@ def build_output(rules_path: Path, model_paths: list[Path], group: str,
     rules_rows, rules_meta = load_predictions_file(rules_path)
     rules_meta = dict(rules_meta, path=_display_path(rules_path, root))
     subtype_ctx = _load_subtype_context(root, rules_rows)
+    # Расширенный abstain (ADR-020/D4, 17 промптов вне train/carve-out): включается,
+    # только если есть и правила (rules_abstain_ext.json), и предсказания модели
+    # для КАЖДОГО оцениваемого сида. Иначе состав срезов прежний (carve-out 131).
+    ext_rules_path = root / EXT_RULES_PATH
+    ext_paths = [ext_model_path(p) for p in model_paths]
+    ext_rules_rows = None
+    ext_included = False
+    if ext_rules_path.exists() and all(p.exists() for p in ext_paths):
+        ext_rules_rows, _ = load_predictions_file(ext_rules_path)
+        ext_included = True
     seed_results = []
-    for p in model_paths:
-        r = _run_one_model(rules_rows, p, subtype_ctx, n_boot, seed, policy=policy)
+    for idx, p in enumerate(model_paths):
+        r = _run_one_model(
+            rules_rows, p, subtype_ctx, n_boot, seed, policy=policy,
+            ext_rules_rows=ext_rules_rows if ext_included else None,
+            ext_model_path=ext_paths[idx] if ext_included else None,
+        )
         r["display_path"] = _display_path(p, root)
         seed_results.append(r)
     pooled_by_policy = {
@@ -1120,6 +1167,13 @@ def build_output(rules_path: Path, model_paths: list[Path], group: str,
             "bootstrap": {"n_resamples": n_boot, "seed": seed, "paired": True},
         },
         "invalid_artifacts": load_invalid_markers(root),
+        "extended_abstain": {
+            "included": bool(ext_included),
+            "rules_path": _display_path(ext_rules_path, root) if ext_included else None,
+            "model_paths": [_display_path(p, root) for p in ext_paths] if ext_included else [],
+            "n": len(ext_rules_rows) if ext_included and ext_rules_rows is not None else 0,
+            "note": "abstain-срез = carve-out plain+hard (18) + расширенный eval_ext (17) = 35; overall остаётся carve-out 131",
+        },
         "seeds": [
             {
                 "seed": r["meta"].get("seed"),

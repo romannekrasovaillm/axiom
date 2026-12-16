@@ -90,3 +90,17 @@
 | Отсутствие `evals/retention-report.json`, корневого `uv.lock` и манифеста артефакта | NFR-A2/A4, ретеншн и вес артефакта не проверены, пробелы не видны в гейте | поля отсутствуют в `evals/`; `evals/determinism-report.json#/stack.uv_lock_present: false`; проверка отсутствует | trainer |
 | Устаревание спеки NFR и снятых на другом стенде чисел | приёмка по устаревшим целям или чужому стенду | fitness `nfr_spec_fresh` (C-23, ≤ 180 дней); `evals/determinism-report.json#/stack` и `evals/parity-report.json#/device` фиксируют стенд и стек | архитектор |
 | Лимит `guard_overhead_pct`/латенси меняется при включении decision-tools в общий сервер | NFR-D1…D4 перестают выполняться без отдельного прогона | замер `evals/nfr-report.json` на целевом стенде; `evals/arch-specialist-report.json#/latency_ms`; полный пересъём — проверка отсутствует, владелец trainer | trainer |
+
+## 7. Маршрутизатор запросов route_request (ADR-021)
+
+| ID | Метрика | Цель | Метод измерения | Отчёт/факт |
+| --- | --- | --- | --- | --- |
+| NFR-R1 | p95 пути правил `route_request` (in-process) | ≤ 50 мс | 24 промпта carve-out, 3 прогрева, `scripts/router_latency.py` | `training/results/router_latency.json` (loadavg фиксируется; правила ≪ 50 мс) |
+| NFR-R2 | p95 пути модели `route_request` (локальный HTTP-сервис, реальный артефакт) | ≤ 3000 мс (ADR-021 AS-4) | 24 промпта, гибридный маршрут inferred/no_match, `scripts/router_latency.py`; отдельно калибровочный срез n=39 | GB10 GPU (HTTP-сервис, `max_new_tokens=128`): p50 952.0 мс, p95 1009.3 мс (калибровка n=39, после jit-forward). Замер на целевом стенде RTX 4080 — в `router_latency.json` (хост/loadavg). CPU-профиль (пошаговый декод, memory-bound ~0.4–0.5 с/токен) бюджет 3 с не проходит (~88 с/запрос) — CPU считается неподтверждённым, прод-профиль GPU |
+| NFR-R3 | fail-safe при недоступности/таймауте модели | 100 % `status=unavailable`, 0 разрешающих вызовов | тесты `test_model_unavailable_is_fail_safe`, `test_model_timeout_is_unavailable`, `test_http_client_timeout_is_model_timeout`, `test_http_client_failures_are_unavailable` | PASS (fail-safe; правила продолжают работать) |
+| NFR-R4 | валидность выбора только в закрытом каталоге | 100 % ответов модели проходят `tool_in_catalog`; неизвестный инструмент → abstain | тесты `test_unknown_tool_abstains`, `test_model_invalid_json_abstains`, контракт `tests/test_router_contract.py` | PASS |
+| NFR-R5 | гейт D7 (3 сида ckpt1658 + расширенный abstain 35) | `router_gate_3seed.json#/passed == 1` | `training/hybrid_router_score.py --policy v2 --final-3seed` + `training/router_gate_3seed.py` | **FAIL**: passed=0; abstain 0.6667 < 0.80 (35), abstain_ext 0.3137 < 0.80 (17); overall hybrid 0.9822, вред 0, hard +92.9 п.п. Следствие: `router.mode: rules`, hybrid выключен |
+| NFR-R6 | калибровка `noul_probability` / `confidence` | ECE ≤ 0.05 (NFR-Q2) | dev-срез (v1/v1.1, n=39) без пересечения с train/carve-out/ext; `scripts/router_calibrate.py` | `training/results/router_calibration.json`: ECE noul **0.0521**, confidence **0.0510** — цель 0.05 немного не достигнута (зафиксировано без подгонки); θ=0.5, θ_noul=0.5; `threshold_source: calibrated` |
+| NFR-R7 | пин артефакта и Axiom | sha256 совпадает; `axiom_commit c4e5cad8` и `net/` чисто | `scripts/router_pin_check.py`; проверка при загрузке `RouterModel.load` | mismatches=0; `training/results/router_pin_check.json` |
+| NFR-R8 | журнал без текста запроса | 0 утечек текста | `tests/test_router_policy.py::test_log_is_jsonl_without_request_text` | PASS (только `request_sha256`) |
+

@@ -3,8 +3,9 @@
 Реализация ADR-021 / AD-20: инструмент `route_request` и пакет прод-контура
 роутера запроса в вызов инструмента закрытого каталога либо в отказ.
 
-Стек: Python 3.11+ stdlib (конфиг, каталог, правила, политика, журнал, CLI/HTTP);
-путь модели лениво импортирует внешний Axiom (`net.infer.generate_fast`, JAX CPU),
+Стек: Python 3.11+ stdlib (конфиг, каталог, правила, политика, журнал, CLI/HTTP,
+локальный сервис модели и HTTP-клиент). Путь модели лениво импортирует внешний
+Axiom (`net.infer.generate_fast`, JAX CPU/GPU) только в процессе-сервисе;
 артефакт `.pkl` вне git (AD-7).
 
 ## Состав
@@ -15,49 +16,97 @@
 - `policy.py` — политика v2: `prohibited` → `abstain` без вызова модели;
   `explicit` / r4 / r9 → правила; `inferred` / `no_match` → модель (в `hybrid`);
   ответ модели валидируется закрытым каталогом, иначе `abstain`.
-- `model.py` — ленивая загрузка `.pkl`, генерация через `net.infer.generate_fast`,
-  readout: `noul_probability` по логитам первого токена ответа (префикс вызова
-  против префикса отказа), `confidence`/`margin` по короткому списку кандидатов;
-  таймаут/ошибка → `unavailable`.
+  Модельный промпт строится каноническим r2-префиксом (закрытый каталог + формат
+  ответа + история + «Наблюдение: …»), как в `training/data/sft_carveout.jsonl`.
+  Пороги `theta`/`theta_noul` и `calibration_id` читаются из
+  `training/results/router_calibration.json` (если артефакт относится к текущему
+  `model.sha256`); иначе `threshold_source: pending_calibration`.
+- `model.py` — ленивая загрузка `.pkl`, проверка `sha256` и пина
+  `axiom_commit` (git HEAD + чистота `net/`), генерация через
+  `net.infer.generate_fast`; readout `logprob`:
+  `noul_probability` по первому токену ответа (вызов vs отказ),
+  `confidence`/`margin` по логитам имени инструмента после префикса
+  `{"name":"` (кандидаты — правила + null + сгенерированное имя).
+  Forward компилируется один раз на фиксированной форме `MAX_SEQ`, декод-буфер
+  ограничен `DECODE_MAX_LEN=1024` (на UMA-GB10 иначе earlyoom).
+- `model_server.py` — локальный HTTP-сервис модели на `127.0.0.1`:
+  `GET /health`, `POST /generate`; однопоточный (JAX вызывается из одного
+  потока), `--preload` + прогрев, таймаут/ошибка → 504/503, без внешней сети.
+- `HttpModelClient` (в `model.py`) — stdlib-клиент для MCP/гибрида в системном
+  Python (без JAX): loopback-only, таймаут, проверка sha256 модели в ответе,
+  fail-safe `ModelTimeout`/`ModelUnavailable`.
 - `catalog.py` — загрузка и валидация `grammar-mcp-0.8.31.json`.
 - `log.py` — jsonl-журнал без текста запроса (только `sha256`), с полями
   `mode/match_type/source/status/tool/latency_ms/policy_version/model_sha256`.
-- `service.py` — CLI `route` и HTTP на `127.0.0.1` (без внешней сети).
+- `service.py` — CLI `route` и HTTP роутера на `127.0.0.1` (без внешней сети).
 
 ## Запуск
 
 ```bash
+# правила (in-process, модель не загружается):
 PYTHONPATH=packages/archspine-router/src python3 -m archspine_router route \
   --observation "Проверь ARCHITECTURE-SPINE.md на нарушения" --json
 
+# HTTP роутера (для отладки/интеграций):
 PYTHONPATH=packages/archspine-router/src python3 -m archspine_router serve \
   --host 127.0.0.1 --port 8787 --config configs/router.yaml
+
+# локальный сервис модели (нужен только в hybrid; venv Axiom с jax/tokenizers):
+PYTHONPATH=packages/archspine-router/src \
+/home/roman/venv-axiom-0112cpu-py312/bin/python -m archspine_router.model_server \
+  --config configs/router.yaml --repo-root . --host 127.0.0.1 --port 8793 --preload
+curl -sS http://127.0.0.1:8793/health
 ```
 
 Конфиг по умолчанию — `configs/router.yaml` (`router.mode: rules`). При старте
 конфиг валидируется: неизвестные ключи — ошибка (`ConfigError`, exit 2).
 
-## Откат флагом
+## HTTP-транспорт модели
 
-`router.mode: rules` — откат без передеплоя: модель не загружается и не вызывается;
-путь правил остаётся прямой локальной проверкой. Режим `hybrid` разрешён только при
-`training/results/router_gate_3seed.json#/passed == 1` (гейт D7 ADR-021);
-иначе старт с `mode: hybrid` отклоняется. Проверка отката:
-`tests/test_router_policy.py::test_rollback_flag_restores_rules`.
+`model.transport: inproc | http`; при `http` обязателен loopback
+`model.endpoint` (по умолчанию `http://127.0.0.1:8793/generate`).
+`configs/router.yaml` использует `http`, чтобы MCP-сервер в системном Python
+(без JAX) мог звать модель; при недоступном сервисе политика возвращает
+`status: unavailable`, правила продолжают работать (fail-safe). Для локального
+GPU-стенда сервис запускается с `LD_LIBRARY_PATH` из miniconda nvidia-библиотек
+(см. `training/run_abstain_seed.sh`); на UMA-хостах `RouterModel` сам выставляет
+`XLA_PYTHON_CLIENT_PREALLOCATE=false`.
 
-## Журнал
+## Гейт D7 и откат флагом
 
-Путь задан `log_path` в `configs/router.yaml` (по умолчанию
-`training/results/router_requests.jsonl`). Каждая запись — jsonl с `ts`,
-`request_sha256` (sha256 текста запроса вместо самого текста), `mode`,
-`match_type`, `source`, `status`, `tool`, `latency_ms`, `policy_version`,
-`model_sha256`. Текст наблюдения и истории в журнал не попадает.
+- `router.mode: rules` — откат без передеплоя: модель не загружается и не
+  вызывается; путь правил остаётся прямой локальной проверкой.
+- `router.mode: hybrid` разрешён только при
+  `training/results/router_gate_3seed.json#/passed == 1` (гейт D7 ADR-021);
+  иначе старт с `mode: hybrid` отклоняется.
+- Гейт D7 на трёх сидах ckpt1658 и расширенном abstain (35 задач) выполнен
+  2026-12-16 и **не пройден**: `passed=0` (`abstain 0.6667 < 0.80`,
+  `abstain_ext 0.3137 < 0.80`), поэтому `configs/router.yaml` остаётся в
+  `mode: rules`. Общий carve-out у hybrid 0.9822 (вред 0), но условие по
+  abstain нарушено.
+- Проверка отката: `tests/test_router_policy.py::test_rollback_flag_restores_rules`.
+
+## Калибровка и журнал
+
+```bash
+python3 scripts/build_router_calib.py          # calib-срез из dev (39 промптов)
+python3 scripts/router_calibrate.py --data training/data/router_calib_v11dev.jsonl
+```
+
+Артефакт: `training/results/router_calibration.json` (calibration_id
+`ax199-final-s1337-calib-v1-ba6f1114`; θ=0.5, θ_noul=0.5; `noul` ECE 0.0522,
+`confidence` ECE 0.0510 — чуть выше цели NFR-Q2 0.05; зафиксировано честно).
+
+Журнал: путь `log_path` из `configs/router.yaml`; текст запроса не пишется —
+только `request_sha256`, поля `ts/request_sha256/mode/match_type/source/status/
+tool/latency_ms/policy_version/model_sha256`.
 
 ## Модель и пин
 
-Артефакт модели вне git (AD-7): путь, `sha256`, `axiom_path`, `axiom_commit`
-(`c4e5cad8`), `timeout_ms`, `max_new_tokens` заданы в `configs/router.yaml`.
-Модель грузится лениво только в ветке `inferred`/`no_match` при `mode: hybrid`;
-таймаут/недоступность дают `status: unavailable`, правила продолжают работать.
-Отчёты: `training/results/router_README.md`, `router_rules_golden.json`,
-`router_latency.json`, `router_pin_check.json`.
+Артефакт вне git (AD-7): `configs/router.yaml` пинит
+`training/runs/ax199-final-s1337.pkl`, `sha256 ba6f1114…`, `axiom_commit c4e5cad8`;
+при загрузке проверяются sha256 и git-пин Axiom (HEAD + чистота `net/`).
+Модель грузится лениво только в ветке `inferred`/`no_match` при `mode: hybrid`.
+Отчёты: `training/results/router_README.md`, `router_gate_3seed.json`,
+`hybrid_router_v2_final3seed.json`, `router_calibration.json`,
+`router_latency.json`, `router_pin_check.json`, `router_rules_golden.json`.

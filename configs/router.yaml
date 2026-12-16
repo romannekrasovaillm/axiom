@@ -7,12 +7,17 @@ router:
   policy_version: router-v2
   gate_path: training/results/router_gate_3seed.json
 model:
-  path: training/runs/ax199-abstain-s1337-t6.pkl
-  sha256: c820dacc714bee9895b3cf75a5e0fea46f8742bb0acd227e4cc73b540578ccb8
+  path: training/runs/ax199-final-s1337.pkl
+  sha256: ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece
   axiom_path: /home/roman/axiom
   axiom_commit: c4e5cad8
   timeout_ms: 3000
-  max_new_tokens: 64
+  max_new_tokens: 128
+  # Транспорт модели (ADR-021 D6, поправка 2026-12-16): inproc — только в venv Axiom;
+  # http — локальный сервис `python -m archspine_router.model_server` на 127.0.0.1:8793
+  # (нужен MCP-серверу в системном Python). Включается только в router.mode: hybrid.
+  transport: http
+  endpoint: http://127.0.0.1:8793/generate
 budgets:
   rules_max_ms: 50
   model_p95_max_ms: 3000

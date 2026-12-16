@@ -1,13 +1,13 @@
 {
  "n_requests": 100,
  "errors": 0,
- "warmup_ms": 660.0,
+ "warmup_ms": 311.3,
  "generation_ms": {
-  "p50": 513.6,
-  "p95": 835.8,
-  "p99": 942.4,
-  "max": 955.3,
-  "mean": 545.1
+  "p50": 306.4,
+  "p95": 316.1,
+  "p99": 335.6,
+  "max": 370.4,
+  "mean": 308.3
  },
  "logits_sources": {
   "first_token+name_token": 100
@@ -15,23 +15,23 @@
  "real_timeout": {
   "raised": true,
   "type": "ModelTimeout",
-  "ms": 51.1,
+  "ms": 50.7,
   "message": "сервис модели: таймаут 50 мс"
  },
  "policy_timeout": {
   "status": "unavailable",
   "source": "model",
   "abstain_reason": "model_timeout",
-  "ms": 127.6
+  "ms": 67.4
  },
  "after_timeout": {
   "ok": true,
-  "ms": 1533.6,
+  "ms": 940.2,
   "text": "{\"name\":\"spine_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE"
  },
  "loadavg": [
-  16.26904296875,
-  21.2373046875,
-  33.2724609375
+  3.53173828125,
+  6.123046875,
+  5.20751953125
  ]
 }

@@ -140,11 +140,12 @@ python3 scripts/router_pin_check.py
 - Модель на CPU: пошаговый декод (`generate_fast`) memory-bound (~0.4–0.5
   с/токен, ~88 с/запрос) — CPU-профиль бюджета 3 с не выполняется; рабочий
   профиль — GPU (RTX 4080 / GB10) с `LD_LIBRARY_PATH` из miniconda nvidia-библиотек.
-- Стабильность сервиса (`training/results/router_service_stability.md` — исторический
-  прогон старого артефакта): 100 последовательных HTTP-вызовов, 0 ошибок; p50
-  513.6 / p95 835.8 / p99 942.4 мс; клиентский таймаут 50 мс → `ModelTimeout` за
-  51.1 мс; политика с timeout_ms=50 → `status=unavailable, reason=model_timeout`
-  за 127.6 мс; после таймаута сервис отвечает на следующий запрос.
+- Стабильность сервиса (`training/results/router_service_stability.md`, новый
+  артефакт, `scripts/router_stress.py`): 100 последовательных HTTP-вызовов,
+  0 ошибок; p50 306.4 / p95 316.1 / p99 335.6 мс (max 370.4); клиентский таймаут
+  50 мс → `ModelTimeout` за 50.7 мс; политика с timeout_ms=50 →
+  `status=unavailable, reason=model_timeout` за 67.4 мс; после таймаута сервис
+  отвечает на следующий запрос.
 - `docs/spec/nfr.md`: NFR-R1/R2/R5 обновлены; NFR-R6 (ECE) — открытый разрыв,
   CPU-профиль — открытый разрыв.
 

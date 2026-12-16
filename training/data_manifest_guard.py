@@ -38,11 +38,17 @@ def manifest_expected(data_dir: Path | None = None) -> dict:
     return exp
 
 
-def read_rows(extra=(), verify: bool = True, data_dir: Path | None = None):
-    """Читает базовые clean-файлы + extra с fail-fast сверкой манифестов; фильтрует роли модели A."""
+def read_rows(extra=(), verify: bool = True, data_dir: Path | None = None, base=None):
+    """Читает базовые clean-файлы + extra с fail-fast сверкой манифестов; фильтрует роли модели A.
+
+    base: необязательный кортеж имён базовых файлов (по умолчанию три clean-сплита);
+    пустой кортеж позволяет обучать/дообучать только на extra (контрольные прогоны).
+    """
     global READ_FINGERPRINTS
     d = DATA_DIR if data_dir is None else data_dir
-    files = ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl", *extra)
+    if base is None:
+        base = ("sft_train_clean.jsonl", "aug1_clean.jsonl", "aug2_clean.jsonl")
+    files = (*base, *extra)
     expected = manifest_expected(d) if verify else {}
     strict = os.environ.get("AXIOM_STRICT_MANIFEST", "") == "1"
     rows = []

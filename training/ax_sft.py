@@ -151,9 +151,9 @@ import data_manifest_guard as DMG  # noqa: E402  (stdlib-only: fail-fast све�
 READ_FINGERPRINTS = DMG.READ_FINGERPRINTS
 
 
-def read_rows(extra=(), verify: bool = True):
+def read_rows(extra=(), verify: bool = True, base=None):
     """Обёртка над data_manifest_guard.read_rows (тот же контракт; см. docstring модуля)."""
-    rows = DMG.read_rows(extra, verify=verify)
+    rows = DMG.read_rows(extra, verify=verify, base=base)
     globals()["READ_FINGERPRINTS"] = DMG.READ_FINGERPRINTS
     return rows
 
@@ -282,6 +282,8 @@ def main():
     ap.add_argument("--skip-before", action="store_true")
     ap.add_argument("--think-mix", type=float, default=0.5, help="доля обучающих строк с <think> (0 — без think вообще)")
     ap.add_argument("--extra-data", default="", help="доп. файлы training/data (через запятую), напр. abstain_train_clean.jsonl")
+    ap.add_argument("--base-data", default="sft_train_clean.jsonl,aug1_clean.jsonl,aug2_clean.jsonl",
+                    help="базовые clean-файлы (через запятую); пустая строка — только extra")
     a = ap.parse_args()
     log = lambda s: print(s, flush=True)
     import jax
@@ -298,16 +300,17 @@ def main():
         params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
 
     extra = tuple(x.strip() for x in a.extra_data.split(",") if x.strip())
+    base_data = tuple(x.strip() for x in a.base_data.split(",") if x.strip())
     global THINK_MIX
     THINK_MIX = a.think_mix
-    res = {"ckpt": a.ckpt, "init_pkl": a.init_pkl or None, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
+    res = {"ckpt": a.ckpt, "init_pkl": a.init_pkl or None, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "base_data": list(base_data), "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:
         t0 = time.time(); ev0 = eval_carveout(params, tok, cfg, log); res["eval_before"] = ev0
         log(f"eval_before {ev0['acc']} {ev0['by_role']} in {time.time()-t0:.0f}s")
     if not a.eval_only:
-        rows = read_rows(extra); log(f"n_train {len(rows)} (extra_data={list(extra)})")
+        rows = read_rows(extra, base=base_data); log(f"n_train {len(rows)} (base_data={list(base_data)}, extra_data={list(extra)})")
         res["data_files"] = dict(READ_FINGERPRINTS)
         res["n_train"] = len(rows)
         res["n_null_target"] = sum(1 for r in rows if r["target"].strip() == "null")

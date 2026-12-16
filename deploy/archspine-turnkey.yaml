@@ -1,0 +1,52 @@
+# Декларативные требования к turnkey-endpoint модели для ArchSpine (ADR-016 D6).
+# Проверка готовности и приёмка — integrations/archspine/turnkey.py.
+apiVersion: jev-slm/v1
+kind: ArchSpineModelEndpoint
+metadata:
+  name: archspine-model
+  version: 1.0.0
+  owner: integration
+spec:
+  contract: OpenAI-compatible
+  routes:
+    - "GET /v1/models"
+    - "POST /v1/chat/completions"
+  network:
+    bind: "127.0.0.1"
+    external_calls: false
+  profiles:
+    role:
+      mode: role
+      port: 18790
+      flags: ["--strip-think"]
+      emits: "JSON-контракт роли (r2_call, r4_findings, r9_contract, траектории)"
+    advisor:
+      mode: advisor
+      port: 18791
+      flags: ["--scored", "--temperature", "1.0"]
+      emits: "decide_next_step: decision, confidence, top3"
+  artifacts:
+    outside_git: true
+    base_checkpoint: "artifacts/skeleton-32m-baseline/checkpoint-000902"
+    run_checkpoint: "training/runs/<run_id>.pt"
+  startup_checks:
+    - host_loopback
+    - port_free
+    - training_serve_present
+    - base_checkpoint_present
+    - run_checkpoint_present
+    - torch_available
+  failure_codes:
+    bad_json: 400
+    unknown_route: 404
+    unknown_model: 404
+  healthcheck:
+    url: "http://127.0.0.1:18790/v1/models"
+    interval_s: 30
+  fail_safe:
+    unavailable: "ошибка без разрешающего дефолта (AD-4)"
+  acceptance:
+    command: "python3 integrations/archspine/turnkey.py probe --url http://127.0.0.1:18790/v1 --require-conformance"
+    core: ["models", "chat", "usage", "bad_json_400", "unknown_route_404"]
+    conformance: ["conformance:sse", "conformance:tool_calls", "conformance:unknown_model_404"]
+    selftest: "python3 integrations/archspine/turnkey.py selftest"

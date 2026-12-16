@@ -1,0 +1,27 @@
+# Turnkey-сервинг модели jev-slm для ArchSpine: OpenAI-совместимый endpoint на loopback.
+# Шаблон на два экземпляра: role (порт 18790) и advisor (порт 18791).
+#   cp deploy/archspine-model@role.env.example /etc/jev-slm/archspine-role.env
+#   systemctl enable --now archspine-model@role
+[Unit]
+Description=jev-slm ArchSpine model endpoint (%i)
+Documentation=file:/opt/jev-slm/integrations/archspine/README.md
+After=network.target
+
+[Service]
+Type=simple
+User=jev-slm
+Group=jev-slm
+WorkingDirectory=/opt/jev-slm
+EnvironmentFile=/etc/jev-slm/archspine-%i.env
+ExecStart=/usr/bin/python3 integrations/archspine/turnkey.py serve --mode %i --run ${SLM_RUN} --host 127.0.0.1 --port ${SLM_PORT}
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

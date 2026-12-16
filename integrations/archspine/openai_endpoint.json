@@ -1,0 +1,29 @@
+{
+  "_comment": "ArchSpine: фрагмент контракта OpenAI-совместимого провайдера для модели jev-slm (ADR-016 D6). Замените <run_id> на id прогона из training/runs/ и сверьте путь файла настроек ArchSpine на хосте.",
+  "auth": {
+    "selectedType": "openai",
+    "baseUrl": "http://127.0.0.1:18790/v1"
+  },
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "jev-slm-32m-role",
+        "name": "jev-slm 32M role (ArchSpine)",
+        "baseUrl": "http://127.0.0.1:18790/v1",
+        "model": "jev-slm-32m-sft-<run_id>",
+        "envKey": "SLM_LOCAL_API_KEY",
+        "stream": false,
+        "timeoutMs": 30000
+      },
+      {
+        "id": "jev-slm-32m-advisor",
+        "name": "jev-slm 32M advisor (decide_next_step)",
+        "baseUrl": "http://127.0.0.1:18791/v1",
+        "model": "jev-slm-32m-sft-<run_id>",
+        "envKey": "SLM_LOCAL_API_KEY",
+        "stream": false,
+        "timeoutMs": 30000
+      }
+    ]
+  }
+}

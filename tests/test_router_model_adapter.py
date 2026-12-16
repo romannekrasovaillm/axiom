@@ -227,6 +227,10 @@ def test_real_pkl_smoke_slow():
     found = _real_artifact_configured()
     if found is None:
         raise unittest.SkipTest("реальный pkl/axiom отсутствуют (AD-7, артефакт вне worktree)")
+    try:  # jax живёт в venv Axiom; на голом хосте slow smoke пропускается
+        import jax  # type: ignore  # noqa: F401
+    except Exception:
+        raise unittest.SkipTest("jax недоступен: запускайте в venv Axiom (venv-axiom-0112cpu-py312)")
     cfg = load_config(ROOT / "configs" / "router.yaml")
     model = RouterModel(cfg.model_section(), repo_root=ROOT)
     result = model.generate("Проверь ARCHITECTURE-SPINE.md на нарушения", candidates=["spine_lint"], max_new_tokens=8)

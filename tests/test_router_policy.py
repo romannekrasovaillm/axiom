@@ -273,8 +273,30 @@ def test_cli_rules_mode_fast_and_valid_json():
     assert payload["tool"]["name"] == "spine_lint"
     assert payload["provenance"]["mode"] == "rules"
     assert payload["provenance"]["axiom_commit"] == "c4e5cad8"
+    # Прод-путь правил — in-process (MCP-сервер вызывает библиотеку): бюджет rules_max_ms из конфига.
+    # Тайминги достоверны только на ненагруженной машине; бюджеты подтверждает scripts/router_latency.py.
+    if os.getloadavg()[0] > os.cpu_count():
+        pytest.skip(f"тайминги недостоверны: load {os.getloadavg()[0]:.1f} > ядер {os.cpu_count()} — budgets проверяются scripts/router_latency.py")
+    sys.path.insert(0, str(ROOT / "packages" / "archspine-router" / "src"))
+    from archspine_router.service import build_policy
+    from archspine_router.config import load_config
+    cfg = load_config(ROOT / "configs" / "router.yaml")
+    policy = build_policy(ROOT / "configs" / "router.yaml", repo_root=ROOT, log_override=False)
+    inproc = []
+    for _ in range(9):
+        t0 = time.perf_counter()
+        res = policy.route("Проверь ARCHITECTURE-SPINE.md на нарушения", log=False)
+        inproc.append((time.perf_counter() - t0) * 1000.0)
+        assert res["status"] == "ok" and res["source"] == "rules" and res["tool"]["name"] == "spine_lint"
+    inproc_med = statistics.median(inproc[2:])
+    assert inproc_med <= cfg.rules_max_ms, (
+        f"in-process rules медиана {inproc_med:.1f} мс > {cfg.rules_max_ms} мс"
+    )
+    # CLI-процесс отдельно: холодный старт python + импорты — бюджет cli_cold_start_max_ms.
     median_ms = statistics.median(timings)
-    assert median_ms <= 50.0, f"CLI route mode=rules медиана {median_ms:.1f} мс > 50 мс"
+    assert median_ms <= cfg.cli_cold_start_max_ms, (
+        f"CLI route mode=rules медиана {median_ms:.1f} мс > {cfg.cli_cold_start_max_ms} мс"
+    )
     # модель в mode=rules не загружается
     assert not any("jax" in line for line in proc.stderr.splitlines())
 

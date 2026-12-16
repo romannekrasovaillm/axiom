@@ -8,7 +8,7 @@ router:
   gate_path: training/results/router_gate_3seed.json
 model:
   path: training/runs/ax199-abstain-s1337-t6.pkl
-  sha256: 692d011114d6b2809035e0b59dfcdc7bc8efa22a2c07f5fb3c28ab8c328a429e
+  sha256: c820dacc714bee9895b3cf75a5e0fea46f8742bb0acd227e4cc73b540578ccb8
   axiom_path: /home/roman/axiom
   axiom_commit: c4e5cad8
   timeout_ms: 3000
@@ -16,4 +16,5 @@ model:
 budgets:
   rules_max_ms: 50
   model_p95_max_ms: 3000
+  cli_cold_start_max_ms: 600   # НЕ норматив ADR-021: отладочный потолок холодного старта CLI (python+импорты; плавает под нагрузкой). Прод-путь правил — in-process, норматив rules_max_ms: 50
 log_path: training/results/router_requests.jsonl

@@ -27,6 +27,7 @@ _EXPORTS = {
     "POLICY_VERSION": "policy",
     "RouterPolicy": "policy",
     "rules_mode_result": "policy",
+    "build_policy": "service",
     "MATCH_TYPES": "rules",
     "RuleDecision": "rules",
     "classify_r2": "rules",

@@ -1,7 +1,22 @@
-# Дедупликация carve-out eval-набора и пересчёт thinkeval-метрик
+# Дедупликация carve-out eval-набора и пересчёт thinkeval-метрик (правило: ADR-017 D2–D4, ADR-019:211-215, AD-7/C-12)
 
-Дата: 2026-12-15. Роль: data-smith (задача `carveout_dedup`, продолжение аудита offer-5).
+Дата: 2026-12-15. Роль: data-smith (задача `carveout_dedup`, продолжение аудита offer-5;
+повторная правка fix-20/ADR-177 — находка проверки «правило не названо» закрыта).
 Объект: `training/data/sft_carveout.jsonl` (исходник не изменялся), `training/runs/ax199-*-prefill-thinkeval.json`.
+
+**Правило и соответствие.** Для путей `training/results/**` и `training/data/**` в
+`CONSTRAINTS.yaml` нет файловых карточек реестра (`rules_for` → 0 правил; C-12/C-13/C-14
+покрывают только `.gitignore` и `data/README.md`). Применимые правила:
+- **ADR-017 D2–D4** — чистые наборы (train не пересекается с carve-out по промпту), near-duplicate
+  по промпту целиком, уникальные id; D4 прямо объясняет коллизию id v1/v1.1 (12 дублей id, 25 групп
+  промптов в §1);
+- **ADR-019:211-215** — предрегистрированные гарды считаются на 131 строке (среднее по сидам);
+  подгонять пороги post hoc запрещено, поэтому 90-промптовый пересчёт — sensitivity, а не смена
+  официального вердикта (§4);
+- **AD-7 / C-12** — данные и производные jsonl вне git (версия по sha256, `training/.gitignore:4`),
+  исходные данные не перезаписываются.
+Проверка: `python3 training/data/carveout_dedup.py` (инварианты unique-набора и пересчёт, exit 0);
+исходник не изменён (sha256 `230e2acf…aa44f75`), официальный 131-протокол оставлен без изменений.
 
 **Краткий вывод**
 
@@ -297,6 +312,12 @@ python3 training/data/carveout_dedup.py --no-write --json-out /tmp/carveout_dedu
 - `training/data/carveout_dedup.py` — генератор unique-набора и пересчёт (read-only для исходников);
 - `training/data/sft_carveout_unique.jsonl` — канонический unique-набор (90 строк, `count`, sum=131);
 - `training/results/carveout_dedup_analysis.md` — этот отчёт.
+
+Правила названы в заголовке и блоке «Правило и соответствие» (ADR-017 D2–D4, ADR-019:211-215,
+AD-7/C-12) — закрыта находка проверки fix-20 (ADR-177) «правило не названо»; файловых карточек
+реестра `CONSTRAINTS.yaml` для `training/data/**` и `training/results/**` нет (`rules_for` → 0).
+Повторная проверка: `python3 training/data/carveout_dedup.py` (exit 0) пересоздаёт
+`sft_carveout_unique.jsonl` с тем же sha256 `c79787fecff340a84b7f746a5458efdf2b8dd7ef504640794c149e2cbf748371`.
 
 Исходные данные не изменялись (`training/data/sft_carveout.jsonl` sha256 `230e2acf…aa44f75`).
 Примечание для коммита: `training/data/sft_carveout_unique.jsonl` попадает под

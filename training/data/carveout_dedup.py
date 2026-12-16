@@ -13,6 +13,11 @@ training/data/sft_carveout_unique.jsonl (детерминированно из s
 --no-write отключает запись.
 
   python3 training/data/carveout_dedup.py
+
+Правила: ADR-017 D2–D4 (чистые наборы, near-duplicate по промпту целиком, уникальность id;
+коллизия id v1/v1.1), ADR-019:211-215 (предрегистрированные гарды на 131 строке, пороги не
+подгоняются post hoc), AD-7/C-12 (данные вне git, версия по sha256, исходник не меняется).
+Отчёт: training/results/carveout_dedup_analysis.md.
 """
 from __future__ import annotations
 

@@ -170,10 +170,14 @@ def test_rollback_flag_restores_rules():
         assert r["source"] == "rules", r
         assert r["tool"]["name"] == "spine_lint"
         assert len(model.calls) == 1, "после отката флагом модель снова вызвана"
-        # откат через конфиг-файл (router.mode=rules)
-        cfg = load_config(CONFIG_PATH)
-        assert cfg.mode == "rules"
-        assert cfg.axiom_commit == "c4e5cad8"
+        # откат через конфиг-файл (router.mode=rules): прод-конфиг может быть hybrid,
+        # но флаг отката возвращает правила без передеплоя.
+        with tempfile.TemporaryDirectory() as tmp2:
+            rules_cfg = Path(tmp2) / "router-rules.yaml"
+            rules_cfg.write_text(CONFIG_PATH.read_text(encoding="utf-8").replace("mode: hybrid", "mode: rules", 1), encoding="utf-8")
+            cfg = load_config(rules_cfg, repo_root=ROOT)
+            assert cfg.mode == "rules"
+            assert cfg.axiom_commit == "c4e5cad8"
 
 
 def test_hybrid_test_config_calls_model_and_validates_catalog():
@@ -255,51 +259,54 @@ def test_log_is_jsonl_without_request_text():
 
 def test_cli_rules_mode_fast_and_valid_json():
     env = dict(os.environ, PYTHONPATH=str(ROOT / "packages" / "archspine-router" / "src"))
-    timings = []
-    for _ in range(5):
-        t0 = time.perf_counter()
-        proc = subprocess.run(
-            [
-                sys.executable, "-m", "archspine_router", "route",
-                "--observation", "Проверь ARCHITECTURE-SPINE.md на нарушения",
-                "--json", "--no-log",
-            ],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=30,
+    with tempfile.TemporaryDirectory() as tmp:
+        rules_cfg = Path(tmp) / "router-rules.yaml"
+        rules_cfg.write_text(CONFIG_PATH.read_text(encoding="utf-8").replace("mode: hybrid", "mode: rules", 1), encoding="utf-8")
+        timings = []
+        for _ in range(5):
+            t0 = time.perf_counter()
+            proc = subprocess.run(
+                [
+                    sys.executable, "-m", "archspine_router", "route",
+                    "--observation", "Проверь ARCHITECTURE-SPINE.md на нарушения",
+                    "--json", "--no-log", "--config", str(rules_cfg), "--repo-root", str(ROOT),
+                ],
+                cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=30,
+            )
+            timings.append((time.perf_counter() - t0) * 1000.0)
+            assert proc.returncode == 0, proc.stderr
+        payload = json.loads(proc.stdout)
+        assert payload["status"] == "ok"
+        assert payload["source"] == "rules"
+        assert payload["tool"]["name"] == "spine_lint"
+        assert payload["provenance"]["mode"] == "rules"
+        assert payload["provenance"]["axiom_commit"] == "c4e5cad8"
+        # Прод-путь правил — in-process (MCP-сервер вызывает библиотеку): бюджет rules_max_ms из конфига.
+        # Тайминги достоверны только на ненагруженной машине; бюджеты подтверждает scripts/router_latency.py.
+        if os.getloadavg()[0] > os.cpu_count():
+            pytest.skip(f"тайминги недостоверны: load {os.getloadavg()[0]:.1f} > ядер {os.cpu_count()} — budgets проверяются scripts/router_latency.py")
+        sys.path.insert(0, str(ROOT / "packages" / "archspine-router" / "src"))
+        from archspine_router.service import build_policy
+        from archspine_router.config import load_config
+        cfg = load_config(rules_cfg, repo_root=ROOT)
+        policy = build_policy(rules_cfg, repo_root=ROOT, log_override=False)
+        inproc = []
+        for _ in range(9):
+            t0 = time.perf_counter()
+            res = policy.route("Проверь ARCHITECTURE-SPINE.md на нарушения", log=False)
+            inproc.append((time.perf_counter() - t0) * 1000.0)
+            assert res["status"] == "ok" and res["source"] == "rules" and res["tool"]["name"] == "spine_lint"
+        inproc_med = statistics.median(inproc[2:])
+        assert inproc_med <= cfg.rules_max_ms, (
+            f"in-process rules медиана {inproc_med:.1f} мс > {cfg.rules_max_ms} мс"
         )
-        timings.append((time.perf_counter() - t0) * 1000.0)
-        assert proc.returncode == 0, proc.stderr
-    payload = json.loads(proc.stdout)
-    assert payload["status"] == "ok"
-    assert payload["source"] == "rules"
-    assert payload["tool"]["name"] == "spine_lint"
-    assert payload["provenance"]["mode"] == "rules"
-    assert payload["provenance"]["axiom_commit"] == "c4e5cad8"
-    # Прод-путь правил — in-process (MCP-сервер вызывает библиотеку): бюджет rules_max_ms из конфига.
-    # Тайминги достоверны только на ненагруженной машине; бюджеты подтверждает scripts/router_latency.py.
-    if os.getloadavg()[0] > os.cpu_count():
-        pytest.skip(f"тайминги недостоверны: load {os.getloadavg()[0]:.1f} > ядер {os.cpu_count()} — budgets проверяются scripts/router_latency.py")
-    sys.path.insert(0, str(ROOT / "packages" / "archspine-router" / "src"))
-    from archspine_router.service import build_policy
-    from archspine_router.config import load_config
-    cfg = load_config(ROOT / "configs" / "router.yaml")
-    policy = build_policy(ROOT / "configs" / "router.yaml", repo_root=ROOT, log_override=False)
-    inproc = []
-    for _ in range(9):
-        t0 = time.perf_counter()
-        res = policy.route("Проверь ARCHITECTURE-SPINE.md на нарушения", log=False)
-        inproc.append((time.perf_counter() - t0) * 1000.0)
-        assert res["status"] == "ok" and res["source"] == "rules" and res["tool"]["name"] == "spine_lint"
-    inproc_med = statistics.median(inproc[2:])
-    assert inproc_med <= cfg.rules_max_ms, (
-        f"in-process rules медиана {inproc_med:.1f} мс > {cfg.rules_max_ms} мс"
-    )
-    # CLI-процесс отдельно: холодный старт python + импорты — бюджет cli_cold_start_max_ms.
-    median_ms = statistics.median(timings)
-    assert median_ms <= cfg.cli_cold_start_max_ms, (
-        f"CLI route mode=rules медиана {median_ms:.1f} мс > {cfg.cli_cold_start_max_ms} мс"
-    )
-    # модель в mode=rules не загружается
-    assert not any("jax" in line for line in proc.stderr.splitlines())
+        # CLI-процесс отдельно: холодный старт python + импорты — бюджет cli_cold_start_max_ms.
+        median_ms = statistics.median(timings)
+        assert median_ms <= cfg.cli_cold_start_max_ms, (
+            f"CLI route mode=rules медиана {median_ms:.1f} мс > {cfg.cli_cold_start_max_ms} мс"
+        )
+        # модель в mode=rules не загружается
+        assert not any("jax" in line for line in proc.stderr.splitlines())
 
 
 def test_hybrid_model_gets_canonical_r2_prompt_with_catalog():
@@ -326,34 +333,36 @@ def test_hybrid_model_gets_canonical_r2_prompt_with_catalog():
 
 
 def test_http_route_on_loopback():
-    policy = build_policy(CONFIG_PATH, repo_root=ROOT, log_override="/tmp/archspine-router-test-http.jsonl")
-    server = make_http_server(policy, host="127.0.0.1", port=0)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    host, port = server.server_address[:2]
-    try:
-        with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=5) as resp:
-            health = json.loads(resp.read().decode("utf-8"))
-        assert health["mode"] == "rules"
-        body = json.dumps({"observation": "Проверь ARCHITECTURE-SPINE.md на нарушения"}).encode("utf-8")
-        req = urllib.request.Request(
-            f"http://{host}:{port}/route", data=body, headers={"Content-Type": "application/json"}
-        )
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            routed = json.loads(resp.read().decode("utf-8"))
-        assert routed["status"] == "ok"
-        assert routed["tool"]["name"] == "spine_lint"
-        # не-loopback host отклоняется (без внешней сети)
+    with tempfile.TemporaryDirectory() as tmp:
+        rules_cfg = Path(tmp) / "router-rules.yaml"
+        rules_cfg.write_text(CONFIG_PATH.read_text(encoding="utf-8").replace("mode: hybrid", "mode: rules", 1), encoding="utf-8")
+        policy = build_policy(rules_cfg, repo_root=ROOT, log_override="/tmp/archspine-router-test-http.jsonl")
+        server = make_http_server(policy, host="127.0.0.1", port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        host, port = server.server_address[:2]
         try:
-            make_http_server(policy, host="0.0.0.0", port=0)
-        except ConfigError:
-            pass
-        else:
-            raise AssertionError("HTTP-сервер принял не-loopback host")
-    finally:
-        server.shutdown()
-        server.server_close()
-
+            with urllib.request.urlopen(f"http://{host}:{port}/health", timeout=5) as resp:
+                health = json.loads(resp.read().decode("utf-8"))
+            assert health["mode"] == "rules"
+            body = json.dumps({"observation": "Проверь ARCHITECTURE-SPINE.md на нарушения"}).encode("utf-8")
+            req = urllib.request.Request(
+                f"http://{host}:{port}/route", data=body, headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                routed = json.loads(resp.read().decode("utf-8"))
+            assert routed["status"] == "ok"
+            assert routed["tool"]["name"] == "spine_lint"
+            # не-loopback host отклоняется (без внешней сети)
+            try:
+                make_http_server(policy, host="0.0.0.0", port=0)
+            except ConfigError:
+                pass
+            else:
+                raise AssertionError("HTTP-сервер принял не-loopback host")
+        finally:
+            server.shutdown()
+            server.server_close()
 
 def _run_all() -> int:
     tests = [(name, fn) for name, fn in sorted(globals().items()) if name.startswith("test_") and callable(fn)]

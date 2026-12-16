@@ -1,35 +1,35 @@
 {
- "generated_at": "2026-12-16T14:18:08+00:00",
+ "generated_at": "2026-12-16T23:27:05+00:00",
  "host": "roman-B550-GAMING-X-V2",
  "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
  "cpu_count": 12,
  "loadavg": [
-  12.763671875,
-  41.375,
-  47.0048828125
+  3.5380859375,
+  4.79248046875,
+  4.33056640625
  ],
  "config": "configs/router.yaml",
  "n_prompts": 24,
  "rules": {
   "n": 24,
-  "p50_ms": 3.969,
-  "p95_ms": 5.638,
-  "mean_ms": 4.432,
-  "max_ms": 13.698,
+  "p50_ms": 2.83,
+  "p95_ms": 4.658,
+  "mean_ms": 3.212,
+  "max_ms": 10.462,
   "method": "RouterPolicy(mode=rules).route (in-process, локальные правила)"
  },
  "model": {
   "n": 24,
-  "p50_ms": 640.352,
-  "p95_ms": 716.534,
-  "mean_ms": 637.349,
-  "max_ms": 828.301,
+  "p50_ms": 452.608,
+  "p95_ms": 469.661,
+  "mean_ms": 447.885,
+  "max_ms": 472.797,
   "measured": true,
   "method": "hybrid_policy_http_model",
   "transport": "http",
   "endpoint": "http://127.0.0.1:8793/generate",
-  "model_path": "training/runs/ax199-final-s1337.pkl",
-  "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+  "model_path": "training/runs/ax199-hard1-s1337.pkl",
+  "model_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
   "axiom_commit": "c4e5cad8",
   "note": "",
   "error": null,
@@ -37,16 +37,16 @@
    "status": "ok",
    "loaded": true,
    "artifact_available": true,
-   "model_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+   "model_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
    "axiom_commit": "c4e5cad8",
    "axiom_path": "/home/roman/axiom",
    "load_error": null
   },
   "warmup_calls": 1,
-  "warmup_ms": 664.265,
+  "warmup_ms": 466.592,
   "statuses": {
-   "ok": 20,
-   "abstain": 4
+   "ok": 23,
+   "abstain": 1
   },
   "success_calls": 24,
   "failure_calls": 0,
@@ -55,10 +55,10 @@
   "max_new_tokens": 128,
   "timeout_ms_budget": 3000
  },
- "rules_p50_ms": 3.969,
- "rules_p95_ms": 5.638,
- "model_p50_ms": 640.352,
- "model_p95_ms": 716.534,
+ "rules_p50_ms": 2.83,
+ "rules_p95_ms": 4.658,
+ "model_p50_ms": 452.608,
+ "model_p95_ms": 469.661,
  "budgets": {
   "rules_max_ms": 50.0,
   "model_p95_max_ms": 3000.0

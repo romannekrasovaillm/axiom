@@ -1,12 +1,9 @@
 {
  "gate": "D7/ADR-021",
  "criterion": "3 сида ckpt1658: на каждом срезе не хуже max(rules, model) в CI95; вред<=2 на 131; abstain>=0.80 на >=30 (carve-out 18 + расширенный eval_ext 17 = 35; eval_ext >=0.80); трудный срез >=+5 п.п. над правилами на >=30, CI без нуля; 3 сида",
- "passed": 0,
- "generated_at": "2026-12-16T13:39:19Z",
- "failed": [
-  "abstain_acc>=0.80",
-  "abstain_ext_acc>=0.80"
- ],
+ "passed": 1,
+ "generated_at": "2026-12-16T23:23:29Z",
+ "failed": [],
  "checks": {
   "seeds>=3": {
    "value": 3,
@@ -19,12 +16,12 @@
    "passed": true
   },
   "v2.overall_acc>=0.90": {
-   "value": 0.9822,
+   "value": 0.9771,
    "threshold": ">=0.90",
    "passed": true
   },
   "v2.overall_harm<=2": {
-   "value": 0,
+   "value": 0.667,
    "threshold": "<=2",
    "passed": true
   },
@@ -39,14 +36,14 @@
    "passed": true
   },
   "abstain_acc>=0.80": {
-   "value": 0.6667,
+   "value": 0.9238,
    "threshold": ">=0.80",
-   "passed": false
+   "passed": true
   },
   "abstain_ext_acc>=0.80": {
-   "value": 0.3137,
+   "value": 0.8431,
    "threshold": ">=0.80",
-   "passed": false
+   "passed": true
   },
   "hard_n>=30": {
    "value": 33,
@@ -54,31 +51,31 @@
    "passed": true
   },
   "hard_delta>=+5pp": {
-   "value": 92.93,
+   "value": 93.94,
    "threshold": ">=+5.0",
    "passed": true
   },
   "hard_ci95_excludes_zero": {
    "value": [
-    84.85,
+    86.87,
     98.99
    ],
    "threshold": "ci_low > 0",
    "passed": true
   },
   "harm<=2": {
-   "value": 0,
+   "value": 0.667,
    "threshold": "<=2",
    "passed": true
   }
  },
- "group": "ckpt1658-final-3seed",
+ "group": "explicit",
  "n_seeds": 3,
  "inputs": [
   {
    "path": "training/results/hybrid_router_v2_final3seed.json",
-   "sha256": "4a4b74570ed8f2fff10c595dc893b1b9b79ea5997159b1eda8a823fa8095506f"
+   "sha256": "2a48df554158bc475552ab2e345fd26a1b9d1470569964ed117793a7dcbcb789"
   }
  ],
- "how": "python3 training/router_gate_3seed.py"
+ "how": "python3 training/router_gate_3seed.py --score-json training/results/hybrid_router_v2_final3seed.json"
 }

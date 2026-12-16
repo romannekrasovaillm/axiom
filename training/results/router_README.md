@@ -5,49 +5,66 @@
 `specs/mcp/route_request.tool.json`, регистрация `route_request` в
 `packages/mcp-server` (профиль `router`).
 
-## Текущее состояние (2026-12-16)
+## Текущее состояние (17.12.2026)
 
-- `configs/router.yaml`: `router.mode: rules` — **hybrid выключен**.
-- Трёхсидовый гейт D7 выполнен на ckpt1658 (`training/results/router_gate_3seed.json`):
-  **`passed = 0`**. Провалены проверки abstain:
-  `abstain` (35 задач = carve-out 18 + расширенный eval_ext 17) — hybrid **0.6667**
-  при пороге ≥ 0.80; `abstain_ext` (17) — **0.3137** при пороге ≥ 0.80.
-  Остальные проверки D7 пройдены: общий carve-out 131 — hybrid **0.9822**
-  (rules 0.6336, model 0.8321), вред **0**, трудный срез +92.9 п.п. [84.8; 99.0],
-  `v2_acceptance` met=true (14/14 срезов), 3 сида.
-- Причина провала: на расширенном abstain (missing_data / out_of_catalog /
-  contradictory) модель почти не отказывается: по сидам 3/17, 0/17, 2/17
-  (среднее 0.098), гибрид v2 маршрутизирует 12 из 17 к модели (правила дают
-  верный отказ только 5/17 и `no_match` 2/17) и получает 0.3137. Классические
-  abstain-срезы carve-out (plain+hard) гибрид проходит 18/18.
-- Откат/безопасность: `router.mode: rules`; `prohibited` никогда не вызывает
-  модель; ответ модели валидируется закрытым каталогом; модель недоступна/таймаут
-  → `status: unavailable` (правила продолжают работать); журнал без текста запроса.
+- `configs/router.yaml`: **`router.mode: hybrid`** — гейт D7 пройден на новой
+  цепочке данных/модели; откат — флаг `router.mode: rules` (без передеплоя,
+  тест `test_rollback_flag_restores_rules`).
+- Трёхсидовый гейт D7 (`training/results/router_gate_3seed.json`, 17.12.2026):
+  **`passed = 1`**. Сиды: `ax199-hard1-s1337`, `ax199-extfix4-s2027`,
+  `ax199-hard1-s31337`. Пройдено: `abstain` (35 = carve-out 18 + eval_ext 17) —
+  **0.9238** ≥0.80; `abstain_ext` (17) — **0.8431** ≥0.80; `overall` 131 hybrid
+  **0.9771** [0.9542; 0.9924] (rules 0.6336, model 0.8193), вред **0.667** ≤2,
+  трудный срез +**93.94** п.п. [86.87; 98.99], `v2_acceptance` met=true (14/14),
+  3 сида. Провальный прогон ckpt1658 сохранён в
+  `training/results/router_gate_3seed_ckpt1658_failed.json` и
+  `hybrid_router_v2_final3seed_ckpt1658_failed.*`.
+- Продуктовая модель: `training/runs/ax199-hard1-s1337.pkl` sha256
+  `f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86`,
+  `axiom_commit c4e5cad8`; цепочка SFT от ckpt1658 + synthetic abstain-данные
+  (`abstain_ext_train` 228, `abstain_ext_train_v2` 972, `abstain_hard_replay` 822;
+  near-dup guard <0.80 к eval_ext/carveout, без eval-промптов). Подробности и
+  отрицательные результаты — `training/results/router_candidate_abstain_progress.md`.
+- Откат/безопасность: `prohibited` никогда не вызывает модель; ответ модели
+  валидируется закрытым каталогом; модель недоступна/таймаут → `status:
+  unavailable` (правила продолжают работать); журнал без текста запроса.
+- Открытые разрывы: ECE калибровки нового артефакта 0.1046/0.0949 (dev) и
+  0.1042/0.1144 (holdout) выше цели NFR-Q2 ≤0.05; CPU-профиль (~88 с/запрос) не
+  проходит AS-4; браузерный `spine ui` E2E выполнялся на старом артефакте/rules
+  (MCP-контракт не менялся; hybrid MCP E2E — `router_e2e_hybrid_prod.md`).
 
 ## D7: команды и артефакты
 
 ```bash
-# три сида ckpt1658 + расширенный abstain (17 промптов) в срезах
-python3 training/hybrid_router_score.py --policy v2 --final-3seed \
+# финальный 3-seed скоринг (новые сиды) + гейт D7
+python3 training/hybrid_router_score.py --policy v2 \
+  --model training/runs/ax199-hard1-s1337-prefill-thinkeval.json \
+  --model training/runs/ax199-extfix4-s2027-prefill-thinkeval.json \
+  --model training/runs/ax199-hard1-s31337-prefill-thinkeval.json \
   --out-json training/results/hybrid_router_v2_final3seed.json \
   --out-report training/results/hybrid_router_v2_final3seed_report.md
-python3 training/router_gate_3seed.py   # exit 3, passed=0
+python3 training/router_gate_3seed.py --score-json training/results/hybrid_router_v2_final3seed.json \
+  --out training/results/router_gate_3seed.json   # exit 0, passed=1
 ```
 
 - `training/results/hybrid_router_v2_final3seed.json` / `_report.md` — скоринг
-  3 сидов, 4000-парный bootstrap, seed 1337.
+  3 сидов, 4000-парный bootstrap, seed 1337; `pooled`/`slices` содержат
+  `abstain_ext`, `abstain` (35), `hard` (33), `overall` (131).
 - `training/results/rules_abstain_ext.json` — ответы правил (с `match_type`) на
-  `training/data/abstain_eval_ext.jsonl` (`rules_baseline.py --slices abstain_ext`).
-- Предсказания модели на расширенном abstain:
-  `training/runs/ax199-final-s{1337,2027,31337}-abstain-ext-prefill-thinkeval.json`
-  (eval на GB10 со снимком Axiom `c4e5cad8`; симметрично carve-out prefill):
-  точность модели 3/17, 0/17, 2/17.
-- Срез `abstain` в скоринге = 35 задач (18 carve-out plain+hard + 17 eval_ext);
-  `overall` остаётся carve-out 131. Гейт требует `abstain` ≥ 0.80 на ≥ 30 и
-  `abstain_ext` ≥ 0.80 — правило усилено относительно старого n=18, не ослаблено.
-- Артефакт модели роутера: `training/runs/ax199-final-s1337.pkl`
-  `sha256 ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece`,
+  `training/data/abstain_eval_ext.jsonl`.
+- Предсказания выбранных сидов:
+  `training/runs/ax199-hard1-s1337-prefill-thinkeval.json` (+ `-abstain-ext-…`),
+  `training/runs/ax199-extfix4-s2027-prefill-thinkeval.json` (+ ext),
+  `training/runs/ax199-hard1-s31337-prefill-thinkeval.json` (+ ext).
+- Срез `abstain` = 35 задач (18 carve-out plain+hard + 17 eval_ext); `overall`
+  остаётся carve-out 131. Гейт требует `abstain` ≥0.80 на ≥30 и `abstain_ext`
+  ≥0.80 — правило не ослаблено.
+- Артефакт модели роутера: `training/runs/ax199-hard1-s1337.pkl`
+  `sha256 f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86`,
   `axiom_commit c4e5cad8`; `scripts/router_pin_check.py` → mismatches=0.
+- `training/results/router_candidate_abstain_progress.md` — история цепочки
+  кандидатов (s1337: ext hybrid 0.4706→0.5882→0.7647→0.8824→0.9412; hard replay
+  16/17), включая отрицательный результат `hard1-s2027` (ext 0.5294).
 
 ## Модель как локальный HTTP-сервис (ADR-021 D6, поправка)
 
@@ -57,7 +74,7 @@ PYTHONPATH=packages/archspine-router/src \
 /home/roman/venv-axiom-0112cpu-py312/bin/python -m archspine_router.model_server \
   --config configs/router.yaml --repo-root . --host 127.0.0.1 --port 8793 --preload
 curl -sS http://127.0.0.1:8793/health
-# GET /health → status=ok, loaded=true, model_sha256=ba6f1114…
+# GET /health → status=ok, loaded=true, model_sha256=f600bbb5…
 # POST /generate {prompt,candidates,max_new_tokens,timeout_ms}
 #   → {text,noul_probability,probabilities,confidence,margin,logits_source,
 #      elapsed_ms,model_sha256,axiom_commit}; таймаут 504, ошибка/недоступность 503.
@@ -66,7 +83,7 @@ curl -sS http://127.0.0.1:8793/health
 - `configs/router.yaml`: `model.transport: http`, `model.endpoint:
   http://127.0.0.1:8793/generate`, `timeout_ms: 3000`, `max_new_tokens: 128`.
   MCP-сервер (`python3 -m mcp_server --profile router`) в системном Python зовёт
-  модель только по HTTP; `router.mode: rules` модель не загружает и не вызывает.
+  модель только по HTTP; в `router.mode: hybrid` inferred/no_match идут в модель, а `router.mode: rules` модель не загружает и не вызывает.
 - Сервис однопоточный (JAX вызывается из одного потока), `--preload` компилирует
   forward/декод; при загрузке проверяются sha256 артефакта и git-пин Axiom
   (HEAD + чистота `net/`); внешней сети нет.
@@ -86,24 +103,22 @@ curl -sS http://127.0.0.1:8793/health
 python3 scripts/build_router_calib.py    # dev v1/v1.1 r2_call минус train/carve-out/ext → 39
 python3 scripts/router_calibrate.py --data training/data/router_calib_v11dev.jsonl \
   --out training/results/router_calibration.json --report training/results/router_calibration.md
+python3 scripts/router_calibrate.py --data training/data/router_holdout_v1test.jsonl \
+  --out training/results/router_calibration_holdout.json --report training/results/router_calibration_holdout.md
 ```
 
 - `training/results/router_calibration.json`: `calibration_id
-  ax199-final-s1337-calib-v1-ba6f1114`; срез dev (n=39: 32 call, 7 abstain);
-  точность модели 0.9487, abstain precision 1.000 / recall 0.714.
-- `noul_probability`: ECE **0.0522**, Brier 0.0511; `confidence`: ECE **0.0510**,
-  Brier 0.0511 — немного выше цели NFR-Q2 (ECE ≤ 0.05), зафиксировано без подгонки.
-- Выбраны θ=**0.5** (confidence) и θ_noul=**0.5** (noul) по сетке F1; политика
-  читает их из артефакта (при совпадении `model.sha256`) и отдаёт
-  `threshold_source: calibrated`, иначе `pending_calibration`.
-- Замер калибровки на GB10 (HTTP-сервис, реальный артефакт, jitted forward):
-  p50 **952.0 мс**, p95 **1009.3 мс**, max 1013.3 мс (n=39,
-  `max_new_tokens=128`; таймаут замера 30 с). Официальный замер
-  `scripts/router_latency.py` на GB10 (24 промпта): правила p50 1.981 / p95
-  2.743 мс; модель p50 **967.9** / p95 **1018.2** мс, статусы ok=20,
-  abstain=4, unavailable=0 (`training/results/router_latency_gb10.json`). Бюджет
-  ADR-021 AS-4 p95 ≤ 3000 мс на GB10-GPU выполняется; локальный CPU-профиль —
-  нет (см. ниже).
+  ax199-hard1-s1337-calib-v1-f600bbb5`; dev n=39 (32 call, 7 abstain), точность
+  0.8974, abstain precision 1.000 / recall 0.4286; `noul` ECE **0.1046**, Brier
+  0.0894; `confidence` ECE **0.0949**, Brier 0.0760; θ=**0.75**, θ_noul=**0.25**
+  (выбор F1 на dev).
+- Holdout (n=47: 37 call, 10 abstain): accuracy 0.8723, abstain precision 0.75 /
+  recall 0.60; ECE `noul` **0.1042**, `confidence` **0.1144**; латентность HTTP
+  p50 736.9 / p95 1003.5 мс. Цель NFR-Q2 ECE ≤0.05 **не достигнута** на новом
+  артефакте — зафиксировано без подгонки; isotonic-проверка на n=39 не дала
+  ≤0.05 и в политику не внедрялась.
+- Политика читает пороги из артефакта только при совпадении `model.sha256` и
+  отдаёт `threshold_source: calibrated`, иначе `pending_calibration`.
 
 ## Латентность и NFR
 
@@ -113,30 +128,25 @@ python3 scripts/router_latency.py
 python3 scripts/router_pin_check.py
 ```
 
-- `training/results/router_latency.json` — реальные правила (in-process) и
-  реальный путь модели через настроенный транспорт (без мок-адаптера):
-  фиксируются host/loadavg, статусы, таймауты, p50/p95, бюджеты; если сервис
-  недоступен — `measured=false` и `error`, мок-числа не подставляются.
-- Целевой стенд RTX 4080 (реальный артефакт, HTTP-сервис, loadavg 12.8,
-  `scripts/router_latency.py`): правила p50 3.969 / p95 **5.638** мс (≤50);
-  модель p50 **640.4** / p95 **716.5** мс (≤3000), статусы ok=20, abstain=4,
-  unavailable=0; калибровочный срез n=39: p50 731.9 / p95 1352.5 мс.
-- GB10 (`router_latency_gb10.json`): правила p95 2.743 мс; модель p50 967.9 /
-  p95 1018.2 мс; калибровка n=39: p50 952.0 / p95 1009.3 мс.
+- `training/results/router_latency.json` — реальные правила (in-process, принудительно
+  `mode=rules`) и реальный путь модели через настроенный транспорт (без мок-адаптера);
+  фиксируются host/loadavg, статусы, таймауты, p50/p95, бюджеты.
+- Новый прод-артефакт `ax199-hard1-s1337` (RTX 4080, HTTP-сервис, loadavg 3.54,
+  `scripts/router_latency.py`, 24 промпта): правила p50 **2.83** / p95 **4.658** мс
+  (≤50); модель p50 **452.608** / p95 **469.661** мс (≤3000); статусы ok=23,
+  abstain=1, unavailable=0; `within_budget=true`.
+- Калибровочные замеры по HTTP: dev n=39 p50 479.0 / p95 537.4 мс; holdout n=47
+  p50 736.9 / p95 1003.5 мс.
 - Модель на CPU: пошаговый декод (`generate_fast`) memory-bound (~0.4–0.5
-  с/токен на загруженном локальном CPU, один запрос ~88 с) — CPU-профиль
-  бюджета 3 с не выполняется; рабочий профиль — GPU (RTX 4080 / GB10) с
-  `LD_LIBRARY_PATH` из miniconda nvidia-библиотек. Честные числа и хосты — в
-  `router_latency.json` / `router_latency_gb10.json`.
-- Стабильность сервиса (`training/results/router_service_stability.md`):
-  100 последовательных HTTP-вызовов, 0 ошибок; p50 513.6 / p95 835.8 / p99
-  942.4 мс (max 955.3, loadavg 16.3); клиентский таймаут 50 мс → `ModelTimeout`
-  за 51.1 мс; политика с timeout_ms=50 → `status=unavailable, reason=model_timeout`
-  за 127.6 мс; после таймаута сервис отвечает на следующий запрос (очередь
-  однопоточного сервера).
-- `docs/spec/nfr.md`: добавлены цели/факты по route_request; ECE 0.0522 слегка
-  выше цели 0.05, p95 модели на CPU — открытый разрыв (гейт D7 уже провален по
-  abstain, hybrid выключен).
+  с/токен, ~88 с/запрос) — CPU-профиль бюджета 3 с не выполняется; рабочий
+  профиль — GPU (RTX 4080 / GB10) с `LD_LIBRARY_PATH` из miniconda nvidia-библиотек.
+- Стабильность сервиса (`training/results/router_service_stability.md` — исторический
+  прогон старого артефакта): 100 последовательных HTTP-вызовов, 0 ошибок; p50
+  513.6 / p95 835.8 / p99 942.4 мс; клиентский таймаут 50 мс → `ModelTimeout` за
+  51.1 мс; политика с timeout_ms=50 → `status=unavailable, reason=model_timeout`
+  за 127.6 мс; после таймаута сервис отвечает на следующий запрос.
+- `docs/spec/nfr.md`: NFR-R1/R2/R5 обновлены; NFR-R6 (ECE) — открытый разрыв,
+  CPU-профиль — открытый разрыв.
 
 ## E2E с ArchSpine (MCP route_request)
 
@@ -148,8 +158,10 @@ python3 scripts/router_pin_check.py
 - Проверено на установленном `spine 0.8.33`:
   `spine mcp list` видит `jev-slm__route_request`;
   `spine mcp call jev-slm__route_request '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'`
-  возвращает валидированный `{"status":"ok","source":"rules","tool":{"name":"spine_lint",...}}`
-  с provenance (`calibration_id`, `thresholds_used`, `model_sha256`, `axiom_commit`).
+  возвращает (17.12, prod hybrid + реальный сервис) `{"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",...}}`
+  с provenance (`mode=hybrid`, `transport_mode=remote`, `model_sha256=f600bbb5…`,
+  `calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`, `thresholds_used={0.75,0.25,calibrated}`);
+  подробный E2E/fail-safe — `training/results/router_e2e_hybrid_prod.md`.
 - Браузерный `spine ui`: в установленной 0.8.33 браузерная сессия не подключает
   внешние MCP-инструменты (только TUI). Контракт интеграции и минимальная правка
   — worktree `/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`

@@ -13,9 +13,10 @@ Group=jev-slm
 WorkingDirectory=/opt/jev-slm
 EnvironmentFile=-/etc/jev-slm/archspine-router-model.env
 Environment=PYTHONPATH=/opt/jev-slm/packages/archspine-router/src
-Environment=JAX_PLATFORMS=cpu
 Environment=PYTHONUNBUFFERED=1
-# venv Axiom с jax/tokenizers; на GPU-стенде добавьте LD_LIBRARY_PATH как в training/run_abstain_seed.sh
+# venv Axiom с jax/tokenizers; на GPU-стенде (RTX 4080/GB10) LD_LIBRARY_PATH задаётся в
+# /etc/jev-slm/archspine-router-model.env как в training/run_abstain_seed.sh;
+# JAX_PLATFORMS=cpu не форсируйте — CPU-профиль не проходит бюджет AS-4 3 с (~88 с/запрос).
 ExecStart=/opt/jev-slm/.venv-axiom/bin/python -m archspine_router.model_server \
   --config /opt/jev-slm/configs/router.yaml --repo-root /opt/jev-slm \
   --host 127.0.0.1 --port 8793 --preload

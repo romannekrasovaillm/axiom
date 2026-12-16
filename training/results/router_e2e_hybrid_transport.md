@@ -1,3 +1,11 @@
+> **Историческая заметка (17.12.2026).** Ниже — транспортный тест 16.12 на
+> временном конфиге с `mode: hybrid` на старом артефакте `ax199-final-s1337`
+> (`ba6f1114…`), когда прод-гейт ещё был не пройден. С 17.12 гейт D7 пройден
+> (`passed=1`), прод-конфиг `configs/router.yaml` переведён в `mode: hybrid` с
+> артефактом `ax199-hard1-s1337` (`f600bbb5…`), θ=0.75/θ_noul=0.25 и новой
+> калибровкой `ax199-hard1-s1337-calib-v1-f600bbb5`; актуальный prod E2E —
+> `training/results/router_e2e_hybrid_prod.md`.
+
 # E2E: MCP route_request → локальный HTTP-сервис модели (hybrid-транспорт, fail-safe)
 
 Дата: 2026-12-16. Цель: доказать, что блокер «в `router.mode: hybrid` MCP выдаёт
@@ -8,8 +16,9 @@
 **Важно:** это проверка транспорта на временном конфиге
 `/tmp/jev-router-hybrid-e2e/configs/router.yaml` с `mode: hybrid` и
 `gate_path` → `{"passed": 1}`; она НЕ включает hybrid в прод. Прод-конфиг
-`configs/router.yaml` остаётся `router.mode: rules`, потому что гейт D7
-не пройден (`training/results/router_gate_3seed.json`: passed=0).
+на момент этого исторического теста (16.12) `configs/router.yaml` оставался
+`router.mode: rules`, потому что гейт D7 тогда был не пройден (passed=0);
+17.12 гейт пройден и prod переведён в `hybrid` (см. `router_e2e_hybrid_prod.md`).
 
 ## 1. Стенд
 

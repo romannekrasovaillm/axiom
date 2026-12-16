@@ -1,8 +1,14 @@
 # E2E: jev-slm route_request как компонент браузерного ArchSpine
 
 Дата: 2026-12-16. Модель-компонент: `route_request` (ADR-021), пакет
-`packages/archspine-router/` + `packages/mcp-server` профиль `router`;
-`configs/router.yaml` в `router.mode: rules` (hybrid выключен по итогам D7).
+`packages/archspine-router/` + `packages/mcp-server` профиль `router`.
+**Историческая оговорка:** этот браузерный прогон выполнен 16.12 на артефакте
+`ax199-final-s1337` в `router.mode: rules` (тогда D7 был провален). С 17.12 D7
+пройден (`router_gate_3seed.json` passed=1) и прод-конфиг переведён в
+`router.mode: hybrid` с артефактом `ax199-hard1-s1337` (sha `f600bbb5…`);
+MCP/hybrid-путь с реальным сервисом проверен в `router_e2e_hybrid_prod.md`,
+браузерный `spine ui` с hybrid-моделью не перепроверялся (контракт ArchSpine не
+менялся).
 
 ## 1. MCP-путь на установленном ArchSpine 0.8.33
 
@@ -91,10 +97,10 @@ UI и журнале сессии (`training/results/router_e2e_archspine_sessio
 - В E2E main-LLM — локальный stub; jev-slm-компонент (`route_request`) —
   настоящий, включая каталог, валидаторы, provenance и журнал. Качество
   основной LLM не проверяется.
-- `router.mode: hybrid` не включён: гейт D7 провален по abstain
-  (`training/results/router_gate_3seed.json`: passed=0, abstain 0.6667 < 0.80
-  на 35, abstain_ext 0.3137). Модельный путь проверен отдельно (HTTP-сервис,
-  реальный артефакт, latency/калибровка), но в прод-ответах не используется.
+- `router.mode: hybrid` включён 17.12 после прохождения D7 (passed=1; abstain
+  0.9238, abstain_ext 0.8431, overall 0.9771); данный браузерный E2E относится к
+  предыдущему артефакту/rules. MCP-путь hybrid с реальным сервисом и fail-safe
+  проверен в `training/results/router_e2e_hybrid_prod.md`.
 - Латентность модели на целевом стенде RTX 4080 (реальный артефакт, HTTP):
   p50 640.4 мс, p95 716.5 мс (`training/results/router_latency.json`, loadavg
   12.8); на GB10: p50 967.9 / p95 1018.2 мс (`router_latency_gb10.json`);

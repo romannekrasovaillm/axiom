@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-16T14:02:47+00:00",
+ "generated_at": "2026-12-16T23:25:14+00:00",
  "config": "configs/router.yaml",
  "axiom": {
   "path": "/home/roman/axiom",
@@ -13,11 +13,11 @@
   "verified_against_tree": true
  },
  "model_artifact": {
-  "path": "training/runs/ax199-final-s1337.pkl",
-  "resolved_path": "/home/roman/jev-slm/training/runs/ax199-final-s1337.pkl",
+  "path": "training/runs/ax199-hard1-s1337.pkl",
+  "resolved_path": "/home/roman/jev-slm/training/runs/ax199-hard1-s1337.pkl",
   "available": true,
-  "config_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
-  "actual_sha256": "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece",
+  "config_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "actual_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
   "sha256_matches": true,
   "note": "sha256 сверен с файлом артефакта"
  },

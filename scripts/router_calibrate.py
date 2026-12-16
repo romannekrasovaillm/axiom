@@ -316,9 +316,9 @@ def main(argv=None) -> int:
         "## Воспроизведение",
         "",
         "```bash",
-        "python3 scripts/build_router_calib.py",
-        "python3 scripts/router_calibrate.py --data training/data/router_calib_v11dev.jsonl \\",
-        "  --out training/results/router_calibration.json --report training/results/router_calibration.md",
+        "python3 scripts/router_calibrate.py --data %s \\" % (str(data_path.relative_to(root)) if data_path.is_relative_to(root) else str(data_path)),
+        "  --out %s --report %s" % (str(out_path.relative_to(root)) if out_path.is_relative_to(root) else str(out_path),
+                                     str(report_path.relative_to(root)) if report_path.is_relative_to(root) else str(report_path)),
         "```",
         "",
         "Ограничения: срез калибровки — dev-сплит после исключения пересечений с train/carve-out; "

@@ -132,8 +132,8 @@ PYTHONPATH=/opt/jev-slm/packages/mcp-server/src:/opt/jev-slm/packages/archspine-
    в конфиге ArchSpine `[mcp] connect_on_start = true`, `servers_file = .../mcp.json`
    (иначе серверы доступны лениво только по `/mcp list`/`spine mcp call`).
 
-3. Локальный сервис модели (только при будущем `router.mode: hybrid`; в текущем
-   режиме `rules` модель не загружается):
+3. Локальный сервис модели (нужен в текущем прод-режиме `router.mode: hybrid`;
+   откат — `router.mode: rules`, тогда модель не загружается):
 
 ```bash
 # venv Axiom (jax/tokenizers); на GPU-стенде добавьте LD_LIBRARY_PATH как в training/run_abstain_seed.sh
@@ -150,10 +150,13 @@ curl -sS http://127.0.0.1:8793/health
 spine mcp list                                  # видит jev-slm__route_request
 spine mcp call jev-slm__route_request \
   '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'
-# → {"status":"ok","source":"rules","match_type":"inferred","tool":{"name":"spine_lint",
-#     "arguments":{"path":"ARCHITECTURE-SPINE.md"}}, "calibration_id": "...",
-#     "thresholds_used": {"theta":0.5,"theta_noul":0.5,"source":"calibrated"},
-#     "provenance": {"mode":"rules","model_sha256":"ba6f1114…","axiom_commit":"c4e5cad8",...}}
+# → {"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",
+#     "arguments":{"path":"ARCHITECTURE-SPINE.md"}},
+#     "calibration_id":"ax199-hard1-s1337-calib-v1-f600bbb5",
+#     "thresholds_used":{"theta":0.75,"theta_noul":0.25,"source":"calibrated"},
+#     "provenance":{"mode":"hybrid","transport_mode":"remote",
+#       "model_sha256":"f600bbb5…","axiom_commit":"c4e5cad8",...}}
+# (подробный E2E и fail-safe — training/results/router_e2e_hybrid_prod.md)
 ```
 
 ### Браузерный `spine ui`: контракт и минимальная правка

@@ -58,7 +58,7 @@ PYTHONPATH=packages/archspine-router/src \
 curl -sS http://127.0.0.1:8793/health
 ```
 
-Конфиг по умолчанию — `configs/router.yaml` (`router.mode: rules`). При старте
+Конфиг по умолчанию — `configs/router.yaml` (`router.mode: hybrid` после прохождения D7; откат — `rules`). При старте
 конфиг валидируется: неизвестные ключи — ошибка (`ConfigError`, exit 2).
 
 ## HTTP-транспорт модели
@@ -79,11 +79,12 @@ GPU-стенда сервис запускается с `LD_LIBRARY_PATH` из m
 - `router.mode: hybrid` разрешён только при
   `training/results/router_gate_3seed.json#/passed == 1` (гейт D7 ADR-021);
   иначе старт с `mode: hybrid` отклоняется.
-- Гейт D7 на трёх сидах ckpt1658 и расширенном abstain (35 задач) выполнен
-  2026-12-16 и **не пройден**: `passed=0` (`abstain 0.6667 < 0.80`,
-  `abstain_ext 0.3137 < 0.80`), поэтому `configs/router.yaml` остаётся в
-  `mode: rules`. Общий carve-out у hybrid 0.9822 (вред 0), но условие по
-  abstain нарушено.
+- Гейт D7 на трёх сидах новой цепочки (`hard1-s1337`/`extfix4-s2027`/`hard1-s31337`)
+  и расширенном abstain (35 задач) **пройден 17.12.2026**: `passed=1`
+  (`abstain 0.9238`, `abstain_ext 0.8431`, `overall 0.9771`, вред 0.667,
+  hard +93.94 п.п., `v2_acceptance` 14/14). Поэтому `configs/router.yaml`
+  переведён в `mode: hybrid`; провальный прогон ckpt1658 сохранён в
+  `training/results/*_ckpt1658_failed.*`.
 - Проверка отката: `tests/test_router_policy.py::test_rollback_flag_restores_rules`.
 
 ## Калибровка и журнал
@@ -94,8 +95,8 @@ python3 scripts/router_calibrate.py --data training/data/router_calib_v11dev.jso
 ```
 
 Артефакт: `training/results/router_calibration.json` (calibration_id
-`ax199-final-s1337-calib-v1-ba6f1114`; θ=0.5, θ_noul=0.5; `noul` ECE 0.0522,
-`confidence` ECE 0.0510 — чуть выше цели NFR-Q2 0.05; зафиксировано честно).
+`ax199-hard1-s1337-calib-v1-f600bbb5`; θ=0.75, θ_noul=0.25; `noul` ECE 0.1046,
+`confidence` ECE 0.0949 — цель NFR-Q2 0.05 не достигнута, зафиксировано честно).
 
 Журнал: путь `log_path` из `configs/router.yaml`; текст запроса не пишется —
 только `request_sha256`, поля `ts/request_sha256/mode/match_type/source/status/
@@ -104,7 +105,7 @@ tool/latency_ms/policy_version/model_sha256`.
 ## Модель и пин
 
 Артефакт вне git (AD-7): `configs/router.yaml` пинит
-`training/runs/ax199-final-s1337.pkl`, `sha256 ba6f1114…`, `axiom_commit c4e5cad8`;
+`training/runs/ax199-hard1-s1337.pkl`, `sha256 f600bbb5…`, `axiom_commit c4e5cad8`;
 при загрузке проверяются sha256 и git-пин Axiom (HEAD + чистота `net/`).
 Модель грузится лениво только в ветке `inferred`/`no_match` при `mode: hybrid`.
 Отчёты: `training/results/router_README.md`, `router_gate_3seed.json`,

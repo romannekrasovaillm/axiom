@@ -21,11 +21,11 @@ spec:
       --repo-root <repo> --host 127.0.0.1 --port 8793 --preload
     environment:
       - PYTHONPATH=packages/archspine-router/src
-      - JAX_PLATFORMS=cpu
+      # GPU-профиль (RTX 4080/GB10): задайте LD_LIBRARY_PATH из env-файла; JAX_PLATFORMS=cpu не форсируйте.
       - XLA_PYTHON_CLIENT_PREALLOCATE=false
   pins:
-    model_path: "training/runs/ax199-final-s1337.pkl"
-    model_sha256: "ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece"
+    model_path: "training/runs/ax199-hard1-s1337.pkl"
+    model_sha256: "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86"
     axiom_commit: "c4e5cad8"
     verified_on_load: true
   failure_codes:

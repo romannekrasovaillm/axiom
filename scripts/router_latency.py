@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import platform
@@ -97,7 +98,9 @@ def main(argv=None) -> int:
     if len(prompts) < 20:
         raise SystemExit(f"нужно >= 20 промптов, получено {len(prompts)}")
 
-    rules_policy = RouterPolicy(cfg, catalog=catalog, logger=RouteLogger(None), repo_root=ROOT)
+    rules_cfg = copy.copy(cfg)
+    rules_cfg.mode = "rules"  # замер пути правил не зависит от прод-флага hybrid
+    rules_policy = RouterPolicy(rules_cfg, catalog=catalog, logger=RouteLogger(None), repo_root=ROOT)
     rules_times: list[float] = []
     for prompt in prompts:
         t0 = time.perf_counter()

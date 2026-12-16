@@ -132,7 +132,7 @@ def test_route_request_registered_and_validated_in_mcp_server():
         payload = outcome.payload
         assert payload["status"] in {"ok", "abstain", "unavailable"}
         assert payload["status"] == "ok", payload
-        assert payload["source"] == "rules"
+        assert payload["source"] in {"rules", "model"}
         assert payload["match_type"] in {"prohibited", "explicit", "inferred", "no_match"}
         assert payload["tool"]["name"] == "spine_lint"
         assert payload["readout"] == "logprob"
@@ -149,7 +149,7 @@ def test_route_request_registered_and_validated_in_mcp_server():
         assert errors == [], errors
         assert compute_response_sha256(payload) == payload["provenance"]["response_sha256"]
         assert payload["provenance"]["tool_id"] == "route_request"
-        assert payload["provenance"]["mode"] == "rules"
+        assert payload["provenance"]["mode"] in {"rules", "hybrid"}
         assert payload["provenance"]["axiom_commit"] == "c4e5cad8"
         validators = {run["id"]: run["status"] for run in payload["provenance"]["validators_run"]}
         assert validators.get("schema") == "pass"

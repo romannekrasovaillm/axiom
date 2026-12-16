@@ -3,12 +3,12 @@
 # router.mode: rules | hybrid. hybrid допустим только при
 # training/results/router_gate_3seed.json#/passed == 1 (гейт D7).
 router:
-  mode: rules
+  mode: hybrid
   policy_version: router-v2
   gate_path: training/results/router_gate_3seed.json
 model:
-  path: training/runs/ax199-final-s1337.pkl
-  sha256: ba6f11149d038017b1c2a0a6ee3e439af02165ddfc1ca96d7901178d5c9d9ece
+  path: training/runs/ax199-hard1-s1337.pkl
+  sha256: f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86
   axiom_path: /home/roman/axiom
   axiom_commit: c4e5cad8
   timeout_ms: 3000

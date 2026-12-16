@@ -1,0 +1,55 @@
+diff --git a/src/webui/session.rs b/src/webui/session.rs
+index 135481c3..e950e8e2 100644
+--- a/src/webui/session.rs
++++ b/src/webui/session.rs
+@@ -547,7 +547,49 @@ impl WebSession {
+         let mode_slot = tool_ctx.clone();
+         // Профиль — та же функция, что у `spine run` и TUI (A1 абляций):
+         // `architect` и `orchestrate` ленивые (ядро + `tool_search`).
+-        let toolset = crate::tools::session_toolset(cfg, Some(&profile), workspace);
++        let mut toolset = crate::tools::session_toolset(cfg, Some(&profile), workspace);
++        // Внешние MCP-инструменты (как в TUI, `connect_on_start = true`): регистрация
++        // в реестре агента с именами `server__tool`. Без этого браузерная сессия не
++        // видела подключённые MCP-серверы (например, jev-slm__route_request).
++        // Соединение — на рантайме сервера (block_in_place только в multi-thread).
++        if cfg.mcp.connect_on_start && cfg.mcp.servers_file.is_file() {
++            if let Ok(servers) = crate::mcp::load_servers(&cfg.mcp.servers_file) {
++                if !servers.is_empty() {
++                    if let Ok(handle) = tokio::runtime::Handle::try_current() {
++                        if handle.runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread {
++                            let timeout = cfg.mcp.timeout_secs;
++                            let connected = tokio::task::block_in_place(|| {
++                                handle.block_on(async {
++                                    let manager = std::sync::Arc::new(
++                                        crate::mcp::McpManager::connect(&servers, timeout).await?,
++                                    );
++                                    let before: std::collections::HashSet<String> =
++                                        toolset.registry.names().into_iter().collect();
++                                    crate::mcp::register_mcp_tools(&mut toolset.registry, &manager)
++                                        .await;
++                                    Ok::<std::collections::HashSet<String>, crate::error::HarnessError>(
++                                        before,
++                                    )
++                                })
++                            });
++                            if let Ok(before) = connected {
++                                // MCP-инструменты — в ядро ленивого профиля (их нет в
++                                // каталоге tool_search), как в TUI.
++                                if let Some((eager, _)) = toolset.lazy.as_mut() {
++                                    eager.extend(
++                                        toolset
++                                            .registry
++                                            .names()
++                                            .into_iter()
++                                            .filter(|name| !before.contains(name)),
++                                    );
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++        }
+         let mut agent = AgentSession::new(
+             cfg.clone(),
+             provider.clone(),

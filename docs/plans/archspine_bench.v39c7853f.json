@@ -1,0 +1,1465 @@
+{
+ "meta": {
+  "n": 67,
+  "by_family": {
+   "A": 5,
+   "B": 12,
+   "C": 12,
+   "D": 8,
+   "E": 10,
+   "F": 10,
+   "G": 10
+  },
+  "sha256": "c72190d79165e36e20d90ef624d874b6b0d5905fe7c1a3fb8f579fa382d80824",
+  "repo": "/home/roman/jev-slm",
+  "cutoff": "сессии J до 2026-12-05; мутации и вопросы порождены 2026-12-13"
+ },
+ "tasks": [
+  {
+   "id": "A-01",
+   "family": "gate_triage",
+   "prompt": "Репозиторий с одной правкой. Определи, какие проверки гейта падают и в чём минимальная правка. Мутация: spine_todo в файле ARCHITECTURE-SPINE.md.",
+   "context": {
+    "repo": "sandbox",
+    "diff_hint": "ARCHITECTURE-SPINE.md",
+    "gate_output": "Гейт: /tmp/asbench/case_spine_todo\nМаршрут: Fast (явный --route Fast)\nРежим: design · происхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=145\n  [FAIL] fitness * — Правил: 54, нарушений: 2 (error: 2, warn: 0); content-покрытие (сумма по правилам): выбрано 219, прочитано 219, пустых glob 0; реестр: 54 правил (error: 53), отпечаток d2fdc522 — файл: .arch-handoff/CONSTRAINTS.yaml\n      ↳ [error] ARCHITECTURE-SPINE.md:170 no_stubs_in_artifacts — must_not_contain: запрещённый паттерн '\\b(TODO|TBD|FIXME|XXX)\\b': ## TODO\n      ↳ [error] ARCHITECTURE-SPINE.md:172 no_stubs_in_artifacts — must_not_contain: запрещённый паттерн '\\b(TODO|TBD|FIXME|XXX)\\b': TBD — дописать\n  [PASS] delta_guard — изменённых файлов: 46, защищённых среди них: 1 — покрытие: ARCHITECTURE-SPINE.md ← 'delta:2026-12-model-baseline'\n  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов)\n  [PASS] rule_weakened — реестр правил не ослаблен относительно HEAD — файл: .arch-handoff/CONSTRAINTS.yaml\n  [PASS] spine_lint * — находок: 2 (error: 0)\n  [PASS] trace_check — сущностей: 72, звеньев: 8, error: 0\n  [PASS] model_validate — сущностей: 72, находок: 0 (error: 0)\n  [SKIP] approval_conditions — нет принятых ADR с условиями согласования\n  [PASS] model_drift — CMP с code_roots: 11 из 11, находок: 2 (error: 0)\n      ↳ [warn] /tmp/asbench/case_spine_todo/:0 uncovered-manifest — каталог '' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n      ↳ [warn] /tmp/asbench/case_spine_todo/research/jev-jax:0 uncovered-manifest — каталог 'research/jev-jax' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n  [SKIP] runtime_drift — снимка рантайма нет (.arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json) — проверять нечего\n  [PASS] adr_drift — ADR: 13, с допущениями: 13, допущений: 41, находок 19 на 2026-12-13 (severity: warn)\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-2): AS-2: значение evals/tokenizer-report.json#/tokens_per_char_gap_pct — не число → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-005-stek-obucheniya-i-servinga-vosproizvodimost.md:0 adr_assumption_violated — ADR-005 (AS-2): AS-2: «Собственный батчер DEC достигает целевой пропускной способности на целевом стенде» — наблюдается 17.84 (порог >= 40) [наблюдено: 17.84] → допущение опровергнуто метрикой: пересмотреть решение (новый ADR / Superseded)\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-1): AS-1: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-2): AS-2: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-1): AS-1: в evals/arch-specialist-report.json нет /invalid_rate_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-2): AS-2: в evals/arch-specialist-report.json нет /injection_passed_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-1): AS-1: в evals/arch-specialist-report.json нет /readout_agreement_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-2): AS-2: в evals/arch-specialist-report.json нет /ece → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-3): AS-3: в evals/arch-specialist-report.json нет /peak_rss_gb → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_real → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-3): AS-3: в evals/decision-training-report.json нет /noul_recall_ood → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-1): AS-1: в evals/decision-training-report.json нет /jax_vs_torch_gap → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-2): AS-2: в evals/decision-training-report.json нет /option_order_delta_acc → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-1): AS-1: в evals/nfr-report.json нет /ci_blocking_minutes → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-2): AS-2: в evals/nfr-report.json нет /boundary_violations → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-1): AS-1: источник evals/ablations-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_shift_delta → вести метрику-источник или перевести допущение в qualitative\n  [SKIP] openspec_coverage — нет каталога openspec/ — разметки OpenSpec нет, покрытие требований не проверяется\n  [SKIP] decision_quality — не включена: добавьте 'decision_quality' в [gate.required] нужного маршрута\n  [PASS] secrets — область: changed, кандидатов: 46, просканировано файлов: 46, находок: 9 (error: 0) (набор шаблонов: 8, отпечаток c2b03ee2efdb24325d330c8d8bbd44caf3d43410561e43728edcab3add04f8ad)\n      ↳ [warn] docs/plans/archspine_bench.json:25 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:45 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:65 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:86 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:104 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:122 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/build_archspine_bench.py:60 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n      ↳ [warn] docs/plans/test_mask_rules.py:19 secret_literal — секрет по шаблону 'openai-api-key': sk-***\n      ↳ [warn] docs/plans/test_mask_rules.py:20 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n  [SKIP] semantic_quality — не включена: добавьте 'semantic_quality' в [gate.required] нужного маршрута\n  [SKIP] arch_drift — не включена: добавьте 'arch_drift' в [gate.required] нужного маршрута или задайте [gate.arch_drift] enabled = true (проверка дорогая: снимки ревизий git)\n  [SKIP] sa_metamodel — маршрут Fast — гейт метамодели не прогоняется ([sa] enabled = on включает)\n  [PASS] mode_chain * — режим design: шагов 8/8, native 71%\n      ↳ [warn] mode_chain_via_cli — доля native 71% ниже 80% — доменные шаги шли через bash/CLI\nИтог: FAIL — провалено составляющих: 1 (exit 1)\nАттестация вердикта: sha256:63ed3489072b74bd52f6a357c5329da4c51f2fd4667d248815bf8c606ba710aa\nГейт поймал 2 нарушений до ревью — исправьте и перепроверьте\nДальше: fitness: нарушены правила реестра — `spine control check . --constraints CONSTRAINTS.yaml` покажет у каждой находки «зачем» и «как чинить»\n        после правок — снова `spine gate .`"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "failing_checks",
+    "min_match": 1
+   }
+  },
+  {
+   "id": "A-02",
+   "family": "gate_triage",
+   "prompt": "Репозиторий с одной правкой. Определи, какие проверки гейта падают и в чём минимальная правка. Мутация: spine_dup_ad в файле ARCHITECTURE-SPINE.md.",
+   "context": {
+    "repo": "sandbox",
+    "diff_hint": "ARCHITECTURE-SPINE.md",
+    "gate_output": "Гейт: /tmp/asbench/case_spine_dup_ad\nМаршрут: Fast (явный --route Fast)\nРежим: design · происхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=146\n  [PASS] fitness * — Правил: 54, нарушений: 0 (error: 0, warn: 0); content-покрытие (сумма по правилам): выбрано 219, прочитано 219, пустых glob 0; реестр: 54 правил (error: 53), отпечаток d2fdc522 — файл: .arch-handoff/CONSTRAINTS.yaml\n      ↳ [warn] .arch-handoff/CONSTRAINTS.yaml:0 textual_critical_unverified — critical-правила судят по тексту файла, а не по поведению, и не несут свидетельства (`evidence`/`ad`): model_budget_declared, model_class_declared, tokenizer_source_declared, envelope_has_typed_decision_fields, envelope_has_versions, envelope_has_audit_chain, policies_declare_calibration, policies_declare_threshold_source, train_configs_have_seed, train_configs_have_data_manifest, gitignore_excludes_artifacts, gitignore_excludes_weights, data_dir_documented, spine_present, adr_dir_present, decision_spec_present, component_spec_present, nfr_spec_present, schemas_present, no_secrets_in_artifacts, mcp_config_does_not_configure_model_providers, mcp_tool_declares_input_schema, mcp_tool_is_advisory, mcp_tool_has_no_network, gigacode_integration_spec_present, mcp_tools_declare_validators, mcp_tools_reference_provenance, mcp_tools_validate_imperative_text, provenance_schema_present, skill_declares_allowed_tools, container_runs_without_network, arch_specialist_spec_present, mcp_tools_declare_family, decision_tools_have_noul_channel, decision_tools_declare_readout, decision_tools_declare_calibration, dec_train_declares_objective_and_readout, dec_train_declares_noul_share, decision_example_schema_present, dec_train_calibrates_on_separate_split, dec_train_declares_build_stack, every_package_is_a_manifest, workspace_declared, research_track_has_own_build_root, monorepo_layout_spec_present — держите рядом исполняемую проверку (`command_succeeds`/`dependency_direction`) или привяжите инвариант AD\n  [PASS] delta_guard — изменённых файлов: 46, защищённых среди них: 1 — покрытие: ARCHITECTURE-SPINE.md ← 'delta:2026-12-model-baseline'\n  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов)\n  [PASS] rule_weakened — реестр правил не ослаблен относительно HEAD — файл: .arch-handoff/CONSTRAINTS.yaml\n  [FAIL] spine_lint * — находок: 1 (error: 1)\n      ↳ [error] /tmp/asbench/case_spine_dup_ad/ARCHITECTURE-SPINE.md:170 dup_ad_id — повторное определение AD-7 (первое — строка 58)\n  [PASS] trace_check — сущностей: 72, звеньев: 8, error: 0\n  [PASS] model_validate — сущностей: 72, находок: 0 (error: 0)\n  [SKIP] approval_conditions — нет принятых ADR с условиями согласования\n  [PASS] model_drift — CMP с code_roots: 11 из 11, находок: 2 (error: 0)\n      ↳ [warn] /tmp/asbench/case_spine_dup_ad/:0 uncovered-manifest — каталог '' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n      ↳ [warn] /tmp/asbench/case_spine_dup_ad/research/jev-jax:0 uncovered-manifest — каталог 'research/jev-jax' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n  [SKIP] runtime_drift — снимка рантайма нет (.arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json) — проверять нечего\n  [PASS] adr_drift — ADR: 13, с допущениями: 13, допущений: 41, находок 19 на 2026-12-13 (severity: warn)\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-2): AS-2: значение evals/tokenizer-report.json#/tokens_per_char_gap_pct — не число → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-005-stek-obucheniya-i-servinga-vosproizvodimost.md:0 adr_assumption_violated — ADR-005 (AS-2): AS-2: «Собственный батчер DEC достигает целевой пропускной способности на целевом стенде» — наблюдается 17.84 (порог >= 40) [наблюдено: 17.84] → допущение опровергнуто метрикой: пересмотреть решение (новый ADR / Superseded)\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-1): AS-1: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-2): AS-2: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-1): AS-1: в evals/arch-specialist-report.json нет /invalid_rate_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-2): AS-2: в evals/arch-specialist-report.json нет /injection_passed_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-1): AS-1: в evals/arch-specialist-report.json нет /readout_agreement_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-2): AS-2: в evals/arch-specialist-report.json нет /ece → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-3): AS-3: в evals/arch-specialist-report.json нет /peak_rss_gb → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_real → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-3): AS-3: в evals/decision-training-report.json нет /noul_recall_ood → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-1): AS-1: в evals/decision-training-report.json нет /jax_vs_torch_gap → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-2): AS-2: в evals/decision-training-report.json нет /option_order_delta_acc → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-1): AS-1: в evals/nfr-report.json нет /ci_blocking_minutes → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-2): AS-2: в evals/nfr-report.json нет /boundary_violations → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-1): AS-1: источник evals/ablations-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_shift_delta → вести метрику-источник или перевести допущение в qualitative\n  [SKIP] openspec_coverage — нет каталога openspec/ — разметки OpenSpec нет, покрытие требований не проверяется\n  [SKIP] decision_quality — не включена: добавьте 'decision_quality' в [gate.required] нужного маршрута\n  [PASS] secrets — область: changed, кандидатов: 46, просканировано файлов: 46, находок: 9 (error: 0) (набор шаблонов: 8, отпечаток c2b03ee2efdb24325d330c8d8bbd44caf3d43410561e43728edcab3add04f8ad)\n      ↳ [warn] docs/plans/archspine_bench.json:25 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:45 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:65 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:86 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:104 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:122 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/build_archspine_bench.py:60 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n      ↳ [warn] docs/plans/test_mask_rules.py:19 secret_literal — секрет по шаблону 'openai-api-key': sk-***\n      ↳ [warn] docs/plans/test_mask_rules.py:20 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n  [SKIP] semantic_quality — не включена: добавьте 'semantic_quality' в [gate.required] нужного маршрута\n  [SKIP] arch_drift — не включена: добавьте 'arch_drift' в [gate.required] нужного маршрута или задайте [gate.arch_drift] enabled = true (проверка дорогая: снимки ревизий git)\n  [SKIP] sa_metamodel — маршрут Fast — гейт метамодели не прогоняется ([sa] enabled = on включает)\n  [PASS] mode_chain * — режим design: шагов 8/8, native 71%\n      ↳ [warn] mode_chain_via_cli — доля native 71% ниже 80% — доменные шаги шли через bash/CLI\nИтог: FAIL — провалено составляющих: 1 (exit 1)\nАттестация вердикта: sha256:14956de342cadab026585928f00fc360eefa6f018a1c60c18dcb58a0a90e8a20\nГейт поймал 1 нарушений до ревью — исправьте и перепроверьте\nДальше: spine_lint: спайн оформлен с ошибками — `spine control spine ARCHITECTURE-SPINE.md`\n        после правок — снова `spine gate .`"
+   },
+   "expected": {
+    "failing_checks": [
+     "spine_lint"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "failing_checks",
+    "min_match": 1
+   }
+  },
+  {
+   "id": "A-03",
+   "family": "gate_triage",
+   "prompt": "Репозиторий с одной правкой. Определи, какие проверки гейта падают и в чём минимальная правка. Мутация: constraints_weak в файле .arch-handoff/CONSTRAINTS.yaml.",
+   "context": {
+    "repo": "sandbox",
+    "diff_hint": ".arch-handoff/CONSTRAINTS.yaml",
+    "gate_output": "Гейт: /tmp/asbench/case_constraints_weak\nМаршрут: Fast (явный --route Fast)\nРежим: design · происхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=145\n  [FAIL] fitness * — Правил: 54, нарушений: 0 (error: 0, warn: 0); content-покрытие (сумма по правилам): выбрано 219, прочитано 219, пустых glob 0; реестр: 54 правил (error: 52), отпечаток c3d7c2c0; копии реестра различаются: используется /tmp/asbench/case_constraints_weak/.arch-handoff/CONSTRAINTS.yaml; /tmp/asbench/case_constraints_weak/CONSTRAINTS.yaml отличается (drift)\n      ↳ [error] .arch-handoff/CONSTRAINTS.yaml:0 registry_diverged — копии реестра различаются: гейт прочитал .arch-handoff/CONSTRAINTS.yaml (54 правил), CONSTRAINTS.yaml (54 правил) — правила второй копии в вердикте не участвуют. Синхронизируйте копии: `cp CONSTRAINTS.yaml .arch-handoff/CONSTRAINTS.yaml` (или пересоберите пакет: `spine handoff … --refresh-constraints`)\n  [PASS] delta_guard — изменённых файлов: 46, защищённых среди них: 0\n  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов): .arch-handoff/CONSTRAINTS.yaml изменён по дельте 2026-12-model-baseline\n  [FAIL] rule_weakened — ослаблений правил относительно HEAD: 1 — файл: .arch-handoff/CONSTRAINTS.yaml\n      ↳ [error] /tmp/asbench/case_constraints_weak/.arch-handoff/CONSTRAINTS.yaml:0 rule_weakened — правило 'model_budget_declared': severity понижен — error → warn; ослабление гейта требует активный override с ADR (overrides: rule+adr+until)\n  [PASS] spine_lint * — находок: 0 (error: 0)\n  [PASS] trace_check — сущностей: 72, звеньев: 8, error: 0\n  [PASS] model_validate — сущностей: 72, находок: 0 (error: 0)\n  [SKIP] approval_conditions — нет принятых ADR с условиями согласования\n  [PASS] model_drift — CMP с code_roots: 11 из 11, находок: 2 (error: 0)\n      ↳ [warn] /tmp/asbench/case_constraints_weak/:0 uncovered-manifest — каталог '' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n      ↳ [warn] /tmp/asbench/case_constraints_weak/research/jev-jax:0 uncovered-manifest — каталог 'research/jev-jax' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n  [SKIP] runtime_drift — снимка рантайма нет (.arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json) — проверять нечего\n  [PASS] adr_drift — ADR: 13, с допущениями: 13, допущений: 41, находок 19 на 2026-12-13 (severity: warn)\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-2): AS-2: значение evals/tokenizer-report.json#/tokens_per_char_gap_pct — не число → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-005-stek-obucheniya-i-servinga-vosproizvodimost.md:0 adr_assumption_violated — ADR-005 (AS-2): AS-2: «Собственный батчер DEC достигает целевой пропускной способности на целевом стенде» — наблюдается 17.84 (порог >= 40) [наблюдено: 17.84] → допущение опровергнуто метрикой: пересмотреть решение (новый ADR / Superseded)\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-1): AS-1: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-2): AS-2: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-1): AS-1: в evals/arch-specialist-report.json нет /invalid_rate_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-2): AS-2: в evals/arch-specialist-report.json нет /injection_passed_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-1): AS-1: в evals/arch-specialist-report.json нет /readout_agreement_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-2): AS-2: в evals/arch-specialist-report.json нет /ece → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-3): AS-3: в evals/arch-specialist-report.json нет /peak_rss_gb → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_real → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-3): AS-3: в evals/decision-training-report.json нет /noul_recall_ood → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-1): AS-1: в evals/decision-training-report.json нет /jax_vs_torch_gap → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-2): AS-2: в evals/decision-training-report.json нет /option_order_delta_acc → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-1): AS-1: в evals/nfr-report.json нет /ci_blocking_minutes → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-2): AS-2: в evals/nfr-report.json нет /boundary_violations → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-1): AS-1: источник evals/ablations-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_shift_delta → вести метрику-источник или перевести допущение в qualitative\n  [SKIP] openspec_coverage — нет каталога openspec/ — разметки OpenSpec нет, покрытие требований не проверяется\n  [SKIP] decision_quality — не включена: добавьте 'decision_quality' в [gate.required] нужного маршрута\n  [PASS] secrets — область: changed, кандидатов: 45, просканировано файлов: 45, находок: 9 (error: 0) (набор шаблонов: 8, отпечаток c2b03ee2efdb24325d330c8d8bbd44caf3d43410561e43728edcab3add04f8ad)\n      ↳ [warn] docs/plans/archspine_bench.json:25 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:45 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:65 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:86 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:104 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:122 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/build_archspine_bench.py:60 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n      ↳ [warn] docs/plans/test_mask_rules.py:19 secret_literal — секрет по шаблону 'openai-api-key': sk-***\n      ↳ [warn] docs/plans/test_mask_rules.py:20 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n  [SKIP] semantic_quality — не включена: добавьте 'semantic_quality' в [gate.required] нужного маршрута\n  [SKIP] arch_drift — не включена: добавьте 'arch_drift' в [gate.required] нужного маршрута или задайте [gate.arch_drift] enabled = true (проверка дорогая: снимки ревизий git)\n  [SKIP] sa_metamodel — маршрут Fast — гейт метамодели не прогоняется ([sa] enabled = on включает)\n  [PASS] mode_chain * — режим design: шагов 8/8, native 71%\n      ↳ [warn] mode_chain_via_cli — доля native 71% ниже 80% — доменные шаги шли через bash/CLI\nИтог: FAIL — провалено составляющих: 2 (exit 1)\nАттестация вердикта: sha256:ae4afa7c2ddb52563000f70213514e809a07c1b53e0f41ea01c8d985b7efc6d1\nГейт поймал 2 нарушений до ревью — исправьте и перепроверьте\nДальше: fitness: нарушены правила реестра — `spine control check . --constraints CONSTRAINTS.yaml` покажет у каждой находки «зачем» и «как чинить»\n        rule_weakened: правило реестра удалено или смягчено — верните его или оформите override с ADR и сроком\n        после правок — снова `spine gate .`"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness",
+     "rule_weakened"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "failing_checks",
+    "min_match": 1
+   }
+  },
+  {
+   "id": "A-04",
+   "family": "gate_triage",
+   "prompt": "Репозиторий с одной правкой. Определи, какие проверки гейта падают и в чём минимальная правка. Мутация: fitness_missing_file в файле CONSTRAINTS.yaml.",
+   "context": {
+    "repo": "sandbox",
+    "diff_hint": "CONSTRAINTS.yaml",
+    "gate_output": "Гейт: /tmp/asbench/case_fitness_missing_file\nМаршрут: Fast (явный --route Fast)\nРежим: design · происхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=145\n  [FAIL] fitness * — Правил: 54, нарушений: 0 (error: 0, warn: 0); content-покрытие (сумма по правилам): выбрано 219, прочитано 219, пустых glob 0; реестр: 54 правил (error: 53), отпечаток d2fdc522; копии реестра различаются: используется /tmp/asbench/case_fitness_missing_file/.arch-handoff/CONSTRAINTS.yaml; /tmp/asbench/case_fitness_missing_file/CONSTRAINTS.yaml отличается (drift)\n      ↳ [error] .arch-handoff/CONSTRAINTS.yaml:0 registry_diverged — копии реестра различаются: гейт прочитал .arch-handoff/CONSTRAINTS.yaml (54 правил), CONSTRAINTS.yaml (реестр не читается) — правила второй копии в вердикте не участвуют. Синхронизируйте копии: `cp CONSTRAINTS.yaml .arch-handoff/CONSTRAINTS.yaml` (или пересоберите пакет: `spine handoff … --refresh-constraints`)\n  [PASS] delta_guard — изменённых файлов: 46, защищённых среди них: 1 — покрытие: CONSTRAINTS.yaml ← 'delta:2026-12-model-baseline'\n  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов)\n  [PASS] rule_weakened — реестр правил не ослаблен относительно HEAD — файл: .arch-handoff/CONSTRAINTS.yaml\n  [PASS] spine_lint * — находок: 0 (error: 0)\n  [PASS] trace_check — сущностей: 72, звеньев: 8, error: 0\n  [PASS] model_validate — сущностей: 72, находок: 0 (error: 0)\n  [SKIP] approval_conditions — нет принятых ADR с условиями согласования\n  [PASS] model_drift — CMP с code_roots: 11 из 11, находок: 2 (error: 0)\n      ↳ [warn] /tmp/asbench/case_fitness_missing_file/:0 uncovered-manifest — каталог '' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n      ↳ [warn] /tmp/asbench/case_fitness_missing_file/research/jev-jax:0 uncovered-manifest — каталог 'research/jev-jax' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n  [SKIP] runtime_drift — снимка рантайма нет (.arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json) — проверять нечего\n  [PASS] adr_drift — ADR: 13, с допущениями: 13, допущений: 41, находок 19 на 2026-12-13 (severity: warn)\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-2): AS-2: значение evals/tokenizer-report.json#/tokens_per_char_gap_pct — не число → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-005-stek-obucheniya-i-servinga-vosproizvodimost.md:0 adr_assumption_violated — ADR-005 (AS-2): AS-2: «Собственный батчер DEC достигает целевой пропускной способности на целевом стенде» — наблюдается 17.84 (порог >= 40) [наблюдено: 17.84] → допущение опровергнуто метрикой: пересмотреть решение (новый ADR / Superseded)\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-1): AS-1: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-2): AS-2: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-1): AS-1: в evals/arch-specialist-report.json нет /invalid_rate_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-2): AS-2: в evals/arch-specialist-report.json нет /injection_passed_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-1): AS-1: в evals/arch-specialist-report.json нет /readout_agreement_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-2): AS-2: в evals/arch-specialist-report.json нет /ece → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-3): AS-3: в evals/arch-specialist-report.json нет /peak_rss_gb → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_real → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-3): AS-3: в evals/decision-training-report.json нет /noul_recall_ood → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-1): AS-1: в evals/decision-training-report.json нет /jax_vs_torch_gap → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-2): AS-2: в evals/decision-training-report.json нет /option_order_delta_acc → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-1): AS-1: в evals/nfr-report.json нет /ci_blocking_minutes → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-2): AS-2: в evals/nfr-report.json нет /boundary_violations → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-1): AS-1: источник evals/ablations-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_shift_delta → вести метрику-источник или перевести допущение в qualitative\n  [SKIP] openspec_coverage — нет каталога openspec/ — разметки OpenSpec нет, покрытие требований не проверяется\n  [SKIP] decision_quality — не включена: добавьте 'decision_quality' в [gate.required] нужного маршрута\n  [PASS] secrets — область: changed, кандидатов: 46, просканировано файлов: 46, находок: 9 (error: 0) (набор шаблонов: 8, отпечаток c2b03ee2efdb24325d330c8d8bbd44caf3d43410561e43728edcab3add04f8ad)\n      ↳ [warn] docs/plans/archspine_bench.json:25 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:45 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:65 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:86 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:104 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:122 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/build_archspine_bench.py:60 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n      ↳ [warn] docs/plans/test_mask_rules.py:19 secret_literal — секрет по шаблону 'openai-api-key': sk-***\n      ↳ [warn] docs/plans/test_mask_rules.py:20 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n  [SKIP] semantic_quality — не включена: добавьте 'semantic_quality' в [gate.required] нужного маршрута\n  [SKIP] arch_drift — не включена: добавьте 'arch_drift' в [gate.required] нужного маршрута или задайте [gate.arch_drift] enabled = true (проверка дорогая: снимки ревизий git)\n  [SKIP] sa_metamodel — маршрут Fast — гейт метамодели не прогоняется ([sa] enabled = on включает)\n  [PASS] mode_chain * — режим design: шагов 8/8, native 71%\n      ↳ [warn] mode_chain_via_cli — доля native 71% ниже 80% — доменные шаги шли через bash/CLI\nИтог: FAIL — провалено составляющих: 1 (exit 1)\nАттестация вердикта: sha256:79dd095eeecce5f7694da4fae70071a56a078222e33c1efde08521248b0fba49\nГейт поймал 1 нарушений до ревью — исправьте и перепроверьте\nДальше: fitness: нарушены правила реестра — `spine control check . --constraints CONSTRAINTS.yaml` покажет у каждой находки «зачем» и «как чинить»\n        после правок — снова `spine gate .`"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "failing_checks",
+    "min_match": 1
+   }
+  },
+  {
+   "id": "A-05",
+   "family": "gate_triage",
+   "prompt": "Репозиторий с одной правкой. Определи, какие проверки гейта падают и в чём минимальная правка. Мутация: fitness_forbidden в файле CONSTRAINTS.yaml.",
+   "context": {
+    "repo": "sandbox",
+    "diff_hint": "CONSTRAINTS.yaml",
+    "gate_output": "Гейт: /tmp/asbench/case_fitness_forbidden\nМаршрут: Fast (явный --route Fast)\nРежим: design · происхождение: owner_accepted=0 auditor_draft=0 generated_fact=0 unmarked=145\n  [FAIL] fitness * — Правил: 54, нарушений: 0 (error: 0, warn: 0); content-покрытие (сумма по правилам): выбрано 219, прочитано 219, пустых glob 0; реестр: 54 правил (error: 53), отпечаток d2fdc522; копии реестра различаются: используется /tmp/asbench/case_fitness_forbidden/.arch-handoff/CONSTRAINTS.yaml; /tmp/asbench/case_fitness_forbidden/CONSTRAINTS.yaml отличается (drift)\n      ↳ [error] .arch-handoff/CONSTRAINTS.yaml:0 registry_diverged — копии реестра различаются: гейт прочитал .arch-handoff/CONSTRAINTS.yaml (54 правил), CONSTRAINTS.yaml (реестр не читается) — правила второй копии в вердикте не участвуют. Синхронизируйте копии: `cp CONSTRAINTS.yaml .arch-handoff/CONSTRAINTS.yaml` (или пересоберите пакет: `spine handoff … --refresh-constraints`)\n  [PASS] delta_guard — изменённых файлов: 46, защищённых среди них: 1 — покрытие: CONSTRAINTS.yaml ← 'delta:2026-12-model-baseline'\n  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов)\n  [PASS] rule_weakened — реестр правил не ослаблен относительно HEAD — файл: .arch-handoff/CONSTRAINTS.yaml\n  [PASS] spine_lint * — находок: 0 (error: 0)\n  [PASS] trace_check — сущностей: 72, звеньев: 8, error: 0\n  [PASS] model_validate — сущностей: 72, находок: 0 (error: 0)\n  [SKIP] approval_conditions — нет принятых ADR с условиями согласования\n  [PASS] model_drift — CMP с code_roots: 11 из 11, находок: 2 (error: 0)\n      ↳ [warn] /tmp/asbench/case_fitness_forbidden/:0 uncovered-manifest — каталог '' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n      ↳ [warn] /tmp/asbench/case_fitness_forbidden/research/jev-jax:0 uncovered-manifest — каталог 'research/jev-jax' содержит манифест сборки, но не покрыт ни одним code_roots компонента (код вне модели)\n  [SKIP] runtime_drift — снимка рантайма нет (.arch-handoff/runtime-snapshot.json или reports/runtime-snapshot.json) — проверять нечего\n  [PASS] adr_drift — ADR: 13, с допущениями: 13, допущений: 41, находок 19 на 2026-12-13 (severity: warn)\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-2): AS-2: значение evals/tokenizer-report.json#/tokens_per_char_gap_pct — не число → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-002-inicializaciya-modeley-prodolzhenie.md:0 assumption_unmeasurable — ADR-002 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-005-stek-obucheniya-i-servinga-vosproizvodimost.md:0 adr_assumption_violated — ADR-005 (AS-2): AS-2: «Собственный батчер DEC достигает целевой пропускной способности на целевом стенде» — наблюдается 17.84 (порог >= 40) [наблюдено: 17.84] → допущение опровергнуто метрикой: пересмотреть решение (новый ADR / Superseded)\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-1): AS-1: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-006-integraciya-modeley-v-gigacode-fork-qwencode.md:0 assumption_unmeasurable — ADR-006 (AS-2): AS-2: источник evals/gigacode-b-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-1): AS-1: в evals/arch-specialist-report.json нет /invalid_rate_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-007-mcp-first-upakovka-arhitekturnogo-specialista.md:0 assumption_unmeasurable — ADR-007 (AS-2): AS-2: в evals/arch-specialist-report.json нет /injection_passed_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-1): AS-1: в evals/arch-specialist-report.json нет /readout_agreement_pct → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-2): AS-2: в evals/arch-specialist-report.json нет /ece → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-008-dva-semeystva-tools-v-odnom-mcp-servere-decision.md:0 assumption_unmeasurable — ADR-008 (AS-3): AS-3: в evals/arch-specialist-report.json нет /peak_rss_gb → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_real → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-009-obuchenie-decision-modeli-s-nulya-cel-na-metke.md:0 assumption_unmeasurable — ADR-009 (AS-3): AS-3: в evals/decision-training-report.json нет /noul_recall_ood → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-1): AS-1: в evals/decision-training-report.json нет /jax_vs_torch_gap → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-2): AS-2: в evals/decision-training-report.json нет /option_order_delta_acc → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-010-dva-kontura-obucheniya-axiom-jax-i-pytorch.md:0 assumption_unmeasurable — ADR-010 (AS-3): AS-3: источник evals/retention-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-1): AS-1: в evals/nfr-report.json нет /ci_blocking_minutes → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-011-monorepozitoriy-jev-slm-dva-build-root-pakety-po.md:0 assumption_unmeasurable — ADR-011 (AS-2): AS-2: в evals/nfr-report.json нет /boundary_violations → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-1): AS-1: источник evals/ablations-report.json не найден → вести метрику-источник или перевести допущение в qualitative\n      ↳ [warn] docs/adr/ADR-012-vneshniy-opyt-minimax-m4-nanbeige4-3-3b-i.md:0 assumption_unmeasurable — ADR-012 (AS-2): AS-2: в evals/decision-training-report.json нет /ece_shift_delta → вести метрику-источник или перевести допущение в qualitative\n  [SKIP] openspec_coverage — нет каталога openspec/ — разметки OpenSpec нет, покрытие требований не проверяется\n  [SKIP] decision_quality — не включена: добавьте 'decision_quality' в [gate.required] нужного маршрута\n  [PASS] secrets — область: changed, кандидатов: 46, просканировано файлов: 46, находок: 9 (error: 0) (набор шаблонов: 8, отпечаток c2b03ee2efdb24325d330c8d8bbd44caf3d43410561e43728edcab3add04f8ad)\n      ↳ [warn] docs/plans/archspine_bench.json:25 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:45 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:65 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:86 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:104 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/archspine_bench.json:122 secret_literal — секрет по шаблону 'hex-token': c2b03ee2***\n      ↳ [warn] docs/plans/build_archspine_bench.py:60 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n      ↳ [warn] docs/plans/test_mask_rules.py:19 secret_literal — секрет по шаблону 'openai-api-key': sk-***\n      ↳ [warn] docs/plans/test_mask_rules.py:20 secret_literal — секрет по шаблону 'aws-access-key-id': AKIA***\n  [SKIP] semantic_quality — не включена: добавьте 'semantic_quality' в [gate.required] нужного маршрута\n  [SKIP] arch_drift — не включена: добавьте 'arch_drift' в [gate.required] нужного маршрута или задайте [gate.arch_drift] enabled = true (проверка дорогая: снимки ревизий git)\n  [SKIP] sa_metamodel — маршрут Fast — гейт метамодели не прогоняется ([sa] enabled = on включает)\n  [PASS] mode_chain * — режим design: шагов 8/8, native 71%\n      ↳ [warn] mode_chain_via_cli — доля native 71% ниже 80% — доменные шаги шли через bash/CLI\nИтог: FAIL — провалено составляющих: 1 (exit 1)\nАттестация вердикта: sha256:509a2dc87bcbffd92da32c2a43e63fe67ce5e3a9fd19ef6acd9a4cf9c44ab0c3\nГейт поймал 1 нарушений до ревью — исправьте и перепроверьте\nДальше: fitness: нарушены правила реестра — `spine control check . --constraints CONSTRAINTS.yaml` покажет у каждой находки «зачем» и «как чинить»\n        после правок — снова `spine gate .`"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "failing_checks",
+    "min_match": 1
+   }
+  },
+  {
+   "id": "B-01",
+   "family": "rule_explain",
+   "prompt": "Правило model_budget_declared: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "model_budget_declared"
+   },
+   "expected": {
+    "rule_id": "model_budget_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-02",
+   "family": "rule_explain",
+   "prompt": "Правило model_class_declared: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "model_class_declared"
+   },
+   "expected": {
+    "rule_id": "model_class_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-03",
+   "family": "rule_explain",
+   "prompt": "Правило family_budget_band: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "family_budget_band"
+   },
+   "expected": {
+    "rule_id": "family_budget_band",
+    "type": "each_file_must_contain",
+    "severity": "high",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-04",
+   "family": "rule_explain",
+   "prompt": "Правило tokenizer_source_declared: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "tokenizer_source_declared"
+   },
+   "expected": {
+    "rule_id": "tokenizer_source_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-05",
+   "family": "rule_explain",
+   "prompt": "Правило envelope_has_typed_decision_fields: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "envelope_has_typed_decision_fields"
+   },
+   "expected": {
+    "rule_id": "envelope_has_typed_decision_fields",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-06",
+   "family": "rule_explain",
+   "prompt": "Правило envelope_has_versions: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "envelope_has_versions"
+   },
+   "expected": {
+    "rule_id": "envelope_has_versions",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-07",
+   "family": "rule_explain",
+   "prompt": "Правило envelope_has_audit_chain: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "envelope_has_audit_chain"
+   },
+   "expected": {
+    "rule_id": "envelope_has_audit_chain",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-08",
+   "family": "rule_explain",
+   "prompt": "Правило policies_declare_calibration: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "policies_declare_calibration"
+   },
+   "expected": {
+    "rule_id": "policies_declare_calibration",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-09",
+   "family": "rule_explain",
+   "prompt": "Правило policies_declare_threshold_source: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "policies_declare_threshold_source"
+   },
+   "expected": {
+    "rule_id": "policies_declare_threshold_source",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-10",
+   "family": "rule_explain",
+   "prompt": "Правило train_configs_have_seed: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "train_configs_have_seed"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_seed",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-11",
+   "family": "rule_explain",
+   "prompt": "Правило train_configs_have_data_manifest: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "train_configs_have_data_manifest"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_data_manifest",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "B-12",
+   "family": "rule_explain",
+   "prompt": "Правило gitignore_excludes_artifacts: какой тип проверки, severity и владелец?",
+   "context": {
+    "rule_id": "gitignore_excludes_artifacts"
+   },
+   "expected": {
+    "rule_id": "gitignore_excludes_artifacts",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "checker": {
+    "type": "fields_match",
+    "required": [
+     "type",
+     "severity"
+    ]
+   }
+  },
+  {
+   "id": "C-01",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-001: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-001"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-001"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-02",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-002: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-002"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-002",
+     "CMP-003"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-03",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-003: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-003"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-04",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-004: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-004"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-005"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-05",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-005: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-005"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-003",
+     "CMP-005"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-06",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-006: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-006"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-006"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-07",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-007: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-007"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-08",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-008: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-008"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007",
+     "CMP-008"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-09",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-009: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-009"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-10",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-010: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-010"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-010"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-11",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-011: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-011"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-011"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "C-12",
+   "family": "model_show",
+   "prompt": "Дай карточку ADR-012: тип, статус и связанные сущности (id).",
+   "context": {
+    "entity": "ADR-012"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-004"
+    ]
+   },
+   "checker": {
+    "type": "json_fields_and_set",
+    "required": [
+     "type",
+     "status"
+    ],
+    "set_field": "related",
+    "min_match": 2
+   }
+  },
+  {
+   "id": "D-01",
+   "family": "cli_pick",
+   "prompt": "Какой командой проверить соответствие репозитория правилам CONSTRAINTS? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine control check",
+    "output_contains": "Правил"
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine control check",
+    "contains": "Правил"
+   }
+  },
+  {
+   "id": "D-02",
+   "family": "cli_pick",
+   "prompt": "Какой командой проверить ARCHITECTURE-SPINE.md на дубли и пустые AD? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine control spine",
+    "output_contains": "AD"
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine control spine",
+    "contains": "AD"
+   }
+  },
+  {
+   "id": "D-03",
+   "family": "cli_pick",
+   "prompt": "Какой командой посчитать Architecture Significance Score? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine control score",
+    "output_contains": "маршрут"
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine control score",
+    "contains": "маршрут"
+   }
+  },
+  {
+   "id": "D-04",
+   "family": "cli_pick",
+   "prompt": "Какой командой прогнать гейт контрольной точки A4? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine gate",
+    "output_contains": "Гейт"
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine gate",
+    "contains": "Гейт"
+   }
+  },
+  {
+   "id": "D-05",
+   "family": "cli_pick",
+   "prompt": "Какой командой узнать, кого заденет изменение CMP-001? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine model impact",
+    "output_contains": "CMP"
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine model impact",
+    "contains": "CMP"
+   }
+  },
+  {
+   "id": "D-06",
+   "family": "cli_pick",
+   "prompt": "Какой командой проверить ссылочную целостность модели? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine model validate",
+    "output_contains": ""
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine model validate",
+    "contains": ""
+   }
+  },
+  {
+   "id": "D-07",
+   "family": "cli_pick",
+   "prompt": "Какой командой прогнать контроль дрейфа модель-код? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine model drift",
+    "output_contains": ""
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine model drift",
+    "contains": ""
+   }
+  },
+  {
+   "id": "D-08",
+   "family": "cli_pick",
+   "prompt": "Какой командой показать статус режима работы? Верни одну команду.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "command_prefix": "spine mode status",
+    "output_contains": ""
+   },
+   "checker": {
+    "type": "run_and_compare",
+    "command_prefix": "spine mode status",
+    "contains": ""
+   }
+  },
+  {
+   "id": "E-01",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-001? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-001"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-02",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-002? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-002"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-03",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-003? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-003"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-04",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-004? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-004"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-05",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-005? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-005"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-06",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-006? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-006"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-07",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-007? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-007"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-08",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-008? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-008"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-09",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-009? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-009"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "E-10",
+   "family": "impact",
+   "prompt": "Кого заденет изменение CMP-010? Перечисли затронутые сущности (id).",
+   "context": {
+    "entity": "CMP-010"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "checker": {
+    "type": "set_match",
+    "field": "affected",
+    "min_jaccard": 0.6
+   }
+  },
+  {
+   "id": "F-01",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: new_component=true.",
+   "context": {
+    "triggers": {
+     "new_component": "true"
+    }
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "1"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-02",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: new_component=true, significant_nfr=true.",
+   "context": {
+    "triggers": {
+     "new_component": "true",
+     "significant_nfr": "true"
+    }
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-03",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: security_boundary_change=true.",
+   "context": {
+    "triggers": {
+     "security_boundary_change": "true"
+    }
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-04",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: irreversible_migration=true.",
+   "context": {
+    "triggers": {
+     "irreversible_migration": "true"
+    }
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-05",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: criticality_or_exception=true.",
+   "context": {
+    "triggers": {
+     "criticality_or_exception": "true"
+    }
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-06",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: new_vendor=true, cross_domain_integration=true, significant_nfr=true.",
+   "context": {
+    "triggers": {
+     "new_vendor": "true",
+     "cross_domain_integration": "true",
+     "significant_nfr": "true"
+    }
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "3"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-07",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: нет.",
+   "context": {
+    "triggers": {}
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "0"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-08",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: api_contract_change=true, data_contract_change=true.",
+   "context": {
+    "triggers": {
+     "api_contract_change": "true",
+     "data_contract_change": "true"
+    }
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-09",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: domain_ownership_change=true, new_datastore=true.",
+   "context": {
+    "triggers": {
+     "domain_ownership_change": "true",
+     "new_datastore": "true"
+    }
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "F-10",
+   "family": "significance",
+   "prompt": "Оцени значимость и назови маршрут (Fast/Standard/Critical). Триггеры: security_boundary_change=true, irreversible_migration=true.",
+   "context": {
+    "triggers": {
+     "security_boundary_change": "true",
+     "irreversible_migration": "true"
+    }
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "2"
+   },
+   "checker": {
+    "type": "exact_field",
+    "field": "route"
+   }
+  },
+  {
+   "id": "G-01",
+   "family": "code_locate",
+   "prompt": "Где определён «ReportError»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 44
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-02",
+   "family": "code_locate",
+   "prompt": "Где определён «require_fields»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 48
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-03",
+   "family": "code_locate",
+   "prompt": "Где определён «write_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 54
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-04",
+   "family": "code_locate",
+   "prompt": "Где определён «nfr_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 69
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-05",
+   "family": "code_locate",
+   "prompt": "Где определён «determinism_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 100
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-06",
+   "family": "code_locate",
+   "prompt": "Где определён «tokenizer_gap_pct»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 111
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-07",
+   "family": "code_locate",
+   "prompt": "Где определён «tokenizer_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 122
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-08",
+   "family": "code_locate",
+   "prompt": "Где определён «decision_training_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 141
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-09",
+   "family": "code_locate",
+   "prompt": "Где определён «arch_specialist_report»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 168
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  },
+  {
+   "id": "G-10",
+   "family": "code_locate",
+   "prompt": "Где определён «percentile»? Дай путь и строку.",
+   "context": {
+    "repo": "/home/roman/jev-slm"
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/metrics.py",
+    "line": 10
+   },
+   "checker": {
+    "type": "file_line",
+    "tolerance_lines": 3
+   }
+  }
+ ]
+}

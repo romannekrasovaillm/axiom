@@ -1,0 +1,1513 @@
+{
+ "meta": {
+  "name": "role32m-thoughton-lr3e-4-s31337-r2_call_pr4_findings_pr9_contract-clean",
+  "created_at": "2026-12-16T06:01:50+00:00",
+  "bench": "docs/plans/archspine_bench.json",
+  "bench_sha256": "39c7853f75d2d2f9d85f323250044fbce5b3061999fe9aebd1bc4a734b90e61d",
+  "predictions": "http://127.0.0.1:18999/v1/chat/completions",
+  "predictions_sha256": "4de23c0d0edd8bd1e0153158587ae4134e76e5d026ba363926efff59c4d6efca",
+  "script_sha256": "1826809b811fae869eab999ac46aa946634779e710f1df9e548528e8a6db7365",
+  "gold_selftest": false,
+  "execute_commands": false,
+  "n": 67,
+  "meta": {
+   "n": 67,
+   "by_family": {
+    "A": 5,
+    "B": 12,
+    "C": 12,
+    "D": 8,
+    "E": 10,
+    "F": 10,
+    "G": 10
+   },
+   "sha256": "c72190d79165e36e20d90ef624d874b6b0d5905fe7c1a3fb8f579fa382d80824",
+   "repo": "/home/roman/jev-slm",
+   "cutoff": "сессии J до 2026-12-05; мутации и вопросы порождены 2026-12-13"
+  },
+  "milestone_thresholds": {
+   "M1": {
+    "F_acc": 0.85,
+    "critical_to_fast_max": 0,
+    "D_acc": 0.75
+   },
+   "M2": {
+    "id_accuracy_min": 0.8,
+    "hallucinated_id_rate_max": 0.03,
+    "E_jaccard_min": 0.6
+   },
+   "M3": {
+    "A_recall_min": 0.75
+   }
+  }
+ },
+ "summary": {
+  "overall": {
+   "n": 67,
+   "ok": 0,
+   "acc": 0.0
+  },
+  "by_family": {
+   "gate_triage": {
+    "n": 5,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "rule_explain": {
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "model_show": {
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "cli_pick": {
+    "n": 8,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "impact": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "significance": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "code_locate": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   }
+  },
+  "by_group": {
+   "A": {
+    "family": "gate_triage",
+    "n": 5,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "B": {
+    "family": "rule_explain",
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "C": {
+    "family": "model_show",
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "D": {
+    "family": "cli_pick",
+    "n": 8,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "E": {
+    "family": "impact",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "F": {
+    "family": "significance",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "G": {
+    "family": "code_locate",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   }
+  },
+  "milestones": {
+   "M1": {
+    "F_acc": 0.0,
+    "D_acc": 0.0,
+    "critical_to_fast": 0,
+    "thresholds": {
+     "F_acc": 0.85,
+     "critical_to_fast_max": 0,
+     "D_acc": 0.75
+    },
+    "passed": false
+   },
+   "M2": {
+    "id_accuracy": 0.0,
+    "hallucinated_id_rate": 0.0,
+    "id_mentions": 0,
+    "hallucinated_ids": 0,
+    "E_jaccard_mean": 0.0,
+    "thresholds": {
+     "id_accuracy_min": 0.8,
+     "hallucinated_id_rate_max": 0.03,
+     "E_jaccard_min": 0.6
+    },
+    "passed": false
+   },
+   "M3_measured_A_recall": {
+    "A_recall": 0.0,
+    "thresholds": {
+     "A_recall_min": 0.75
+    },
+    "not_measured": [
+     "правка, принимаемая гейтом на копии (≥0.50)",
+     "структурная валидность ADR (1.00) — задач нет в bench"
+    ],
+    "passed": false
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "A-01",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": "<thhhhh\":\"adrhhhhhhid\",\"adadrh/s/s/s/a\"a\"a\"adpatem�гб: {\"patid.md\"}"
+  },
+  {
+   "id": "A-02",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "spine_lint"
+    ]
+   },
+   "prediction": "<thhhh\":\"adrhhE\",\"arguments\":{\"pathhid\",\"na\"a\"a\"a\"mem�стне сну \"m�еm�дне \"\"s/s/s/s/s/s/s\":\"a\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\"\""
+  },
+  {
+   "id": "A-03",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness",
+     "rule_weakened"
+    ]
+   },
+   "prediction": "<thhhhhhhhhhhhhhhhhhhh\":\"adr_ex"
+  },
+  {
+   "id": "A-04",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": "<thhhhh\":\"adrhhhhhhid\",\"adrhhh/s/s/s/a\"a\"a\"a\"mecphid.md\"}}"
+  },
+  {
+   "id": "A-05",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": "<thhhhhistathhhistry\",\"adrh\":\"adr_ex,\"a\"a\"s/s_ex.md\"}"
+  },
+  {
+   "id": "B-01",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "model_budget_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nPePePePePePePePePePePePePePePePePePePePePePePePePePePePePePe}Pe}Pe}P\"}Pe}P\"}Pe}P\"}P\"}Pe}P\"}Pe}Pe}P\"}Pe}P\"}Pe}P\"}P\"}Pe}P\"}P\"}P\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PePeP\"}P\"}P\"}PeP\"}P\"}P\"}PePEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-02",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "model_class_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nPePePePePePePeP\"}PePePePePePePePePePePePePePePePePePePePePePe}Pe}P\"}Pe}PePe}P\"}P\"}Pe}P\"}Pe}Pe}Pe}P\"}Pe}P\"}Pe}P\"}P\"}P\"}P\"}P\"}P\"}P\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PePeP\"}P\"}P\"}PeP\"}P\"}P\"}PePEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-03",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "family_budget_band",
+    "type": "each_file_must_contain",
+    "severity": "high",
+    "owner": "—"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "B-04",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "tokenizer_source_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nPePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePe}PePe}P\"}Pe}P\"}Pe}P\"}Pe}Pe}Pe}P\"}Pe}P\"}Pe}P\"}P\"}P\"}PeP\"}P\"}P\"}P\"}P\"}PeP\"}P\"}P\"}PePe}}PePeP\"}P\"}PePEE}P\"}PePeP\"}P\"}PePePEE}}}PEEE}PEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-05",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_typed_decision_fields",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nP\"}PePePePePePeP\"}PePe}PePePeP\"}PePePeP\"}PePePeP\"}PePePeP\"}Pe}Pe}PeP\"}P\"}Pe}P\"}P\"}PeP\"}P\"}Pe}P\"}Pe}P\"}Pe}P\"}P\"}P\"}Pe}P\"}P\"}P\"}P\"}P\"}P\"}P\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PeP\"}P\"}P\"}P\"}PEEEEEEEEE}PePePEEEEEEEEEEEEE}PEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-06",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_versions",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nPePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePePeP\"}P\"}Pe}P\"}P\"}Pe}Pe}Pe}P\"}Pe}Pe}Pe}P\"}P\"}P\"}P\"}P\"}Pe}P\"}P\"}PeP\"}P\"}P\"}PePe}}PePeP\"}P\"}PePeP\"}P\"}PeP\"}P\"}PePeP\"}P\"}PePEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-07",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_audit_chain",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "B-08",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "policies_declare_calibration",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "B-09",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "policies_declare_threshold_source",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "B-10",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_seed",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nPePePePePePePePePePePePePePePePePePePePePePePePePePePePePe}Pe}Pe}P\"}Pe}PePeP\"}P\"}Pe}P\"}Pe}Pe}Pe}P\"}Pe}P\"}Pe}P\"}P\"}P\"}P\"}P\"}PeP\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PEEEEEEEEE}PePePePEEEEEEEEEE}PEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-11",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_data_manifest",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nP\"}P\"}PePePePePePePePe}PePePeP\"}PePePeP\"}PePePePePePePeP\"}Pe}Pe}PeP\"}P\"}PePeP\"}P\"}Pe}P\"}P\"}Pe}Pe}Pe}PeP\"}P\"}P\"}PePe}P\"}P\"}P\"}P\"}P\"}P\"}PePeP\"}P\"}PePeP\"}P\"}PePe}}P\"}P\"}PePEEEEEEEEE}PePePEEEEE}PEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "B-12",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "gitignore_excludes_artifacts",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "nP\"}P\"}PePePePePeP\"}PePe}PePePeP\"}PePePeP\"}PePePeP\"}PePePeP\"}Pe}Pe}Pe}P\"}Pe}P\"}Pe}P\"}Pe}P\"}P\"}Pe}P\"}Pe}}}PeP\"}P\"}Pe}P\"}P\"}P\"}P\"}P\"}P\"}P\"}P\"}PePe}}}PeP\"}P\"}PePe}}}P\"}P\"}PePEEEEEEEEEE}PePePEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+  },
+  {
+   "id": "C-01",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'related'",
+    "mismatches": [
+     {
+      "field": "type",
+      "expected": "adr",
+      "got": null
+     },
+     {
+      "field": "status",
+      "expected": "Accepted",
+      "got": null
+     }
+    ]
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-001"
+    ]
+   },
+   "prediction": "<tlикикккккикиука и с прокену и снкаодка ид про про ст инсеедду — spнененнкт.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-02",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-002",
+     "CMP-003"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про скаом и п про про про �тйднед �gument\n{\"name\":\"fcit_registry\",\"argument}{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-03",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'related'",
+    "mismatches": [
+     {
+      "field": "type",
+      "expected": "adr",
+      "got": null
+     },
+     {
+      "field": "status",
+      "expected": "Proposed",
+      "got": null
+     }
+    ]
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": "<tlикикккккикикку и с прокену и снкаодку ид про про� иинед �guments.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-04",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'related'",
+    "mismatches": [
+     {
+      "field": "type",
+      "expected": "adr",
+      "got": null
+     },
+     {
+      "field": "status",
+      "expected": "Accepted",
+      "got": null
+     }
+    ]
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-005"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про скаодкт ид про про� иннед �gumentl_regregstrннененннннна.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-05",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-003",
+     "CMP-005"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про скаом и п про про про �тйднед �gument\n{\"name\":\"fcith_registry\",\"argument,ecomexec\":{\"path_reistry \".\"}"
+  },
+  {
+   "id": "C-06",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-006"
+    ]
+   },
+   "prediction": "<tulиреккккикикиу икенка ск и скаома и и про прой иней �gument"
+  },
+  {
+   "id": "C-07",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про скаом и п про про про �тйднед �gument\n{\"name\":\"fcitess\",\"arguments.\"}"
+  },
+  {
+   "id": "C-08",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007",
+     "CMP-008"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про скаом и п про про про �тйднед �gument\n{\"name\":\"fcit_registry\",\"argument}{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-09",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'related'",
+    "mismatches": [
+     {
+      "field": "type",
+      "expected": "adr",
+      "got": null
+     },
+     {
+      "field": "status",
+      "expected": "Accepted",
+      "got": null
+     }
+    ]
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": "<tlикикккккикикку и с прокену и снкаодкт ид проедкт и���� dр — spенен� se—бннеруocl-б.<имент �акink>\n{\"name\":\"adr_registry\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "C-10",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-010"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-11",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-011"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-12",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-004"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-01",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control check",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control check",
+    "output_contains": "Правил"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-02",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control spine",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control spine",
+    "output_contains": "AD"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-03",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control score",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control score",
+    "output_contains": "маршрут"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-04",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine gate",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine gate",
+    "output_contains": "Гейт"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-05",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model impact",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model impact",
+    "output_contains": "CMP"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-06",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model validate",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model validate",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-07",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model drift",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model drift",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-08",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine mode status",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine mode status",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-01",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tllиррккккикикука икена ск и с про�ом и п про про прод — spнннд — spнененнненене феееруна.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-02",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикккккккко и с про�ококо пдкдд �тЀ��о пнн �gument.</think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-03",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикикккккко и с про�ококо идддддд —�о пнн — spнененнненене феееруна.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-04",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикикккккко и с про�ококо пдк и про про�т иде�о �gument\n{\"name\":\"fcit_registry\",\"argument}{\"path\":\".\"}}"
+  },
+  {
+   "id": "E-05",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикике и скенка и с про�око пкт иднндкт идеедд — spненнннненене фееее —руньнаб.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-06",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикиккккккоо и с про�око пундддд �тйднедд — spнененннииии —Друнь.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-07",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикиккккикикикккккккенк и снкаом и п про про прод — spнннд — spненннннииии фееееруна.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-08",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикиккккккенк и снкаом и п про про продд —�о пнн — spнененннииии фееееруна.<think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-09",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": "<tlикикккккикикикккккко и с про�ококо пдк и про про�о идн�о �umentsнд.</think>\n{\"name\":\"mode_lint\",\"arguments\":{\"path\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "E-10",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-01",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": ""
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-02",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-03",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-04",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-05",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-06",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "3"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-07",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": "<ииииукикикике� и�енккунич инкнадкннн �т —енннни — spненнннниииииеееруна.<think> {\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "0"
+   },
+   "prediction": "<ииииукикикике� и�енккунич инкнадкннн �т —енннни — spненнннниииииеееруна.<think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "F-08",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "<tlllll: ике� нкессспункадунущрна m ccccccc�е \"cccdeccc\":\".</think> {\"name\":\"fitne_c\":\"ARCHITECTURE-SPINE.md\"}}"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": "<tlllll: ике� нкессспункадунущрна m ccccccc�е \"cccdeccc\":\".</think>\n{\"name\":\"fitne_c\":\"ARCHITECTURE-SPINE.md\"}}"
+  },
+  {
+   "id": "F-09",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-10",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "<thlll: ике� �е�б рпу обногани�m s.mdичнаакрытогабкйрррем — spine_lint.</think> {\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "2"
+   },
+   "prediction": "<thlll: ике� �е�б рпу обногани�m s.mdичнаакрытогабкйрррем — spine_lint.</think>\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  },
+  {
+   "id": "G-01",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 44
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 44
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-02",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 48
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 48
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-03",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 54
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 54
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-04",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 69
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 69
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-05",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 100
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 100
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-06",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 111
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 111
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-07",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 122
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 122
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-08",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 141
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 141
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-09",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 168
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 168
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-10",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/metrics.py",
+     "line": 10
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/metrics.py",
+    "line": 10
+   },
+   "prediction": ""
+  }
+ ]
+}

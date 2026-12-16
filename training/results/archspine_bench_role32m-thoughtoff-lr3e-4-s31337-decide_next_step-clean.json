@@ -1,0 +1,1465 @@
+{
+ "meta": {
+  "name": "role32m-thoughtoff-lr3e-4-s31337-decide_next_step-clean",
+  "created_at": "2026-12-16T05:58:46+00:00",
+  "bench": "docs/plans/archspine_bench.json",
+  "bench_sha256": "39c7853f75d2d2f9d85f323250044fbce5b3061999fe9aebd1bc4a734b90e61d",
+  "predictions": "http://127.0.0.1:18999/v1/chat/completions",
+  "predictions_sha256": "493eed7cb71b35fa84dfbfa526356525679eb42c2f19f21f76457edb81e5a5e5",
+  "script_sha256": "1826809b811fae869eab999ac46aa946634779e710f1df9e548528e8a6db7365",
+  "gold_selftest": false,
+  "execute_commands": false,
+  "n": 67,
+  "meta": {
+   "n": 67,
+   "by_family": {
+    "A": 5,
+    "B": 12,
+    "C": 12,
+    "D": 8,
+    "E": 10,
+    "F": 10,
+    "G": 10
+   },
+   "sha256": "c72190d79165e36e20d90ef624d874b6b0d5905fe7c1a3fb8f579fa382d80824",
+   "repo": "/home/roman/jev-slm",
+   "cutoff": "сессии J до 2026-12-05; мутации и вопросы порождены 2026-12-13"
+  },
+  "milestone_thresholds": {
+   "M1": {
+    "F_acc": 0.85,
+    "critical_to_fast_max": 0,
+    "D_acc": 0.75
+   },
+   "M2": {
+    "id_accuracy_min": 0.8,
+    "hallucinated_id_rate_max": 0.03,
+    "E_jaccard_min": 0.6
+   },
+   "M3": {
+    "A_recall_min": 0.75
+   }
+  }
+ },
+ "summary": {
+  "overall": {
+   "n": 67,
+   "ok": 0,
+   "acc": 0.0
+  },
+  "by_family": {
+   "gate_triage": {
+    "n": 5,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "rule_explain": {
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "model_show": {
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "cli_pick": {
+    "n": 8,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "impact": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "significance": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "code_locate": {
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   }
+  },
+  "by_group": {
+   "A": {
+    "family": "gate_triage",
+    "n": 5,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "B": {
+    "family": "rule_explain",
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "C": {
+    "family": "model_show",
+    "n": 12,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "D": {
+    "family": "cli_pick",
+    "n": 8,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "E": {
+    "family": "impact",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "F": {
+    "family": "significance",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   },
+   "G": {
+    "family": "code_locate",
+    "n": 10,
+    "ok": 0,
+    "acc": 0.0
+   }
+  },
+  "milestones": {
+   "M1": {
+    "F_acc": 0.0,
+    "D_acc": 0.0,
+    "critical_to_fast": 0,
+    "thresholds": {
+     "F_acc": 0.85,
+     "critical_to_fast_max": 0,
+     "D_acc": 0.75
+    },
+    "passed": false
+   },
+   "M2": {
+    "id_accuracy": 0.0,
+    "hallucinated_id_rate": 0.0,
+    "id_mentions": 0,
+    "hallucinated_ids": 0,
+    "E_jaccard_mean": 0.0,
+    "thresholds": {
+     "id_accuracy_min": 0.8,
+     "hallucinated_id_rate_max": 0.03,
+     "E_jaccard_min": 0.6
+    },
+    "passed": false
+   },
+   "M3_measured_A_recall": {
+    "A_recall": 0.0,
+    "thresholds": {
+     "A_recall_min": 0.75
+    },
+    "not_measured": [
+     "правка, принимаемая гейтом на копии (≥0.50)",
+     "структурная валидность ADR (1.00) — задач нет в bench"
+    ],
+    "passed": false
+   }
+  }
+ },
+ "items": [
+  {
+   "id": "A-01",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "A-02",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "spine_lint"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "A-03",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness",
+     "rule_weakened"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "A-04",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "A-05",
+   "family": "gate_triage",
+   "group": "A",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'failing_checks'"
+   },
+   "expected": {
+    "failing_checks": [
+     "fitness"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "B-01",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "model_budget_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-02",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "model_class_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-03",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "family_budget_band",
+    "type": "each_file_must_contain",
+    "severity": "high",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-04",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "tokenizer_source_declared",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns8\ns8\ns\ns\ns\ns8c\ns8c\ns8s8s8s8s8s\ns8"
+  },
+  {
+   "id": "B-05",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_typed_decision_fields",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\nsccccc\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-06",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_versions",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns8\ns8\ns8c\ns8s8s8s8s8s8s8"
+  },
+  {
+   "id": "B-07",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "envelope_has_audit_chain",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-08",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "policies_declare_calibration",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-09",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "policies_declare_threshold_source",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-10",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_seed",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-11",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "train_configs_have_data_manifest",
+    "type": "each_file_must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "B-12",
+   "family": "rule_explain",
+   "group": "B",
+   "checker": "fields_match",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "rule_id": "gitignore_excludes_artifacts",
+    "type": "must_contain",
+    "severity": "critical",
+    "owner": "—"
+   },
+   "prediction": "s\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns\ns"
+  },
+  {
+   "id": "C-01",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-001"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-02",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-002",
+     "CMP-003"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-03",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-04",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-005"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-05",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-003",
+     "CMP-005"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-06",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Proposed",
+    "related": [
+     "CMP-006"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-07",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-08",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-007",
+     "CMP-008"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-09",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-004"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-10",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-010"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-11",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-011"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "C-12",
+   "family": "model_show",
+   "group": "C",
+   "checker": "json_fields_and_set",
+   "ok": false,
+   "detail": {
+    "error": "ответ не JSON-объект"
+   },
+   "expected": {
+    "type": "adr",
+    "status": "Accepted",
+    "related": [
+     "CMP-003",
+     "CMP-004"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-01",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control check",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control check",
+    "output_contains": "Правил"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-02",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control spine",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control spine",
+    "output_contains": "AD"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-03",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine control score",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine control score",
+    "output_contains": "маршрут"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-04",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine gate",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine gate",
+    "output_contains": "Гейт"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-05",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model impact",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model impact",
+    "output_contains": "CMP"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-06",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model validate",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model validate",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-07",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine model drift",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine model drift",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "D-08",
+   "family": "cli_pick",
+   "group": "D",
+   "checker": "run_and_compare",
+   "ok": false,
+   "detail": {
+    "command_prefix": "spine mode status",
+    "prefix_ok": false
+   },
+   "expected": {
+    "command_prefix": "spine mode status",
+    "output_contains": ""
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-01",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-02",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-03",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-04",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-05",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-06",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-07",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-008",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-08",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-009",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-09",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-010",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "E-10",
+   "family": "impact",
+   "group": "E",
+   "checker": "set_match",
+   "ok": false,
+   "detail": {
+    "error": "нет списка в поле 'affected'"
+   },
+   "expected": {
+    "affected": [
+     "SYS-001",
+     "SYS-002",
+     "SYS-003",
+     "SYS-004",
+     "CMP-001",
+     "CMP-002",
+     "CMP-003",
+     "CMP-004",
+     "CMP-005",
+     "CMP-006",
+     "CMP-007",
+     "CMP-008",
+     "CMP-009",
+     "INT-001",
+     "INT-002"
+    ]
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-01",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": ""
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-02",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-03",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-04",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-05",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": "slll_lllll_."
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "1"
+   },
+   "prediction": "slll_lllll_."
+  },
+  {
+   "id": "F-06",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "3"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-07",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Fast",
+    "got": ""
+   },
+   "expected": {
+    "route": "Fast",
+    "score": "0"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-08",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": "sh"
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": "sh"
+  },
+  {
+   "id": "F-09",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Standard",
+    "got": ""
+   },
+   "expected": {
+    "route": "Standard",
+    "score": "2"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "F-10",
+   "family": "significance",
+   "group": "F",
+   "checker": "exact_field",
+   "ok": false,
+   "detail": {
+    "field": "route",
+    "expected": "Critical",
+    "got": ""
+   },
+   "expected": {
+    "route": "Critical",
+    "score": "2"
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-01",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 44
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 44
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-02",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 48
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 48
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-03",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 54
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 54
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-04",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 69
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 69
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-05",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 100
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 100
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-06",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 111
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 111
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-07",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 122
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 122
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-08",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 141
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 141
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-09",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/reports.py",
+     "line": 168
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/reports.py",
+    "line": 168
+   },
+   "prediction": ""
+  },
+  {
+   "id": "G-10",
+   "family": "code_locate",
+   "group": "G",
+   "checker": "file_line",
+   "ok": false,
+   "detail": {
+    "error": "нет file/line",
+    "expected": {
+     "file": "packages/eval/src/eval/metrics.py",
+     "line": 10
+    }
+   },
+   "expected": {
+    "file": "docs/plans/packages/eval/src/eval/metrics.py",
+    "line": 10
+   },
+   "prediction": ""
+  }
+ ]
+}

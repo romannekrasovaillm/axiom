@@ -1,0 +1,43 @@
+{
+ "built_at": "2026-12-16T14:41:13+00:00",
+ "kind": "router-calibration-slice",
+ "version": "router-holdout-v1test-v1",
+ "split": "test",
+ "sources": [
+  "evals/archspine-sim/v1.1/tasks/test.jsonl",
+  "evals/archspine-sim/v1/tasks/test.jsonl"
+ ],
+ "source_sha256": {
+  "evals/archspine-sim/v1.1/tasks/test.jsonl": "986c2c2be2d4f961e7ecd3dc628b4fe97767162daee45098bf372e15c2dc9588",
+  "evals/archspine-sim/v1/tasks/test.jsonl": "71bc2676e4acb8fa40bc6f81c2b0b7c1995fe12e515677d93beeda9a2010d7ae"
+ },
+ "output": "training/data/router_holdout_v1test.jsonl",
+ "output_sha256": "dcf1ee88754e31eb718d83cf1d29cd8a25d7134529f22ec90bebf70f25f14bc8",
+ "n": 47,
+ "labels": {
+  "call": 37,
+  "abstain": 10
+ },
+ "subtypes": {
+  "paraphrase": 25,
+  "abstain_hard": 5,
+  "abstain_plain": 5,
+  "distractor": 12
+ },
+ "excluded": {
+  "overlap_with_train_or_eval": 66,
+  "duplicate": 19
+ },
+ "excluded_sources": {
+  "sft_train_clean.jsonl": 129,
+  "aug1_clean.jsonl": 827,
+  "aug2_clean.jsonl": 1633,
+  "abstain_train_clean.jsonl": 601,
+  "r4_extra_clean.jsonl": 420,
+  "r4_extra_clean_v1.jsonl": 0,
+  "sft_carveout.jsonl": 104,
+  "abstain_eval_ext.jsonl": 17,
+  "router_calib_v11dev.jsonl": 39
+ },
+ "rule": "r2_call из v1.1 test + v1 test; исключены нормализованные совпадения промптов с train-файлами SFT, carve-out, abstain_eval_ext и calib-срезом; дубли внутри среза удалены"
+}

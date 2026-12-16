@@ -1,7 +1,8 @@
 {
- "built_at": "2026-12-16T13:16:07+00:00",
+ "built_at": "2026-12-16T14:41:13+00:00",
  "kind": "router-calibration-slice",
  "version": "router-calib-v11dev-v1",
+ "split": "dev",
  "sources": [
   "evals/archspine-sim/v1.1/tasks/dev.jsonl",
   "evals/archspine-sim/v1/tasks/dev.jsonl"
@@ -37,5 +38,5 @@
   "sft_carveout.jsonl": 104,
   "abstain_eval_ext.jsonl": 17
  },
- "rule": "r2_call из v1.1 dev + v1 dev; исключены нормализованные совпадения промптов с train-файлами SFT, carve-out и abstain_eval_ext; дубли внутри среза удалены"
+ "rule": "r2_call из v1.1 dev + v1 dev; исключены нормализованные совпадения промптов с train-файлами SFT, carve-out, abstain_eval_ext; дубли внутри среза удалены"
 }

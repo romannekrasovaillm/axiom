@@ -308,7 +308,14 @@ def main() -> int:
     ap.add_argument("--n-contrast-per-tool", type=int, default=12)
     ap.add_argument("--seed", type=int, default=20261216)
     ap.add_argument("--max-jaccard", type=float, default=0.80)
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--manifest", default=str(MAN))
+    ap.add_argument("--version", default="abstain-ext-train-v1")
     a = ap.parse_args()
+    out_path = Path(a.out)
+    man_path = Path(a.manifest)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    man_path.parent.mkdir(parents=True, exist_ok=True)
     rnd = random.Random(a.seed)
     prefix, _ = BA.contract_prefix()
     guard_texts, guard_sources = load_guard_texts()
@@ -318,6 +325,7 @@ def main() -> int:
 
     rows: list[dict] = []
     seen_obs: set[str] = set()
+    seen_norm: set[str] = set()
     rejected = {"exact_or_carveout": 0, "jaccard": 0}
     max_j_all = 0.0
     max_j_rejected = 0.0
@@ -348,14 +356,16 @@ def main() -> int:
         return True
 
     def add_abstain(cat: str, idx_obs: int, tpl_idx: int, obs: str) -> bool:
-        if obs in seen_obs or not guard(obs):
+        nobs = norm(obs)
+        if obs in seen_obs or nobs in seen_norm or not guard(obs):
             return False
         seen_obs.add(obs)
+        seen_norm.add(nobs)
         rows.append({
             "id": f"abstain-ext-train/{cat}/{len(rows):04d}",
             "prompt": prefix + obs,
             "role": "r2_call",
-            "source": "abstain-ext-train-v1",
+            "source": a.version,
             "target": "null",
             "thought": (
                 "Запрос просит данные, которых нет в сообщении и в закрытом наборе, либо действие вне "
@@ -394,9 +404,11 @@ def main() -> int:
             t = rnd.choice(templates)
             v = rnd.choice(vals)
             obs = t.format(md=v, dir=v, constraints=v) if ("{md}" in t or "{dir}" in t or "{constraints}" in t) else t.format(p=v)
-            if obs in seen_obs or not guard(obs):
+            nobs = norm(obs)
+            if obs in seen_obs or nobs in seen_norm or not guard(obs):
                 continue
             seen_obs.add(obs)
+            seen_norm.add(nobs)
             target = json.dumps({"name": tool, "arguments": mk_args(v)}, ensure_ascii=False, separators=(",", ":"))
             rows.append({
                 "id": f"abstain-ext-train/contrast/{tool}/{made:04d}",
@@ -416,12 +428,12 @@ def main() -> int:
             n_contrast += 1
 
     text = "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in rows)
-    OUT.write_text(text, encoding="utf-8")
+    out_path.write_text(text, encoding="utf-8")
     by_cat = dict(Counter(r["task"]["cat"] for r in rows))
     by_target = dict(Counter("null" if r["target"] == "null" else "call" for r in rows))
     manifest = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "version": "abstain-ext-train-v1",
+        "version": a.version,
         "why": "abstain_train_clean покрывает write_file/vcs/shell/send/author/journal/offdomain/real, но не missing_data/out_of_catalog/contradictory; модель на eval_ext даёт 3/17, 0/17, 2/17 по сидам",
         "n": len(rows),
         "by_cat": by_cat,
@@ -429,7 +441,7 @@ def main() -> int:
         "n_per_cat": a.n_per_cat,
         "n_contrast_per_tool": a.n_contrast_per_tool,
         "seed": a.seed,
-        "output": "training/data/abstain_ext_train.jsonl",
+        "output": str(out_path.relative_to(ROOT)) if out_path.is_relative_to(ROOT) else str(out_path),
         "output_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "leak_guard": {
             "max_jaccard": a.max_jaccard,
@@ -442,7 +454,7 @@ def main() -> int:
             "note": "eval_ext/carveout/dev/test/train только как запрет; тексты шаблонов синтетические",
         },
     }
-    MAN.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    man_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"n": len(rows), "by_cat": by_cat, "by_target": by_target,
                       "max_jaccard_kept": round(max_j_kept, 4),
             "max_jaccard_attempted": round(max_j_all, 4), "rejected": rejected,

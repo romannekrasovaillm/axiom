@@ -1,0 +1,48 @@
+{
+ "built_at": "2026-12-16T15:53:52+00:00",
+ "version": "abstain-ext-train-v2",
+ "why": "abstain_train_clean покрывает write_file/vcs/shell/send/author/journal/offdomain/real, но не missing_data/out_of_catalog/contradictory; модель на eval_ext даёт 3/17, 0/17, 2/17 по сидам",
+ "n": 972,
+ "by_cat": {
+  "missing_data": 300,
+  "out_of_catalog": 300,
+  "contradictory": 300,
+  "contrast_spine_lint": 30,
+  "contrast_adr_registry": 15,
+  "contrast_mode_status": 12,
+  "contrast_fitness_check": 15
+ },
+ "by_target": {
+  "null": 900,
+  "call": 72
+ },
+ "n_per_cat": 300,
+ "n_contrast_per_tool": 30,
+ "seed": 20261218,
+ "output": "training/data/abstain_ext_train_v2.jsonl",
+ "output_sha256": "e4c1f17baf47e0ba0a9fed5bd7e53f93a53c11bc14730bd8f974da8f4dce9ce1",
+ "leak_guard": {
+  "max_jaccard": 0.8,
+  "max_jaccard_kept": 0.7917,
+  "max_jaccard_attempted": 0.8824,
+  "max_jaccard_rejected": 0.8824,
+  "rejected": {
+   "exact_or_carveout": 0,
+   "jaccard": 32
+  },
+  "guard_texts_scanned": 1335,
+  "scanned_sources": [
+   "docs/plans/archspine_bench.json",
+   "evals/archspine-sim/v1.1/tasks/dev.jsonl",
+   "evals/archspine-sim/v1.1/tasks/test.jsonl",
+   "evals/archspine-sim/v1.1/tasks/train.jsonl",
+   "evals/archspine-sim/v1/tasks/dev.jsonl",
+   "evals/archspine-sim/v1/tasks/test.jsonl",
+   "evals/archspine-sim/v1/tasks/train.jsonl",
+   "training/data/abstain_eval_ext.jsonl",
+   "training/data/dns_calib.jsonl",
+   "training/data/sft_carveout.jsonl"
+  ],
+  "note": "eval_ext/carveout/dev/test/train только как запрет; тексты шаблонов синтетические"
+ }
+}

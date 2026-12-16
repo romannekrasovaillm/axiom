@@ -79,3 +79,31 @@
 ## 8. Трассировка
 
 `ADR-001` → AD-1, AD-9 → fitness C-1, C-9. `ADR-002` → AD-7, AD-8 → fitness C-7, C-8. `ADR-005` → AD-7 → `evals/nfr-report.json`. Спека ↔ код: `src/slm/{model,tokenizer,train,eval}/**` появляется только вместе с этим документом в PR.
+
+## Проблема
+
+Спека фиксирует, что такое компонентная модель семейства CMP 200–500M и по каким правилам она производится: единый архитектурный шаблон и параметрический бюджет (`ADR-001`), инициализация continue-pretrain с наследованным токенизатором и ретеншн-порогом (`ADR-002`), требования к данным и манифесту, конфиг как единственный вход обучения и воспроизводимый артефакт с манифестом (`ADR-005`, AD-7, AD-8, AD-9). Без неё каждый компонент строился бы по своим параметрам и своему пайплайну: бюджет расползается и сравнимость теряется, токенизатор и данные не отслеживаются, артефакт нельзя воспроизвести и откатить, а приёмка гейта A4 не имеет измеримых критериев (бюджет ±2 %, латентность, детерминизм, ретеншн, гигиена). Спека также очерчивает границу v1 (без диалога общего назначения, MoE, мультимодальности и распределённого обучения), чтобы «компонент решит всё» не подменял правила политики (AD-3).
+
+## Критерии приёмки
+
+1. **Бюджет параметров.** `class: family` в `configs/model/*.yaml` лежит в [200M; 500M], аналитический `expected_params` совпадает с фактическим с точностью ≤ 2 % — fitness `model_budget_declared` (C-1), `model_class_declared` (C-2), `family_budget_band` (C-3); тесты `packages/slm/tests/test_model.py::test_param_budget_within_two_percent` и `tests/test_walking_skeleton.py::test_ad1_budget_all_model_configs`; отчёт `evals/param-budget-report.json`.
+2. **Токенизатор и конфиг модели.** `tokenizer.source` объявлен (`inherited`/`own-bpe`), `vocab_size` согласован с конфигом (AD-9) — fitness `tokenizer_source_declared` (C-4); тест `packages/slm/tests/test_tokenizer.py::test_bpe_vocab_sha_and_roundtrip`; отчёт `evals/tokenizer-report.json`.
+3. **Конфиг — единственный вход обучения (AD-8).** В `configs/train/*.yaml` есть `seed` и `manifest` — fitness `train_configs_have_seed` (C-10), `train_configs_have_data_manifest` (C-11); тесты `packages/slm/tests/test_train.py::test_pretrain_manifest_and_checkpoints`, `test_pretrain_is_deterministic`.
+4. **Данные и артефакты вне git, гигиена (AD-7).** `artifacts/` и `*.safetensors` исключены, `data/README.md` документирует манифест — fitness `gitignore_excludes_artifacts` (C-12), `gitignore_excludes_weights` (C-13), `data_dir_documented` (C-14), `no_secrets_in_artifacts` (C-22); тесты `packages/data/tests/test_builder.py::test_secret_redaction`, `test_duplicate_rejected`, `test_splits_do_not_share_families`; отчёт `evals/corpus-report.json` (поля `corpus.doc_overlap_train_val`, `corpus.shard_sha256_recorded`).
+5. **Артефакт и манифест.** Манифест с `config_sha256`, `tokenizer_sha256`, `data_manifest_sha256[]`, `base.license`, `stack.uv.lock_sha256` и указатель `current.yaml` — тест `tests/test_walking_skeleton.py::test_artifact_manifest_and_registry`; проверка отката на предыдущую версию за один прогон — проверка отсутствует, владелец trainer.
+6. **Форма ответа (≥ 99,9 % по схеме, guided decoding).** Проверка отсутствует, владелец trainer (в репозитории нет отчёта/теста валидности типизированного выхода CMP).
+7. **Латентность.** p95 полного ответа при входе ≤ 2k и выходе ≤ 256 токенов — не выше `docs/spec/nfr.md` (NFR-C1), поле `cmp_latency_p95_ms` отчёта `evals/nfr-report.json`; полнота обязательных полей отчётов — тест `packages/eval/tests/test_reports.py::test_all_required_reports_have_fields`. Цель на целевом стенде помечена `[ТРЕБУЕТ ПРОВЕРКИ на A4]`.
+8. **Детерминизм.** Повтор при `temperature=0` даёт 0 % расхождений на одном стенде и стеке (`evals/determinism-report.json#/mismatch_rate_pct`) — тест `tests/test_walking_skeleton.py::test_determinism_repeats`; NFR-C4.
+9. **Ретеншн continue-pretrain (≤ 3 %).** Отчёт `evals/retention-report.json` в репозитории отсутствует — проверка отсутствует, владелец trainer.
+10. **Трассировка и целостность.** Наличие спеки и целостность модели проверяются fitness `component_spec_present` (C-18) и составляющими `spine gate . --route standard` (`sensors`, `spine_lint`, `model_validate`).
+
+## Риски
+
+| Риск | Последствие | Способ обнаружения | Владелец |
+| --- | --- | --- | --- |
+| Наследованный словарь плох для домена | длинные токенизации, рост латентности и стоимости | замер `evals/tokenizer-report.json#/tokens_per_char_gap_pct` и сравнение с триггером > 8 % (§3); сейчас эталон не задан, поле `null` — проверка отсутствует | trainer |
+| Забывание после continue-pretrain | падение качества на общих входах | отчёт `evals/retention-report.json#/retention_drop_pct` (в репозитории отсутствует — проверка отсутствует); косвенно — KL-якорь и доля общих данных ≥ 10 % в конфиге (§3) | trainer |
+| Лицензионная нечистота базового чекпойнта | артефакт нельзя использовать в контуре | проверка лицензии до обучения и поле `base.license` в манифесте; автоматической проверки лицензии нет — проверка отсутствует в fitness | архитектор |
+| Переоценка «компонент решит всё» и подмена правил моделью | модель получает авторитет решения вопреки AD-3 | тесты `packages/jev/tests/test_guard_service.py::test_policy_deny_prevents_model_call`, `test_guard_is_monotone_property`; сравнение правил и модели `training/results/compare_rules_model.md` (ADR-018) | архитектор |
+| Численная нестабильность обучения (NaN) | непригодные веса после NaN, нулевой eval (инцидент s31337-t5c, ADR-019) | NaN-гард: тесты `packages/slm/tests/test_sft.py::test_sft_init_from_and_nonfinite_guard`, `training/test_nan_guard.py` | trainer |
+| Нехватка VRAM на полном fine-tune 491,5M | OOM или вынужденный малый batch | замер `evals/nfr-report.json#/peak_vram_gb` на целевом стенде и `train_hints` (gradient checkpointing, §2); для 16 GB — ограничение bs 2 из ADR-019 | trainer |

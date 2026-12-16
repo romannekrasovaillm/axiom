@@ -335,6 +335,176 @@ def test_actual_saved_predictions_available_seed():
     assert "46/131" in report
 
 
+# ---------------------------------------------------------------------------
+# Политика v2: маршрутизация по match_type (четыре типа совпадения)
+# ---------------------------------------------------------------------------
+def _typed_pair(rid, rule_ok, model_ok, raw, match_type, slice_name="synth",
+                role="r2_call", subtype="r2_call", **rule_extra):
+    r = _row(rid, rule_ok, raw, role=role, subtype=subtype, slice_name=slice_name)
+    r["match_type"] = match_type
+    r.update(rule_extra)
+    m = _row(rid, model_ok, "model-raw", role=role, subtype=subtype)
+    joined = H.join_predictions([r], [m], subtype_ctx={"prompt_by_key": {}, "by_prompt": {},
+                                                       "task_by_key": {}, "refusal_ok_by_key": {}})
+    return joined["pairs"][0]
+
+
+def test_v2_policy_routes_each_match_type():
+    tool_raw = '{"name":"mode_status","arguments":{"path":"."}}'
+    # exact_template: правила (даже если модель ошибается)
+    p_exact = _typed_pair("v2/exact", True, False, tool_raw, "exact_template")
+    # inferred: модель (даже если правило право/не право)
+    p_inf = _typed_pair("v2/inferred", False, True, tool_raw, "inferred")
+    # abstain: отказ без модели (правило вернуло null верно, модель ошибается)
+    p_abs = _typed_pair("v2/abstain", True, False, "null", "abstain")
+    # no_match: модель
+    p_nomatch = _typed_pair("v2/nomatch", False, True, "null", "no_match")
+    # r4/r9 → правила независимо от типа
+    p_r4 = _typed_pair("v2/r4", True, False, '[]', "no_match", role="r4_findings", subtype="lint")
+    p_r9 = _typed_pair("v2/r9", True, False, '{"status":"complete"}', "no_match",
+                       role="r9_contract", subtype="r9")
+
+    assert p_exact["action_v2"] == "rule" and p_exact["route_v2"] is False
+    assert p_exact["hybrid_ok_v2"] == 1.0
+    assert p_inf["action_v2"] == "model" and p_inf["route_v2"] is True
+    assert p_inf["hybrid_ok_v2"] == 1.0
+    assert p_abs["action_v2"] == "abstain" and p_abs["route_v2"] is False
+    assert p_abs["hybrid_ok_v2"] == 1.0  # отказ = null правила, а не ошибочный ответ модели
+    assert p_nomatch["action_v2"] == "model" and p_nomatch["route_v2"] is True
+    assert p_nomatch["hybrid_ok_v2"] == 1.0
+    assert p_r4["action_v2"] == "rule" and p_r4["route_v2"] is False
+    assert p_r9["action_v2"] == "rule" and p_r9["route_v2"] is False
+    assert p_r4["hybrid_ok_v2"] == 1.0 and p_r9["hybrid_ok_v2"] == 1.0
+
+    # v1 на тех же парах ведёт себя иначе: inferred с не-null raw остаётся правилу
+    assert p_inf["route_v1"] is False and p_inf["hybrid_ok_v1"] == 0.0
+    # abstain (raw null) в v1 уходит модели и портится
+    assert p_abs["route_v1"] is True and p_abs["hybrid_ok_v1"] == 0.0
+
+    # helper-функции
+    row_abs = {"role": "r2_call", "match_type": "abstain", "raw": "null", "ok": True}
+    assert H.v2_action("abstain", "r2_call") == "abstain"
+    assert H.route_action(row_abs, "v2") == "abstain"
+    assert H.routes_to_model(row_abs, policy="v2") is False
+    assert H.v2_action("inferred", "r2_call") == "model"
+    assert H.v2_action("no_match", "r2_call") == "model"
+    assert H.v2_action("exact_template", "r2_call") == "rule"
+    assert H.v2_action("inferred", "r4_findings") == "rule"
+    assert H.v2_action("no_match", "r9_contract") == "rule"
+    try:
+        H.route_action(row_abs, "v3")
+        raise AssertionError("должен быть ValueError")
+    except ValueError:
+        pass
+
+    pairs = [p_exact, p_inf, p_abs, p_nomatch, p_r4, p_r9]
+    slices = H.score_pairs(pairs, subtype_ctx={"prompt_by_key": {}, "by_prompt": {}},
+                           n_boot=100, seed=7, policy="v2")
+    assert len(slices) == 1
+    s = slices[0]
+    assert s["actions"] == {"rule": 3, "model": 2, "abstain": 1}  # exact+r4+r9 / inferred+no_match / abstain
+    assert s["routed"]["count"] == 2
+    assert s["strategies"]["hybrid"]["accuracy"] == 1.0
+    assert s["strategies"]["hybrid"]["harm"] == 0
+    assert s["strategies"]["rules_only"]["accuracy"] == round(4 / 6, 4)
+
+
+def test_v2_abstain_refusal_never_calls_model():
+    # правило верно воздержалось, модель ошибается — v2 не зовёт модель, вреда нет
+    p_ok = _typed_pair("abs/ok", True, False, "null", "abstain")
+    # правило воздержалось неверно (refusal_ok=False), модель права — v2 всё равно отказ
+    p_bad = _typed_pair("abs/bad", False, True, "null", "abstain", refusal_ok=False)
+    slices = H.score_pairs([p_ok, p_bad], subtype_ctx={"prompt_by_key": {}, "by_prompt": {}},
+                           n_boot=50, seed=1, policy="v2")
+    s = slices[0]
+    assert s["actions"] == {"rule": 0, "model": 0, "abstain": 2}
+    assert s["routed"]["count"] == 0
+    assert s["strategies"]["hybrid"]["accuracy"] == 0.5
+    assert s["strategies"]["hybrid"]["harm"] == 0 and s["strategies"]["hybrid"]["gain"] == 0
+    # refusal_ok в строке имеет приоритет над rule_ok (raw null, ok=True, refusal_ok=False)
+    p_override = _typed_pair("abs/ovr", True, False, "null", "abstain", refusal_ok=False)
+    assert p_override["hybrid_ok_v2"] == 0.0
+
+
+def test_v2_cli_and_report():
+    tool_raw = '{"name":"mode_status","arguments":{"path":"."}}'
+    rules_payload = {"predictor": "rules-synth", "rows": [
+        dict(_row("a/1", True, tool_raw, slice_name="overall"), match_type="exact_template"),
+        dict(_row("a/2", False, "null", slice_name="overall"), match_type="abstain", refusal_ok=True),
+        dict(_row("a/3", False, "null", slice_name="overall"), match_type="no_match"),
+        dict(_row("a/4", False, tool_raw, slice_name="overall"), match_type="inferred"),
+    ]}
+    model_payload = {"predictor": "model-synth", "seed": 1, "rows": [
+        _row("a/1", False, "m", slice_name="overall"),
+        _row("a/2", False, "m", slice_name="overall"),
+        _row("a/3", True, "m", slice_name="overall"),
+        _row("a/4", True, "m", slice_name="overall"),
+    ]}
+    with tempfile.TemporaryDirectory() as td:
+        t = Path(td)
+        (t / "rules.json").write_text(json.dumps(rules_payload), encoding="utf-8")
+        (t / "model.json").write_text(json.dumps(model_payload), encoding="utf-8")
+        rc = H.main([
+            "--root", str(t), "--rules", str(t / "rules.json"), "--model", str(t / "model.json"),
+            "--policy", "v2", "--n-boot", "100", "--seed", "7",
+            "--out-json", str(t / "v2.json"), "--out-report", str(t / "v2.md"),
+        ])
+        assert rc == 0
+        out = json.loads((t / "v2.json").read_text(encoding="utf-8"))
+        assert out["policy"] == "v2"
+        assert set(out["slices_by_policy"]) == {"v1", "v2"}
+        s2 = out["slices_by_policy"]["v2"][0]
+        # a/1 правило, a/2 отказ, a/3+a/4 модель → все 4 верны
+        assert s2["strategies"]["hybrid"]["accuracy"] == 1.0
+        assert s2["actions"] == {"rule": 1, "model": 2, "abstain": 1}
+        assert out["v2_acceptance"]["met"] is True
+        report = (t / "v2.md").read_text(encoding="utf-8")
+        assert "v2" in report.lower() and "match_type" in report and "abstain" in report
+        assert "hybrid_router_score.py --policy v2 --final-3seed" in report
+        assert "--policy v2" in report
+
+
+def test_actual_saved_predictions_v2():
+    rules_path = ROOT / "training/results/rules_carveout.json"
+    model_paths = [
+        ROOT / "training/runs/ax199-abstain-s1337-t5c-prefill-thinkeval.json",
+        ROOT / "training/runs/ax199-abstain-s2027-t5c-prefill-thinkeval.json",
+    ]
+    rows = json.loads(rules_path.read_text(encoding="utf-8"))["rows"]
+    by_id = {r["id"]: r for r in rows}
+    assert all(r.get("match_type") in H.MATCH_TYPES for r in rows)
+    # типы на сохранённых предсказаниях
+    assert by_id["traj/train/033/A#s1"]["match_type"] == "inferred"
+    assert by_id["r4/train/022/lint"]["match_type"] == "inferred"
+    assert by_id["r2/train/031/mode_status"]["match_type"] == "exact_template"
+    out = H.build_output(
+        rules_path, model_paths, "explicit-available-seeds",
+        n_boot=200, seed=H.DEFAULT_SEED, root=ROOT, policy="v2",
+    )
+    v2 = {s["slice_key"]: s for s in out["slices_by_policy"]["v2"]}
+    v1 = {s["slice_key"]: s for s in out["slices_by_policy"]["v1"]}
+    overall = v2["overall"]
+    assert overall["n"] == 131
+    assert overall["actions"] == {"rule": 62, "model": 51, "abstain": 18}
+    assert overall["routed"]["count"] == 51
+    assert overall["strategies"]["hybrid"]["accuracy"] >= 0.98
+    assert overall["strategies"]["hybrid"]["harm"] <= 2  # pooled по 2 сидам: 1.5
+    # v1 сохранена обратная совместимость: те же числа, что в ADR-020 (2 сида TUNE-5c)
+    assert v1["overall"]["routed"]["count"] == 46
+    assert v1["overall"]["strategies"]["hybrid"]["accuracy"] == round(114 / 131, 4)
+    assert v1["overall"]["strategies"]["rules_only"]["accuracy"] == round(83 / 131, 4)
+    # abstain-срез v2: все 18 — отказ без модели, 1.0
+    abst = v2["abstain"]
+    assert abst["actions"] == {"rule": 0, "model": 0, "abstain": 18}
+    assert abst["strategies"]["hybrid"]["accuracy"] == 1.0
+    # на каждом срезе v2 не хуже max(rules, model) в пределах 95 % CI
+    assert all(x["passed"] for x in out["v2_acceptance"]["per_slice"])
+    assert out["v2_acceptance"]["met"] is True
+    report = H.render_report_v2(out)
+    assert "Критерий приёмки v2" in report
+    assert "hybrid_router_score.py --policy v2 --final-3seed" in report
+
+
 def _run_all():
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]

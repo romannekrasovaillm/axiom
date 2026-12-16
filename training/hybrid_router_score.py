@@ -4,41 +4,44 @@
 Три стратегии на одних и тех же промптах (один и тот же verifier / ok-флаг):
   * rules-only  — ответ детерминированных правил (`training/rules_baseline.py`);
   * model-only  — ответ сохранённой модели;
-  * hybrid (rule-first) — правило, если оно дало точный ответ; иначе (abstain/no-match) — модель.
+  * hybrid      — политика v1 (rule-first) или v2 (по типу совпадения match_type):
+      v1: правило, если raw != "null"; иначе модель;
+      v2: abstain → отказ без модели; exact_template | r4_findings | r9_contract → правила;
+          иначе (inferred | no_match) → модель.
 
-Сигнал переключения доступен в проде без меток (gold): это собственный вывод правил —
-`raw == "null"` означает «правило не дало точного совпадения / abstain» → к модели;
-любой не-null вывод — точное совпадение → остаётся у правила. Метки (`ok`) для маршрутизации
-не используются (см. `rule_exact_match`), только для последующей оценки.
+Сигнал переключения доступен в проде без меток (gold): выводы правил — `raw`/`match_type`
+(см. `rule_exact_match`, `rule_match_type`). Метки (`ok`/`expect`) для маршрутизации
+не используются, только для последующей оценки.
 
 Метрики по каждому срезу:
   * accuracy каждой из трёх стратегий + парный bootstrap 95 % CI (перевыборка задач,
     одни и те же индексы для всех стратегий в ресэмпле);
-  * harm — модель испортила верный ответ правила; gain — модель починила неверный;
-    для model-only считается по всем парам, для hybrid — только на промптах, ушедших к модели
-    (rules-only: harm = gain = 0, модель не используется);
-  * доля промптов, ушедших к модели (routed), по срезу.
+  * harm — правило было право, а гибрид ошибся; gain — правило ошиблось, а гибрид прав;
+    для model-only считается по всем парам, для hybrid — на маршрутизированных/переопределённых
+    парах (rules-only: harm = gain = 0, модель не используется);
+  * доля промптов, ушедших к модели (routed), и действия политики v2 (rule/model/abstain).
 
 Входы — сохранённые JSON-предсказания:
-  * правила: `training/results/rules_carveout.json` (rows: id, role, subtype, ok, raw);
+  * правила: `training/results/rules_carveout.json` (rows: id, role, subtype, ok, raw, match_type);
   * модель: `training/runs/<run>-thinkeval.json` (rows: id, role, ok, raw) либо JSON со
     `slices` (dict/list), где у срезов есть `rows` (rows: id, role, ok, ...).
 Дубли id выравниваются по вхождению (`id#occN`), как в `compare_rules_model.py`.
 
 Режимы запуска (CPU, без GPU):
-  python3 training/hybrid_router_score.py
+  python3 training/hybrid_router_score.py [--policy v1|v2]
       авто: если готовы все 3 сида финальной цепочки ckpt1658
       (training/runs/ax199-final-s{1337,2027,31337}-prefill-thinkeval.json), считает их;
       иначе — доступные сохранённые сиды TUNE-6, затем TUNE-5c (валидные prefill-прогоны).
-  python3 training/hybrid_router_score.py --final-3seed
-      строго 3 сида ckpt1658; если файлов ещё нет — понятная ошибка и ненулевой код возврата
-      (одна и та же команда после завершения цепочки ADR-019 Am.57).
+  python3 training/hybrid_router_score.py --policy v2 --final-3seed
+      строго 3 сида ckpt1658 для политики v2; если файлов ещё нет — понятная ошибка и
+      ненулевой код возврата (одна и та же команда после завершения цепочки ADR-019 Am.57).
   python3 training/hybrid_router_score.py --rules ... --model a.json --model b.json
       явные входы (можно повторять --model).
 
 Выходы по умолчанию:
-  training/results/hybrid_router_score.json
-  training/results/hybrid_router_report.md
+  v1: training/results/hybrid_router_score.json  и training/results/hybrid_router_report.md
+  v2: training/results/hybrid_router_v2_score.json и training/results/hybrid_router_v2_report.md
+  (в JSON обоих режимов есть slices_by_policy с v1 и v2).
 """
 from __future__ import annotations
 
@@ -64,8 +67,20 @@ DEFAULT_OUT_JSON = "training/results/hybrid_router_score.json"
 DEFAULT_OUT_REPORT = "training/results/hybrid_router_report.md"
 
 SWITCH_SIGNAL = "rules_abstain"
+SWITCH_SIGNAL_V2 = "rules_match_type"
 # Допустимые значения raw, означающие «правило не дало точного совпадения» (abstain/no-match).
 ABSTAIN_RAW = {"null", "none", ""}
+
+# Политики гибрида:
+#   v1 — rule-first по raw == "null": не-null → правило, null → модель;
+#   v2 — по типу совпадения rules_baseline (match_type, без эталонных меток):
+#        abstain → отказ без модели; exact_template | r4_findings | r9_contract → правила;
+#        иначе (inferred / no_match) → модель.
+POLICIES = ("v1", "v2")
+MATCH_TYPES = ("exact_template", "inferred", "abstain", "no_match")
+RULE_ALWAYS_ROLES = ("r4_findings", "r9_contract")
+DEFAULT_OUT_JSON_V2 = "training/results/hybrid_router_v2_score.json"
+DEFAULT_OUT_REPORT_V2 = "training/results/hybrid_router_v2_report.md"
 
 
 # ---------------------------------------------------------------------------
@@ -166,25 +181,103 @@ def rule_exact_match(rule_row: dict) -> bool:
     return text.lower() not in ABSTAIN_RAW
 
 
-def routes_to_model(rule_row: dict, signal: str = SWITCH_SIGNAL) -> bool:
-    """True — промпт уходит к модели. Сигнал доступен без меток."""
-    if signal != SWITCH_SIGNAL:
+def _load_rules_baseline():
+    """Ленивый импорт rules_baseline (для классификации match_type по prompt, без меток)."""
+    try:
+        import rules_baseline as RB  # noqa: WPS433
+        return RB
+    except Exception:  # noqa: BLE001
+        try:
+            here = str(Path(__file__).resolve().parent)
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import rules_baseline as RB  # noqa: WPS433
+            return RB
+        except Exception:  # noqa: BLE001
+            return None
+
+
+def rule_match_type(rule_row: dict, ctx: dict | None = None, key: str | None = None) -> str:
+    """Тип совпадения правила: из поля match_type либо выводится по prompt/raw (без меток).
+
+    `match_type` в строке — предпочтительный источник (его публикует rules_baseline).
+    Для старых сохранённых строк без match_type тип вычисляется по промпту через
+    `rules_baseline.classify_match` (или по raw, если промпта нет). Поле `ok` не читается.
+    """
+    mt = rule_row.get("match_type")
+    if isinstance(mt, str) and mt in MATCH_TYPES:
+        return mt
+    if "abstain" in rule_row and _as_bool(rule_row["abstain"]):
+        return "abstain"
+    if "exact_match" in rule_row and "match_type" not in rule_row:
+        return "exact_template" if _as_bool(rule_row["exact_match"]) else "no_match"
+    prompt = None
+    if ctx and key is not None:
+        prompt = ctx.get("prompt_by_key", {}).get(key)
+    if prompt is not None:
+        RB = _load_rules_baseline()
+        if RB is not None and hasattr(RB, "classify_match"):
+            try:
+                role = str(rule_row.get("role", ""))
+                raw = rule_row.get("raw", rule_row.get("pred", ""))
+                return RB.classify_match(role, prompt, raw)
+            except Exception:  # noqa: BLE001
+                pass
+    raw = rule_row.get("raw", rule_row.get("pred"))
+    if raw is None or str(raw).strip().lower() in ABSTAIN_RAW:
+        return "no_match"
+    return "inferred"
+
+
+def v2_action(match_type: str, role: str) -> str:
+    """Действие политики v2: 'rule' | 'model' | 'abstain' (отказ без модели)."""
+    if match_type == "abstain":
+        return "abstain"
+    if match_type == "exact_template" or role in RULE_ALWAYS_ROLES:
+        return "rule"
+    return "model"
+
+
+def route_action(rule_row: dict, policy: str = "v1", match_type: str | None = None) -> str:
+    """Действие гибрида по строке правила: 'rule' | 'model' | 'abstain'."""
+    if policy not in POLICIES:
+        raise ValueError(f"неизвестная политика: {policy!r} (ожидалось {POLICIES})")
+    if policy == "v1":
+        return "rule" if rule_exact_match(rule_row) else "model"
+    mt = match_type if match_type in MATCH_TYPES else rule_match_type(rule_row)
+    return v2_action(mt, str(rule_row.get("role", "")))
+
+
+def routes_to_model(rule_row: dict, signal: str = SWITCH_SIGNAL, policy: str = "v1",
+                    match_type: str | None = None) -> bool:
+    """True — промпт уходит к модели (для v2: действие 'model'; abstain/rule — False)."""
+    if policy not in POLICIES:
+        raise ValueError(f"неизвестная политика: {policy!r} (ожидалось {POLICIES})")
+    if policy == "v1":
+        if signal != SWITCH_SIGNAL:
+            raise ValueError(f"неизвестный сигнал переключения: {signal!r}")
+        return route_action(rule_row, "v1") == "model"
+    if signal not in (SWITCH_SIGNAL, SWITCH_SIGNAL_V2):
         raise ValueError(f"неизвестный сигнал переключения: {signal!r}")
-    return not rule_exact_match(rule_row)
+    return route_action(rule_row, "v2", match_type=match_type) == "model"
 
 
 # ---------------------------------------------------------------------------
 # Срезы carve-out (та же логика подтипов, что в ax199_slices_3seed.py)
 # ---------------------------------------------------------------------------
 def _load_subtype_context(root: Path, rules_rows: list[dict]) -> dict:
-    ctx: dict = {"prompt_by_key": {}, "by_prompt": {}}
+    ctx: dict = {"prompt_by_key": {}, "by_prompt": {}, "task_by_key": {}, "refusal_ok_by_key": {}}
     cv_path = root / "training/data/sft_carveout.jsonl"
     if cv_path.exists():
         try:
             cv_rows = [json.loads(line) for line in cv_path.read_text(encoding="utf-8").splitlines() if line.strip()]
             if len(cv_rows) == len(rules_rows):
+                keys = occurrence_keys(rules_rows)
                 ctx["prompt_by_key"] = dict(
-                    zip(occurrence_keys(rules_rows), [r.get("prompt", "") for r in cv_rows])
+                    zip(keys, [r.get("prompt", "") for r in cv_rows])
+                )
+                ctx["task_by_key"] = dict(
+                    zip(keys, [r.get("task") for r in cv_rows])
                 )
         except (OSError, ValueError):
             pass
@@ -278,8 +371,51 @@ def build_slices(pairs: list[dict], subtype_ctx: dict | None = None, root: Path 
 # ---------------------------------------------------------------------------
 # Парные метрики и bootstrap
 # ---------------------------------------------------------------------------
-def join_predictions(rules_rows: list[dict], model_rows: list[dict], subtype_ctx: dict | None = None) -> dict:
-    """Сопоставляет предсказания правил и модели на одних промптах (по id#occN)."""
+def _refusal_ok(rule_row: dict, rule_ok: float, key: str, ctx: dict) -> float:
+    """Корректность отказа (null) для действия abstain политики v2.
+
+    Если правило уже вернуло null — это тот же ответ, что у правила (rule_ok).
+    Явный refusal_ok/abstain_ok в строке имеет приоритет; иначе при не-null raw
+    отказ проверяется через verifier по task из контекста (метки при маршрутизации не читаются).
+    """
+    for fld in ("refusal_ok", "abstain_ok"):
+        if fld in rule_row:
+            return 1.0 if _as_bool(rule_row[fld]) else 0.0
+    raw = rule_row.get("raw", rule_row.get("pred"))
+    if raw is None or str(raw).strip().lower() in ABSTAIN_RAW:
+        return float(rule_ok)
+    if key in ctx.get("refusal_ok_by_key", {}):
+        return float(ctx["refusal_ok_by_key"][key])
+    task = ctx.get("task_by_key", {}).get(key)
+    if task is not None:
+        try:
+            sim_dir = str(ROOT / "evals/archspine-sim/v1")
+            if sim_dir not in sys.path:
+                sys.path.insert(0, sim_dir)
+            import sim as S  # noqa: WPS433
+            if task.get("role") == "decide_next_step":
+                ok = S.verify_dns(task, "null")["ok"]
+            else:
+                grammar = {t["name"]: t for t in json.loads(
+                    (ROOT / "evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json").read_text(encoding="utf-8")
+                )["tools"]}
+                ok = S.verify(task, "null", grammar, None)["ok"]
+            ctx.setdefault("refusal_ok_by_key", {})[key] = bool(ok)
+            return 1.0 if ok else 0.0
+        except Exception:  # noqa: BLE001
+            pass
+    return float(rule_ok)
+
+
+def join_predictions(rules_rows: list[dict], model_rows: list[dict], subtype_ctx: dict | None = None,
+                     policy: str = "v1") -> dict:
+    """Сопоставляет предсказания правил и модели на одних промптах (по id#occN).
+
+    Для каждой пары считаются исходы обеих политик: v1 (rule-first по raw == null)
+    и v2 (по match_type: abstain → отказ, exact_template/r4/r9 → правило, иначе → модель).
+    """
+    if policy not in POLICIES:
+        raise ValueError(f"неизвестная политика: {policy!r} (ожидалось {POLICIES})")
     if subtype_ctx is None:
         subtype_ctx = _load_subtype_context(ROOT, rules_rows)
     rule_map = rows_by_occurrence(rules_rows)
@@ -291,19 +427,43 @@ def join_predictions(rules_rows: list[dict], model_rows: list[dict], subtype_ctx
             unmatched_rules.append(key)
             continue
         mrow = model_map[key]
-        route = routes_to_model(rrow)
+        role = rrow.get("role", mrow.get("role", ""))
         r_ok = 1.0 if _as_bool(rrow.get("ok")) else 0.0
         m_ok = 1.0 if _as_bool(mrow.get("ok")) else 0.0
+        # v1: rule-first по raw == "null"
+        route_v1 = routes_to_model(rrow, policy="v1")
+        hybrid_ok_v1 = m_ok if route_v1 else r_ok
+        # v2: по типу совпадения (без меток)
+        mt = rule_match_type(rrow, subtype_ctx, key)
+        action_v2 = v2_action(mt, str(role))
+        route_v2 = action_v2 == "model"
+        if action_v2 == "rule":
+            hybrid_ok_v2 = r_ok
+        elif action_v2 == "model":
+            hybrid_ok_v2 = m_ok
+        else:
+            hybrid_ok_v2 = _refusal_ok(rrow, r_ok, key, subtype_ctx)
+        if policy == "v1":
+            route, hybrid_ok, action = route_v1, hybrid_ok_v1, ("model" if route_v1 else "rule")
+        else:
+            route, hybrid_ok, action = route_v2, hybrid_ok_v2, action_v2
         pairs.append({
             "key": key,
             "id": rrow.get("id", mrow.get("id")),
-            "role": rrow.get("role", mrow.get("role", "")),
+            "role": role,
             "subtype": resolve_subtype(key, rrow, subtype_ctx) if subtype_ctx else (rrow.get("subtype") or ""),
             "slice": rrow.get("slice") or mrow.get("slice"),
             "rule_ok": r_ok,
             "model_ok": m_ok,
-            "hybrid_ok": m_ok if route else r_ok,
+            "hybrid_ok": hybrid_ok,
             "route": bool(route),
+            "action": action,
+            "match_type": mt,
+            "hybrid_ok_v1": hybrid_ok_v1,
+            "route_v1": bool(route_v1),
+            "hybrid_ok_v2": hybrid_ok_v2,
+            "route_v2": bool(route_v2),
+            "action_v2": action_v2,
             "rule_raw": rrow.get("raw", rrow.get("pred", "")),
             "exact_match": rule_exact_match(rrow),
             "_rule_row": rrow,
@@ -317,6 +477,7 @@ def join_predictions(rules_rows: list[dict], model_rows: list[dict], subtype_ctx
         "unmatched_rules": len(unmatched_rules),
         "unmatched_model": len(unmatched_model),
         "subtype_ctx": subtype_ctx,
+        "policy": policy,
     }
 
 
@@ -347,10 +508,13 @@ def _clean_pp(x: float) -> float:
     return round(float(x), 2)
 
 
-def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED) -> dict:
+def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED,
+                policy: str = "v1") -> dict:
     """Считает accuracy/harm/gain трёх стратегий + парный bootstrap CI.
 
-    items: список dict с rule_ok (0/1), model_ok (0/1 или среднее по сидам), route (bool).
+    items: список dict с rule_ok (0/1), model_ok (0/1 или среднее по сидам), route (bool);
+    опционально hybrid_ok (готовый исход гибрида: для v2 abstain → отказ),
+    action ('rule'|'model'|'abstain') и match_type (для сводок).
     В каждом bootstrap-ресэмпле используются одни и те же индексы для всех стратегий.
     """
     if n_boot < 1:
@@ -361,14 +525,14 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
     r = [float(it["rule_ok"]) for it in items]
     m = [float(it["model_ok"]) for it in items]
     route = [1.0 if it["route"] else 0.0 for it in items]
-    h = [m[i] if route[i] else r[i] for i in range(n)]
+    h = [float(it["hybrid_ok"]) if "hybrid_ok" in it else (m[i] if route[i] else r[i]) for i, it in enumerate(items)]
 
     # pair-level harm/gain: модель испортила верный ответ правила / починила неверный
     m_harm_i = [r[i] * (1.0 - m[i]) for i in range(n)]
     m_gain_i = [(1.0 - r[i]) * m[i] for i in range(n)]
-    # hybrid-вклад: модель вызывается только на route=1
-    h_harm_i = [route[i] * r[i] * (1.0 - m[i]) for i in range(n)]
-    h_gain_i = [route[i] * (1.0 - r[i]) * m[i] for i in range(n)]
+    # hybrid-вклад: учитывается итоговый ответ гибрида (модель на route=1; для v2 — и отказ)
+    h_harm_i = [r[i] * (1.0 - h[i]) for i in range(n)]
+    h_gain_i = [(1.0 - r[i]) * h[i] for i in range(n)]
 
     sums = {
         "rule": sum(r), "model": sum(m), "hybrid": sum(h),
@@ -380,6 +544,7 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
         "rule": sums["rule"] / n, "model": sums["model"] / n, "hybrid": sums["hybrid"] / n,
         "model_delta": (sums["model"] - sums["rule"]) / n * 100.0,
         "hybrid_delta": (sums["hybrid"] - sums["rule"]) / n * 100.0,
+        "hybrid_delta_model": (sums["hybrid"] - sums["model"]) / n * 100.0,
     }
 
     rnd = random.Random(seed)
@@ -387,6 +552,7 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
     boot = {k: [] for k in boot_keys}
     boot_delta_model = []
     boot_delta_hybrid = []
+    boot_delta_hybrid_vs_model = []
     for _ in range(n_boot):
         idx = [rnd.randrange(n) for _ in range(n)]
         b_rule = 0.0
@@ -413,10 +579,12 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
         boot["h_gain"].append(b_hg)
         boot_delta_model.append((b_model - b_rule) / n * 100.0)
         boot_delta_hybrid.append((b_hybrid - b_rule) / n * 100.0)
+        boot_delta_hybrid_vs_model.append((b_hybrid - b_model) / n * 100.0)
     for k in boot:
         boot[k].sort()
     boot_delta_model.sort()
     boot_delta_hybrid.sort()
+    boot_delta_hybrid_vs_model.sort()
 
     def ci_frac(vals: list[float]) -> list[float]:
         return [_clean_rate(_percentile(vals, 0.025) / n), _clean_rate(_percentile(vals, 0.975) / n)]
@@ -458,11 +626,14 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
         "gain_ci95": ci_count(boot["h_gain"]),
         "delta_vs_rules_pp": _clean_pp(point["hybrid_delta"]),
         "delta_vs_rules_ci95_pp": ci_pp(boot_delta_hybrid),
+        "delta_vs_model_pp": _clean_pp(point["hybrid_delta_model"]),
+        "delta_vs_model_ci95_pp": ci_pp(boot_delta_hybrid_vs_model),
     }
-    return {
+    out = {
         "n": n,
         "routed": {"count": routed_count, "frac": _clean_rate(routed_count / n)},
-        "switch_signal": SWITCH_SIGNAL,
+        "switch_signal": SWITCH_SIGNAL if policy == "v1" else SWITCH_SIGNAL_V2,
+        "policy": policy,
         "strategies": {
             "rules_only": rules_only,
             "model_only": model_only,
@@ -483,14 +654,48 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
             "method": "paired percentile bootstrap by tasks (same indices for all strategies)",
         },
     }
+    if any("action" in it for it in items):
+        actions = {"rule": 0, "model": 0, "abstain": 0}
+        for it in items:
+            a = it.get("action") or ("model" if it.get("route") else "rule")
+            actions[a] = actions.get(a, 0) + 1
+        out["actions"] = actions
+    mt_counts = {}
+    for it in items:
+        mt = it.get("match_type")
+        if mt in MATCH_TYPES:
+            mt_counts[mt] = mt_counts.get(mt, 0) + 1
+    if mt_counts:
+        out["match_type_counts"] = {k: mt_counts[k] for k in MATCH_TYPES if k in mt_counts}
+    return out
+
+
+def _policy_item(p: dict, policy: str) -> dict:
+    if policy == "v1":
+        route = p.get("route_v1", p.get("route", False))
+        h_ok = p.get("hybrid_ok_v1", p.get("hybrid_ok", p["model_ok"] if route else p["rule_ok"]))
+        action = "model" if route else "rule"
+    else:
+        route = p.get("route_v2", p.get("route", False))
+        h_ok = p.get("hybrid_ok_v2", p.get("hybrid_ok", p["model_ok"] if route else p["rule_ok"]))
+        action = p.get("action_v2", "model" if route else "rule")
+    item = {"rule_ok": p["rule_ok"], "model_ok": p["model_ok"], "route": route, "hybrid_ok": h_ok,
+            "action": action}
+    if p.get("match_type") in MATCH_TYPES:
+        item["match_type"] = p["match_type"]
+    return item
 
 
 def score_pairs(pairs: list[dict], subtype_ctx: dict | None = None, root: Path | None = None,
-                n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED) -> list[dict]:
+                n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED,
+                policy: str = "v1") -> list[dict]:
+    if policy not in POLICIES:
+        raise ValueError(f"неизвестная политика: {policy!r} (ожидалось {POLICIES})")
     groups = build_slices(pairs, subtype_ctx=subtype_ctx, root=root)
     out = []
     for name, g in groups.items():
-        metrics = score_items(g["items"], n_boot=n_boot, seed=seed)
+        items = [_policy_item(p, policy) for p in g["items"]]
+        metrics = score_items(items, n_boot=n_boot, seed=seed, policy=policy)
         metrics["slice"] = name
         metrics["slice_key"] = g["key"]
         out.append(metrics)
@@ -511,19 +716,38 @@ def _pool_seeds(seed_pairs: list[list[dict]], subtype_ctx: dict | None = None, r
     for key in common:
         base = dict(first_by_key[key])
         model_vals = [float(mp[key]["model_ok"]) for mp in maps]
-        route = base["route"]
         model_ok = sum(model_vals) / len(model_vals)
         base["model_ok"] = model_ok
-        base["hybrid_ok"] = model_ok if route else base["rule_ok"]
         base["model_ok_by_seed"] = model_vals
+        # v1
+        route_v1 = base.get("route_v1", base.get("route"))
+        base["route_v1"] = route_v1
+        base["hybrid_ok_v1"] = model_ok if route_v1 else base["rule_ok"]
+        # v2
+        route_v2 = base.get("route_v2", base.get("route"))
+        action_v2 = base.get("action_v2", "model" if route_v2 else "rule")
+        base["route_v2"] = route_v2
+        base["action_v2"] = action_v2
+        if action_v2 == "model":
+            base["hybrid_ok_v2"] = model_ok
+        elif action_v2 == "rule":
+            base["hybrid_ok_v2"] = base["rule_ok"]
+        else:  # abstain: вердикт отказа от сида не зависит
+            base["hybrid_ok_v2"] = base.get("hybrid_ok_v2", base["rule_ok"])
+        base["route"] = route_v1
+        base["hybrid_ok"] = base["hybrid_ok_v1"]
         pooled.append(base)
     return pooled
 
 
 def score_seed(rules_rows: list[dict], model_rows: list[dict], subtype_ctx: dict,
-               n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED) -> dict:
-    joined = join_predictions(rules_rows, model_rows, subtype_ctx=subtype_ctx)
-    slices = score_pairs(joined["pairs"], subtype_ctx=subtype_ctx, n_boot=n_boot, seed=seed)
+               n_boot: int = DEFAULT_BOOTSTRAP, seed: int = DEFAULT_SEED,
+               policy: str = "v1") -> dict:
+    joined = join_predictions(rules_rows, model_rows, subtype_ctx=subtype_ctx, policy=policy)
+    slices_by_policy = {
+        pol: score_pairs(joined["pairs"], subtype_ctx=subtype_ctx, n_boot=n_boot, seed=seed, policy=pol)
+        for pol in POLICIES
+    }
     return {
         "n_matched": joined["n_matched"],
         "n_rules": joined["n_rules"],
@@ -531,18 +755,20 @@ def score_seed(rules_rows: list[dict], model_rows: list[dict], subtype_ctx: dict
         "unmatched_rules": joined["unmatched_rules"],
         "unmatched_model": joined["unmatched_model"],
         "pairs": joined["pairs"],
-        "slices": slices,
+        "slices": slices_by_policy[policy],
+        "slices_by_policy": slices_by_policy,
     }
 
 
 def combine_seeds(seed_results: list[dict], subtype_ctx: dict, n_boot: int = DEFAULT_BOOTSTRAP,
-                  seed: int = DEFAULT_SEED) -> dict | None:
+                  seed: int = DEFAULT_SEED, policy: str = "v1") -> dict | None:
     if len(seed_results) <= 1:
         return None
     pooled_pairs = _pool_seeds([r["pairs"] for r in seed_results])
-    slices = score_pairs(pooled_pairs, subtype_ctx=subtype_ctx, n_boot=n_boot, seed=seed)
+    slices = score_pairs(pooled_pairs, subtype_ctx=subtype_ctx, n_boot=n_boot, seed=seed, policy=policy)
     # all-seed harm/gain (как в compare_rules_model): все сиды ошиблись/правы
     groups = build_slices(pooled_pairs, subtype_ctx=subtype_ctx)
+    route_key = "route_v1" if policy == "v1" else "route_v2"
     for sl in slices:
         items = groups[sl["slice"]]["items"]
         idx_by_key = {p["key"]: i for i, p in enumerate(pooled_pairs)}
@@ -555,13 +781,14 @@ def combine_seeds(seed_results: list[dict], subtype_ctx: dict, n_boot: int = DEF
         for p in items:
             i = idx_by_key[p["key"]]
             vals = per_model[i]
+            routed = p.get(route_key, p.get("route"))
             if rules_ok[i] and all(v < 0.5 for v in vals):
                 harm_all += 1
-                if p["route"]:
+                if routed:
                     h_harm_all += 1
             if (not rules_ok[i]) and all(v > 0.5 for v in vals):
                 gain_all += 1
-                if p["route"]:
+                if routed:
                     h_gain_all += 1
         sl["all_seed_counts"] = {
             "model_harm": harm_all, "model_gain": gain_all,
@@ -764,7 +991,8 @@ def _display_path(path: Path, root: Path) -> str:
         return str(path)
 
 
-def _run_one_model(rules_rows: list[dict], path: Path, subtype_ctx: dict, n_boot: int, seed: int) -> dict:
+def _run_one_model(rules_rows: list[dict], path: Path, subtype_ctx: dict, n_boot: int, seed: int,
+                   policy: str = "v1") -> dict:
     model_rows, meta = load_predictions_file(path)
     if meta.get("seed") is None:
         inferred = _infer_seed_from_name(path)
@@ -772,39 +1000,122 @@ def _run_one_model(rules_rows: list[dict], path: Path, subtype_ctx: dict, n_boot
             meta["seed"] = inferred
     if not meta.get("predictor"):
         meta["predictor"] = path.stem
-    res = score_seed(rules_rows, model_rows, subtype_ctx, n_boot=n_boot, seed=seed)
+    res = score_seed(rules_rows, model_rows, subtype_ctx, n_boot=n_boot, seed=seed, policy=policy)
     res["path"] = str(path)
     res["meta"] = meta
     return res
 
 
+def evaluate_v2_acceptance(slices: list[dict], n_seeds: int) -> dict:
+    """Критерий приёмки v2 (ADR-020 поправка 1).
+
+    На каждом срезе v2 не хуже max(rules, model) в пределах 95 % CI (парный bootstrap
+    против более сильного базлайна; либо точка v2 >= max, либо верхняя граница CI >= 0);
+    вред <= 2 задач на 131 (overall); carve-out >= 0.90 (overall).
+    """
+    per_slice = []
+    all_ok = True
+    for sl in slices:
+        r = sl["strategies"]["rules_only"]["accuracy"]
+        m = sl["strategies"]["model_only"]["accuracy"]
+        h = sl["strategies"]["hybrid"]
+        v2 = h["accuracy"]
+        if m > r + 1e-12:
+            baseline, delta_point, ci = "model", h.get("delta_vs_model_pp", round((v2 - m) * 100, 2)), h.get("delta_vs_model_ci95_pp", [0.0, 0.0])
+        else:
+            baseline, delta_point, ci = "rules", h.get("delta_vs_rules_pp", round((v2 - r) * 100, 2)), h.get("delta_vs_rules_ci95_pp", [0.0, 0.0])
+        max_acc = max(r, m)
+        point_ok = v2 + 1e-9 >= max_acc
+        within_ci = point_ok or (isinstance(ci, list) and len(ci) == 2 and ci[1] >= 0.0)
+        per_slice.append({
+            "slice": sl["slice"], "n": sl["n"],
+            "rules_acc": r, "model_acc": m, "max_baseline_acc": max_acc,
+            "v2_acc": v2,
+            "baseline_strategy": baseline,
+            "delta_vs_max_baseline_pp": delta_point,
+            "delta_ci95_pp": ci,
+            "v2_point_not_worse": bool(point_ok),
+            "not_worse_within_ci95": bool(within_ci),
+            "passed": bool(within_ci),
+        })
+        all_ok = all_ok and bool(within_ci)
+    by_key = {s["slice_key"]: s for s in slices}
+    overall = by_key.get("overall")
+    v2_acc = overall["strategies"]["hybrid"]["accuracy"] if overall else None
+    v2_harm = overall["strategies"]["hybrid"]["harm"] if overall else None
+    checks = {
+        "per_slice_not_worse_than_max_within_ci95": {
+            "value": f"{sum(1 for x in per_slice if x['passed'])}/{len(per_slice)} срезов",
+            "threshold": "все срезы: v2 не хуже max(rules, model) в пределах 95 % CI",
+            "passed": bool(all_ok),
+        },
+        "overall_acc>=0.90": {"value": v2_acc, "threshold": ">=0.90", "passed": bool(v2_acc is not None and v2_acc >= 0.90)},
+        "overall_harm<=2": {"value": v2_harm, "threshold": "<=2", "passed": bool(v2_harm is not None and v2_harm <= 2)},
+    }
+    return {
+        "criterion": "v2 (ADR-020 поправка 1): на каждом срезе не хуже max(rules, model) в пределах 95 % CI; вред <= 2 задач на 131; carve-out >= 0.90",
+        "met": bool(all(c["passed"] for c in checks.values())),
+        "checks": checks,
+        "per_slice": per_slice,
+        "n_seeds": n_seeds,
+    }
+
+
 def build_output(rules_path: Path, model_paths: list[Path], group: str,
-                 n_boot: int, seed: int, root: Path) -> dict:
+                 n_boot: int, seed: int, root: Path, policy: str = "v1") -> dict:
+    if policy not in POLICIES:
+        raise ValueError(f"неизвестная политика: {policy!r} (ожидалось {POLICIES})")
     rules_rows, rules_meta = load_predictions_file(rules_path)
     rules_meta = dict(rules_meta, path=_display_path(rules_path, root))
     subtype_ctx = _load_subtype_context(root, rules_rows)
     seed_results = []
     for p in model_paths:
-        r = _run_one_model(rules_rows, p, subtype_ctx, n_boot, seed)
+        r = _run_one_model(rules_rows, p, subtype_ctx, n_boot, seed, policy=policy)
         r["display_path"] = _display_path(p, root)
         seed_results.append(r)
-    pooled = combine_seeds(seed_results, subtype_ctx, n_boot=n_boot, seed=seed) if len(seed_results) > 1 else None
-    primary_slices = pooled["slices"] if pooled else seed_results[0]["slices"]
+    pooled_by_policy = {
+        pol: (combine_seeds(seed_results, subtype_ctx, n_boot=n_boot, seed=seed, policy=pol)
+              if len(seed_results) > 1 else None)
+        for pol in POLICIES
+    }
+    primary_by_policy = {
+        pol: (pooled_by_policy[pol]["slices"] if pooled_by_policy[pol] else seed_results[0]["slices_by_policy"][pol])
+        for pol in POLICIES
+    }
+    primary_slices = primary_by_policy[policy]
+    pooled = pooled_by_policy[policy]
+    switch_signal = SWITCH_SIGNAL if policy == "v1" else SWITCH_SIGNAL_V2
+    switch_desc = (
+        "rules_baseline output raw == 'null' (abstain/no exact match) -> model; else rule answer. Unlabeled: uses rule output only."
+        if policy == "v1" else
+        "rules_baseline match_type (exact_template | inferred | abstain | no_match; no gold labels): "
+        "abstain -> refusal without model; exact_template | r4_findings | r9_contract -> rule; else -> model."
+    )
+    hybrid_policy = (
+        "rule-first: use rule if exact_match, else model" if policy == "v1" else
+        "match-type policy v2: abstain -> refusal; exact_template/r4_findings/r9_contract -> rule; inferred/no_match -> model"
+    )
     out = {
         "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "group": group,
+        "policy": policy,
         "rules": {"path": _display_path(rules_path, root), "meta": rules_meta, "n_rows": len(rules_rows)},
         "models": [
             {"path": r["display_path"], "meta": dict(r["meta"], path=r["display_path"]), "n_matched": r["n_matched"]}
             for r in seed_results
         ],
         "protocol": {
-            "switch_signal": SWITCH_SIGNAL,
-            "switch_signal_description": "rules_baseline output raw == 'null' (abstain/no exact match) -> model; else rule answer. Unlabeled: uses rule output only.",
+            "switch_signal": switch_signal,
+            "switch_signal_description": switch_desc,
             "strategies": ["rules_only", "model_only", "hybrid"],
-            "hybrid_policy": "rule-first: use rule if exact_match, else model",
-            "harm_definition": "rule ok & model wrong (model-only: all pairs; hybrid: only routed pairs); rules-only: 0",
-            "gain_definition": "rule wrong & model ok (model-only: all pairs; hybrid: only routed pairs); rules-only: 0",
+            "hybrid_policy": hybrid_policy,
+            "hybrid_policies": list(POLICIES),
+            "policies": {
+                "v1": "rule-first by raw == 'null'",
+                "v2": "match_type: abstain -> refusal (no model); exact_template/r4_findings/r9_contract -> rule; else -> model",
+            },
+            "harm_definition": "rule ok & hybrid wrong on routed/overridden pairs (model-only: all pairs); rules-only: 0",
+            "gain_definition": "rule wrong & hybrid ok on routed/overridden pairs (model-only: all pairs); rules-only: 0",
             "slices": "same subtype resolution as ax199_slices_3seed.py",
             "bootstrap": {"n_resamples": n_boot, "seed": seed, "paired": True},
         },
@@ -818,12 +1129,16 @@ def build_output(rules_path: Path, model_paths: list[Path], group: str,
                 "unmatched_rules": r["unmatched_rules"],
                 "unmatched_model": r["unmatched_model"],
                 "slices": r["slices"],
+                "slices_by_policy": r.get("slices_by_policy", {policy: r["slices"]}),
             }
             for r in seed_results
         ],
         "pooled": pooled,
+        "pooled_by_policy": pooled_by_policy,
         "slices": primary_slices,
+        "slices_by_policy": primary_by_policy,
         "adr018_d4": evaluate_d4(primary_slices, len(seed_results)),
+        "v2_acceptance": evaluate_v2_acceptance(primary_by_policy["v2"], len(seed_results)),
     }
     return out
 
@@ -1014,6 +1329,283 @@ def render_report(out: dict) -> str:
     return "\n".join(lines)
 
 
+def _render_v2_table(slices_v1: list[dict], slices_v2: list[dict]) -> list[str]:
+    v1map = {s["slice_key"]: s for s in slices_v1}
+    lines = [
+        "| Срез | n | Тип совпадения (rule) | В модель v1 k/n (%) | Отказов v2 | В модель v2 k/n (%) | "
+        "Rules-only acc [95 % CI] | Model-only acc [95 % CI] | Hybrid v1 acc [95 % CI] | Hybrid v2 acc [95 % CI] | "
+        "Δ v2−max(rules, model), п.п. [95 % CI] |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for s2 in slices_v2:
+        s1 = v1map.get(s2["slice_key"], s2)
+        r = s2["strategies"]["rules_only"]
+        m = s2["strategies"]["model_only"]
+        h1 = s1["strategies"]["hybrid"]
+        h2 = s2["strategies"]["hybrid"]
+        mtc = s2.get("match_type_counts", {})
+        mt_s = " ".join(f"{k[:4]}:{mtc[k]}" for k in ("exact_template", "inferred", "abstain", "no_match") if k in mtc) or "—"
+        actions = s2.get("actions", {})
+        abst = actions.get("abstain", 0)
+        if m["accuracy"] > r["accuracy"] + 1e-12:
+            delta_pp, delta_ci = h2.get("delta_vs_model_pp", round((h2["accuracy"] - m["accuracy"]) * 100, 2)), h2.get("delta_vs_model_ci95_pp", [0.0, 0.0])
+        else:
+            delta_pp, delta_ci = h2.get("delta_vs_rules_pp", round((h2["accuracy"] - r["accuracy"]) * 100, 2)), h2.get("delta_vs_rules_ci95_pp", [0.0, 0.0])
+        lines.append(
+            f"| {s2['slice']} | {s2['n']} | {mt_s} | "
+            f"{s1['routed']['count']}/{s1['n']} ({s1['routed']['frac'] * 100:.1f} %) | "
+            f"{abst}/{s2['n']} | "
+            f"{s2['routed']['count']}/{s2['n']} ({s2['routed']['frac'] * 100:.1f} %) | "
+            f"{_fmt_acc(r)} | {_fmt_acc(m)} | {_fmt_acc(h1)} | {_fmt_acc(h2)} | "
+            f"{delta_pp:+.1f} [{delta_ci[0]:+.1f}; {delta_ci[1]:+.1f}] |"
+        )
+    return lines
+
+
+def _render_v2_hg_table(slices_v1: list[dict], slices_v2: list[dict]) -> list[str]:
+    v1map = {s["slice_key"]: s for s in slices_v1}
+    lines = [
+        "| Срез | n | Model harm [CI] / gain [CI] | Hybrid v1 harm [CI] / gain [CI] | Hybrid v2 harm [CI] / gain [CI] |",
+        "|---|---|---|---|---|",
+    ]
+    for s2 in slices_v2:
+        s1 = v1map.get(s2["slice_key"], s2)
+        m = s2["strategies"]["model_only"]
+        h1 = s1["strategies"]["hybrid"]
+        h2 = s2["strategies"]["hybrid"]
+        lines.append(
+            f"| {s2['slice']} | {s2['n']} | {_fmt_hg(m)} | {_fmt_hg(h1)} | {_fmt_hg(h2)} |"
+        )
+    return lines
+
+
+def _render_match_type_table(slices_v2: list[dict]) -> list[str]:
+    lines = [
+        "| Срез | n | exact_template | inferred | abstain | no_match |",
+        "|---|---|---|---|---|---|",
+    ]
+    for s in slices_v2:
+        mtc = s.get("match_type_counts", {})
+        lines.append(
+            f"| {s['slice']} | {s['n']} | {mtc.get('exact_template', 0)} | {mtc.get('inferred', 0)} | "
+            f"{mtc.get('abstain', 0)} | {mtc.get('no_match', 0)} |"
+        )
+    return lines
+
+
+def render_report_v2(out: dict) -> str:
+    slices_v1 = out.get("slices_by_policy", {}).get("v1", out["slices"])
+    slices_v2 = out.get("slices_by_policy", {}).get("v2", out["slices"])
+    lines = [
+        "# Гибридный роутер v2 «тип совпадения → модель» на carve-out: rules-only / model-only / hybrid v1 / hybrid v2",
+        "",
+        f"Обновлено: {out['ts']}",
+        "",
+        "## Данные и протокол",
+        "",
+        f"- Группа сидов: `{out['group']}`; сидов: {len(out['seeds'])}.",
+        f"- Правила: `{out['rules']['path']}` ({out['rules']['n_rows']} строк).",
+    ]
+    for i, m in enumerate(out["models"]):
+        info = out["seeds"][i]
+        lines.append(
+            f"- Модель [{i + 1}]: `{m['path']}` (seed={info.get('seed')}, "
+            f"сопоставлено {info['n_matched']} промптов; "
+            f"не сопоставлено rules/model: {info['unmatched_rules']}/{info['unmatched_model']})."
+        )
+    if out.get("invalid_artifacts"):
+        lines.append("- Исключённые/невалидные артефакты: " + ", ".join(f"`{x}`" for x in out["invalid_artifacts"]) + ".")
+    if out["group"] == "tune5c":
+        lines.append(
+            "- Примечание: TUNE-6 (`ax199_abstain_s1337-t6.json` из ADR-020) и 3 сида ckpt1658 "
+            "в сохранённых артефактах этого worktree отсутствуют; скоринг идёт на доступных валидных "
+            "TUNE-5c prefill-сидах (s1337, s2027); s31337-t5c помечен INVALID (NaN) и не используется."
+        )
+    elif out["group"] == "ckpt1658-final-3seed":
+        lines.append("- Использованы 3 финальных сида ckpt1658 (ADR-019 Am.57).")
+    if out["seeds"] and out["seeds"][0].get("unmatched_rules"):
+        lines.append(
+            f"- Не сопоставлено строк правил: {out['seeds'][0]['unmatched_rules']} "
+            "(в т.ч. dns/decide_next_step carve-out — у этих прогонов модели A нет предсказаний на тех промптах)."
+        )
+    lines += [
+        "",
+        "**Тип совпадения (`match_type`) публикует `rules_baseline`** (обратно совместимо: `raw`/`ok` сохраняются; "
+        "тип не использует эталонные метки `ok`/`expect`, только `role`/`prompt`/вывод правила): "
+        "`exact_template` — совпадение с буквальным шаблоном; `inferred` — ответ выведен правилом "
+        "(ключевые слова/regex/таблица), не шаблон; `abstain` — по правилу нужно воздержаться (намеренный `null`); "
+        "`no_match` — правило не нашло совпадения.",
+        "",
+        "**Политика v2:** `abstain` → отказ (`null`) без вызова модели; "
+        "`exact_template`, `r4_findings`, `r9_contract` → ответ правила; "
+        "иначе (`inferred`, `no_match`) → модель. "
+        "**Политика v1 (для сравнения):** rule-first по `raw == \"null\"`.",
+        "",
+        "**Определения:** harm — правило было право, а гибрид ошибся (на маршрутизированных/переопределённых "
+        "парах; model-only — по всем парам; rules-only — 0); gain — правило ошиблось, а гибрид прав. "
+        "Колонка «Отказов v2» — сколько промптов получили отказ по правилу без вызова модели; "
+        "«В модель» — доля вызовов модели.",
+        "",
+        "Источник данных: сохранённые per-task предсказания (`rows`: id/role/ok/raw/… + `match_type` у правил) "
+        "из rules и model JSON; агрегированные slices без per-task rows не используются.",
+        "",
+        f"Парный bootstrap: {out['protocol']['bootstrap']['n_resamples']} ресэмплов, "
+        f"seed={out['protocol']['bootstrap']['seed']}, одни и те же индексы задач для всех стратегий; "
+        "95 % CI — перцентильный.",
+        "",
+    ]
+    if len(out["seeds"]) > 1:
+        lines += ["## Свод по сидам (среднее по задачам/сидам, парный bootstrap по задачам)", ""]
+        lines += _render_v2_table(slices_v1, slices_v2)
+        lines.append("")
+        lines += _render_v2_hg_table(slices_v1, slices_v2)
+        lines.append("")
+        lines += ["### Типы совпадения по срезам (вывод rules_baseline)", ""]
+        lines += _render_match_type_table(slices_v2)
+        lines.append("")
+        for info, sres in zip(out["models"], out["seeds"]):
+            sv1 = sres.get("slices_by_policy", {}).get("v1", sres["slices"])
+            sv2 = sres.get("slices_by_policy", {}).get("v2", sres["slices"])
+            lines += [
+                f"## Сид {sres.get('seed')}: `{info['path']}`",
+                "",
+                f"Предсказатель: `{info['meta'].get('predictor', 'н/д')}`; сопоставлено {sres['n_matched']} промптов.",
+                "",
+            ]
+            lines += _render_v2_table(sv1, sv2)
+            lines.append("")
+            lines += _render_v2_hg_table(sv1, sv2)
+            lines.append("")
+    else:
+        lines += ["## Срезы", ""]
+        lines += _render_v2_table(slices_v1, slices_v2)
+        lines.append("")
+        lines += _render_v2_hg_table(slices_v1, slices_v2)
+        lines.append("")
+        lines += ["### Типы совпадения по срезам (вывод rules_baseline)", ""]
+        lines += _render_match_type_table(slices_v2)
+        lines.append("")
+
+    acc = out.get("v2_acceptance", {})
+    met = bool(acc.get("met"))
+    lines += [
+        "## Критерий приёмки v2 (ADR-020 поправка 1)",
+        "",
+        f"Критерий: {acc.get('criterion', '')}.",
+        "",
+        f"**Итог на доступных сидах: {'ВЫПОЛНЯЕТСЯ' if met else 'НЕ ВЫПОЛНЕНО (на доступных данных)'}**",
+        "",
+    ]
+    if out["group"] != "ckpt1658-final-3seed":
+        lines.append(
+            f"На доступных сидах группа `{out['group']}` (сидов: {len(out['seeds'])}): "
+            "критерий проверен предварительно; окончательное подтверждение — одной командой на 3 сидах "
+            "ckpt1658 после завершения финальной цепочки ADR-019 Am.57 (раздел «Команды»)."
+        )
+        lines.append("")
+    checks = acc.get("checks", {})
+    lines += ["| Проверка | Значение | Порог | Итог |", "|---|---|---|---|"]
+    for name, ch in checks.items():
+        val = ch.get("value")
+        if isinstance(val, list):
+            val_s = "[" + "; ".join(f"{float(v):.2f}" for v in val) + "]"
+        elif isinstance(val, (int, float)):
+            val_s = f"{val:.3f}" if isinstance(val, float) and abs(val) <= 1 else str(val)
+        else:
+            val_s = str(val)
+        lines.append(f"| {name} | {val_s} | {ch.get('threshold', '')} | {'PASS' if ch.get('passed') else 'FAIL'} |")
+    lines += [
+        "",
+        "| Срез | n | Rules-only | Model-only | max(rules, model) | Hybrid v2 | Δ v2−max, п.п. [95 % CI] | Точка v2 >= max | В пределах 95 % CI | Итог |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for row in acc.get("per_slice", []):
+        ci = row.get("delta_ci95_pp") or [0.0, 0.0]
+        lines.append(
+            f"| {row['slice']} | {row['n']} | {row['rules_acc']:.3f} | {row['model_acc']:.3f} | "
+            f"{row['max_baseline_acc']:.3f} | {row['v2_acc']:.3f} | "
+            f"{row['delta_vs_max_baseline_pp']:+.1f} [{ci[0]:+.1f}; {ci[1]:+.1f}] | "
+            f"{'да' if row['v2_point_not_worse'] else 'нет'} | "
+            f"{'да' if row['not_worse_within_ci95'] else 'нет'} | "
+            f"{'PASS' if row['passed'] else 'FAIL'} |"
+        )
+    lines.append("")
+    if met:
+        lines.append(
+            "Вывод: на доступных данных политика v2 проходит критерий: на каждом срезе не хуже "
+            "max(rules, model), вред в пределах порога, carve-out >= 0.90."
+        )
+    else:
+        failed = [row for row in acc.get("per_slice", []) if not row.get("passed")]
+        failed_checks = [k for k, ch in checks.items() if not ch.get("passed")]
+        failed_slices_s = ", ".join(
+            "%s (v2 %.3f vs max %.3f, Δ %+.1f п.п.)" % (
+                r["slice"], r["v2_acc"], r["max_baseline_acc"], r["delta_vs_max_baseline_pp"]
+            )
+            for r in failed
+        ) or "—"
+        lines.append(
+            "Вывод: критерий v2 на доступных данных НЕ достигнут. "
+            "Не пройдены проверки: " + (", ".join(f"`{k}`" for k in failed_checks) or "—") + "; "
+            "срезы ниже max(rules, model) за пределами 95 % CI: " + failed_slices_s + "."
+        )
+    if len(out["seeds"]) > 1:
+        lines += [
+            "",
+            "Пер-сид (overall, v2); проверка harm<=2 в таблице выше — по среднему на задачу/сид (pooled):",
+            "",
+        ]
+        for info, sres in zip(out["models"], out["seeds"]):
+            sv2 = {s["slice_key"]: s for s in sres.get("slices_by_policy", {}).get("v2", sres["slices"])}.get("overall")
+            if not sv2:
+                continue
+            h = sv2["strategies"]["hybrid"]
+            r = sv2["strategies"]["rules_only"]
+            m = sv2["strategies"]["model_only"]
+            note = " — >2 на этом сиде (не подгонялось)" if h["harm"] > 2 else ""
+            lines.append(
+                f"- сид {sres.get('seed')}: v2 {h['accuracy']:.3f}, rules-only {r['accuracy']:.3f}, "
+                f"model-only {m['accuracy']:.3f}, harm {_fmt_num(h['harm'])}/131{note}, "
+                f"gain {_fmt_num(h['gain'])}, routed {sv2['routed']['count']}/131, actions {sv2.get('actions', {})}."
+            )
+    lines += [
+        "",
+        "## Команды (CPU, без GPU)",
+        "",
+        "Пересчёт предсказаний правил с типом совпадения и тесты типов:",
+        "",
+        "```bash",
+        "python3 training/rules_baseline.py --slices carveout,calib",
+        "python3 training/test_rules_match_type.py",
+        "```",
+        "",
+        "Скоринг v1 и v2 на сохранённых предсказаниях (парный bootstrap 4000, seed 1337):",
+        "",
+        "```bash",
+        "python3 training/hybrid_router_score.py --policy v2   # этот отчёт; в JSON есть slices_by_policy для v1 и v2",
+        "python3 training/hybrid_router_score.py --policy v1   # отчёт v1 (обратная совместимость)",
+        "```",
+        "",
+        "Одна команда на 3 сидах ckpt1658, когда появятся "
+        "`training/runs/ax199-final-s{1337,2027,31337}-prefill-thinkeval.json`:",
+        "",
+        "```bash",
+        "python3 training/hybrid_router_score.py --policy v2 --final-3seed",
+        "# авто-режим сам выберет 3 финальных сида, когда все три файла на месте:",
+        "python3 training/hybrid_router_score.py --policy v2",
+        "```",
+        "",
+        "Тесты (stdlib, синтетика, без GPU/сети):",
+        "",
+        "```bash",
+        "python3 training/test_rules_match_type.py",
+        "python3 training/test_hybrid_router_score.py",
+        "```",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
@@ -1022,12 +1614,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--root", default=str(ROOT), help="корень репозитория")
     ap.add_argument("--rules", default=None, help=f"предсказания правил (по умолчанию {DEFAULT_RULES})")
     ap.add_argument("--model", action="append", default=None, help="предсказания модели (можно повторять)")
+    ap.add_argument("--policy", choices=list(POLICIES), default="v1",
+                    help="политика гибрида: v1 (rule-first по raw==null) или v2 (по match_type); по умолчанию v1")
     ap.add_argument("--final-3seed", action="store_true",
                     help="строго 3 сида ckpt1658 (ax199-final-s*-prefill-thinkeval.json)")
     ap.add_argument("--n-boot", type=int, default=DEFAULT_BOOTSTRAP, help="число bootstrap-ресэмплов (>=2000)")
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED, help="seed bootstrap (зафиксирован)")
-    ap.add_argument("--out-json", default=None, help=f"JSON-выход (по умолчанию {DEFAULT_OUT_JSON})")
-    ap.add_argument("--out-report", default=None, help=f"Markdown-отчёт (по умолчанию {DEFAULT_OUT_REPORT})")
+    ap.add_argument("--out-json", default=None,
+                    help=f"JSON-выход (по умолчанию {DEFAULT_OUT_JSON} для v1; {DEFAULT_OUT_JSON_V2} для v2)")
+    ap.add_argument("--out-report", default=None,
+                    help=f"Markdown-отчёт (по умолчанию {DEFAULT_OUT_REPORT} для v1; {DEFAULT_OUT_REPORT_V2} для v2)")
     args = ap.parse_args(argv)
 
     root = Path(args.root).resolve()
@@ -1051,9 +1647,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.n_boot < 2000:
         print(f"WARN: --n-boot={args.n_boot} < 2000 (критерий приёмки требует >= 2000)", file=sys.stderr)
 
-    out = build_output(rules_path, model_paths, group, n_boot=args.n_boot, seed=args.seed, root=root)
-    out_json = Path(args.out_json) if args.out_json else root / DEFAULT_OUT_JSON
-    out_report = Path(args.out_report) if args.out_report else root / DEFAULT_OUT_REPORT
+    out = build_output(rules_path, model_paths, group, n_boot=args.n_boot, seed=args.seed, root=root,
+                       policy=args.policy)
+    default_json = DEFAULT_OUT_JSON if args.policy == "v1" else DEFAULT_OUT_JSON_V2
+    default_report = DEFAULT_OUT_REPORT if args.policy == "v1" else DEFAULT_OUT_REPORT_V2
+    out_json = Path(args.out_json) if args.out_json else root / default_json
+    out_report = Path(args.out_report) if args.out_report else root / default_report
     if not out_json.is_absolute():
         out_json = (root / out_json).resolve()
     if not out_report.is_absolute():
@@ -1061,18 +1660,27 @@ def main(argv: list[str] | None = None) -> int:
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_report.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    out_report.write_text(render_report(out), encoding="utf-8")
+    report_text = render_report_v2(out) if args.policy == "v2" else render_report(out)
+    out_report.write_text(report_text, encoding="utf-8")
 
     # краткая сводка в stdout
     by_key = {s["slice_key"]: s for s in out["slices"]}
     overall = by_key.get("overall", out["slices"][-1])
-    print(f"group={group} seeds={len(out['seeds'])} n={overall['n']} "
+    print(f"policy={args.policy} group={group} seeds={len(out['seeds'])} n={overall['n']} "
           f"routed={overall['routed']['count']}/{overall['n']} ({overall['routed']['frac'] * 100:.1f}%)")
     for k in ("rules_only", "model_only", "hybrid"):
         st = overall["strategies"][k]
         print(f"  {k:10s} acc={st['accuracy']:.3f} ci={st['accuracy_ci95']} "
               f"harm={st['harm']} gain={st['gain']} delta={st['delta_vs_rules_pp']:+.1f}pp")
+    if out.get("slices_by_policy", {}).get("v2"):
+        ov2 = {s["slice_key"]: s for s in out["slices_by_policy"]["v2"]}.get("overall")
+        if ov2:
+            h2 = ov2["strategies"]["hybrid"]
+            print(f"  v2-hybrid  acc={h2['accuracy']:.3f} ci={h2['accuracy_ci95']} "
+                  f"harm={h2['harm']} gain={h2['gain']} delta={h2['delta_vs_rules_pp']:+.1f}pp "
+                  f"actions={ov2.get('actions', {})}")
     print(f"ADR-018/D4 met={out['adr018_d4']['met']} (model) / {out['adr018_d4']['met_hybrid']} (hybrid)")
+    print(f"v2_acceptance met={out['v2_acceptance']['met']}")
     print(f"→ {out_json}\n→ {out_report}")
     return 0
 

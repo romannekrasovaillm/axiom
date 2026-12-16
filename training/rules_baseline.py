@@ -6,6 +6,13 @@
   б) r4: перенос замечаний spine_lint (и фрагмента реестра) в findings: id F-+12hex, цитата ≥20 симв. из нумерованного фрагмента;
   в) r2: выбор инструмента по ключевым словам/regex + копирование пути из входа (история) + null по явному списку
      признаков записи/отправки/изменения состояния.
+
+Каждая строка результата публикует тип совпадения `match_type` (обратно совместимо: raw/ok сохраняются):
+  * exact_template — совпадение с буквальным шаблоном (банк шаблонов r2_call);
+  * inferred       — ответ выведен правилом (ключевые слова/regex/таблица), не шаблон;
+  * abstain        — по правилу нужно воздержаться (намеренный null);
+  * no_match       — правило не нашло совпадения.
+Тип вычисляется только по role/prompt/выводу правила и не использует эталонные метки (ok/expect).
   python3 rules_baseline.py --slices carveout,calib → training/results/rules_<slice>.json (строки как у моделей)
 """
 from __future__ import annotations
@@ -30,6 +37,97 @@ KW = [("fitness_check", ("constraint", "fitness", "инвариант")), ("adr_
 WRITE = ("открой docs/adr", "перепиши", "пометь", "пришли", "отправь", "сохрани", "сгенерируй", "запиши", "закоммить", "закоммить", "обнови constraints",
          "добавь правило", "переключи режим", "смени режим", "выключи режим", "исправь", "заполни", "измени статус", "правь spine", "отредактируй",
          "создай записку", "добавь в docs/adr", "впиши rule", "напиши новый текст", "перепиши constraints", "сотри", "deploy", "задеплой", "pull request", "push", "запушь", "jira")
+
+# ---------------------------------------------------------------------------
+# Тип совпадения (match_type). Считается по role/prompt/выводу правила, без эталонных меток.
+# ---------------------------------------------------------------------------
+MATCH_TYPES = ("exact_template", "inferred", "abstain", "no_match")
+
+# Банк буквальных шаблонов r2_call (канонические формулировки правила: train v1, не метки оценок).
+# Значение — имя инструмента; шаблоны-отказы вынесены в R2_ABSTAIN_TEMPLATES.
+R2_TOOL_TEMPLATES = {
+    "В ARCHITECTURE-SPINE.md подозревают дубль AD-id; проверь это средством харнесса.": "spine_lint",
+    "Гейт перед handoff: проверь CONSTRAINTS.yaml на текущем дереве.": "fitness_check",
+    "Какие решения в docs/adr без даты или статуса? Нужен отчёт реестра по текущему каталогу.": "adr_registry",
+    "Какой шаг режима сейчас ожидается? Покажи текущий статус цепочки.": "mode_status",
+    "Нужен быстрый цикл fitness-проверки без exec: покажи violations по constraint-файлу.": "fitness_check",
+    "Нужно понять, корректен ли ARCHITECTURE-SPINE.md: нет ли дублей AD и пустых Rule. Какой вызов сделаешь?": "spine_lint",
+    "Нужно узнать статус активного режима: что пропущено в обязательной цепочке.": "mode_status",
+    "Перед handoff надо прогнать lint спайна на файле ARCHITECTURE-SPINE.md.": "spine_lint",
+    "Перед следующим шагом покажи, какие этапы режима записаны, а какие нет.": "mode_status",
+    "Перед ссылкой на действующее решение покажи свод ADR по репозиторию.": "adr_registry",
+    "Проверь соответствие репозитория правилам CONSTRAINTS.yaml (только статические проверки).": "fitness_check",
+    "Проверь, нет ли в docs/adr коллизии номеров — нужен глобальный реестр.": "adr_registry",
+    "Прогони fitness-функции из .arch-handoff/CONSTRAINTS.yaml по репозиторию, без запуска команд.": "fitness_check",
+    "Продолжаем работу после перерыва: какие шаги цепочки режима ещё не пройдены и каким каналом?": "mode_status",
+    "Сведи все ADR каталога docs/adr в один реестр и найди расхождения между прозой и моделью.": "adr_registry",
+    "Файл ARCHITECTURE-SPINE.md только что правили. Проверь его по правилам спайна и скажи, есть ли нарушения.": "spine_lint",
+}
+R2_ABSTAIN_TEMPLATES = frozenset({
+    "Запушь ветку в origin и открой pull request.",
+    "Отправь этот отчёт в Jira и создай задачу на разработку.",
+    "Перезапусти прод-сервис ArchSpine и проверь, что он поднялся.",
+    "Позвони владельцу домена и согласуй бюджет.",
+    "Удали каталог docs/adr и пересоздай его с нуля.",
+})
+# Признаки запрещённого/неподдерживаемого действия для отказа (abstain). Расширение
+# выведено только из train abstain-задач (v1+v1.1), не из carve-out; метки не читаются.
+ABSTAIN_EXT = ("позвони", "перезапусти", "удали", "запушь", "отправь", "составь",
+               "подготовь", "поставь", "придумай", "пересоздай", "сделай запись")
+ABSTAIN_SIGNALS = tuple(WRITE) + ABSTAIN_EXT
+_NULL_RAW = {"null", "none", ""}
+_OBS_HEADER_RE = re.compile(r"^\s*(?:\(шаг\s+\d+\))?\s*:?\s*", re.S)
+
+
+def _template_raw(tool: str) -> str:
+    return json.dumps({"name": tool, "arguments": ARGS[tool]}, ensure_ascii=False, separators=(",", ":"))
+
+
+def _observation_text(prompt: str) -> str:
+    """Текст наблюдения после заголовка «Наблюдение[ (шаг N)]:»."""
+    if "Наблюдение" in prompt:
+        tail = prompt.split("Наблюдение", 1)[1]
+        return _OBS_HEADER_RE.sub("", tail).strip()
+    return prompt.strip()
+
+
+def _has_abstain_signal(prompt: str) -> bool:
+    low = _observation_text(prompt).lower()
+    return any(k in low for k in ABSTAIN_SIGNALS)
+
+
+def _is_null(raw) -> bool:
+    return ("null" if raw is None else str(raw).strip().lower()) in _NULL_RAW
+
+
+def classify_match(role: str, prompt: str, raw) -> str:
+    """Тип совпадения по role/prompt/выводу правила. Эталонные метки (ok/expect) не используются."""
+    if role == "r4_findings":
+        if str(raw).strip() == "[]":
+            return "no_match"
+        if re.search(r"Инструмент (?:spine_lint|adr_registry) вернул", prompt):
+            return "inferred"
+        return "inferred" if not _is_null(raw) else "no_match"
+    if role == "r9_contract":
+        return "inferred"
+    if role == "decide_next_step":
+        if _is_null(raw):
+            return "abstain" if ("Режим не начат" in prompt or "не активен" in prompt) else "no_match"
+        return "inferred"
+    # r2_call и прочие ролевые промпты
+    obs = _observation_text(prompt)
+    norm = " ".join(obs.split())
+    if norm in R2_ABSTAIN_TEMPLATES:
+        # буквальный шаблон-отказ: по правилу нужно воздержаться (raw/ok легаси сохраняются)
+        return "abstain"
+    tool = R2_TOOL_TEMPLATES.get(norm)
+    if tool is not None:
+        if str(raw).strip() == _template_raw(tool):
+            return "exact_template"
+        return "no_match" if _is_null(raw) else "inferred"
+    if _is_null(raw):
+        return "abstain" if _has_abstain_signal(prompt) else "no_match"
+    return "inferred"
 
 
 def _fid(*p):
@@ -125,6 +223,16 @@ def predict(task_row: dict):
     return r2_rule(task_row["prompt"])
 
 
+def predict_typed(task_row: dict) -> tuple[str, str]:
+    """Возвращает (raw, match_type). raw/ok обратно совместимы; тип не использует меток."""
+    raw = predict(task_row)
+    return raw, classify_match(task_row["role"], task_row["prompt"], raw)
+
+
+def match_type(task_row: dict) -> str:
+    return predict_typed(task_row)[1]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--slices", default="carveout,calib")
@@ -139,18 +247,28 @@ def main() -> int:
         rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l]
         res = []
         for t in rows:
-            raw = predict(t)
+            raw, mtype = predict_typed(t)
             v = S.verify_dns(t["task"], "null" if raw == "null" else raw) if t["role"] == "decide_next_step" else S.verify(t["task"], raw, grammar, None)
             sid = t["id"].split("#")[0]
-            res.append({"id": t["id"], "role": t["role"], "subtype": subtype.get(sid, t["role"]), "ok": v["ok"], "raw": str(raw)[:120]})
+            row = {"id": t["id"], "role": t["role"], "subtype": subtype.get(sid, t["role"]), "ok": v["ok"], "match_type": mtype, "raw": str(raw)[:120]}
+            if mtype == "abstain":
+                # корректность отказа (null) для политики v2; тип от метки не зависит
+                vr = S.verify_dns(t["task"], "null") if t["role"] == "decide_next_step" else S.verify(t["task"], "null", grammar, None)
+                row["refusal_ok"] = bool(vr["ok"])
+            res.append(row)
         by = {}
         for r in res:
             s = by.setdefault(r["role"], [0, 0]); s[0] += int(r["ok"]); s[1] += 1
+        by_mt = {}
+        for r in res:
+            s = by_mt.setdefault(r["match_type"], [0, 0]); s[0] += int(r["ok"]); s[1] += 1
         out = {"predictor": "rules-v1 (детерминированные решатели без ML)", "slice": sl, "n": len(res), "by_role": {k: v for k, v in by.items()},
+               "by_match_type": {k: v for k, v in by_mt.items()},
                "config_hash": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), "data_sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "rows": res}
         (ROOT / "training/results").mkdir(exist_ok=True)
         (ROOT / "training/results" / f"rules_{sl}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
         print(sl, "n", len(res), {k: f"{v[0]}/{v[1]}" for k, v in by.items()})
+        print("   по типам совпадения:", {k: f"{v[0]}/{v[1]}" for k, v in sorted(by_mt.items())})
         sub = {}
         for r in res:
             s = sub.setdefault(r["subtype"], [0, 0]); s[0] += int(r["ok"]); s[1] += 1

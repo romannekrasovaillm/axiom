@@ -1,0 +1,68 @@
+# Носитель ролевого SFT АрхСпайна (ADR-016 D1/D4): skeleton-32m с контекстом 1536.
+# Бюджет тот же, что у skeleton-32m (RoPE-кэш не добавляет параметров):
+# 16384*512 + 8*(2*512^2 + 2*512*256 + 3*512*1408) = 31 981 568
+# Веса загружаются из чекпойнта претрейна skeleton-32m (init_from) без изменения формы.
+model_id: skeleton-32m-sft
+class: skeleton
+family_version: 1
+role: decision
+
+arch:
+  type: decoder_only
+  d_model: 512
+  n_layers: 8
+  n_heads: 8
+  head_dim: 64
+  n_kv_heads: 4
+  ffn_hidden: 1408
+  ffn_activation: swiglu
+  norm: rmsnorm
+  norm_eps: 1.0e-5
+  pos_emb: rope
+  rope_theta: 10000.0
+  tie_embeddings: true
+  bias: false
+  max_seq_len: 1536
+  dropout: 0.0
+  dtype: bfloat16
+
+tokenizer:
+  source: inherited           # словарь берётся из артефакта претрейна (AD-9)
+  vocab_size: 16384
+
+init:
+  track: continue_pretrain
+  base:
+    checkpoint: "[ТРЕБУЕТ ПРОВЕРКИ: путь чекпойнта претрейна задаётся init_from в train-конфиге]"
+    license: "[ТРЕБУЕТ ПРОВЕРКИ: лицензия базы задаётся license в train-конфиге]"
+
+heads:
+  choice:
+    type: conditional_loglik
+    serialize: canonical_choice_v1
+    length_norm: true
+  noul:
+    type: binary
+    pool: last_token
+  score:
+    type: regression
+    range: [0, 100]
+    calibration: isotonic
+
+serving_contract:
+  max_choices: 8
+  surfaces: [systemone, decision_resource, openai_compat]
+  modes: [shadow, block-only]
+
+stability:
+  qk_norm: false
+
+budget:
+  expected_params: 31981568
+  min: 0
+  max: 60000000
+  tolerance_pct: 2.0
+
+acceptance:
+  spec: docs/spec/component-model.md
+  nfr: docs/spec/nfr.md

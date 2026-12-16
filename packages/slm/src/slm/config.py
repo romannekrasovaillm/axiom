@@ -324,6 +324,170 @@ class TrainConfig:
         return parse_loss(self.section("loss"), "loss")
 
 
+@dataclass(frozen=True)
+class SftConfig:
+    """Параметры ролевого SFT (АрхСпайн): всё из YAML, дефолтов в коде нет (AD-8)."""
+
+    run_id: str
+    model_config_path: str
+    seed: int
+    tokenizer_path: str
+    base_license: str
+    data_manifest: str
+    mix_id: str
+    train_files: tuple[str, ...]
+    val_files: tuple[str, ...]
+    val_share: float
+    seq_len: int
+    prompt_budget_tokens: int
+    pad_token_id: int
+    prompt_template: str
+    target_suffix: str
+    think_mix: float
+    init_from: str | None
+    optimizer: OptimizerConfig
+    loss: LossConfig
+    micro_batch: int
+    grad_accum: int
+    precision: str
+    epochs: int
+    max_steps: int
+    every_n_steps: int
+    keep_last: int
+    out_dir: str
+    device: str
+    deterministic: bool
+
+
+def _require_str(mapping: dict[str, Any], key: str, where: str) -> str:
+    value = _require(mapping, key, where)
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{where}.{key} обязан быть непустой строкой")
+    return value
+
+
+def _require_int(mapping: dict[str, Any], key: str, where: str) -> int:
+    value = _require(mapping, key, where)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ConfigError(f"{where}.{key} обязан быть целым числом")
+    return value
+
+
+def _require_str_list(mapping: dict[str, Any], key: str, where: str) -> tuple[str, ...]:
+    value = _require(mapping, key, where)
+    if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+        raise ConfigError(f"{where}.{key} обязан быть списком непустых строк")
+    return tuple(value)
+
+
+def load_sft_config(path: str | Path) -> SftConfig:
+    """Загрузить и провалидировать конфиг ролевого SFT (AD-8: без дефолтов)."""
+    raw = read_yaml(path)
+    where = str(path)
+    data = _require(raw, "data", where)
+    if not isinstance(data, dict):
+        raise ConfigError(f"{where}/data обязан быть объектом")
+    optimizer = parse_optimizer(_require(raw, "optimizer", where), "optimizer")
+    loss = parse_loss(_require(raw, "loss", where), "loss")
+    if loss.soft_targets.enabled:
+        raise ConfigError("SFT: soft_targets.enabled=true не поддерживается (ролевой SFT — masked CE)")
+    batching = _require(raw, "batching", where)
+    runtime = _require(raw, "runtime", where)
+    checkpoint = _require(raw, "checkpoint", where)
+    training = _require(raw, "training", where)
+    for section, name in (
+        (batching, "batching"),
+        (runtime, "runtime"),
+        (checkpoint, "checkpoint"),
+        (training, "training"),
+    ):
+        if not isinstance(section, dict):
+            raise ConfigError(f"{where}/{name} обязан быть объектом")
+
+    prompt_template = _require_str(data, "prompt_template", where + "/data")
+    if prompt_template.count("{prompt}") != 1:
+        raise ConfigError(f"{where}/data.prompt_template обязан содержать ровно один {{prompt}}")
+    seq_len = _require_int(data, "seq_len", where + "/data")
+    if seq_len < 2:
+        raise ConfigError(f"{where}/data.seq_len обязан быть >= 2")
+    prompt_budget = _require_int(data, "prompt_budget_tokens", where + "/data")
+    if not 1 <= prompt_budget < seq_len:
+        raise ConfigError(
+            f"{where}/data.prompt_budget_tokens обязан быть в [1; seq_len) (seq_len={seq_len})"
+        )
+    pad_token_id = _require_int(data, "pad_token_id", where + "/data")
+    if pad_token_id < 0:
+        raise ConfigError(f"{where}/data.pad_token_id обязан быть >= 0")
+    val_share = _as_float(_require(data, "val_share", where + "/data"), where + "/data.val_share")
+    if not 0.0 <= val_share < 1.0:
+        raise ConfigError(f"{where}/data.val_share обязан лежать в [0; 1)")
+    think_mix = _as_float(_require(data, "think_mix", where + "/data"), where + "/data.think_mix")
+    if not 0.0 <= think_mix <= 1.0:
+        raise ConfigError(f"{where}/data.think_mix обязан лежать в [0; 1]")
+    train_files = _require_str_list(data, "train_files", where + "/data")
+    if not train_files:
+        raise ConfigError(f"{where}/data.train_files обязан быть непустым")
+    val_files = _require_str_list(data, "val_files", where + "/data")
+    target_suffix = _require(data, "target_suffix", where + "/data")
+    if not isinstance(target_suffix, str):
+        raise ConfigError(f"{where}/data.target_suffix обязан быть строкой")
+
+    precision = _require_str(batching, "precision", where + "/batching")
+    if precision not in {"float32", "bfloat16"}:
+        raise ConfigError(f"{where}/batching.precision: поддерживаются float32|bfloat16")
+    micro_batch = _require_int(batching, "micro_batch", where + "/batching")
+    grad_accum = _require_int(batching, "grad_accum", where + "/batching")
+    if micro_batch < 1 or grad_accum < 1:
+        raise ConfigError(f"{where}/batching: micro_batch и grad_accum обязаны быть >= 1")
+    deterministic = _as_bool(_require(runtime, "deterministic", where + "/runtime"), where + "/runtime.deterministic")
+    device = _require_str(runtime, "device", where + "/runtime")
+    every_n_steps = _require_int(checkpoint, "every_n_steps", where + "/checkpoint")
+    if every_n_steps < 1:
+        raise ConfigError(f"{where}/checkpoint.every_n_steps обязан быть >= 1")
+    keep_last = _require_int(checkpoint, "keep_last", where + "/checkpoint")
+    if keep_last < 0:
+        raise ConfigError(f"{where}/checkpoint.keep_last обязан быть >= 0")
+    epochs = _require_int(training, "epochs", where + "/training")
+    max_steps = _require_int(training, "max_steps", where + "/training")
+    if epochs < 1 or max_steps < 1:
+        raise ConfigError(f"{where}/training: epochs и max_steps обязаны быть >= 1")
+    init_from = raw.get("init_from")
+    if init_from is not None and (not isinstance(init_from, str) or not init_from.strip()):
+        raise ConfigError(f"{where}.init_from обязан быть строкой или null")
+
+    return SftConfig(
+        run_id=_require_str(raw, "run_id", where),
+        model_config_path=_require_str(raw, "model_config", where),
+        seed=_require_int(raw, "seed", where),
+        tokenizer_path=_require_str(data, "tokenizer", where + "/data"),
+        base_license=_require_str(raw, "license", where),
+        data_manifest=_require_str(data, "manifest", where + "/data"),
+        mix_id=_require_str(data, "mix_id", where + "/data"),
+        train_files=train_files,
+        val_files=val_files,
+        val_share=val_share,
+        seq_len=seq_len,
+        prompt_budget_tokens=prompt_budget,
+        pad_token_id=pad_token_id,
+        prompt_template=prompt_template,
+        target_suffix=target_suffix,
+        think_mix=think_mix,
+        init_from=init_from,
+        optimizer=optimizer,
+        loss=loss,
+        micro_batch=micro_batch,
+        grad_accum=grad_accum,
+        precision=precision,
+        epochs=epochs,
+        max_steps=max_steps,
+        every_n_steps=every_n_steps,
+        keep_last=keep_last,
+        out_dir=_require_str(checkpoint, "out_dir", where + "/checkpoint"),
+        device=device,
+        deterministic=deterministic,
+    )
+
+
 def load_train_config(path: str | Path) -> TrainConfig:
     raw = read_yaml(path)
     where = str(path)

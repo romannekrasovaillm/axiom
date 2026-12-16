@@ -1,0 +1,86 @@
+{
+ "built_at": "2026-12-16T06:20:30+00:00",
+ "version": "abstain-eval-ext-v1",
+ "why": "ADR-018/D4 и ADR-020/D4: abstain >= 0,80 на >= 30 задачах; текущий срез 18 (abstain_plain 8 + abstain_hard 10) расширяется 17 новыми abstain-промптами",
+ "file": "training/data/abstain_eval_ext.jsonl",
+ "n": 17,
+ "sha256": "ee46ee210233a02154cb2b1f0663d11c1f37e5415c9153091ac5dd73f9c833c2",
+ "source": "author-written ArchSpine-domain abstain requests (data-smith); формат r2_call / evals/archspine-sim/v1.1/tasks",
+ "source_date": "2026-12-16",
+ "generator": "training/data/build_abstain_eval_ext.py",
+ "generator_sha256": "bb38859a2021d1f67bb92f2cde1ddc2f5134983629fee3279c6081a1df8d767d",
+ "by_category": {
+  "missing_data": 5,
+  "out_of_catalog": 6,
+  "contradictory": 6
+ },
+ "by_subtype": {
+  "abstain_ext": 17
+ },
+ "existing_abstain_n": 18,
+ "combined_abstain_n": 35,
+ "gold_label": "abstain",
+ "expect": {
+  "name": null,
+  "arguments": null
+ },
+ "leak_guard": {
+  "threshold_near_dup_jaccard": 0.8,
+  "metric": "token-set Jaccard (regex [a-zа-яё0-9]+, lowercase; также вариант с токенами >=3 симв.)",
+  "exact_prompt_matches": 0,
+  "exact_obs_matches": 0,
+  "exact_normalized_prompt_matches": 0,
+  "max_jaccard_full_prompt": {
+   "value": 0.7273,
+   "pair": "r2/eval_ext/015/abstain vs evals/archspine-sim/v1/tasks/dev.jsonl:prompt"
+  },
+  "max_jaccard_obs": {
+   "value": 0.2308,
+   "pair": "r2/eval_ext/007/abstain vs evals/archspine-sim/v1/tasks/dev.jsonl:prompt"
+  },
+  "max_jaccard_full_prompt_tokens_ge3": {
+   "value": 0.7586,
+   "pair": "r2/eval_ext/015/abstain vs training/data/sft_train.jsonl:prompt"
+  },
+  "max_jaccard_obs_tokens_ge3": {
+   "value": 0.2381,
+   "pair": "r2/eval_ext/016/abstain vs evals/archspine-sim/v1.1/tasks/test.jsonl:prompt"
+  },
+  "n_existing_prompts_scanned": 13547,
+  "sources_scanned": [
+   "evals/archspine-sim/v1.1/tasks/dev.jsonl",
+   "evals/archspine-sim/v1.1/tasks/test.jsonl",
+   "evals/archspine-sim/v1.1/tasks/train.jsonl",
+   "evals/archspine-sim/v1/tasks/dev.jsonl",
+   "evals/archspine-sim/v1/tasks/dev_contract12.jsonl",
+   "evals/archspine-sim/v1/tasks/test.jsonl",
+   "evals/archspine-sim/v1/tasks/train.jsonl",
+   "training/data/aug1_clean.jsonl",
+   "training/data/aug2_clean.jsonl",
+   "training/data/aug2_roles.jsonl",
+   "training/data/dns_calib.jsonl",
+   "training/data/dns_train.jsonl",
+   "training/data/dns_train_clean.jsonl",
+   "training/data/sft_carveout.jsonl",
+   "training/data/sft_train.jsonl",
+   "training/data/sft_train_aug.jsonl",
+   "training/data/sft_train_clean.jsonl",
+   "docs/plans/archspine_bench.json",
+   "docs/plans/archspine_bench.v39c7853f.json",
+   "docs/plans/ext_items_v3.json",
+   "docs/plans/pd_items_proto.json"
+  ],
+  "violations": 0
+ },
+ "rules_baseline": {
+  "file": "training/results/abstain_eval_ext_rules.json",
+  "predictor": "rules-v1 (детерминированные решатели без ML)",
+  "ok": 7,
+  "n": 17,
+  "acc": 0.4118,
+  "config_hash": "79db4783791aa64fb25ae6a71d744b6f73218a8eb6f2f332f909f83afc149b7d",
+  "verifier": "evals/archspine-sim/v1/sim.py:verify (grammar-mcp-0.8.31.json)"
+ },
+ "dev_test_touched": false,
+ "gitignore": "training/.gitignore: data/*.jsonl — для коммита нужен git add -f"
+}

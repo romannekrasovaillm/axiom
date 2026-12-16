@@ -16,10 +16,11 @@ TOOL_PROFILES: dict[str, tuple[str, ...]] = {
         "score_architecture_quality",
     ),
     "advice": ("decide_next_step",),
+    "router": ("route_request",),
 }
 
 # ADR-008 упоминает объединённый профиль arch-decision: оба семейства в одном сервере.
-TOOL_PROFILES["arch-decision"] = TOOL_PROFILES["arch"] + TOOL_PROFILES["advice"]
+TOOL_PROFILES["arch-decision"] = TOOL_PROFILES["arch"] + TOOL_PROFILES["advice"] + TOOL_PROFILES["router"]
 
 # Allowlist путей, которые инструменты вправе читать (ADR-007 D4: никакой сети,
 # только артефакты репозитория). Проверяется и на входе инструмента, и валидатором
@@ -72,7 +73,7 @@ def parse_profiles(value: str) -> tuple[str, ...]:
     tools: list[str] = []
     for name in names:
         if name not in TOOL_PROFILES:
-            raise ConfigError(f"Неизвестный профиль: {name!r}; допустимо: arch, advice, arch-decision.")
+            raise ConfigError(f"Неизвестный профиль: {name!r}; допустимо: arch, advice, router, arch-decision.")
         for tool in TOOL_PROFILES[name]:
             if tool not in tools:
                 tools.append(tool)

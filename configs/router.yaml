@@ -1,0 +1,19 @@
+# Конфиг гибрид-роутера АрхСпайна (ADR-021 / AD-20).
+# Валидируется при старте; неизвестные ключи — ошибка (fail-fast).
+# router.mode: rules | hybrid. hybrid допустим только при
+# training/results/router_gate_3seed.json#/passed == 1 (гейт D7).
+router:
+  mode: rules
+  policy_version: router-v2
+  gate_path: training/results/router_gate_3seed.json
+model:
+  path: training/runs/ax199-abstain-s1337-t6.pkl
+  sha256: 692d011114d6b2809035e0b59dfcdc7bc8efa22a2c07f5fb3c28ab8c328a429e
+  axiom_path: /home/roman/axiom
+  axiom_commit: c4e5cad8
+  timeout_ms: 3000
+  max_new_tokens: 64
+budgets:
+  rules_max_ms: 50
+  model_p95_max_ms: 3000
+log_path: training/results/router_requests.jsonl

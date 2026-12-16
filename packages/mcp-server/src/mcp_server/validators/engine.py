@@ -52,7 +52,10 @@ def validator(name: str) -> Callable[[ValidatorFn], ValidatorFn]:
 # ---------------------------------------------------------------------------
 @validator("schema")
 def schema_validator(ctx: ValidationContext) -> list[Violation]:
-    if ctx.payload.get("status") != "ok":
+    if ctx.spec.name == "route_request":
+        if ctx.payload.get("status") == "invalid":
+            return []
+    elif ctx.payload.get("status") != "ok":
         return []
     artifact = dict(ctx.payload)
     artifact.pop("provenance", None)
@@ -91,14 +94,34 @@ _ADVICE_CATALOG = set(
 def enums_closed(ctx: ValidationContext) -> list[Violation]:
     out: list[Violation] = []
     status = ctx.payload.get("status")
-    if status not in {"ok", "invalid"}:
-        out.append(f"enums_closed: status={status!r}, допустимо ok|invalid")
+    if ctx.spec.name == "route_request":
+        if status not in {"ok", "abstain", "unavailable"}:
+            out.append(f"enums_closed: status={status!r}, допустимо ok|abstain|unavailable")
+        source = ctx.payload.get("source")
+        if source not in {"rules", "model"}:
+            out.append(f"enums_closed: source={source!r}, допустимо rules|model")
+        match_type = ctx.payload.get("match_type")
+        if match_type not in {"prohibited", "explicit", "inferred", "no_match"}:
+            out.append(f"enums_closed: match_type={match_type!r} вне закрытого перечня")
+        tool = ctx.payload.get("tool")
+        if tool is None and status == "ok":
+            # ok без вызова инструмента допустим только для контрактных правил вне r2
+            pass
+        if status != "ok" and tool is not None:
+            out.append("enums_closed: tool должен быть null при status != ok")
+        if isinstance(ctx.payload.get("thresholds_used"), dict):
+            tsrc = ctx.payload["thresholds_used"].get("source")
+            if tsrc not in {"pending_calibration", "calibrated"}:
+                out.append(f"enums_closed: thresholds_used.source={tsrc!r}")
+    else:
+        if status not in {"ok", "invalid"}:
+            out.append(f"enums_closed: status={status!r}, допустимо ok|invalid")
+        mode = ctx.payload.get("mode")
+        if mode is not None and mode not in {"shadow", "block-only"}:
+            out.append(f"enums_closed: mode={mode!r}")
     readout = ctx.payload.get("readout")
     if readout is not None and readout not in {"heads", "logprob"}:
         out.append(f"enums_closed: readout={readout!r}")
-    mode = ctx.payload.get("mode")
-    if mode is not None and mode not in {"shadow", "block-only"}:
-        out.append(f"enums_closed: mode={mode!r}")
     if ctx.spec.name == "decide_next_step":
         decision = ctx.payload.get("decision")
         if decision is not None and decision not in _ADVICE_CATALOG:
@@ -580,6 +603,79 @@ def no_external_links(ctx: ValidationContext) -> list[Violation]:
     if re.search(r"https?://|www\.|mailto:|click\s+[A-Za-z]", fragment, re.IGNORECASE):
         return ["no_external_links: фрагмент содержит внешнюю ссылку/клик"]
     return []
+
+
+# ---------------------------------------------------------------------------
+# route_request (ADR-021 / AD-20): выбор только в закрытом каталоге
+# ---------------------------------------------------------------------------
+_CATALOG_REL = Path("evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json")
+
+
+def _load_tool_catalog(repo_root: Path) -> dict[str, dict[str, Any]]:
+    path = Path(repo_root) / _CATALOG_REL
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {item["name"]: item for item in data.get("tools", []) if isinstance(item, dict) and "name" in item}
+
+
+def _arg_type_ok(value: Any, expected: str) -> bool:
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "boolean":
+        return isinstance(value, bool)
+    if expected == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if expected == "object":
+        return isinstance(value, dict)
+    if expected == "array":
+        return isinstance(value, list)
+    return True
+
+
+@validator("tool_in_catalog")
+def tool_in_catalog(ctx: ValidationContext) -> list[Violation]:
+    if ctx.spec.name != "route_request":
+        return []
+    out: list[Violation] = []
+    status = ctx.payload.get("status")
+    tool = ctx.payload.get("tool")
+    if tool is None:
+        return out
+    if not isinstance(tool, dict):
+        return ["tool_in_catalog: tool должен быть объектом {name, arguments}"]
+    name = tool.get("name")
+    arguments = tool.get("arguments")
+    try:
+        catalog = _load_tool_catalog(ctx.config.repo_root)
+    except (OSError, ValueError, KeyError) as exc:
+        return [f"tool_in_catalog: каталог недоступен: {exc}"]
+    if name not in catalog:
+        out.append(f"tool_in_catalog: инструмент {name!r} вне закрытого каталога")
+        return out
+    if not isinstance(arguments, dict):
+        out.append("tool_in_catalog: arguments должен быть объектом")
+        return out
+    schema = catalog[name].get("inputSchema") or {}
+    for required in schema.get("required", []):
+        if required not in arguments:
+            out.append(f"tool_in_catalog: отсутствует обязательный аргумент {required!r}")
+    for key, value in arguments.items():
+        prop = (schema.get("properties") or {}).get(key)
+        if prop is None:
+            if schema.get("additionalProperties") is False:
+                out.append(f"tool_in_catalog: лишний аргумент {key!r}")
+            continue
+        expected_type = prop.get("type")
+        if isinstance(expected_type, list):
+            types = expected_type
+        elif expected_type:
+            types = [expected_type]
+        else:
+            types = []
+        if types and not any(_arg_type_ok(value, t) for t in types):
+            out.append(f"tool_in_catalog: аргумент {key!r} не типа {types}")
+    return out
 
 
 # ---------------------------------------------------------------------------

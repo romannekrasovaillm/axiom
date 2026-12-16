@@ -179,7 +179,11 @@ class ArchServer:
             )
 
         payload = result.payload
-        payload["status"] = "ok"
+        if name == "route_request":
+            if payload.get("status") not in {"ok", "abstain", "unavailable"}:
+                payload["status"] = "ok"
+        else:
+            payload["status"] = "ok"
         validation_ctx = ValidationContext(
             config=self.config,
             spec=spec,
@@ -207,6 +211,13 @@ class ArchServer:
             generated_at=now_utc(),
             latency_ms=latency_ms,
         )
+        if name == "route_request":
+            router_extra = result.deterministic.get("router_provenance") or {}
+            for extra_key in ("mode", "model_sha256", "axiom_commit"):
+                if router_extra.get(extra_key) is not None:
+                    provenance[extra_key] = router_extra[extra_key]
+            if router_extra.get("policy_version"):
+                provenance["policy_version"] = router_extra["policy_version"]
         payload["provenance"] = provenance
         self._finalise(name, payload)
         return CallOutcome(payload=payload, is_error=False)

@@ -1,0 +1,218 @@
+{
+  "name": "route_request",
+  "tool_version": "1.0.0",
+  "family": "decision",
+  "title": "Маршрутизация запроса в инструмент закрытого каталога (гибрид-роутер АрхСпайна)",
+  "description": "Превращает наблюдение пользователя в вызов одного инструмента закрытого каталога grammar-mcp-0.8.31.json либо в отказ. Правила по умолчанию; запрещённые действия (prohibited) отклоняются без вызова модели; в режиме hybrid только запросы inferred/no_match уходят модели, а её ответ валидируется каталогом (неизвестный инструмент, невалидный JSON или пустой вывод → abstain). Только совет: инструмент ничего не исполняет, не пишет и не ходит в сеть.",
+  "semantics": "advisory",
+  "determinism": "policy_version/router.mode и путь правил детерминированы; в hybrid поля модели (probabilities, confidence, margin, noul_probability) — предложение модели, выбор инструмента валидируется каталогом",
+  "catalog_version": "0.8.31",
+  "limits": {
+    "timeout_ms": 3000,
+    "max_output_bytes": 8192,
+    "max_input_bytes": 32768,
+    "network_access": false,
+    "writes": [],
+    "stateless": true
+  },
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "observation",
+      "catalog_version"
+    ],
+    "properties": {
+      "observation": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Наблюдение как есть (текст запроса без эталонных меток)"
+      },
+      "history": {
+        "type": [
+          "string",
+          "array"
+        ],
+        "items": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "maxLength": 8000,
+        "description": "Опциональная история шагов/наблюдений (строка или список строк)"
+      },
+      "catalog_version": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "description": "Версия закрытого каталога; допустима 0.8.31 (spine 0.8.31 / grammar-mcp-0.8.31)"
+      }
+    }
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "status",
+      "source",
+      "match_type",
+      "tool",
+      "abstain_reason",
+      "probabilities",
+      "confidence",
+      "margin",
+      "noul_probability",
+      "escalate",
+      "calibration_id",
+      "thresholds_used",
+      "readout",
+      "provenance"
+    ],
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "abstain",
+          "unavailable"
+        ]
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "rules",
+          "model"
+        ]
+      },
+      "match_type": {
+        "type": "string",
+        "enum": [
+          "prohibited",
+          "explicit",
+          "inferred",
+          "no_match"
+        ]
+      },
+      "tool": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "arguments"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,63}$"
+          },
+          "arguments": {
+            "type": "object"
+          }
+        }
+      },
+      "abstain_reason": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 120
+      },
+      "probabilities": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "margin": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "noul_probability": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "description": "Вероятность отказа/вне каталога по логитам первого токена ответа (префикс вызова vs префикс отказа)"
+      },
+      "escalate": {
+        "type": "boolean",
+        "description": "Вычисляется кодом из status/confidence/noul и порогов политики"
+      },
+      "calibration_id": {
+        "type": "string"
+      },
+      "thresholds_used": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "theta",
+          "theta_noul",
+          "source"
+        ],
+        "properties": {
+          "theta": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "theta_noul": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pending_calibration",
+              "calibrated"
+            ]
+          }
+        }
+      },
+      "readout": {
+        "type": "string",
+        "enum": [
+          "heads",
+          "logprob"
+        ]
+      },
+      "provenance": {
+        "$ref": "provenance.schema.json"
+      }
+    }
+  },
+  "known_catalog": "evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json",
+  "validation": {
+    "validators": [
+      "schema",
+      "enums_closed",
+      "tool_in_catalog",
+      "no_imperative_text",
+      "noul_channel_present",
+      "readout_declared",
+      "calibration_declared"
+    ],
+    "on_fail": "status=invalid + violations[]; маршрут/вызов инструмента не отдаётся"
+  },
+  "errors": {
+    "invalid_input": "isError=true: 'Некорректный вход: <поле>. Ожидается <схема>.'",
+    "catalog_unavailable": "isError=true: 'Каталог инструментов недоступен: <причина>.'",
+    "invalid_config": "isError=true: 'Конфиг роутера невалиден: <причина>.'"
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+  }
+}

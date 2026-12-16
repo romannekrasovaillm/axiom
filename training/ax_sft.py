@@ -269,7 +269,8 @@ def eval_carveout(params, tok, cfg, log=print):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--ckpt", default=None, help="orbax OCDBT-чекпойнт (или задайте --init-pkl)")
+    ap.add_argument("--init-pkl", default="", help="продолжить SFT с .pkl (например, кандидата), без orbax-чекпойнта")
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--lr-schedule", choices=("const", "cosine"), default="const", help="cosine = warmup 3 % + косинус к 1 % пика")
@@ -286,12 +287,20 @@ def main():
     import jax
     log(f"devices: {jax.devices()}")
     cfg = load_cfg(); tok = tok_load()
-    t0 = time.time(); params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
+    if not a.ckpt and not a.init_pkl:
+        ap.error("нужен --ckpt или --init-pkl")
+    t0 = time.time()
+    if a.init_pkl:
+        with open(a.init_pkl, "rb") as f:
+            params = jax.tree_util.tree_map(jax.numpy.asarray, pickle.load(f))
+        log(f"loaded init-pkl {a.init_pkl} in {time.time()-t0:.1f}s")
+    else:
+        params = load_params(a.ckpt, cfg); log(f"loaded params in {time.time()-t0:.1f}s")
 
     extra = tuple(x.strip() for x in a.extra_data.split(",") if x.strip())
     global THINK_MIX
     THINK_MIX = a.think_mix
-    res = {"ckpt": a.ckpt, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
+    res = {"ckpt": a.ckpt, "init_pkl": a.init_pkl or None, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:

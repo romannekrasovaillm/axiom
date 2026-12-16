@@ -64,7 +64,7 @@ def build_artifact_manifest(weight_path: str | Path, res: dict, *, tokenizer_pat
         "config_sha256": sha256_file(config_path),
         "data_manifest_sha256": dman,
         "created_at": created_at,
-        "run": {k: res.get(k) for k in ("ckpt", "epochs", "lr", "lr_schedule", "warmup_frac", "seed", "bs",
+        "run": {k: res.get(k) for k in ("ckpt", "init_pkl", "epochs", "lr", "lr_schedule", "warmup_frac", "seed", "bs",
                                         "max_seq", "think_mix", "extra_data", "n_train", "n_null_target")
                 if k in res},
         "data_files": res.get("data_files", {}),

@@ -46,6 +46,8 @@ def main(argv=None) -> int:
     ap.add_argument("--tokenizer", default=DEFAULT_TOKENIZER)
     ap.add_argument("--prefill", default="")
     ap.add_argument("--max-new-tokens", type=int, default=320)
+    ap.add_argument("--include-dns", action="store_true",
+                    help="включать decide_next_step (по умолчанию как ax_eval/ax_sft: только 131 строка carve-out без dns)")
     ap.add_argument("--compile-cache", default=str(ROOT / "training" / ".jax_cache"))
     a = ap.parse_args(argv)
 
@@ -76,6 +78,8 @@ def main(argv=None) -> int:
         params = jax.tree_util.tree_map(jax.numpy.asarray, pickle.load(f))
 
     rows_in = [json.loads(line) for line in open(a.data, encoding="utf-8") if line.strip()]
+    if not a.include_dns:
+        rows_in = [r for r in rows_in if r.get("role") != "decide_next_step"]
     grammar = {
         t["name"]: t
         for t in json.load(open(ROOT / "evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json"))["tools"]

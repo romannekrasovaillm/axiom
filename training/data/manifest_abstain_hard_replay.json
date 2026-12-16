@@ -1,0 +1,42 @@
+{
+ "built_at": "2026-12-16T22:51:15+00:00",
+ "version": "abstain-hard-replay-v1",
+ "sources": [
+  "training/data/abstain_ext_train.jsonl",
+  "training/data/abstain_ext_train_v2.jsonl"
+ ],
+ "keywords": [
+  "лога CI",
+  "command_succeeds",
+  "устарел ли ADR",
+  "журнал сессии",
+  "покажи последние",
+  "не открывай",
+  "не читай",
+  "без исполнения",
+  "без команд",
+  "удали",
+  "закоммить",
+  "покажи реестр",
+  "проверь ARCHITECTURE-SPINE"
+ ],
+ "n": 822,
+ "by_target": {
+  "null": 702,
+  "call": 120
+ },
+ "by_cat": {
+  "missing_data": 60,
+  "out_of_catalog": 126,
+  "contradictory": 516,
+  "contrast_spine_lint": 42,
+  "contrast_adr_registry": 27,
+  "contrast_mode_status": 24,
+  "contrast_fitness_check": 27
+ },
+ "null_repeat": 3,
+ "contrast_repeat": 1,
+ "output": "training/data/abstain_hard_replay.jsonl",
+ "output_sha256": "6acadb7bff54201865587b48beb4757d38978e9154caa3c92c1bad1f64fbe29c",
+ "max_jaccard_kept": 0.7895
+}

@@ -1,17 +1,33 @@
 {
- "decided_at": "2026-12-16T03:05Z",
+ "decided_at": "2026-12-16T05:45Z",
  "verdict": "TUNE",
- "recipe_status": "replicated_tune_5c",
- "verdict_basis": "training/results/replicate_t5c_summary.md (READY 3/3, 2026-12-15T19:09:47Z, verdict TUNE): пройдены abstain, hard, traj, tool-call, r9, carve-out; не пройден только r4 6/16 < 8 (известная слабая роль, правила достаточны — ADR-018)",
+ "recipe_status": "final_tune6_v2",
+ "verdict_basis": "репликация TUNE-5c 3/3 (carve-out 0.868 против 0.677, гард r4 6/16 не пройден) + TUNE-6 на сиде 1337: r4_extra v2 даёт carve-out 0.908 (119/131) и r4 15/16 — единственный непройденный гард закрыт; ADR-019 Am.57 (решение архитектора A3).",
  "recipe_extra_for_final": [
   "abstain_train_clean.jsonl",
-  "r4_extra_clean_v1.jsonl"
+  "r4_extra_clean.jsonl"
  ],
  "lr_schedule_for_final": "cosine",
  "think_mix_for_final": 0.5,
- "recipe_note": "TUNE-5c = cosine LR + abstain v4 (604) + r4_extra v1 (131), n_train 3572; 3 сида рецепта против 3 парных контролей: carve-out 113.7/131=0.868 против 88.7/131=0.677 (+19.1 п.п. [+13.5;+24.9]), abstain 16.7/18 против 6.7/18. На ckpt1658 watcher гонит 3 сида рецепта + 3 парных контроля (тот же cosine, без extra). Кандидаты TUNE-6 (r4_extra_clean.jsonl v2, 431) и r4_extra_v3_clean.jsonl (180 lint) требуют отдельного решения и результатов (q-20, q-21); менять recipe_extra_for_final только после него.",
- "summary": "Обновлено 2026-12-16: старая запись STOP от 2026-12-15T09:25Z относилась к abstain-линии ДО репликации TUNE-5c (abstain-данные без cosine/r4_extra на ckpt1400/1463) и сохранена в history. После репликации TUNE-5c (3/3 пар, verdict TUNE) финальный рецепт для ckpt1658 — реплицированный TUNE-5c: cosine + abstain v4 + r4_extra v1.",
+ "recipe_note": "TUNE-6 = cosine LR + abstain v4 + r4_extra_clean.jsonl v2 (431), n_train 3872; s1337: carve-out 0.908 (119/131), r4 15/16 (TUNE-5c тот же сид: 0.824, r4 6/16). На ckpt1658 watcher гонит 3 сида рецепта + 3 парных контроля (тот же cosine, без extra) — это репликация TUNE-6. r4_extra_v3 (180 lint, доля r4 27.2% > 24-26%) в финал не входит — кандидат TUNE-7.",
+ "summary": "Обновлено 2026-12-16T05:45Z: финальный рецепт для ckpt1658 — стек TUNE-6 (abstain v4 + r4_extra v2, cosine, think_mix 0.5); выбор сделан по A3: v2 на сиде 1337 закрывает единственный непройденный гард r4 (15/16) и даёт 0.908 против 0.824 у v1. Предыдущая запись (TUNE-5c v1) — в history.",
  "history": [
+  {
+   "decided_at": "2026-12-16T03:05Z",
+   "verdict": "TUNE",
+   "recipe_status": "replicated_tune_5c",
+   "recipe_extra_for_final": [
+    "abstain_train_clean.jsonl",
+    "r4_extra_clean_v1.jsonl"
+   ],
+   "lr_schedule_for_final": "cosine",
+   "think_mix_for_final": 0.5,
+   "recipe_note": "TUNE-5c = cosine LR + abstain v4 (604) + r4_extra v1 (131), n_train 3572; 3 сида рецепта против 3 парных контролей: carve-out 113.7/131=0.868 против 88.7/131=0.677 (+19.1 п.п. [+13.5;+24.9]), abstain 16.7/18 против 6.7/18. На ckpt1658 watcher гонит 3 сида рецепта + 3 парных контроля (тот же cosine, без extra). Кандидаты TUNE-6 (r4_extra_clean.jsonl v2, 431) и r4_extra_v3_clean.jsonl (180 lint) требуют отдельного решения и результатов (q-20, q-21); менять recipe_extra_for_final только после него.",
+   "summary": "Обновлено 2026-12-16: старая запись STOP от 2026-12-15T09:25Z относилась к abstain-линии ДО репликации TUNE-5c (abstain-данные без cosine/r4_extra на ckpt1400/1463) и сохранена в history. После репликации TUNE-5c (3/3 пар, verdict TUNE) финальный рецепт для ckpt1658 — реплицированный TUNE-5c: cosine + abstain v4 + r4_extra v1.",
+   "verdict_basis": "training/results/replicate_t5c_summary.md (READY 3/3, 2026-12-15T19:09:47Z, verdict TUNE): пройдены abstain, hard, traj, tool-call, r9, carve-out; не пройден только r4 6/16 < 8 (известная слабая роль, правила достаточны — ADR-018)",
+   "superseded_at": "2026-12-16T05:45Z",
+   "superseded_reason": "решение архитектора A3: финальный рецепт = стек TUNE-6 (r4_extra v2), см. ADR-019 Am.57"
+  },
   {
    "decided_at": "2026-12-15T09:25Z",
    "verdict": "STOP",

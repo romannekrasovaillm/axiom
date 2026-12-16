@@ -1,0 +1,42 @@
+{
+ "generated_at": "2026-12-16T07:22:39+00:00",
+ "n_prompts": 24,
+ "rules": {
+  "n": 24,
+  "p50_ms": 0.29,
+  "p95_ms": 0.354,
+  "mean_ms": 0.5,
+  "max_ms": 5.716,
+  "method": "RouterPolicy(mode=rules).route (локальные правила)"
+ },
+ "model": {
+  "n": 24,
+  "p50_ms": 0.438,
+  "p95_ms": 0.807,
+  "mean_ms": 0.836,
+  "max_ms": 9.753,
+  "measured": false,
+  "method": "hybrid_policy_mock_model (real pkl/Axiom отсутствуют в worktree, AD-7)",
+  "note": "реальный артефакт вне git и не смонтирован в этом worktree; измерена латентность маршрута hybrid с мок-адаптером (без инференса)",
+  "real_model_available": false,
+  "saved_run_estimate_ms": 406.9,
+  "saved_run_source": "training/runs/ax199-abstain-s1337-t5c-prefill-thinkeval.json"
+ },
+ "rules_p50_ms": 0.29,
+ "rules_p95_ms": 0.354,
+ "model_p50_ms": 0.438,
+ "model_p95_ms": 0.807,
+ "budgets": {
+  "rules_max_ms": 50.0,
+  "model_p95_max_ms": 3000.0
+ },
+ "within_budget": {
+  "rules_p95": true,
+  "rules_p50": true,
+  "model_p95": null
+ },
+ "notes": [
+  "Бюджет правил <= 50 мс (ADR-021 D6) проверяется по p50/p95 пути правил.",
+  "Бюджет модели p95 <= 3 с на CPU проверяется только при наличии реального pkl/Axiom."
+ ]
+}

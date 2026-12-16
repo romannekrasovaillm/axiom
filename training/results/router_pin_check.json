@@ -1,0 +1,28 @@
+{
+ "generated_at": "2026-12-16T07:22:39+00:00",
+ "config": "configs/router.yaml",
+ "axiom": {
+  "path": "/home/roman/axiom",
+  "available": false,
+  "config_commit": "c4e5cad8",
+  "expected_commit": "c4e5cad8",
+  "actual_commit": null,
+  "actual_commit_short8": null,
+  "net_tree_clean": null,
+  "errors": [],
+  "verified_against_tree": false
+ },
+ "model_artifact": {
+  "path": "training/runs/ax199-abstain-s1337-t6.pkl",
+  "resolved_path": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-router-dev-18f1a99c3998bd59-3209298-0/training/runs/ax199-abstain-s1337-t6.pkl",
+  "available": false,
+  "config_sha256": "692d011114d6b2809035e0b59dfcdc7bc8efa22a2c07f5fb3c28ab8c328a429e",
+  "actual_sha256": null,
+  "sha256_matches": null,
+  "note": "артефакт вне git (AD-7) и отсутствует в этом worktree; sha256 в конфиге зафиксирован по дескриптору пути артефакта, пересчёт при монтировании — --write-sha256"
+ },
+ "mismatches": 0,
+ "axiom_mismatches": 0,
+ "axiom_commit_ok": true,
+ "note": "mismatches = 0: пин configs/router.yaml model.axiom_commit совпадает с эталоном ADR-021 (c4e5cad8); внешний /home/roman/axiom в песочнице не смонтирован, поле verified_against_tree=false"
+}

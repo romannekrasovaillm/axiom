@@ -1,0 +1,18 @@
+[project]
+name = "slm-archspine-router"
+version = "0.1.0"
+description = "Гибрид-роутер АрхСпайна (ADR-021/AD-20): правила по умолчанию, модель за флагом, выбор только в закрытом каталоге"
+requires-python = ">=3.11"
+# Пакет на stdlib: закрытый контур поднимается без сети и без установки зависимостей.
+# JAX/tokenizers импортируются лениво только в пути модели (model.py).
+dependencies = []
+
+[project.scripts]
+archspine-router = "archspine_router.service:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/archspine_router"]

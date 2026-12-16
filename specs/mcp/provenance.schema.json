@@ -63,6 +63,9 @@
     "generated_at": { "type": "string", "format": "date-time" },
     "latency_ms": { "type": "number", "minimum": 0 },
     "audit_seq": { "type": "integer", "minimum": 0 },
+    "mode": { "type": "string", "enum": ["rules", "hybrid"], "description": "Опционально (route_request): режим роутера, в котором получен ответ" },
+    "model_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Опционально (route_request): sha256 артефакта модели из конфига роутера" },
+    "axiom_commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$", "description": "Опционально (route_request): пин кода модели Axiom (net/)" },
     "response_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Хеш канонизированного ответа без этого поля — позволяет доказать, что аудитор видит тот же ответ" }
   }
 }

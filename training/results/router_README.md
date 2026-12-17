@@ -157,7 +157,7 @@ python3 scripts/router_pin_check.py
 - `integrations/archspine/mcp_router.json` — фрагмент `mcp.json`
   (`mcpServers.jev-slm`, `python3 -m mcp_server --profile router`).
 - Интеграция в **последнюю версию АрхСпайна** (`release/0.8.34`, коммит
-  `b0ddad88`, установлена в `/home/roman/.local/bin/spine`; бэкап старого
+  `fa01a64b`, установлена в `/home/roman/.local/bin/spine`; бэкап старого
   бинаря рядом): в 0.8.34+ есть auto-MCP в WebUI/TUI
   (`AgentSession::with_mcp_auto`), поэтому патч `0a5775ea` для 0.8.33/0.8.31
   больше не нужен. В `~/.arch-harness/mcp.json` добавлен `jev-slm`,
@@ -167,7 +167,7 @@ python3 scripts/router_pin_check.py
 - Проверено установленным latest `spine`:
   `spine mcp list --offline` видит `jev-slm`;
   `spine mcp call jev-slm__route_request '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'`
-  возвращает (17.12, prod hybrid + реальный сервис, ~3.9 с)
+  возвращает (17.12, prod hybrid + реальный сервис, ~6.6 с)
   `{"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",...}}`
   с provenance (`mode=hybrid`, `transport_mode=remote`, `model_sha256=f600bbb5…`,
   `calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`, `thresholds_used={0.75,0.25,calibrated}`).

@@ -121,7 +121,7 @@ python3 integrations/archspine/turnkey.py selftest
 MCP `server__tool`; путь правил — прямая локальная проверка, путь модели — локальный
 HTTP-сервис на `127.0.0.1:8793` (`model.transport: http`, `router.mode: hybrid` в
 `configs/router.yaml`, gate D7 `passed=1`). В **последней версии** АрхСпайна
-(`release/0.8.34`, коммит `b0ddad88`+) уже есть авто-MCP в WebUI/TUI
+(`release/0.8.34`, коммит `fa01a64b`) уже есть авто-MCP в WebUI/TUI
 (`AgentSession::with_mcp_auto` + `WebSession::create_inner`), поэтому патч
 `0a5775ea` (ветка `jev-slm/e2e-webui-mcp` для 0.8.31/0.8.33) больше не нужен;
 он остаётся только историческим для старых 0.8.33/0.8.31.
@@ -137,8 +137,8 @@ HTTP-сервис на `127.0.0.1:8793` (`model.transport: http`, `router.mode: 
   `servers_file = "~/.arch-harness/mcp.json"` (бэкап
   `config.toml.bak-20261217-0334`; образец — `integrations/archspine/arch-harness.mcp.jev-slm.toml`).
 - `/home/roman/.local/bin/spine`: установлен бинарь из чистого worktree
-  `jev-slm-latest-20261217` (release/0.8.34 `b0ddad88`), sha256
-  `addad83a36309bf0576a795dff03e3ca98e11e4cbe2bd85988875e09fb9079bd`;
+  `jev-slm-latest-20261217` (release/0.8.34 `fa01a64b`), sha256
+  `beb40df0554b31d3278a7d1824e49bb5adec3fa5ee77c093192d61457033f621`;
   старый бинарь сохранён в `spine.bak-20261217-pre-latest`.
 
 1. MCP-сервер профиля `router` (системный python, без JAX, без `--stub-model`/артефакта):
@@ -185,11 +185,11 @@ spine mcp call jev-slm__route_request \
    `AgentSession::with_mcp_auto` на первом ходе поднимает `McpManager` и
    регистрирует `jev-slm__route_request` в реестре; `prohibited`-запросы
    обслуживаются правилами без модели. Проверено E2E 17.12.2026 на
-   `release/0.8.34` (`b0ddad88`): `training/results/router_e2e_archspine_latest.md`
+   `release/0.8.34` (`fa01a64b`): `training/results/router_e2e_archspine_latest.md`
    (скриншот `router_e2e_archspine_latest.png`, журнал
    `router_e2e_archspine_latest_session.jsonl`); в сессии
    `mcp_connected` с `tools:["jev-slm__route_request"]`, UI показывает
-   «Собрал факты 1 выз. 605 мс», ответ — `source=model, tool=spine_lint,
+   «Собрал факты 1 выз. 548 мс», ответ — `source=model, tool=spine_lint,
    calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`,
    `thresholds_used={0.75,0.25,calibrated}`. Старый E2E 0.8.31/0.8.33 с
    патчем `0a5775ea` — `training/results/router_e2e_archspine.md` (исторический).

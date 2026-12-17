@@ -1,11 +1,12 @@
 # E2E: jev-slm route_request в последней версии АрхСпайна (WebUI, auto-MCP)
 
 Дата: 2026-12-17. Версия АрхСпайна: ветка `release/0.8.34`, коммит
-`b0ddad88` (в этой версии уже есть авто-MCP в WebUI/TUI:
-`AgentSession::with_mcp_auto`, `src/webui/session.rs`; старый патч
-`0a5775ea` для 0.8.31/0.8.33 больше не нужен). Бинарь собран из чистого
+`fa01a64b` (в этой версии есть авто-MCP в WebUI/TUI:
+`AgentSession::with_mcp_auto`, `src/webui/session.rs`; ветка также содержит
+смерженный патч `0a5775ea` и фикс дублирования `963e74c9`; отдельный патч для
+0.8.31/0.8.33 остаётся историческим). Бинарь собран из чистого
 worktree `jev-slm-latest-20261217` в `/home/roman/archspine-target-0834/release/spine`
-(sha256 `addad83a36309bf0576a795dff03e3ca98e11e4cbe2bd85988875e09fb9079bd`),
+(sha256 `beb40df0554b31d3278a7d1824e49bb5adec3fa5ee77c093192d61457033f621`),
 установлен в `/home/roman/.local/bin/spine` (бэкап старого:
 `/home/roman/.local/bin/spine.bak-20261217-pre-latest`, sha256
 `143e416359df04ae7d99aaaf204b98df282b78976f9c779f4723de5f30783c67`).
@@ -32,7 +33,7 @@ loaded=true, model_sha256=f600bbb5…`.
 - Устаревший `open-design` в `~/.arch-harness/mcp.json` помечен `disabled: true`:
   его MCP-сервер не отвечает (нет sidecar-сокета) и с `connect_on_start = true`
   блокировал первый ход/`spine mcp call` на 60 с. После этого вызов занимает
-  ~3.9 с; при необходимости запись можно включить обратно, подняв OpenDesign.
+  ~6.6 с; при необходимости запись можно включить обратно, подняв OpenDesign.
 - Локальный шаблон конфига: `integrations/archspine/mcp_router.json`,
   `integrations/archspine/arch-harness.mcp.jev-slm.toml`.
 
@@ -144,7 +145,7 @@ MCP-инструмент). MCP-сервер `jev-slm` и модель — нас
 ```
 В браузере (Playwright): панель «Инструменты» показывает `jev-slm__route_request`;
 после сообщения «Проверь ARCHITECTURE-SPINE.md на нарушения» лента показывает
-«Собрал факты 1 выз. 605 мс завершено факты собраны» и ответ:
+«Собрал факты 1 выз. 548 мс завершено факты собраны» и ответ:
 ```json
 {"status": "ok", "source": "model", "match_type": "inferred", "tool": {"name": "spine_lint", "arguments": {"path": "ARCHITECTURE-SPINE.md"}}, "calibration_id": "ax199-hard1-s1337-calib-v1-f600bbb5", "thresholds_used": {"source": "calibrated", "theta": 0.75, "theta_noul": 0.25}}
 ```

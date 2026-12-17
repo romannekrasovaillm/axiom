@@ -6,9 +6,12 @@
 `ax199-final-s1337` в `router.mode: rules` (тогда D7 был провален). С 17.12 D7
 пройден (`router_gate_3seed.json` passed=1) и прод-конфиг переведён в
 `router.mode: hybrid` с артефактом `ax199-hard1-s1337` (sha `f600bbb5…`);
-MCP/hybrid-путь с реальным сервисом проверен в `router_e2e_hybrid_prod.md`,
-браузерный `spine ui` с hybrid-моделью не перепроверялся (контракт ArchSpine не
-менялся).
+MCP/hybrid-путь с реальным сервисом проверен в `router_e2e_hybrid_prod.md`;
+браузерный `spine ui` с hybrid-моделью и последней версией АрхСпайна
+(`release/0.8.34`, auto-MCP) перепроверен 17.12.2026 — см.
+`training/results/router_e2e_archspine_latest.md` (скриншот
+`router_e2e_archspine_latest.png`, журнал
+`router_e2e_archspine_latest_session.jsonl`).
 
 ## 1. MCP-путь на установленном ArchSpine 0.8.33
 
@@ -99,8 +102,8 @@ UI и журнале сессии (`training/results/router_e2e_archspine_sessio
   основной LLM не проверяется.
 - `router.mode: hybrid` включён 17.12 после прохождения D7 (passed=1; abstain
   0.9238, abstain_ext 0.8431, overall 0.9771); данный браузерный E2E относится к
-  предыдущему артефакту/rules. MCP-путь hybrid с реальным сервисом и fail-safe
-  проверен в `training/results/router_e2e_hybrid_prod.md`.
+  предыдущему артефакту/rules. Актуальный браузерный E2E на последней версии
+  АрхСпайна и hybrid-модели — `training/results/router_e2e_archspine_latest.md`.
 - Латентность модели на целевом стенде RTX 4080 (реальный артефакт, HTTP):
   p50 640.4 мс, p95 716.5 мс (`training/results/router_latency.json`, loadavg
   12.8); на GB10: p50 967.9 / p95 1018.2 мс (`router_latency_gb10.json`);

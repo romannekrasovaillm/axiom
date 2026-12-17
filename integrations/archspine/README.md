@@ -115,39 +115,61 @@ python3 integrations/archspine/turnkey.py selftest
 - Имя и схема файла настроек ArchSpine на хосте уточняются по версии клиента
   (`[ТРЕБУЕТ ПРОВЕРКИ]` — см. `docs/spec/gigacode-integration.md` §1 для аналогичного форка).
 
-## Гибрид-роутер route_request (ADR-021) — MCP-путь
+## Гибрид-роутер route_request (ADR-021) — MCP-путь и последняя версия АрхСпайна
 
 Потребитель вызывает инструмент `route_request` (advisory, без сети и записи) через
 MCP `server__tool`; путь правил — прямая локальная проверка, путь модели — локальный
-HTTP-сервис на `127.0.0.1:8793` (`model.transport: http` в `configs/router.yaml`).
+HTTP-сервис на `127.0.0.1:8793` (`model.transport: http`, `router.mode: hybrid` в
+`configs/router.yaml`, gate D7 `passed=1`). В **последней версии** АрхСпайна
+(`release/0.8.34`, коммит `b0ddad88`+) уже есть авто-MCP в WebUI/TUI
+(`AgentSession::with_mcp_auto` + `WebSession::create_inner`), поэтому патч
+`0a5775ea` (ветка `jev-slm/e2e-webui-mcp` для 0.8.31/0.8.33) больше не нужен;
+он остаётся только историческим для старых 0.8.33/0.8.31.
+
+Интеграция на этом хосте (уже выполнена, бэкапы конфигов рядом):
+- `~/.arch-harness/mcp.json`: добавлен `mcpServers.jev-slm`
+  (`python3 -m mcp_server --profile router --repo-root /home/roman/jev-slm`,
+  `PYTHONPATH` на `packages/mcp-server/src` и `packages/archspine-router/src`,
+  `JEV_SLM_ROOT`); фрагмент — `integrations/archspine/mcp_router.json` (локальные пути).
+  Устаревший `open-design` помечен `"disabled": true`, иначе его молчащий сервер
+  блокирует первый ход на 60 с.
+- `~/.config/arch-harness/config.toml`: `[mcp] connect_on_start = true`,
+  `servers_file = "~/.arch-harness/mcp.json"` (бэкап
+  `config.toml.bak-20261217-0334`; образец — `integrations/archspine/arch-harness.mcp.jev-slm.toml`).
+- `/home/roman/.local/bin/spine`: установлен бинарь из чистого worktree
+  `jev-slm-latest-20261217` (release/0.8.34 `b0ddad88`), sha256
+  `addad83a36309bf0576a795dff03e3ca98e11e4cbe2bd85988875e09fb9079bd`;
+  старый бинарь сохранён в `spine.bak-20261217-pre-latest`.
 
 1. MCP-сервер профиля `router` (системный python, без JAX, без `--stub-model`/артефакта):
 
 ```bash
-PYTHONPATH=/opt/jev-slm/packages/mcp-server/src:/opt/jev-slm/packages/archspine-router/src \
-  python3 -m mcp_server --profile router --repo-root /opt/jev-slm --transport stdio
+PYTHONPATH=/home/roman/jev-slm/packages/mcp-server/src:/home/roman/jev-slm/packages/archspine-router/src \
+  python3 -m mcp_server --profile router --repo-root /home/roman/jev-slm --transport stdio
 ```
+(в `mcp.json` это уже настроено; для деплоя в `/opt/jev-slm` замените пути).
 
-2. `mcp.json` (фрагмент): `integrations/archspine/mcp_router.json` — ключ `mcpServers.jev-slm`;
-   в конфиге ArchSpine `[mcp] connect_on_start = true`, `servers_file = .../mcp.json`
-   (иначе серверы доступны лениво только по `/mcp list`/`spine mcp call`).
-
-3. Локальный сервис модели (нужен в текущем прод-режиме `router.mode: hybrid`;
+2. Локальный сервис модели (нужен в текущем прод-режиме `router.mode: hybrid`;
    откат — `router.mode: rules`, тогда модель не загружается):
 
 ```bash
-# venv Axiom (jax/tokenizers); на GPU-стенде добавьте LD_LIBRARY_PATH как в training/run_abstain_seed.sh
-PYTHONPATH=/opt/jev-slm/packages/archspine-router/src JAX_PLATFORMS=cpu \
-  /opt/jev-slm/.venv-axiom/bin/python -m archspine_router.model_server \
-  --config /opt/jev-slm/configs/router.yaml --repo-root /opt/jev-slm \
+# venv Axiom (jax/tokenizers), GPU-библиотеки из miniconda; loopback 127.0.0.1:8793
+NV=$(ls -d /home/roman/miniconda3/lib/python3.*/site-packages/nvidia | head -1)
+LDLP=$(for d in "$NV"/*/lib "$NV"/*/lib64; do [ -d "$d" ] && printf ':%s' "$d"; done)
+LD_LIBRARY_PATH="${LDLP#:}" XLA_PYTHON_CLIENT_PREALLOCATE=false \
+PYTHONPATH=packages/archspine-router/src \
+  /home/roman/venv-axiom-0112cpu-py312/bin/python -m archspine_router.model_server \
+  --config configs/router.yaml --repo-root /home/roman/jev-slm \
   --host 127.0.0.1 --port 8793 --preload
 curl -sS http://127.0.0.1:8793/health
 ```
+На момент сдачи сервис запущен на 8793 (health `status=ok`, sha `f600bbb5…`);
+останов — `pkill -f archspine_router.model_server`.
 
-4. Проверка потребителем (установленный `spine 0.8.33`):
+3. Проверка потребителем (установленный latest `spine`):
 
 ```bash
-spine mcp list                                  # видит jev-slm__route_request
+spine mcp list --offline                        # видит jev-slm
 spine mcp call jev-slm__route_request \
   '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'
 # → {"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",
@@ -156,38 +178,36 @@ spine mcp call jev-slm__route_request \
 #     "thresholds_used":{"theta":0.75,"theta_noul":0.25,"source":"calibrated"},
 #     "provenance":{"mode":"hybrid","transport_mode":"remote",
 #       "model_sha256":"f600bbb5…","axiom_commit":"c4e5cad8",...}}
-# (подробный E2E и fail-safe — training/results/router_e2e_hybrid_prod.md)
+# (fail-safe при остановленном сервисе и prohibited → abstain — training/results/router_e2e_hybrid_prod.md)
 ```
 
-### Браузерный `spine ui`: контракт и минимальная правка
-
-В установленной 0.8.33 браузерная сессия (`src/webui/session.rs`) собирает
-`tools::session_toolset`, но, в отличие от TUI (`src/tui/app.rs`), не подключает
-внешние MCP-серверы при `mcp.connect_on_start = true` — инструмент
-`jev-slm__route_request` не попадает к модели. Контракт интеграции: в
-`WebSession::create_inner` при `cfg.mcp.connect_on_start && cfg.mcp.servers_file.is_file()`
-подключить `McpManager::connect` на рантайме сервера (multi-thread
-`block_in_place`), вызвать `mcp::register_mcp_tools(&mut toolset.registry, &manager)`
-и добавить новые имена в eager-набор ленивого профиля (как в TUI). Минимальная
-правка — отдельный worktree/ветка `jev-slm/e2e-webui-mcp`
-(`/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`), собственный
-коммит `0a5775ea57a9f83b96e1aac075f7df356355ccbb`; main-репозиторий и бинарь
-пользователя не перезаписываются. Проверено E2E: `training/results/router_e2e_archspine.md`
-(скриншот `router_e2e_archspine.png`, журнал `router_e2e_archspine_session.jsonl`).
+4. Браузерный `spine ui` (последняя версия): при `connect_on_start = true`
+   `AgentSession::with_mcp_auto` на первом ходе поднимает `McpManager` и
+   регистрирует `jev-slm__route_request` в реестре; `prohibited`-запросы
+   обслуживаются правилами без модели. Проверено E2E 17.12.2026 на
+   `release/0.8.34` (`b0ddad88`): `training/results/router_e2e_archspine_latest.md`
+   (скриншот `router_e2e_archspine_latest.png`, журнал
+   `router_e2e_archspine_latest_session.jsonl`); в сессии
+   `mcp_connected` с `tools:["jev-slm__route_request"]`, UI показывает
+   «Собрал факты 1 выз. 605 мс», ответ — `source=model, tool=spine_lint,
+   calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`,
+   `thresholds_used={0.75,0.25,calibrated}`. Старый E2E 0.8.31/0.8.33 с
+   патчем `0a5775ea` — `training/results/router_e2e_archspine.md` (исторический).
 
 E2E-провайдер для браузера (НЕ модель jev-slm, а детерминированный локальный
 OpenAI-совместимый stub main-LLM для прогона агентного цикла):
-
 ```bash
 python3 integrations/archspine/e2e_llm_stub.py --port 18899
 # в конфиге ArchSpine: default_model = "jev-e2e-stub",
 # [models.jev-e2e-stub] base_url="http://127.0.0.1:18899/v1", api_key_env="SLM_LOCAL_API_KEY"
-# [mcp] connect_on_start=true, servers_file=<mcp_router.json>
-spine ui --config <arch-harness.toml> --workspace <ws> --port 3998
+# [mcp] connect_on_start=true, playwright=false (или true), servers_file=<mcp.json с jev-slm>
+spine ui --config <arch-harness.toml> --workspace <ws> --port 3998 --ask-timeout 5
 ```
-
 Провайдер на запрос с tools вызывает `jev-slm__route_request`, а после
 tool-результата возвращает финальный текст с полями ответа (status/source/tool/
-calibration_id/thresholds_used) — так браузерный ArchSpine проходит реальный
-цикл «модель → MCP → валидированный ответ jev-slm → лента».
+calibration_id/thresholds_used).
 
+Ограничения: main-LLM в браузерном E2E — stub (jev-slm-компонент настоящий);
+`spine --version` в ветке 0.8.34 ещё печатает `0.8.33` (версия Cargo.Toml
+поднимается на релизе); ECE калибровки нового артефакта остаётся >0.05
+(NFR-Q2, см. `docs/spec/nfr.md`).

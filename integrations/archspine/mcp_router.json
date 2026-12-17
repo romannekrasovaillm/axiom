@@ -8,11 +8,11 @@
         "--profile",
         "router",
         "--repo-root",
-        "/opt/jev-slm"
+        "/home/roman/jev-slm"
       ],
       "env": {
-        "PYTHONPATH": "/opt/jev-slm/packages/mcp-server/src:/opt/jev-slm/packages/archspine-router/src",
-        "JEV_SLM_ROOT": "/opt/jev-slm"
+        "PYTHONPATH": "/home/roman/jev-slm/packages/mcp-server/src:/home/roman/jev-slm/packages/archspine-router/src",
+        "JEV_SLM_ROOT": "/home/roman/jev-slm"
       }
     }
   }

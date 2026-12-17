@@ -1,0 +1,9 @@
+# Фрагмент для ArchSpine последней версии (release/0.8.34+, auto MCP в WebUI/TUI):
+# добавьте/смержите в свой arch-harness.toml. Для MCP-пути модели нужен запущенный
+# локальный сервис: python -m archspine_router.model_server --config configs/router.yaml ...
+[mcp]
+servers_file = "/home/roman/.arch-harness/mcp.json"
+connect_on_start = true
+timeout_secs = 60
+# Для офлайн-прогона без встроенного Playwright MCP можно добавить:
+# playwright = false

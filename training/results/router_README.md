@@ -156,13 +156,27 @@ python3 scripts/router_pin_check.py
   `PYTHONPATH=packages/mcp-server/src:packages/archspine-router/src python3 -m mcp_server --profile router --repo-root /home/roman/jev-slm --transport stdio`
 - `integrations/archspine/mcp_router.json` — фрагмент `mcp.json`
   (`mcpServers.jev-slm`, `python3 -m mcp_server --profile router`).
-- Проверено на установленном `spine 0.8.33`:
-  `spine mcp list` видит `jev-slm__route_request`;
+- Интеграция в **последнюю версию АрхСпайна** (`release/0.8.34`, коммит
+  `b0ddad88`, установлена в `/home/roman/.local/bin/spine`; бэкап старого
+  бинаря рядом): в 0.8.34+ есть auto-MCP в WebUI/TUI
+  (`AgentSession::with_mcp_auto`), поэтому патч `0a5775ea` для 0.8.33/0.8.31
+  больше не нужен. В `~/.arch-harness/mcp.json` добавлен `jev-slm`,
+  в `~/.config/arch-harness/config.toml` — `[mcp] connect_on_start=true`
+  (бэкапы `*.bak-20261217-0334`); `open-design` помечен disabled из-за
+  таймаута 60 с.
+- Проверено установленным latest `spine`:
+  `spine mcp list --offline` видит `jev-slm`;
   `spine mcp call jev-slm__route_request '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'`
-  возвращает (17.12, prod hybrid + реальный сервис) `{"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",...}}`
+  возвращает (17.12, prod hybrid + реальный сервис, ~3.9 с)
+  `{"status":"ok","source":"model","match_type":"inferred","tool":{"name":"spine_lint",...}}`
   с provenance (`mode=hybrid`, `transport_mode=remote`, `model_sha256=f600bbb5…`,
-  `calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`, `thresholds_used={0.75,0.25,calibrated}`);
-  подробный E2E/fail-safe — `training/results/router_e2e_hybrid_prod.md`.
+  `calibration_id=ax199-hard1-s1337-calib-v1-f600bbb5`, `thresholds_used={0.75,0.25,calibrated}`).
+  Браузерный WebUI E2E последней версии (auto-MCP, реальный сервис, stub
+  main-LLM): `training/results/router_e2e_archspine_latest.md` (скриншот
+  `router_e2e_archspine_latest.png`, сессия
+  `router_e2e_archspine_latest_session.jsonl`; в журнале
+  `mcp_connected` с `tools:["jev-slm__route_request"]`); старый E2E с патчем —
+  `router_e2e_archspine.md`.
 - Браузерный `spine ui`: в установленной 0.8.33 браузерная сессия не подключает
   внешние MCP-инструменты (только TUI). Контракт интеграции и минимальная правка
   — worktree `/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`

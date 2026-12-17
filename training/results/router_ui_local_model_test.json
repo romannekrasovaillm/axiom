@@ -1,0 +1,78 @@
+{
+  "schema": "jev-ui-local-model-test/v1",
+  "generated_at": "2026-12-17T05:04:15+00:00",
+  "result": "passed",
+  "archspine": {
+    "binary": "/home/roman/.local/bin/spine",
+    "sha256": "beb40df0554b31d3278a7d1824e49bb5adec3fa5ee77c093192d61457033f621",
+    "version": "spine 0.8.33",
+    "main_llm": "deterministic stub (e2e_llm_stub.py), not jev-slm",
+    "ui_url": "http://127.0.0.1:38797/#token=<redacted>"
+  },
+  "ui": {
+    "observation": "Проверь ARCHITECTURE-SPINE.md на нарушения",
+    "tool": "jev-slm__route_request",
+    "tool_calls": 1,
+    "answer_source": "model",
+    "tool_name": "spine_lint",
+    "calibration_id": "ax199-hard1-s1337-calib-v1-f600bbb5",
+    "thresholds_used": {
+      "source": "calibrated",
+      "theta": 0.75,
+      "theta_noul": 0.25
+    },
+    "mcp_connected_tools": [
+      "jev-slm__route_request"
+    ],
+    "page_errors": []
+  },
+  "model_service": {
+    "health_url": "http://127.0.0.1:8793/health",
+    "status": "ok",
+    "loaded": true,
+    "model_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+    "axiom_commit": "c4e5cad8",
+    "load_error": null
+  },
+  "inference_hardware": {
+    "active": true,
+    "backend": "gpu",
+    "device": "NVIDIA GeForce RTX 4080 SUPER",
+    "devices": [
+      {
+        "id": 0,
+        "platform": "gpu",
+        "device_kind": "NVIDIA GeForce RTX 4080 SUPER"
+      }
+    ],
+    "jax_version": "0.11.2",
+    "host": "roman-B550-GAMING-X-V2",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "cpu_count": 12,
+    "python_version": "3.12.3",
+    "nvidia_smi": [
+      {
+        "name": "NVIDIA GeForce RTX 4080 SUPER",
+        "memory_total": "16376 MiB",
+        "driver_version": "560.35.03"
+      }
+    ]
+  },
+  "inference_hardware_summary": "backend=gpu device=NVIDIA GeForce RTX 4080 SUPER host=roman-B550-GAMING-X-V2 cpu=12 platform=Linux-6.8.0-149-generic-x86_64-with-glibc2.39 jax=0.11.2 vram=16376 MiB driver=560.35.03",
+  "session": {
+    "events": 28,
+    "mcp_connected_servers": [
+      "jev-slm"
+    ],
+    "tool_calls": 1,
+    "tool_results": 1,
+    "transport_mode": "remote",
+    "model_id": "ax199-hard1-s1337",
+    "model_sha256": "f600bbb5***",
+    "latency_ms": 533.889,
+    "response_sha256": "5482f147***",
+    "copy": "/home/roman/jev-slm/training/results/router_ui_local_model_test_session.jsonl"
+  },
+  "screenshot": "/home/roman/jev-slm/training/results/router_ui_local_model_test.png"
+}

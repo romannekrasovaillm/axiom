@@ -55,6 +55,16 @@ class FakeRouterModel:
     def load(self) -> None:
         return None
 
+    def hardware(self) -> dict:
+        return {
+            "active": True,
+            "backend": "gpu",
+            "device": "Fake GPU",
+            "devices": [{"id": 0, "platform": "gpu", "device_kind": "Fake GPU"}],
+            "host": "test-host",
+            "cpu_count": 4,
+        }
+
     def generate(self, prompt, **kwargs) -> ModelResult:
         self.calls += 1
         if self.delay:
@@ -134,6 +144,9 @@ def test_http_server_health_and_generate_roundtrip():
             health = json.loads(response.read().decode("utf-8"))
         assert health["status"] == "ok" and health["loaded"] is True
         assert health["model_sha256"] == SHA and health["axiom_commit"] == "c4e5cad8"
+        assert health["hardware"]["active"] is True
+        assert health["hardware"]["backend"] == "gpu"
+        assert health["hardware"]["device"] == "Fake GPU"
         client = _client(f"{base}/generate")
         result = client.generate("Сделай что-то непонятное", candidates=["adr_registry"], max_new_tokens=8)
         assert result.text.startswith('{"name": "adr_registry"')

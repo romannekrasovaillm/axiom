@@ -30,8 +30,10 @@ Axiom (`net.infer.generate_fast`, JAX CPU/GPU) только в процессе-
   Forward компилируется один раз на фиксированной форме `MAX_SEQ`, декод-буфер
   ограничен `DECODE_MAX_LEN=1024` (на UMA-GB10 иначе earlyoom).
 - `model_server.py` — локальный HTTP-сервис модели на `127.0.0.1`:
-  `GET /health`, `POST /generate`; однопоточный (JAX вызывается из одного
-  потока), `--preload` + прогрев, таймаут/ошибка → 504/503, без внешней сети.
+  `GET /health` (статус, sha256, axiom_commit и `hardware`: фактический JAX
+  `backend`/`device`, хост/CPU/платформа, справочно nvidia-smi VRAM/драйвер),
+  `POST /generate`; однопоточный (JAX вызывается из одного потока),
+  `--preload` + прогрев, таймаут/ошибка → 504/503, без внешней сети.
 - `HttpModelClient` (в `model.py`) — stdlib-клиент для MCP/гибрида в системном
   Python (без JAX): loopback-only, таймаут, проверка sha256 модели в ответе,
   fail-safe `ModelTimeout`/`ModelUnavailable`.
@@ -60,6 +62,48 @@ curl -sS http://127.0.0.1:8793/health
 
 Конфиг по умолчанию — `configs/router.yaml` (`router.mode: hybrid` после прохождения D7; откат — `rules`). При старте
 конфиг валидируется: неизвестные ключи — ошибка (`ConfigError`, exit 2).
+
+Ответ `/health` на GPU-стенде (17.12.2026):
+```json
+{
+  "status": "ok", "loaded": true,
+  "model_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "axiom_commit": "c4e5cad8", "load_error": null,
+  "hardware": {
+    "active": true, "backend": "gpu",
+    "device": "NVIDIA GeForce RTX 4080 SUPER",
+    "devices": [{"id": 0, "platform": "gpu",
+                 "device_kind": "NVIDIA GeForce RTX 4080 SUPER"}],
+    "jax_version": "0.11.2", "host": "roman-B550-GAMING-X-V2",
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64", "cpu_count": 12, "python_version": "3.12.3",
+    "nvidia_smi": [{"name": "NVIDIA GeForce RTX 4080 SUPER",
+                    "memory_total": "16376 MiB", "driver_version": "560.35.03"}]
+  }
+}
+```
+
+## Тест UI E2E и железо инференса
+
+`tests/test_archspine_ui_local_model.py` проверяет установленный `spine` в
+браузере (Playwright): auto-MCP подключает `jev-slm__route_request`, ровно один
+вызов инструмента возвращает `source=model`, `tool=spine_lint`, калиброванный
+`calibration_id`; затем тест сверяет provenance с `/health` (sha256,
+axiom_commit, `backend=gpu`, фактический `device`) и печатает железо.
+Main-LLM в тесте — детерминированный stub `integrations/archspine/e2e_llm_stub.py`
+(сам MCP-сервер и модель настоящие). Если сервис модели не запущен, тест поднимет
+его через venv Axiom и погасит после прогона.
+
+```bash
+pytest tests/test_archspine_ui_local_model.py -q -s
+JEV_E2E_REPORT=training/results/router_ui_local_model_test.json \
+JEV_E2E_SCREENSHOT=training/results/router_ui_local_model_test.png \
+  python3 tests/test_archspine_ui_local_model.py
+# 17.12.2026: backend=gpu device=NVIDIA GeForce RTX 4080 SUPER
+# host=roman-B550-GAMING-X-V2 cpu=12 jax=0.11.2 vram=16376 MiB driver=560.35.03
+```
+Для dev/CPU-профиля допуск CPU включается `JEV_ALLOW_CPU=1`; по умолчанию тест
+требует GPU (прод-профиль AS-4).
 
 ## HTTP-транспорт модели
 

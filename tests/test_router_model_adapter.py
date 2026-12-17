@@ -212,6 +212,55 @@ def test_lazy_load_missing_artifact_does_not_import_jax():
     assert "jax" not in sys.modules, "jax импортирован до проверки артефакта"
 
 
+class _FakeDevice:
+    id = 0
+    platform = "gpu"
+    device_kind = "NVIDIA GeForce RTX 4080 SUPER"
+
+
+class _FakeJax:
+    __version__ = "0.11.2"
+
+    def default_backend(self):
+        return "gpu"
+
+    def devices(self):
+        return [_FakeDevice()]
+
+
+def test_hardware_before_load_is_inactive():
+    model = RouterModel(
+        {"path": "/nonexistent/ax199-abstain-s1337-t6.pkl", "sha256": "a" * 64},
+        repo_root=ROOT,
+    )
+    hw = model.hardware()
+    assert hw["active"] is False
+    assert hw["backend"] is None and hw["device"] is None
+    assert hw["devices"] == []
+    assert hw["host"] and hw["platform"] and hw["machine"]
+    assert isinstance(hw["cpu_count"], int) and hw["cpu_count"] >= 1
+    assert isinstance(hw["nvidia_smi"], list)
+
+
+def test_hardware_reports_loaded_jax_device():
+    model = RouterModel(
+        {"path": "/nonexistent/ax199-abstain-s1337-t6.pkl", "sha256": "a" * 64},
+        repo_root=ROOT,
+    )
+    model._loaded = True
+    model._jax = _FakeJax()
+    hw = model.hardware()
+    assert hw["active"] is True
+    assert hw["backend"] == "gpu"
+    assert hw["device"] == "NVIDIA GeForce RTX 4080 SUPER"
+    assert hw["devices"] == [
+        {"id": 0, "platform": "gpu", "device_kind": "NVIDIA GeForce RTX 4080 SUPER"}
+    ]
+    assert hw["jax_version"] == "0.11.2"
+    assert hw["host"] and hw["platform"]
+    assert hw["python_version"]
+
+
 def _real_artifact_configured() -> tuple[Path, Path] | None:
     cfg = load_config(ROOT / "configs" / "router.yaml")
     artifact = Path(cfg.resolved_model_path)

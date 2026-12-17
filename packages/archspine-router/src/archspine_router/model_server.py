@@ -16,7 +16,10 @@
     --config configs/router.yaml --host 127.0.0.1 --port 8793 --preload
 
 Маршруты:
-  GET  /health   — статус, sha256 модели, axiom_commit, загружена ли модель;
+  GET  /health   — статус, sha256 модели, axiom_commit, загружена ли модель и
+                   ``hardware``: фактический JAX backend/device (active/backend/
+                   device/devices/jax_version), хост/CPU/платформа и справочно
+                   nvidia-smi (VRAM/драйвер);
   POST /generate — {prompt, candidates?, max_new_tokens?, timeout_ms?} →
                    {text, noul_probability, probabilities, confidence, margin,
                     logits_source, elapsed_ms, model_sha256, axiom_commit}.
@@ -81,6 +84,13 @@ class _State:
                 error = str(exc) or type(exc).__name__
             except Exception as exc:  # noqa: BLE001
                 error = f"{type(exc).__name__}: {exc}"
+        hardware = None
+        hardware_fn = getattr(self.model, "hardware", None)
+        if callable(hardware_fn):
+            try:
+                hardware = hardware_fn()
+            except Exception as exc:  # noqa: BLE001 - health должен отвечать всегда
+                hardware = {"error": f"{type(exc).__name__}: {exc}"}
         return {
             "status": "ok" if loaded else "unavailable",
             "loaded": loaded,
@@ -89,6 +99,7 @@ class _State:
             "axiom_commit": self.model.axiom_commit,
             "axiom_path": self.model.axiom_path,
             "load_error": None if loaded else (error or self.load_error),
+            "hardware": hardware,
         }
 
     def warmup(self) -> tuple[bool, float, str | None]:

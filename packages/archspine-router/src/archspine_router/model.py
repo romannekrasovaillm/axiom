@@ -312,6 +312,89 @@ class RouterModel:
                 h.update(chunk)
         return h.hexdigest()
 
+    def hardware(self) -> dict[str, Any]:
+        """Фактическое железо инференса: JAX backend/device + паспорт хоста.
+
+        Не импортирует jax: до ``load()`` возвращает ``active=false`` и
+        ``backend=null``. После загрузки берёт backend и устройства из JAX
+        (именно на них идёт forward), а ``nvidia_smi`` даёт справочные
+        память/драйвер GPU. Ошибки опроса не роняют ``/health``.
+        """
+        import platform
+        import shutil
+        import socket
+
+        info: dict[str, Any] = {
+            "active": False,
+            "backend": None,
+            "device": None,
+            "devices": [],
+            "jax_version": None,
+            "host": socket.gethostname(),
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "cpu_count": os.cpu_count(),
+            "python_version": platform.python_version(),
+            "nvidia_smi": [],
+        }
+        jax = self._jax
+        if self._loaded and jax is not None:
+            try:
+                backend = jax.default_backend()
+                devices = []
+                for dev in jax.devices():
+                    platform_name = str(getattr(dev, "platform", "unknown"))
+                    device_kind = str(
+                        getattr(dev, "device_kind", None)
+                        or getattr(dev, "platform", None)
+                        or "unknown"
+                    )
+                    devices.append(
+                        {
+                            "id": int(getattr(dev, "id", 0) or 0),
+                            "platform": platform_name,
+                            "device_kind": device_kind,
+                        }
+                    )
+                info["backend"] = str(backend)
+                info["devices"] = devices
+                info["jax_version"] = str(getattr(jax, "__version__", "") or "") or None
+                if devices:
+                    info["device"] = devices[0]["device_kind"]
+                info["active"] = bool(backend and devices)
+            except Exception as exc:  # noqa: BLE001 - телеметрия не должна ронять health
+                info["backend_error"] = f"{type(exc).__name__}: {exc}"
+        smi = shutil.which("nvidia-smi")
+        if smi:
+            try:
+                proc = subprocess.run(
+                    [
+                        smi,
+                        "--query-gpu=name,memory.total,driver_version",
+                        "--format=csv,noheader",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                if proc.returncode == 0:
+                    gpus = []
+                    for line in proc.stdout.splitlines():
+                        parts = [part.strip() for part in line.split(",")]
+                        if len(parts) >= 3 and parts[0]:
+                            gpus.append(
+                                {
+                                    "name": parts[0],
+                                    "memory_total": parts[1],
+                                    "driver_version": parts[2],
+                                }
+                            )
+                    info["nvidia_smi"] = gpus
+            except Exception as exc:  # noqa: BLE001 - nvidia-smi опционален
+                info["nvidia_smi_error"] = f"{type(exc).__name__}: {exc}"
+        return info
+
     # --- ленивая загрузка -------------------------------------------------
     def load(self) -> None:
         if self._loaded:

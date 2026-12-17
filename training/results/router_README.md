@@ -30,8 +30,10 @@
   unavailable` (правила продолжают работать); журнал без текста запроса.
 - Открытые разрывы: ECE калибровки нового артефакта 0.1046/0.0949 (dev) и
   0.1042/0.1144 (holdout) выше цели NFR-Q2 ≤0.05; CPU-профиль (~88 с/запрос) не
-  проходит AS-4; браузерный `spine ui` E2E выполнялся на старом артефакте/rules
-  (MCP-контракт не менялся; hybrid MCP E2E — `router_e2e_hybrid_prod.md`).
+  проходит AS-4. Браузерный `spine ui` E2E на hybrid-проде и новом артефакте
+  пройден 17.12.2026 (`router_e2e_archspine_latest.md` и автотест
+  `tests/test_archspine_ui_local_model.py`); main-LLM в E2E — stub, MCP+модель
+  настоящие.
 
 ## D7: команды и артефакты
 
@@ -74,7 +76,11 @@ PYTHONPATH=packages/archspine-router/src \
 /home/roman/venv-axiom-0112cpu-py312/bin/python -m archspine_router.model_server \
   --config configs/router.yaml --repo-root . --host 127.0.0.1 --port 8793 --preload
 curl -sS http://127.0.0.1:8793/health
-# GET /health → status=ok, loaded=true, model_sha256=f600bbb5…
+# GET /health → status=ok, loaded=true, model_sha256=f600bbb5…,
+#   hardware={active:true, backend:"gpu", device:"NVIDIA GeForce RTX 4080 SUPER",
+#   devices:[{id:0,platform:"gpu",device_kind:"NVIDIA GeForce RTX 4080 SUPER"}],
+#   jax_version:"0.11.2", host, platform, machine:"x86_64", cpu_count:12,
+#   nvidia_smi:[{name, memory_total:"16376 MiB", driver_version:"560.35.03"}]}
 # POST /generate {prompt,candidates,max_new_tokens,timeout_ms}
 #   → {text,noul_probability,probabilities,confidence,margin,logits_source,
 #      elapsed_ms,model_sha256,axiom_commit}; таймаут 504, ошибка/недоступность 503.
@@ -157,8 +163,9 @@ python3 scripts/router_pin_check.py
 - `integrations/archspine/mcp_router.json` — фрагмент `mcp.json`
   (`mcpServers.jev-slm`, `python3 -m mcp_server --profile router`).
 - Интеграция в **последнюю версию АрхСпайна** (`release/0.8.34`, коммит
-  `fa01a64b`, установлена в `/home/roman/.local/bin/spine`; бэкап старого
-  бинаря рядом): в 0.8.34+ есть auto-MCP в WebUI/TUI
+  `fa01a64b`, установлена в `/home/roman/.local/bin/spine` и
+  `/home/roman/.cargo/bin/spine` — оба `spine` в PATH обновлены 17.12.2026,
+  sha256 `beb40df0…`, бэкапы старого бинаря рядом): в 0.8.34+ есть auto-MCP в WebUI/TUI
   (`AgentSession::with_mcp_auto`), поэтому патч `0a5775ea` для 0.8.33/0.8.31
   больше не нужен. В `~/.arch-harness/mcp.json` добавлен `jev-slm`,
   в `~/.config/arch-harness/config.toml` — `[mcp] connect_on_start=true`
@@ -177,14 +184,17 @@ python3 scripts/router_pin_check.py
   `router_e2e_archspine_latest_session.jsonl`; в журнале
   `mcp_connected` с `tools:["jev-slm__route_request"]`); старый E2E с патчем —
   `router_e2e_archspine.md`.
-- Браузерный `spine ui`: в установленной 0.8.33 браузерная сессия не подключает
-  внешние MCP-инструменты (только TUI). Контракт интеграции и минимальная правка
-  — worktree `/home/roman/.archspine-worktrees/jev-slm-webui-mcp-20261216`
-  (ветка `jev-slm/e2e-webui-mcp`, см. `integrations/archspine/README.md`):
-  при `mcp.connect_on_start=true` инструменты `server__tool` регистрируются в
-  реестре агента и добавляются в eager-набор ленивого профиля. E2E-проба с
-  локальным stub-провайдером `integrations/archspine/e2e_llm_stub.py` приведена
-  в `integrations/archspine/README.md`.
+- Браузерный `spine ui` (latest, auto-MCP): автотест
+  `tests/test_archspine_ui_local_model.py` (Playwright) проверяет UI, ровно один
+  вызов `jev-slm__route_request`, `source=model`, `tool=spine_lint`,
+  калиброванный `calibration_id`, provenance и фактическое железо инференса из
+  `/health` (`hardware.backend/device`, хост/CPU/платформа, nvidia-smi).
+  Прогон 17.12.2026: `backend=gpu`, `NVIDIA GeForce RTX 4080 SUPER`,
+  `host=roman-B550-GAMING-X-V2`, CPU 12, JAX 0.11.2, VRAM 16376 MiB, драйвер
+  560.35.03; ответ инструмента 533.889 мс, событий сессии 28, ошибок страницы 0
+  (`training/results/router_ui_local_model_test.md`, `.json`,
+  `_session.jsonl`, `.png`). Main-LLM в E2E — stub, MCP-сервер и модель
+  настоящие. Для CPU-разработки — `JEV_ALLOW_CPU=1`.
 
 ## Два интерпретатора
 
@@ -195,4 +205,6 @@ python3 scripts/router_pin_check.py
   (`HttpModelClient`, stdlib, loopback-only).
 - Тесты: `python3 -m pytest tests/test_router_policy.py tests/test_router_contract.py
   tests/test_router_model_http.py tests/test_router_model_adapter.py
-  tests/test_router_rules_golden.py -q`; slow smoke реального pkl — в venv Axiom.
+  tests/test_router_rules_golden.py tests/test_archspine_ui_local_model.py -q`;
+  slow smoke реального pkl — в venv Axiom. UI-тест требует установленный `spine`,
+  Playwright/Chrome и запущенный (или поднимаемый тестом) сервис модели.

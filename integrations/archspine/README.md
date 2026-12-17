@@ -140,6 +140,12 @@ HTTP-сервис на `127.0.0.1:8793` (`model.transport: http`, `router.mode: 
   `jev-slm-latest-20261217` (release/0.8.34 `fa01a64b`), sha256
   `beb40df0554b31d3278a7d1824e49bb5adec3fa5ee77c093192d61457033f621`;
   старый бинарь сохранён в `spine.bak-20261217-pre-latest`.
+- `/home/roman/.cargo/bin/spine` (второй `spine` в PATH) обновлён тем же
+  бинарём 17.12.2026: sha256 совпадает (`beb40df0…`), бэкап старого
+  (`143e4163…`) — `spine.bak-20261217-pre-latest`. `which -a spine` показывает
+  только эти два файла; других `spine`/`arch-harness` в PATH нет.
+  `spine --version` в release/0.8.34 по-прежнему печатает `0.8.33` (Cargo.toml
+  не поднят на ветке), но содержит auto-MCP.
 
 1. MCP-сервер профиля `router` (системный python, без JAX, без `--stub-model`/артефакта):
 
@@ -206,6 +212,31 @@ spine ui --config <arch-harness.toml> --workspace <ws> --port 3998 --ask-timeout
 Провайдер на запрос с tools вызывает `jev-slm__route_request`, а после
 tool-результата возвращает финальный текст с полями ответа (status/source/tool/
 calibration_id/thresholds_used).
+
+5. Автотест UI + железо инференса (Playwright, установленный `spine`):
+
+```bash
+pytest tests/test_archspine_ui_local_model.py -q -s
+# или с сохранением evidence:
+JEV_E2E_REPORT=training/results/router_ui_local_model_test.json \
+JEV_E2E_SCREENSHOT=training/results/router_ui_local_model_test.png \
+  python3 tests/test_archspine_ui_local_model.py
+```
+
+Тест пишет в браузере «Проверь ARCHITECTURE-SPINE.md на нарушения», проверяет
+`mcp_connected` с `tools:["jev-slm__route_request"]`, ровно 1 вызов инструмента
+и результат `source=model, tool=spine_lint, calibration_id=
+ax199-hard1-s1337-calib-v1-f600bbb5, thresholds_used={0.75,0.25,calibrated}`,
+`provenance.transport_mode=remote`; сверяет sha256/axiom_commit с `/health`
+сервиса модели и печатает фактическое железо. Прогон 17.12.2026:
+`backend=gpu device=NVIDIA GeForce RTX 4080 SUPER host=roman-B550-GAMING-X-V2
+cpu=12 jax=0.11.2 vram=16376 MiB driver=560.35.03`
+(`training/results/router_ui_local_model_test.md`, `.json`,
+`_session.jsonl`, `.png`). `/health` теперь отдаёт поле `hardware`
+(фактический JAX backend/device + хост/CPU/платформа + nvidia-smi); после
+обновления кода сервис модели нужно перезапустить, иначе поля `hardware` нет.
+По умолчанию тест требует `backend=gpu` (прод-профиль AS-4); для CPU-разработки
+— `JEV_ALLOW_CPU=1`.
 
 Ограничения: main-LLM в браузерном E2E — stub (jev-slm-компонент настоящий);
 `spine --version` в ветке 0.8.34 ещё печатает `0.8.33` (версия Cargo.Toml

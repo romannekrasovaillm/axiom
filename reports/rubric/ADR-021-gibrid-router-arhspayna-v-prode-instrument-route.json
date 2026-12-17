@@ -1,0 +1,137 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-021-gibrid-router-arhspayna-v-prode-instrument-route.md",
+  "target_sha256": "0f617e9fc5ab8d7144b20c898ddaca84c7a53c8d6e38d808fad0d5e261e8dac5",
+  "judge_model": "deepseek-flash",
+  "author_model": "claude (solution-архитектор, режим design; маршрут Standard)",
+  "weighted_total": 4.7,
+  "verdict": "ADR сильный: полный контекст с измерениями, реальные альтернативы включая статус-кво, адресные издержки и честно зафиксированный провал первого гейта и разрыв NFR-Q2; главный риск — документация продакт-изменений постфактум (поправки 2–6 описывают уже реализованное), а также незакрытый ECE и незамеренная роль-оценка в гейте. Решение готово к принятию с условием пересмотра 2026-12-23.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "judge_config": {
+    "samples": 3,
+    "unstable_stdev": 1.0,
+    "evidence_min_similarity": 0.8,
+    "adaptive_samples": false
+  },
+  "independence": "launched_cross_family",
+  "author_source": "header",
+  "provenance": {
+    "mode": "launched",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "launcher": {
+      "provider": "deepseek-flash"
+    },
+    "samples": [
+      {
+        "sha256": "05d9d374218960601e65de16233675f4bc0cd3fc1bb03e33b09c3a6626827bf3",
+        "dropped": false
+      },
+      {
+        "sha256": "38981c216e66646be8dfed9e0ab1bd13455bfb2ad4f737d8b447aacefb694d1f",
+        "dropped": false
+      },
+      {
+        "sha256": "262f4ddeeda7206710f2eb2ad86b40ea01d0b9cb59f4c92dda06197fa5b583db",
+        "dropped": false
+      }
+    ],
+    "operator": "Roman Nekrasov <rn8300292@gmail.com>"
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"Гибрид v1 «правило дало null → спросить модель» даёт +23,7 п.п. [16,0; 31,7] над правилами при вреде 1,5, но двусмысленно читает `null`: верный отказ (abstain) и «нет совпадения» неразличимы, неверный ненулевой ответ правил (traj-step) не уходит модели.\" Контекст полон: проблема, измеренные силы (правила 1,000 на шаблонах / 0,000 на трудном срезе; модель 0,985 на трудном срезе / вред 17 из 131), ограничения (MCP-first ADR-007, readout+noul+калибровка ADR-008, CPU без CUDA, внешний репозиторий axiom с пином коммита, бюджеты латентности). Цена бездействия понятна — 0,634 на carve-out при слепоте правил к парафразам; Поправки фиксируют фактические замеры, так что через год предпосылки проверяемы.",
+      "samples": [
+        5,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"Статус-кво: только правила (без модели) | Просто, 0 вреда, 67/67 на бенче | 0,634 на carve-out: слепота к парафразам и дистракторам — ровно то, где модель даёт 0,985\" Таблица разбирает статус-кво, model-only, гибрид v1 и Rust-CLI-вариант с количественными причинами отказа, включая цену отказа от каждого; отдельно сформулированы условия смены выбора («Выбор изменился бы, если: трёхсидовый гейт D7 не выполнится ... или латентность CPU-вывода устойчиво превысит 3 с») — и эти условия реально сработали (Поправка 2: passed=0 → mode остаётся rules).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"Его несут запросы, ушедшие к модели с `inferred`/`no_match` (парафразы, дистракторы, шаги траектории) и получившие неверный инструмент вместо отказа. Обнаружение в проде: журнал маршрутизации (без текста запроса), ежедневный срез ответов `source = model` на сверку с каталогом и эталоном\" Издержки адресны (кто задет, через какой срез, как обнаруживается, реакция флагом), есть количественная оценка вреда и открытые разрывы (CPU-профиль не проходит AS-4; NFR-Q2 ECE ≤0,05 не достигнут; WRITE-запреты без «удалить/delete» — находка на решение владельца). Снимаю балл за то, что митигация вреда сформулирована как мониторинг+откат без иного снижения вреда, а найденная дыра в WRITE-запретах остаётся без плана.",
+      "samples": [
+        4,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"reversible. Инструмент advisory и без побочных эффектов; режим переключается флагом конфига; путь правил остаётся прямой локальной проверкой; артефакт модели адресуется по sha256 и заменяется без изменения контракта.\" Категория названа, путь назад описан и проверен: \"Откат — переключение флага, без передеплоя ... Путь отката проверяется тестом `test_rollback_flag_restores_rules` и репетицией на стенде до включения `hybrid`», дополнительно есть fail-safe на недоступность сервиса (`status: unavailable`).",
+      "samples": [
+        5,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"Статус: Accepted (2026-12-17, решение владельца — подписано после трёхсидового гейта D7; правка факта базы — Поправка 6)\" Статус-переход Proposed → Accepted имеет след человеческого решения владельца и условие входа (гейт D7), назначен срок пересмотра \"пересмотр — 2026-12-23 (сроки AS-4/AS-5/AS-6, открытый разрыв NFR-Q2) и при любой смене модели, промпта или контракта\", у допущений AS-1..AS-6 есть review_by; номера не переиспользуются. Минус: развитие решения идёт серией поправок задним числом с датами в том же документе (включая правки «факта базы»), связей Superseded с соседними ADR нет — это ослабляет дисциплину жизненного цикла.",
+      "samples": [
+        4,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-17T17:26:25.282534797+03:00"
+}

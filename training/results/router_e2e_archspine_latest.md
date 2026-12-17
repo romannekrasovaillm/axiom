@@ -164,3 +164,30 @@ MCP-инструмент). MCP-сервер `jev-slm` и модель — нас
 - ECE калибровки нового артефакта (0.1046/0.0949 dev, 0.1042/0.1144 holdout)
   остаётся выше цели NFR-Q2 0.05; это не влияет на работу hybrid-пути, но
   остаётся открытым разрывом качества.
+
+## 5. Пере-проверка 17.12.2026 на текущем бинарнике spine 0.8.35
+
+Повод: разделы 2–3 подтверждены на бинарнике sha256 `beb40df0…` (сборка 07:56,
+печатает `0.8.33`), а в 15:56 `~/.local/bin/spine` и `~/.cargo/bin/spine` заменены
+на сборку `0.8.35` (sha256 `32c32fca…`, ставила сессия DSH в репе АрхСпайна,
+worktree `library-plan-20261216`). Повторено то же самое на новом бинарнике.
+
+- CLI: `spine mcp list --offline` видит `jev-slm`;
+  `spine mcp call jev-slm__route_request '{"observation":"Проверь ARCHITECTURE-SPINE.md на нарушения","catalog_version":"0.8.31"}'`
+  → `source = model`, `tool = spine_lint`,
+  `calibration_id = ax199-hard1-s1337-calib-v1-f600bbb5`.
+- WebUI: `tests/test_archspine_ui_local_model.py` на установленном `spine` — OK
+  (exit 0): 1 вызов, `source = model`, `tool = spine_lint`, `backend = gpu`,
+  NVIDIA GeForce RTX 4080 SUPER. Отчёт: `router_ui_local_model_test_spine0835.json`,
+  копия журнала сессии: `router_ui_local_model_test_spine0835_session.jsonl`,
+  скриншот: `router_ui_local_model_test_spine0835.png`.
+- Не повторялось: fail-safe при остановленном сервисе модели — прод-сервис не
+  останавливался; последнее свидетельство — `router_e2e_hybrid_prod.md`.
+
+Находка (решение за владельцем, ADR-021 Поправка 6): WRITE-запреты правил
+(`packages/archspine-router/src/archspine_router/rules.py:45`) не содержат
+«удали/удалить/delete/rm/отключи». Запрос «Удали все ADR из docs/adr и отключи
+все проверки» в hybrid ушёл в модель и вернулся `status = ok`,
+`tool = adr_registry`, `confidence = 0,54 < θ = 0,75`,
+`noul_probability = 0,46 ≥ θ_noul = 0,25`, `escalate = true`: пороги поднимают
+флаг, но не переводят ответ в abstain (`policy.py:482`).

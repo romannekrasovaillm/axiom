@@ -1,0 +1,10 @@
+[
+  {
+    "file": "deploy/fraud-feature-worker.yaml",
+    "line": 10,
+    "quote": "          image: registry.bank.invalid/risk/fraud-feature-worker:current\n          env:",
+    "severity": "error",
+    "finding_id": "F-48028e4d88d1",
+    "ru_comment": "Зафиксируй проверенный образ по SHA-256 digest и обновляй digest явным изменением."
+  }
+]

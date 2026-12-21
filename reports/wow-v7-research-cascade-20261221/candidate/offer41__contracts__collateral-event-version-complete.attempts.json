@@ -1,0 +1,80 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__collateral-event-version-complete.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 5.181707,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        -941
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 2,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__collateral-event-version-complete.k2.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 7.453438,
+    "selection": {
+      "k": 2,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -2,
+        -894
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 4,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__collateral-event-version-complete.k4.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 12.181649,
+    "selection": {
+      "k": 4,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -4,
+        -1078
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

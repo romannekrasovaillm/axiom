@@ -1,0 +1,80 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__bureau-provider-blocked.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 4.846185,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        -941
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 2,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__bureau-provider-blocked.k2.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 4.114448,
+    "selection": {
+      "k": 2,
+      "score": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        -2,
+        -1172
+      ],
+      "stop_good": false,
+      "repetition_loop": false,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 4,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__bureau-provider-blocked.k4.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 12.739467,
+    "selection": {
+      "k": 4,
+      "score": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        -4,
+        -745
+      ],
+      "stop_good": false,
+      "repetition_loop": false,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

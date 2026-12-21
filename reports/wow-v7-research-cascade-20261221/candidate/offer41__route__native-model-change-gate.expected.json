@@ -1,0 +1,9 @@
+{
+  "name": "sa_check",
+  "arguments": {
+    "path": "offer41-v6-fresh/native-model-change-gate",
+    "change": "sepa-recall-split",
+    "code": "offer41-v6-fresh/native-model-change-gate/src",
+    "as_of": "2026-12-21"
+  }
+}

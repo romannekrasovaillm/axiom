@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 4,
+    "quote": "- Binds:\n- Prevents: снятие санкционного холда одним оператором без независимой проверки",
+    "severity": "error",
+    "finding_id": "F-bc63c456e836",
+    "ru_comment": "Укажи компонент оркестрации снятия холда в Binds и проверь его существование."
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "services/credit_originator/main.py",
+    "line": 3,
+    "quote": "from shared.notifications import send_marketing_sms\nfrom credit_originator.eligibility import assess_eligibility",
+    "severity": "error",
+    "finding_id": "F-b3b2bd1a16bb",
+    "ru_comment": "Удали прямой импорт и публикуй доменное событие через разрешённый порт приложения."
+  }
+]

@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path
+- model_query(id:string, path:string, type:string); обязательные: —
+- spine_lint(path:string); обязательные: path
+- kb_search(limit:integer, query:string); обязательные: query
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Составь нестрогий свод всех решений offer41-v6-fresh/full-adr-status-census, включая deprecated и superseded; скрывать неактивные записи или падать на находках не требуется.

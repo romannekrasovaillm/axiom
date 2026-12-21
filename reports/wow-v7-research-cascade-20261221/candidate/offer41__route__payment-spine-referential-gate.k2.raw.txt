@@ -1,0 +1,5 @@
+
+
+## Что сделано
+
+1. **Создай docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v1.md**: `docs/architecture-icl-v1.md` — **docs/architecture-icl-v

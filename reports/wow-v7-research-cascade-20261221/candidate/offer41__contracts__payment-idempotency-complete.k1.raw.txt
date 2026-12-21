@@ -1,0 +1,28 @@
+
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-1
+    statement: "Платёжный шлюз сохраняет результат по ключу плательщика до отправки в клиринг и возвращает его при сетевом повторе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-15
+  - id: AS-2
+    statement: "Платёжный шлюз сохраняет результат по ключу плательщика до отправки в клиринг и возвращает его при сетевом повторе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-15
+  - id: AS-3
+    statement: "Платёжный шлюз сохраняет результат по ключу плательщика до отправки в клиринг и возвращает его при сетевом повторе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-15
+  - id: AS-4
+    statement: "Платёжный шлюз сохраняет результат по ключу плательщика до отправки в клиринг и возвращает его при сетевом повторе"
+    kind: measurable
+    source: metrics/payments_rps.json#

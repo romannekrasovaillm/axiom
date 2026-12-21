@@ -1,0 +1,12 @@
+Прочитай решение и верни контракт.
+
+# Решение D-MOB-41: ротация сертификатов мобильного API
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-1
+    statement: "Платежи и их ключи в сервисе не должны быть в пределах периметра"
+    kind: measurable
+    source: benchmarks/payments-2026-11-16/docs/adr/ADR-038-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kontur-kont

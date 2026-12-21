@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- nfr_check(kind:string, path:string); обязательные: path
+- change_impact(cwd:string, id:string, path:string, paths:array); обязательные: —
+- model_query(id:string, path:string, type:string); обязательные: —
+- kb_search(limit:integer, query:string); обязательные: query
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Сверь сумму задержек hop'ов INT-V6-PAYMENT-CHAIN с целью p99 в offer41-v6-fresh/instant-payment-hop-budget; нужен именно бюджет задержки, а не проверка ёмкости.

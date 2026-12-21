@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/findings/statusless-sepa-recall-adr",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:24:39.662615+00:00",
+  "finished_at": "2026-12-21T14:25:11.608142+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "26b6dcccc7b678a27356fdfc2f642906294149841d51d9bb6b9b04df2b99d901",
+  "prompt_tokens": 284,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 31.938619,
+  "selected_k": 2,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 7.541336
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 9.94247
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 14.454813
+    }
+  ],
+  "prompt_sha256": "26b6dcccc7b678a27356fdfc2f642906294149841d51d9bb6b9b04df2b99d901",
+  "raw_sha256": "f6fff063b43fb41ed042cca040a92dd50186ecf3d9830318a7b34823394c2020",
+  "expected_sha256": "e6aa7ecf8cf2332748061e8bffc27294798471e4fb37bd273516a9f2f6ae5cf2",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

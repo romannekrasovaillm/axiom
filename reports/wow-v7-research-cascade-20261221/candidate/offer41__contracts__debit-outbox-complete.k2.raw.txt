@@ -1,0 +1,9 @@
+Прочитай решение и верни контракт.
+
+## Решение
+
+**Решение и верни контракт.**
+
+| Решение | Что проверяется |
+|---|---|---|
+| `adr170_` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` | `events` |

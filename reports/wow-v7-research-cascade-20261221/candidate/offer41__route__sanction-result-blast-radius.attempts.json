@@ -1,0 +1,80 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__sanction-result-blast-radius.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 6.62862,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        -320
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 2,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__sanction-result-blast-radius.k2.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 10.39363,
+    "selection": {
+      "k": 2,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -2,
+        -560
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 4,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__sanction-result-blast-radius.k4.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 16.542157,
+    "selection": {
+      "k": 4,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -4,
+        -371
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

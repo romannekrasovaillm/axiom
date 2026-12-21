@@ -1,0 +1,80 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__settlement-snapshot-complete.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 5.181807,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        -1076
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 2,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__settlement-snapshot-complete.k2.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 7.513155,
+    "selection": {
+      "k": 2,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -2,
+        -1057
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 4,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__settlement-snapshot-complete.k4.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 12.78419,
+    "selection": {
+      "k": 4,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -4,
+        -854
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

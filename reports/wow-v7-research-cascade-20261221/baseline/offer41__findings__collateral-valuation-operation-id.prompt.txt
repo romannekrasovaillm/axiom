@@ -1,0 +1,38 @@
+Инструмент openapi_lint вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "specs/collateral.openapi.yaml",
+      "line": 7,
+      "message": "операция регистрации оценки залога не имеет operationId",
+      "rule": "missing_operation_id",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→openapi: 3.0.3
+   2→info:
+   3→  title: Offer41 collateral valuation
+   4→  version: 6.3.0
+   5→paths:
+   6→  /collateral/{collateral_id}/valuations:
+   7→    post:
+   8→      summary: Register an independent collateral valuation
+   9→      parameters:
+  10→        - name: collateral_id
+  11→          in: path
+  12→          required: true
+  13→          schema:
+  14→            type: string
+  15→      responses:
+  16→        '201':
+  17→          description: valuation registered
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

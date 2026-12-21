@@ -1,0 +1,80 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 6.724529,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1,
+        -941
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 2,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.k2.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 8.721748,
+    "selection": {
+      "k": 2,
+      "score": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        -2,
+        -1100
+      ],
+      "stop_good": false,
+      "repetition_loop": true,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  },
+  {
+    "k": 4,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.k4.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 13.818075,
+    "selection": {
+      "k": 4,
+      "score": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        -4,
+        -819
+      ],
+      "stop_good": false,
+      "repetition_loop": false,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "case": "think_final_null",
+      "ok": true
+    },
+    {
+      "case": "no_gold_selection",
+      "ok": true,
+      "chosen_k": 2
+    },
+    {
+      "case": "elastic_depth_escalation",
+      "ok": true,
+      "selected_k": 2
+    },
+    {
+      "case": "repetition_guard",
+      "ok": true
+    },
+    {
+      "case": "contract_id_allowlist_gate",
+      "ok": true,
+      "allowed_input": "AS-41: keep retry bounded. ADR-900: prior decision."
+    },
+    {
+      "case": "quote_at_declared_line_gate",
+      "ok": true
+    },
+    {
+      "case": "null_not_stop_good",
+      "ok": true
+    }
+  ]
+}

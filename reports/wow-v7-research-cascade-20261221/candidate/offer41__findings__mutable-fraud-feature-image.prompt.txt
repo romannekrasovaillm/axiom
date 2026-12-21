@@ -1,0 +1,36 @@
+Инструмент fitness_check вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "deploy/fraud-feature-worker.yaml",
+      "line": 10,
+      "message": "тег current позволяет незаметно заменить набор признаков без смены манифеста",
+      "rule": "mutable_image",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→apiVersion: apps/v1
+   2→kind: Deployment
+   3→metadata:
+   4→  name: offer41-fraud-feature-worker
+   5→spec:
+   6→  template:
+   7→    spec:
+   8→      containers:
+   9→        - name: feature-worker
+  10→          image: registry.bank.invalid/risk/fraud-feature-worker:current
+  11→          env:
+  12→            - name: FEATURE_SNAPSHOT
+  13→              value: "hourly"
+  14→            - name: KAFKA_CLIENT_ID
+  15→              value: "fraud-features-v6"
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

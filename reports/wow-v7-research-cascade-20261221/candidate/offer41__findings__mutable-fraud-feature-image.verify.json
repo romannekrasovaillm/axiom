@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/findings/mutable-fraud-feature-image",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:20:17.298274+00:00",
+  "finished_at": "2026-12-21T14:20:48.984088+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "0e6eba6e3c532003d8003663d241a8269d0e19a9bcc3458cd344fd2f07a6200f",
+  "prompt_tokens": 324,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 31.678439,
+  "selected_k": 1,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__mutable-fraud-feature-image.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 6.932444
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 9.146085
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 15.59991
+    }
+  ],
+  "prompt_sha256": "bd181176bf271cd915e0073aa6b90b115a38674abdf0c44b182c244642a2c616",
+  "raw_sha256": "7ac7300912da642afb9361e21b749066be9338f04dc47ff2f9bbef91621b8cf1",
+  "expected_sha256": "94843587667b4af45b36417652d3e9a8abeff5ae03fa68f2e3c213e807892815",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__mutable-fraud-feature-image.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__mutable-fraud-feature-image.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__mutable-fraud-feature-image.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

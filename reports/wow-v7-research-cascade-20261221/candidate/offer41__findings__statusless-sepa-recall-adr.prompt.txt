@@ -1,0 +1,33 @@
+Инструмент adr_registry вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "docs/adr/ADR-1142-sepa-recall.md",
+      "line": 1,
+      "message": "в ADR-1142 не указан статус жизненного цикла решения",
+      "rule": "missing_status",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→# ADR-1142. Двухшаговая отмена SEPA-перевода
+   2→
+   3→- Date: 2026-12-21
+   4→
+   5→## Context
+   6→Запрос отмены и фактическое возвращение средств являются разными состояниями.
+   7→
+   8→## Decision
+   9→Сервис хранит recall_requested и funds_returned как отдельные переходы.
+  10→
+  11→## Consequences
+  12→Клиентский статус не меняется на возвращено до подтверждения кредитовой записи.
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

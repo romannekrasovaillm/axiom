@@ -1,0 +1,7 @@
+{
+  "name": "change_impact",
+  "arguments": {
+    "id": "INT-V6-SANCTION-RESULTS",
+    "path": "offer41-v6-fresh/sanction-result-blast-radius"
+  }
+}

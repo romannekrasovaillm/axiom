@@ -1,0 +1,70 @@
+{
+  "task_id": "offer41/findings/treasury-cutover-tbd-reversal",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "looped-step1880-single-pass-k1",
+  "started_at": "2026-12-21T14:12:26.062758+00:00",
+  "finished_at": "2026-12-21T14:12:34.745190+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting property name enclosed in double quotes: line 54 column 16 (char 849)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "299165bd86104c62069dcfcd60257c302fae906792c9f188ee7720f818257d3f",
+  "prompt_tokens": 291,
+  "generated_tokens": 320,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 8.679494,
+  "selected_k": 1,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 8.679494
+    }
+  ],
+  "prompt_sha256": "30b9f1556e5d8ba78ba65fa052ae3d127ef83551eec6ad4545607bee39aef103",
+  "raw_sha256": "fe3086e7e2c32e1e9be6939d3a871323f00224d567b1320371f6e98e299ca091",
+  "expected_sha256": "33a89dcd2f5f718f9382a87e7071bc836bbda917132c17b708cf0e695dc15c54",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

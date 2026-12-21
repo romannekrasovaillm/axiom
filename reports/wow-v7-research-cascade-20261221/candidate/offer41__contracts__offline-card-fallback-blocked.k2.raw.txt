@@ -1,0 +1,30 @@
+Прочитай решение и верни контракт.
+
+# Решение D-OFF-41: офлайн-авторизация при недоступности эмитента
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-331
+    statement: "Поставщик может получить аттестацию приёмки отложенных операций и распределения chargeback-риска"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-3
+    statement: "Поставщик может получить аттестацию приёмки отложенных операций и распределения chargeback-риска"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-4
+    statement: "Поставщик может получить аттестацию приёмки отложенных операций и распределения chargeback-риска"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-5
+    statement: "Поставщик может получить аттестацию приёмки отложенных операций и распределения chargeback-риска"
+    kind: measurable
+    source: metrics/payments_rps

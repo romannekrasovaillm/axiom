@@ -1,0 +1,32 @@
+{
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:08:45.720644+00:00",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "platform": "Linux-6.17.0-1029-nvidia-aarch64-with-glibc2.39",
+  "cpu_count": 20,
+  "jax_version": "0.11.2",
+  "jax_backend": "gpu",
+  "jax_devices": [
+    "cuda:0"
+  ],
+  "jax_platforms": "cuda",
+  "settings": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache"
+  },
+  "depths": [
+    1,
+    2,
+    4
+  ],
+  "selection": "non-gold schema + input-grounded gates + repetition/cap + compute k",
+  "checkpoint_load_and_adapt_s": 13.231641
+}

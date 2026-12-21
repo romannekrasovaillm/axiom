@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- fitness_check(constraints:string, no_exec:boolean, path:string); обязательные: path
+- spine_lint(path:string); обязательные: path
+- nfr_check(kind:string, path:string); обязательные: path
+- mode_status(path:string); обязательные: —
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Прогони только статические fitness-правила offer41-v6-fresh/static-policy-without-commands по явному файлу policies/treasury.constraints.yaml; command_succeeds запускать запрещено.

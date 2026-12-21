@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/contracts/fraud-backfill-partial",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:30:38.292631+00:00",
+  "finished_at": "2026-12-21T14:31:06.183480+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "e443dd4a29b2f05eb078c636c2558518fe9424d7fb5d19a69d6da8772a6c183f",
+  "prompt_tokens": 183,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 27.883162,
+  "selected_k": 1,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__fraud-backfill-partial.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 6.451493
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 8.166638
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 13.265031
+    }
+  ],
+  "prompt_sha256": "a4854125280d8d25a2159e032b9a38e1c717cf0030cc33b0ad20bf4702ea828d",
+  "raw_sha256": "364efb0b3a94ba7bb5cafa74fe06b6e39ecf77349ce551a8e93175fab5bf7401",
+  "expected_sha256": "86f258aaa868fc608cc319f4b548cd8e3eb1b1036cbc3cb75d58bbc36b126e43",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__fraud-backfill-partial.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__fraud-backfill-partial.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__contracts__fraud-backfill-partial.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

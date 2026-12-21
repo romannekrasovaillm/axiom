@@ -1,0 +1,12 @@
+Прочитай решение и верни контракт.
+
+# Решение D-TOK-41: разделение карточных токенов по торговым доменам
+
+## Допущения
+
+```yaml
+# ADR: разделение карточных токенов по торговым доменам
+
+## References
+
+- `ARCHITECTURE-SPINE.md` (ARCHITECTURE-SPINE.md), `ARCHITECTURE-SPINE.md` (ARCHITECTURE-SPINE.md), `docs/adr/ADR-029-strukturnye-fitness-funkcii-dependency-direction-dogfood-sloistosti-etalonnyy-skript-deps-check.md` (ARCHITECTURE-SPINE.md), `docs/adr/ADR-029-strukturnye-fitness-funkcii-dependency-direction-dogfood-sloistosti-etalonnyy-skript-deps-check.md` (ARCHITECTURE-SPINE.md), `docs/adr/ADR-029-strukturnye-fitness-funkcii-dependency-direction-dogfood-sloistosti-etalonnyy-skript-deps-check.md` (ARCHITECTURE-SPINE.md), `docs/adr/ADR-029-strukturnye-fitness-funkcii-dependency-direction-dogfood-sloistosti-etalonnyy-skript-deps-check.md` (ARCHITECTURE-SPINE.md), `docs/adr/ADR-029-strukturnye-fitness

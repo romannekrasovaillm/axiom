@@ -1,0 +1,34 @@
+Инструмент spine_lint вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "ARCHITECTURE-SPINE.md",
+      "line": 5,
+      "message": "у AD-1130 не назван риск, который предотвращает предварительная проверка согласия",
+      "rule": "missing_prevents",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→# ARCHITECTURE-SPINE — прямое дебетование v6
+   2→
+   3→## AD-1130. Согласие плательщика до первого списания
+   4→- Binds: CMP-V6-MANDATE-REGISTRY
+   5→- Prevents:
+   6→- Rule: `test -f model/CMP-V6-MANDATE-REGISTRY.yaml`
+   7→- [PROPOSED]
+   8→
+   9→## AD-1131. Отзыв мандата немедленно блокирует новые попытки
+  10→- Binds: CMP-V6-DEBIT-SCHEDULER
+  11→- Prevents: списание по отозванному мандату
+  12→- Rule: `test -f policies/revoked-mandate-block.yaml`
+  13→- [ADOPTED]
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

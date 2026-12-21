@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- nfr_check(kind:string, path:string); обязательные: path
+- fitness_check(constraints:string, no_exec:boolean, path:string); обязательные: path
+- trace_check(path:string); обязательные: path
+- kb_search(limit:integer, query:string); обязательные: query
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): В offer41-v6-fresh/release-measurement-evidence сопоставь заявленные НФТ с фактическими runs/*.json и метриками прогонов; статических полей модели недостаточно.

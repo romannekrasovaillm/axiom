@@ -1,0 +1,10 @@
+[
+  {
+    "file": "specs/collateral.openapi.yaml",
+    "line": 7,
+    "quote": "    post:\n      summary: Register an independent collateral valuation",
+    "severity": "warn",
+    "finding_id": "F-169aaba4f463",
+    "ru_comment": "Добавь уникальный operationId, например registerCollateralValuationV6."
+  }
+]

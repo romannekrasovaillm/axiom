@@ -1,0 +1,10 @@
+[
+  {
+    "file": "model/CAP-V6-SEPA-RECALL.yaml",
+    "line": 5,
+    "quote": "  - CMP-V6-RECALL-ORCHESTRATOR-NOT-DECLARED\nnfr:",
+    "severity": "error",
+    "finding_id": "F-7f62bb12c033",
+    "ru_comment": "Создай карточку CMP-V6-RECALL-ORCHESTRATOR-NOT-DECLARED или исправь ссылку на существующий CMP."
+  }
+]

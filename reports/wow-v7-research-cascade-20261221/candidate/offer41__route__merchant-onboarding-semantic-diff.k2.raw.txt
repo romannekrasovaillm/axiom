@@ -1,0 +1,36 @@
+
+Версия 1.0.0
+[env scrub: 7 секретоподобных переменных скрыто от команды]
+[код возврата: 0]
+
+
+cd ~/archspine && git log --oneline -1; echo "--- main ---"; git status --short | grep -v "main" | head -20; echo "--- main ---"; git status --short | grep -v "main" | head -20
+
+--- main ---
+main
+[env scrub: 7 секретоподобных переменных скрыто от команды]
+[код возврата: 0]
+
+
+cd ~/archspine && git log --oneline -1; echo "--- main ---"; git status --short | grep -v "main" | head -20
+
+--- main ---
+main
+[env scrub: 7 секретоподобных переменных скрыто от команды]
+[код возврата: 0]
+
+
+cd ~/archspine && git log --oneline -1; echo "--- main ---"; git status --short | grep -v "main" | head -20
+
+--- main ---
+main
+[env scrub: 7 секретоподобных переменных скрыто от команды]
+[код возврата: 0]
+
+
+cd ~/archspine && git log --oneline -1; echo "--- main ---"; git status --short | grep -v "main" | head -20
+
+--- main ---
+main
+[env scrub: 7 секретоподобных переменных скрыто от команды]
+[код возврата:

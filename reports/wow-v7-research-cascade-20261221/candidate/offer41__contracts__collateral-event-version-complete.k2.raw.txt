@@ -1,0 +1,40 @@
+Прочитай решение и верни контракт.
+
+# Решение D-COL-41: версионирование событий переоценки залога
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-1
+    statement: "Поставщик не может быть верен в исходную запись"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: C-101
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-102
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-103
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-104
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-105
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-105
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-105
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-105
+    evidence: "Accepted"
+    review_by: 2027-05-16
+  - id: C-105
+    evidence: "

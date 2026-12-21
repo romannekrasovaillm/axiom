@@ -1,0 +1,47 @@
+
+{
+  "issues": [
+    {
+      "file": "~/miniconda3/bin/python3",
+      "line": 1,
+      "message": "у решения ADR-1141 отсутствует дата пересмотра",
+      "rule": "missing_date",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→# ADR-1141. Ручной cutoff при недоступности статуса корреспондента
+   2→
+   3→- Status: Accepted
+   4→
+   5→## Context
+   6→Отсутствие подтверждения статуса не означает отсутствие исполнения платежа.
+   7→
+   8→## Decision
+   9→Новые отправки останавливаются, а сверка продолжается по выписке корреспондента.
+  10→
+  11→## Consequences
+  12→
+ 13→### Positive
+  12→
+ 13→- Status: Accepted
+   14→
+ 14→## Reversibility
+  13→
+ 14→reversible — только новым ADR; не откатывается.
+  13→
+ 14→## Допущения
+  13→
+ 14→```yaml
+  13→assumptions:
+  - id: AS-1
+    statement: "Пиковая нагрузка < 200 RPS"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  -

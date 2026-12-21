@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- sa_check(as_of:string, change:string, code:string, path:string); обязательные: —
+- trace_check(path:string); обязательные: path
+- nfr_check(kind:string, path:string); обязательные: path
+- arch_diff(base:string, format:string, head:string, path:string); обязательные: base, path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Проверь native-репозиторий offer41-v6-fresh/native-model-change-gate для изменения sepa-recall-split на 2026-12-21, разрешив code_roots от каталога src; migrated-документы не подключай.

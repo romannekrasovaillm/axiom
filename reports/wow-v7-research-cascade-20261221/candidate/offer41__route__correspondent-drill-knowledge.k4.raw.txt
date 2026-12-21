@@ -1,0 +1,4 @@
+
+ВНИМАНИЕ: есть незакоммиченные изменения отслеживаемых файлов — проверьте, как именно изменяется.
+
+<id>~/.arch-harness/state/harness-d9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9a318a/harness-f9

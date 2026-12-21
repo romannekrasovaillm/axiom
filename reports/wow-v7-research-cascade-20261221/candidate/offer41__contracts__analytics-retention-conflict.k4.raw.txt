@@ -1,0 +1,9 @@
+Прочитай решение и верни контракт.
+
+# Решение D-ANL-41: обезличенная аналитика необработанных обращений
+
+## Допущения
+
+```yaml
+# assumptions:
+  # --- AD-1| statement-1. statement-1. statement-2. statement-2. statement-2. statement-3. statement-3. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-4. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-5. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-6. statement-

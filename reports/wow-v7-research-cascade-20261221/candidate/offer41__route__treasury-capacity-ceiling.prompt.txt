@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- nfr_check(kind:string, path:string); обязательные: path
+- model_query(id:string, path:string, type:string); обязательные: —
+- trace_check(path:string); обязательные: path
+- landscape_report(format:string, path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Для offer41-v6-fresh/treasury-capacity-ceiling проверь, выдерживают ли компоненты целевые 18400 операций размещения средств в секунду; доступность и стоимость сейчас не оценивай.

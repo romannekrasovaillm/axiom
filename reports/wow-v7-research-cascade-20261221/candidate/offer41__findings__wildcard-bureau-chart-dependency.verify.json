@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/findings/wildcard-bureau-chart-dependency",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:20:48.986056+00:00",
+  "finished_at": "2026-12-21T14:21:20.522938+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "50d31015d9ecb5e835a254a889d0070dbd256cb7547d5501fce3159d6319f072",
+  "prompt_tokens": 299,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 31.530883,
+  "selected_k": 2,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 7.643252
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 8.784961
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 15.10267
+    }
+  ],
+  "prompt_sha256": "c3fac15eb0c8a80237d54d4ea6375ff0dc532cab1d2239b22c4c854439282078",
+  "raw_sha256": "bba7925a1f0186e5b334e633e174c716d768b2e6fdac5d92844e8e580e54cb3b",
+  "expected_sha256": "0d43a95d964822a4872277dbd35ac2e54a63f95034b56868c51a12a76fe71028",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

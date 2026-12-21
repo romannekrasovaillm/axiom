@@ -1,0 +1,32 @@
+Инструмент spine_lint вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "ARCHITECTURE-SPINE.md",
+      "line": 15,
+      "message": "AD-1101 использован повторно для другого владельца последовательности",
+      "rule": "duplicate_ad_id",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→# ARCHITECTURE-SPINE — трансграничный платёжный контур v6
+   2→
+   3→## AD-1101. Последовательность клиринговых пакетов
+   4→- Binds: CMP-V6-CUTOFF-REGISTRY
+   5→- Prevents: отправка платежа после закрытия окна
+  12→- Rule: `test -f model/CMP-V6-CUTOFF-REGISTRY.yaml`
+  13→- [ADOPTED]
+  14→
+  15→## AD-1101. Повторное решение о нумерации пакетов
+  16→- Binds: CMP-V6-CUTOFF-REGISTRY
+  13→- Prevents: отправка платежа после закрытия окна
+  12→- Rule: `test -f model/CMP-V6-CUTOFF-REGISTRY.yaml`
+  13→- [ADOPTED

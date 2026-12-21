@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/route/legacy-recovery-inventory",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:12:33.148358+00:00",
+  "finished_at": "2026-12-21T14:13:07.826641+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "04c2539b93c2a672d17c57f55dd17baf38e66f7ab82f72b2f789db0f9246775b",
+  "prompt_tokens": 194,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 34.672359,
+  "selected_k": 2,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__legacy-recovery-inventory.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 7.767681
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 10.345741
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 16.558937
+    }
+  ],
+  "prompt_sha256": "c2f9431fa707e0921f580e72966b9d79b85000977a2ecb71b899768267228f6a",
+  "raw_sha256": "70ae9af74db93d4125fd564ba78241c96219af185aef390cf350b21662548ff4",
+  "expected_sha256": "2ef530b9d8d9cf6cc4c00ea9de48cece73349487750de56b9b1a84df437cd5ce",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__legacy-recovery-inventory.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__legacy-recovery-inventory.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__route__legacy-recovery-inventory.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

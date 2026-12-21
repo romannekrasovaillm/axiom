@@ -1,0 +1,7 @@
+Прочитай решение и верни контракт.
+
+## Решение
+
+**Решение:**
+
+- **Счётная позиция:** `audit_record` (источник, `audit_record`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`, `last_line`,

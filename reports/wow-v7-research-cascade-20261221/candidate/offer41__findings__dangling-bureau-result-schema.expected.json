@@ -1,0 +1,10 @@
+[
+  {
+    "file": "specs/bureau-results.asyncapi.yaml",
+    "line": 10,
+    "quote": "          $ref: \"#/components/schemas/BureauScoreV41\"\ncomponents:",
+    "severity": "error",
+    "finding_id": "F-c03494d399b9",
+    "ru_comment": "Исправь ссылку на BureauScoreV6 или определи схему V41 с совместимыми полями."
+  }
+]

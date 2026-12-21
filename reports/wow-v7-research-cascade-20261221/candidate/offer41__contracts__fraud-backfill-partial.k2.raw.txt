@@ -1,0 +1,33 @@
+Прочитай решение и верни контракт.
+
+# Решение D-FRD-41: восполнение признаков мошенничества за прошлый период
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-291
+    statement: "Платежи и задачи по мошенничеству за прошлый период не должны быть получены"
+    kind: measurable
+    source: benchmarks/payments-2026-11-15/#/payments-2026-11-15
+    review_by: 2027-11-15
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"
+    review_by: 2027-11-15
+    evidence: "2026-11-15"

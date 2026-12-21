@@ -1,0 +1,8 @@
+{
+  "name": "contract_diff",
+  "arguments": {
+    "old": "offer41-v6-fresh/merchant-onboarding-semantic-diff/specs/merchant-v1.openapi.yaml",
+    "new": "offer41-v6-fresh/merchant-onboarding-semantic-diff/specs/merchant-v2.openapi.yaml",
+    "semantic": true
+  }
+}

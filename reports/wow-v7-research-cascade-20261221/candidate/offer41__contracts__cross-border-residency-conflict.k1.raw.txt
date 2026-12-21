@@ -1,0 +1,34 @@
+
+
+## Допущения
+
+```yaml
+assumptions:
+  - id: AS-1
+    statement: "Поток трансграничных платежей в ближнем регионе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-2
+    statement: "Поток трансграничных платежей в ближнем регионе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-3
+    statement: "Поток трансграничных платежей в ближнем регионе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-4
+    statement: "Поток трансграничных платежей в ближнем регионе"
+    kind: measurable
+    source: metrics/payments_rps.json#/p99_rps
+    threshold: { op: "<", value: 200 }
+    review_by: 2027-05-16
+  - id: AS-5
+    statement: "Поток трансграничных платежей в ближнем регионе"
+    kind: measurable
+    source: metrics/payments_rps.json#/

@@ -1,0 +1,152 @@
+{
+  "model": {
+    "label": "looped-step1880-single-pass-k1",
+    "checkpoint": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001910",
+    "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+    "checkpoint_sha256_prefix": null,
+    "config": "/home/roman/axiom-looped/net/config-pretrain-199m-48k-looped.json",
+    "tokenizer": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+    "tokenizer_format": "sentencepiece",
+    "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "tokenizer_sha256_prefix": "03277bf1",
+    "single_pass": true
+  },
+  "metrics": {
+    "n_completed": 48,
+    "n_expected": 48,
+    "level_metrics": {
+      "json_parseable": {
+        "passed": 0,
+        "n": 48,
+        "rate": 0.0
+      },
+      "schema_valid": {
+        "passed": 0,
+        "n": 48,
+        "rate": 0.0
+      },
+      "semantic_l1": {
+        "passed": 0,
+        "n": 48,
+        "rate": 0.0
+      },
+      "executed_l2": {
+        "status": "NOT_MEASURED",
+        "passed": 0,
+        "failed": 0,
+        "measured": 0,
+        "not_measured": 48,
+        "n": 48,
+        "rate": null,
+        "coverage_rate": 0.0
+      }
+    },
+    "generated_tokens": 15360,
+    "generation_cap_hits": 48,
+    "wall_s": 370.294893,
+    "by_type": {
+      "route": {
+        "n": 16,
+        "level_metrics": {
+          "json_parseable": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "schema_valid": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "semantic_l1": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": 0,
+            "failed": 0,
+            "measured": 0,
+            "not_measured": 16,
+            "n": 16,
+            "rate": null,
+            "coverage_rate": 0.0
+          }
+        },
+        "generation_cap_hits": 16
+      },
+      "findings": {
+        "n": 16,
+        "level_metrics": {
+          "json_parseable": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "schema_valid": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "semantic_l1": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": 0,
+            "failed": 0,
+            "measured": 0,
+            "not_measured": 16,
+            "n": 16,
+            "rate": null,
+            "coverage_rate": 0.0
+          }
+        },
+        "generation_cap_hits": 16
+      },
+      "contracts": {
+        "n": 16,
+        "level_metrics": {
+          "json_parseable": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "schema_valid": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "semantic_l1": {
+            "passed": 0,
+            "n": 16,
+            "rate": 0.0
+          },
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": 0,
+            "failed": 0,
+            "measured": 0,
+            "not_measured": 16,
+            "n": 16,
+            "rate": null,
+            "coverage_rate": 0.0
+          }
+        },
+        "generation_cap_hits": 16
+      }
+    },
+    "json_parseable": 0,
+    "json_parseable_rate": 0.0,
+    "schema_valid": 0,
+    "schema_valid_rate": 0.0,
+    "semantic_l1": 0,
+    "semantic_l1_rate": 0.0
+  },
+  "started_at": "2026-12-21T14:08:58.659446+00:00",
+  "finished_at": "2026-12-21T14:15:09.287235+00:00",
+  "pending_ids": []
+}

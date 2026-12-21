@@ -1,0 +1,10 @@
+[
+  {
+    "file": "model/NFR-V6-PAYMENT-JOURNAL.yaml",
+    "line": 6,
+    "quote": "  rpo_seconds:\n  rto_seconds: 120",
+    "severity": "error",
+    "finding_id": "F-71f78cf874e2",
+    "ru_comment": "Задай числовой rpo_seconds и приложи измерение лага реплики на нагрузочном прогоне."
+  }
+]

@@ -1,0 +1,54 @@
+Инструмент adr_registry вернул:
+{
+  "error_count": 0,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "docs/adr/ADR-1142-sepa-recall.md",
+      "line": 1,
+      "message": "в ADR-1142 не указан статус жизненного цикла решения",
+      "rule": "missing_status",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк)
+  1→# ADR-1142. Двухшаговая отмена SEPA-перевода
+  2→
+3→
+4→
+5→
+6→
+7→
+8→
+9→
+10→
+11→
+12→
+13→
+14→
+15→
+16→
+17→
+18→
+19→
+20→
+21→
+22→
+23→
+24→
+25→
+26→
+27→
+28→
+29→
+30→
+31→
+32→## Decision
+33→
+34→1. **Decision Room.** `docs/adr/ADR-1142-sepa-recall.md` — единственный объект,
+35→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→→

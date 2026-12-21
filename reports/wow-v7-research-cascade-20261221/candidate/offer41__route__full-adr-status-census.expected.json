@@ -1,0 +1,8 @@
+{
+  "name": "adr_registry",
+  "arguments": {
+    "path": "offer41-v6-fresh/full-adr-status-census",
+    "active_only": false,
+    "strict": false
+  }
+}

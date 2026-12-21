@@ -1,0 +1,15 @@
+Инструмент nfr_check вернул:
+  [FAIL] fitness * — Правил: 7, нарушений: 0 (error: 0, warn: 0); content-покрытие (сумма по правилам): выбрано 5, прочитано 5, пустых glob 0; реестр: 7 правил (error: 7), отпечаток 9f8c1120 — файл: .arch-handoff/CONSTRAINTS.yaml
+  [PASS] delta_guard * — изменённых файлов: 8, защищённых среди них: 0
+  [PASS] control_plane — контрольная плоскость соответствует пинам MANIFEST (7 файлов)
+  [PASS] spine_lint * — находок: 0 (error: 0)
+  [PASS] trace_check * — сущностей: 8, звеньев: 8, error: 0
+  [PASS] model_validate * — сущностей: 8, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+  [PASS] nfr * — проверок: 2, находок: 0 (error: 0)
+ 

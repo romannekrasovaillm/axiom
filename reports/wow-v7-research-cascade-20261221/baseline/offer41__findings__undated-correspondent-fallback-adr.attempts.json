@@ -1,0 +1,28 @@
+[
+  {
+    "k": 1,
+    "raw_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__undated-correspondent-fallback-adr.k1.raw.txt",
+    "generated_tokens": 320,
+    "generation_cap_hit": true,
+    "wall_s": 8.405819,
+    "selection": {
+      "k": 1,
+      "score": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        -1,
+        -1045
+      ],
+      "stop_good": false,
+      "repetition_loop": false,
+      "grounding_ok": true,
+      "non_null_route": false
+    },
+    "json_parseable": false,
+    "schema_valid": false,
+    "semantic_l1": false
+  }
+]

@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- spine_lint(path:string); обязательные: path
+- fitness_check(constraints:string, no_exec:boolean, path:string); обязательные: path
+- trace_check(path:string); обязательные: path
+- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Проверь конкретный файл offer41-v6-fresh/payment-spine-referential-gate/ARCHITECTURE-SPINE.md на дубли AD-id, пустые правила и непиннутые ссылки; весь репозиторий fitness-гейтом не обходи.

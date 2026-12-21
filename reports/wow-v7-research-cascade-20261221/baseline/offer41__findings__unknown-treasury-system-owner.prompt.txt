@@ -1,0 +1,28 @@
+Инструмент trace_check вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "model/SYS-V6-LIQUIDITY-HUB.yaml",
+      "line": 4,
+      "message": "система ликвидности ссылается на незарегистрированного владельца",
+      "rule": "dangling_owner_ref",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→id: SYS-V6-LIQUIDITY-HUB
+   2→name: Концентратор внутридневной ликвидности offer41
+   3→status: active
+   4→owner: OWNER-V6-TREASURY-NOT-DECLARED
+   5→capabilities:
+   6→  - CAP-V6-INTRADAY-BUFFER
+   7→criticality: high
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

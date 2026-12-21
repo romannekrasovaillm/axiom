@@ -1,0 +1,22 @@
+Инструмент nfr_check вернул:
+  {
+  "kind": "cli_call",
+  "message": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '
+  "command_call": "cli_call: неизвестный вызов: '

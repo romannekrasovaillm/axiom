@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 6,
+    "quote": "- Rule:\n- [ADOPTED]\n\n## AD-1121. Отдельные ключи по доменам токенов",
+    "severity": "error",
+    "finding_id": "F-b73dbf11d41d",
+    "ru_comment": "Добавь проверяемое правило, которое падает при наличии PAN в ответах справочного API."
+  }
+]

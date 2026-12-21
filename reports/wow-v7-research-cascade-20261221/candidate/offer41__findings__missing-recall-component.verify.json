@@ -1,0 +1,86 @@
+{
+  "task_id": "offer41/findings/missing-recall-component",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "looped-step1880-elastic-k1-k2-k4",
+  "started_at": "2026-12-21T14:25:42.458655+00:00",
+  "finished_at": "2026-12-21T14:26:12.985644+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "5e9ab86d02aecbacd8b22d3783110265a23e8624cdf2730817151e235b52bce0",
+  "prompt_tokens": 288,
+  "generated_tokens": 960,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 30.520103,
+  "selected_k": 4,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__missing-recall-component.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 6.258957
+    },
+    {
+      "k": 2,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 9.539077
+    },
+    {
+      "k": 4,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 14.722069
+    }
+  ],
+  "prompt_sha256": "c04891396da776075523fa8ab4a105909c3027fb10ea653934b605b63f719bbe",
+  "raw_sha256": "2bbe4748338ac5bd984c70a8a9235b20ee57c6e6c170815532efa07b26986850",
+  "expected_sha256": "d0567bfa8dde2b4779a0a077de02a57a3fa2544b0771f042a320526e687ba349",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__missing-recall-component.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__missing-recall-component.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/candidate/offer41__findings__missing-recall-component.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

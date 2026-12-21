@@ -1,0 +1,7 @@
+{
+  "name": "nfr_check",
+  "arguments": {
+    "path": "offer41-v6-fresh/release-measurement-evidence",
+    "kind": "runs"
+  }
+}

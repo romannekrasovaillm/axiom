@@ -1,0 +1,70 @@
+{
+  "task_id": "offer41/findings/unbound-sanction-decision",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "looped-step1880-single-pass-k1",
+  "started_at": "2026-12-21T14:11:05.875708+00:00",
+  "finished_at": "2026-12-21T14:11:14.355742+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "0e6eba6e3c532003d8003663d241a8269d0e19a9bcc3458cd344fd2f07a6200f",
+  "prompt_tokens": 346,
+  "generated_tokens": 320,
+  "selected_generated_tokens": 320,
+  "generation_cap_hit": true,
+  "selected_generation_cap_hit": true,
+  "wall_s": 8.475981,
+  "selected_k": 1,
+  "attempts_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__unbound-sanction-decision.attempts.json",
+  "depth_trace": [
+    {
+      "k": 1,
+      "stop_good": false,
+      "json_parseable": false,
+      "schema_valid": false,
+      "semantic_l1": false,
+      "wall_s": 8.475981
+    }
+  ],
+  "prompt_sha256": "276ab1788bafab7ead82a62b9a7008c74a9f4eddfcadd13be2819c537e493ca7",
+  "raw_sha256": "7ac7300912da642afb9361e21b749066be9338f04dc47ff2f9bbef91621b8cf1",
+  "expected_sha256": "42bad7bae1bd032260144837adb95789e9ebf2407cab3e4ea213062f454dc5af",
+  "prompt_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__unbound-sanction-decision.prompt.txt",
+  "raw_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__unbound-sanction-decision.raw.txt",
+  "expected_file": "reports/wow-v7-research-cascade-20261221/baseline/offer41__findings__unbound-sanction-decision.expected.json",
+  "checkpoint_sha256": "828a90b68cd2ea8c7c7f0649c863466ee5136b6a9be9389d0492dee3cf80f416",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "/home/roman/gb10-shared/wow-v7-jev-slm/reports/wow-v7-research-cascade-20261221/jax_cache",
+    "elastic_depths": [
+      1,
+      2,
+      4
+    ]
+  }
+}

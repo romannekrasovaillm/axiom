@@ -1,0 +1,10 @@
+[
+  {
+    "file": "docs/adr/ADR-1142-sepa-recall.md",
+    "line": 1,
+    "quote": "# ADR-1142. Двухшаговая отмена SEPA-перевода\n\n- Date: 2026-12-21",
+    "severity": "warn",
+    "finding_id": "F-1d5a59d4d846",
+    "ru_comment": "Добавь явный Status: Proposed, Accepted или другой допустимый статус."
+  }
+]

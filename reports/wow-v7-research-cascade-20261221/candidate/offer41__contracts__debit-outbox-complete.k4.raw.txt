@@ -1,0 +1,87 @@
+Прочитай решение и верни контракт.
+
+## Решение
+
+**Решение и верни контракт.**
+
+1. **Верифицирую операцию.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и верни контракт.**
+
+```json
+{status: complete|partial|blocked,
+```
+
+## Решение
+
+**Решение и вер

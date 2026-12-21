@@ -14,11 +14,11 @@
     "watchdog": {
       "enabled": true,
       "interval_secs": 120,
-      "last_run_unix": 1797867118
+      "last_run_unix": 1797867238
     }
   },
   "seen": {
-    "watchdog/board_wait": 1797867118
+    "watchdog/board_wait": 1797867238
   },
-  "updated_at": 1797867118
+  "updated_at": 1797867238
 }

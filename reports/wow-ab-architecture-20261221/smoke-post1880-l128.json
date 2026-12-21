@@ -1,0 +1,50 @@
+{
+ "checkpoint": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001880",
+ "config": "/home/roman/axiom-r5/docs/looped-leg-config-from-spark.json",
+ "param_count": 199464819,
+ "vocab_size": 48000,
+ "loop_partition": [
+  2,
+  4,
+  2
+ ],
+ "data": {
+  "path": "/tmp/eval-slice.bin",
+  "sha256": "13ff1619d60bf0a9651b976d852edd1a6eb48a71c4777a5581584f0203e36050",
+  "tokens": 40960,
+  "record_len": 8192
+ },
+ "n_seqs": 1,
+ "seq_len": 128,
+ "pred_tokens_per_seq": 127,
+ "ce": {
+  "1": 1.5999243259429932,
+  "2": 1.6243067979812622,
+  "4": 1.7605774402618408
+ },
+ "delta_vs_k1": {
+  "2": 0.024382472038269043,
+  "4": 0.16065311431884766
+ },
+ "per_seq": [
+  {
+   "record": 0,
+   "offset": 0,
+   "ce_k1": 1.599924,
+   "sec_k1": 11.7,
+   "ce_k2": 1.624307,
+   "sec_k2": 7.7,
+   "ce_k4": 1.760577,
+   "sec_k4": 13.2
+  }
+ ],
+ "sec_per_k": {
+  "1": 11.7,
+  "2": 7.74,
+  "4": 13.22
+ },
+ "load_seconds": 14.2,
+ "device": "cpu",
+ "compute_dtype_env": "fp32 (unset)",
+ "elapsed_s": 46.9
+}

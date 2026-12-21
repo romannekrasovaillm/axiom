@@ -1,0 +1,137 @@
+{
+  "schema": "axiom.wow_ab_architecture/v1",
+  "date": "2026-12-21",
+  "status": "COMPLETED_WITH_GAPS",
+  "scope": "Существующие A/B + завершённый CPU-прогон post1880; обучение владельца не останавливалось и не изменялось.",
+  "code": {
+    "path": "/home/roman/axiom-r5",
+    "branch": "feat/looped-r5",
+    "commit_prefix": "563c5879",
+    "eval_script": "/home/roman/axiom-r5/tools/eval_looped_k.py",
+    "config": "/home/roman/axiom-r5/docs/looped-leg-config-from-spark.json",
+    "config_sha256_prefix": "7f606ae2",
+    "parameters": 199464819,
+    "loop_partition": [2, 4, 2],
+    "device": "cpu",
+    "compute_dtype": "fp32"
+  },
+  "checkpoints": {
+    "pre_loop_1730": {
+      "path": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-cpt/checkpoints/step-00001730",
+      "step": 1730,
+      "tree_hash_prefix": "98f38c4d",
+      "role": "honest pre-loop baseline",
+      "identity_note": "Тот же tree_hash у /tmp/ckpt-1730 и archspine-axiom-test/release/ckpt-1730-cpu, использованных старыми отчётами."
+    },
+    "post_loop_1880": {
+      "path": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001880",
+      "step": 1880,
+      "tree_hash_prefix": "795f4965",
+      "role": "intermediate checkpoint after 150 looped-training steps",
+      "read_only": true,
+      "note": "Чекпойнт был завершён и стабилен; активное обучение продолжалось дальше."
+    },
+    "r5_A_Aplus_B": {
+      "status": "ABSENT",
+      "evidence": "/home/roman/gb10-shared/runs/axiom-looped-r5/watcher.log:1",
+      "note": "Watcher ждал keep/step-00001900; обученных ролевых A/A+/B чекпойнтов и их оценки нет."
+    }
+  },
+  "dataset": {
+    "path": "/tmp/eval-slice.bin",
+    "sha256_prefix": "13ff1619",
+    "format": "raw little-endian uint32 token ids",
+    "tokens": 40960,
+    "records": 5,
+    "record_len": 8192,
+    "streams": ["D", "R", "K", "S", "J"],
+    "window_selection": "Непересекающиеся окна round-robin по пяти записям; внутри одного прогона все k видят одинаковые окна и targets.",
+    "leak_check": "/home/roman/archspine-axiom-test/leak_1730.json",
+    "ngram12_overlap_by_stream": {"D": 0.9797917942, "R": 0.9919256178, "K": 0.9959642901, "S": 0.9784419402, "J": 0.9893538913},
+    "valid_use": "Только относительный regression/negative control; это НЕ независимый holdout и не доказательство обобщения."
+  },
+  "arms": [
+    {"id": "pre1730_plain_k1", "kind": "baseline", "checkpoint": "pre_loop_1730", "loops": 1, "seq_len": 1024, "n_seqs": 32, "source": "existing"},
+    {"id": "pre1730_looped_k2", "kind": "axiom_looped", "checkpoint": "pre_loop_1730", "loops": 2, "seq_len": 1024, "n_seqs": 32, "source": "existing"},
+    {"id": "pre1730_looped_k4", "kind": "axiom_looped", "checkpoint": "pre_loop_1730", "loops": 4, "seq_len": 1024, "n_seqs": 32, "source": "existing"},
+    {"id": "post1880_plain_k1", "kind": "baseline", "checkpoint": "post_loop_1880", "loops": 1, "seq_len": 128, "n_seqs": 32, "source": "executed_cpu"},
+    {"id": "post1880_looped_k2", "kind": "axiom_looped", "checkpoint": "post_loop_1880", "loops": 2, "seq_len": 128, "n_seqs": 32, "source": "executed_cpu"},
+    {"id": "post1880_looped_k4", "kind": "axiom_looped", "checkpoint": "post_loop_1880", "loops": 4, "seq_len": 128, "n_seqs": 32, "source": "executed_cpu"},
+    {"id": "recall_and_cross_loop_attnres", "kind": "planned_only", "status": "NOT_MEASURED", "reason": "Нет обученных A/A+/B и результатов; опции в коде не равны A/B-доказательству."},
+    {"id": "ngpt", "kind": "planned_only", "status": "NOT_MEASURED", "reason": "Нет nGPT-чекпойнта/A/B; plain checkpoint не содержит дополнительных nGPT-параметров."}
+  ],
+  "metrics": {
+    "post1880_l128_n32": {
+      "ce_unweighted_window_mean": {"k1": 3.1655611563, "k2": 3.1513675265, "k4": 3.2367568593},
+      "delta_ce_vs_same_checkpoint_k1": {"k2": -0.0141936298, "k4": 0.0711957030},
+      "paired_window_statistics": {
+        "k2_minus_k1": {"mean": -0.0141935, "ci95_bootstrap": [-0.0292464781, 0.0005181328], "share_positive": 0.40625, "reading": "небольшое снижение CE, но 95% CI включает ноль"},
+        "k4_minus_k1": {"mean": 0.0711958125, "ci95_bootstrap": [0.0450102547, 0.0982553883], "share_positive": 0.8125, "reading": "значимое в этом наборе ухудшение CE"}
+      },
+      "seconds_per_window_reported": {"k1": 5.4, "k2": 7.87, "k4": 13.04},
+      "warm_seconds_per_window_excluding_first": {"k1_mean": 5.2096774, "k2_mean": 7.8709677, "k4_mean": 13.0258065, "k2_over_k1": 1.51044, "k4_over_k1": 2.50051},
+      "elapsed_s_internal": 852.6,
+      "wall_time_s": 861.33,
+      "process_max_rss_kib": 9097480,
+      "determinism": {"repeat_process": "smoke-post1880-l128 vs main, first identical window", "ce_equal_at_reported_6dp": true, "values": {"k1": 1.599924, "k2": 1.624307, "k4": 1.760577}}
+    },
+    "pre1730_l1024_n32": {
+      "ce_unweighted_window_mean": {"k1": 2.5776118562, "k2": 2.6081164153, "k4": 2.7436540760},
+      "delta_ce_vs_same_checkpoint_k1": {"k2": 0.0305045592, "k4": 0.1660422198},
+      "paired_window_statistics": {
+        "k2_minus_k1": {"mean": 0.0305045, "ci95_bootstrap_existing": [0.0215946047, 0.0402794867], "share_positive": 0.9375},
+        "k4_minus_k1": {"mean": 0.16604225, "ci95_bootstrap_existing": [0.1332196594, 0.2016932281], "share_positive": 1.0}
+      },
+      "seconds_per_window_reported": {"k1": 45.91, "k2": 68.52, "k4": 109.43},
+      "elapsed_s": 7194.0,
+      "determinism": {"comparison": "первые 8 окон совпали с независимым отчётом n=8 для k1/k2/k4 на 6 decimal places", "all_24_values_equal": true}
+    },
+    "cost_memory_gb10_training_existing": {
+      "source": "/home/roman/axiom-r5/reports/looped-loadtest-gb10.json",
+      "seq_len": 8192,
+      "micro_batch": 1,
+      "k1": {"steps": 10, "sec_per_step": 25.0950269, "peak_bytes_in_use": 8537354240, "rss_hwm_bytes": 4700278784},
+      "k4": {"steps": 50, "sec_per_step": 31.4416541, "peak_bytes_in_use": 8604624640, "rss_hwm_bytes": 3599085568},
+      "k4_over_k1_peak": 1.007875,
+      "k4_over_k1_step_time": 1.252898,
+      "meaning": "TBPTL-1: память почти плоская, время растёт; random tokens, не quality и не CPU inference."
+    },
+    "role_quality": {"status": "NOT_MEASURED", "r5_mirror_planned_pairs": 1024, "reason": "R5 watcher не запускал A/A+/B; существующие SFT-числа не являются looped A/B."},
+    "long_context": {"status": "PARTIAL", "measured": "pre-loop k sweep на 1024 tokens + training memory на 8192", "not_measured": "post1880/Recall/nGPT quality на 1024/8192, retrieval accuracy и degradation-vs-length"},
+    "architecture_coverage": {"standard_attnres_blocks": 2, "standard_attnres_isolated": false, "recall_alpha": 0.0, "cross_loop_attnres": false, "ngpt_enabled": false}
+  },
+  "commands": [
+    "EXECUTED: /usr/bin/time -v env JAX_PLATFORMS=cpu NET_JAX_BACKEND=cpu XLA_PYTHON_CLIENT_PREALLOCATE=false /home/roman/venv-axiom-0112cpu-py312/bin/python /home/roman/axiom-r5/tools/eval_looped_k.py --checkpoint /home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001880 --config /home/roman/axiom-r5/docs/looped-leg-config-from-spark.json --data /tmp/eval-slice.bin --loops 1,2,4 --seqs 1 --seq-len 128 --out /home/roman/jev-slm/reports/wow-ab-architecture-20261221/smoke-post1880-l128.json",
+    "EXECUTED: /usr/bin/time -v env JAX_PLATFORMS=cpu NET_JAX_BACKEND=cpu XLA_PYTHON_CLIENT_PREALLOCATE=false /home/roman/venv-axiom-0112cpu-py312/bin/python /home/roman/axiom-r5/tools/eval_looped_k.py --checkpoint /home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001880 --config /home/roman/axiom-r5/docs/looped-leg-config-from-spark.json --data /tmp/eval-slice.bin --loops 1,2,4 --seqs 32 --seq-len 128 --out /home/roman/jev-slm/reports/wow-ab-architecture-20261221/post1880-plain-l128-n32.json",
+    "EXISTING REPRODUCTION: cd /home/roman/axiom-r5 && NET_JAX_BACKEND=cpu python tools/eval_looped_k.py --checkpoint /tmp/ckpt-1730 --data /tmp/eval-slice.bin --loops 1,2,4 --seqs 8 --seq-len 1024 --out reports/looped-k-baseline-1730.json"
+  ],
+  "evidence": [
+    {"path": "/home/roman/jev-slm/reports/wow-ab-architecture-20261221/post1880-plain-l128-n32.json", "what": "новый завершённый paired CPU A/B, 32 окон"},
+    {"path": "/home/roman/jev-slm/reports/wow-ab-architecture-20261221/post1880-plain-l128-n32.log", "what": "stdout + /usr/bin/time RSS/wall"},
+    {"path": "/home/roman/jev-slm/reports/wow-ab-architecture-20261221/smoke-post1880-l128.json", "what": "повтор первого окна для determinism"},
+    {"path": "/home/roman/archspine-axiom-test/ci_eval_1730.json", "what": "pre-loop A/B, 32x1024"},
+    {"path": "/home/roman/archspine-axiom-test/ci95_1730.json", "what": "pre-loop paired CI"},
+    {"path": "/home/roman/axiom-r5/reports/looped-k-baseline-1730.json", "what": "pre-loop independent n=8 + wall time"},
+    {"path": "/home/roman/axiom-r5/reports/looped-loadtest-gb10.json", "what": "стоимость/память training k1/k4"},
+    {"path": "/home/roman/axiom-r5/net/config.py:152-178", "what": "семантика Recall/cross-loop AttnRes"},
+    {"path": "/home/roman/axiom-r5/net/config.py:206-230", "what": "nGPT требует отдельные параметры"},
+    {"path": "/home/roman/gb10-shared/runs/axiom-looped-r5/watcher.log:1", "what": "ролевой A/B ещё только ожидал step1900"}
+  ],
+  "limitations": [
+    "Eval slice утекает в pretrain (12-gram overlap 0.978–0.996): нельзя заявлять holdout/generalization или production quality.",
+    "Post1880 замерен только на 32 коротких окнах по 128 tokens; pre1730 существующий замер — 1024 tokens. Между checkpointами НЕЛЬЗЯ вычитать CE и приписывать разницу looped-обучению.",
+    "32 окна принадлежат пяти исходным записям, поэтому window-bootstrap не является независимым document-level CI и может быть оптимистичен.",
+    "Teacher-forced full forward, не free-running generation, не ролевая точность и не serving decode/p99/TTFT.",
+    "Latency k шла последовательно без randomized interleave; warm-метрика лишь исключает первое окно. CPU timings сравнимы только внутри одного прогона.",
+    "RSS — весь процесс с параметрами/JAX/JIT и накопленными компиляциями, не изолированная память каждого arm; per-arm CPU memory не измерена.",
+    "Recall, cross-loop AttnRes и nGPT не оценены; standard AttnRes присутствует во всех измеренных arms и не изолирован. Нет trained A/A+/B и нет nGPT weights.",
+    "Post1880 — промежуточный снимок активной ноги, не финальный 1900/2100/2300. По требованию дедлайна новые вычисления после завершённого main run не запускались."
+  ],
+  "recommendations": [
+    "Не включать k=4 как winning/default serving: на post1880 CE хуже +0.0712 [0.0450;0.0983], warm cost 2.50x; k=2 пока только неопределённый кандидат (CI включает 0).",
+    "Следующий gate: matched pre/post на одном clean frozen document-held-out наборе, lengths 128/1024, те же окна и код; затем R5 A/A+/B с Recall и cross-loop AttnRes раздельно и nGPT только с собственным обученным чекпойнтом.",
+    "Для сильного вывода нужны per-document paired CI, generation/oracle role accuracy, randomized interleaved latency и отдельный процесс на arm для памяти."
+  ],
+  "conclusion": "Winning/wow-эффект НЕ доказан. Честный same-checkpoint baseline показывает: после 150 looped-шагов k=2 на 128-token slice даёт лишь -0.0142 CE с CI через ноль, а k=4 достоверно хуже +0.0712 CE и примерно 2.50x дороже по warm wall-time. До looped-обучения k=2/k=4 на 1024-token slice значимо вредили. Качество ролей, post-loop long context, Recall/cross-loop AttnRes и nGPT остаются неизмеренными.",
+  "fitness_check": {"command": "fitness_check --no-exec", "status": "PASS", "rules": 54, "violations": 0, "content_selected": 291, "content_read": 291, "note": "PASS механического быстрого контроля; содержательный вывод остаётся auditor_draft/self-graded."}
+}

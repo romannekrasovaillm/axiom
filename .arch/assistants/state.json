@@ -4,21 +4,21 @@
     "navigator": {
       "enabled": true,
       "interval_secs": 600,
-      "last_run_unix": 1797863878
+      "last_run_unix": 1797864478
     },
     "optimizer": {
       "enabled": true,
       "interval_secs": 600,
-      "last_run_unix": 1797863878
+      "last_run_unix": 1797864478
     },
     "watchdog": {
       "enabled": true,
       "interval_secs": 120,
-      "last_run_unix": 1797864118
+      "last_run_unix": 1797864478
     }
   },
   "seen": {
-    "watchdog/board_wait": 1797864118
+    "watchdog/board_wait": 1797864478
   },
-  "updated_at": 1797864118
+  "updated_at": 1797864478
 }

@@ -1,0 +1,85 @@
+{
+  "schema": "axiom-boundary-norm-probe/1",
+  "checkpoint": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001840",
+  "config": "docs/looped-leg-config-from-spark.json",
+  "loops": 4,
+  "seqs": 2,
+  "seq_len": 256,
+  "norm": "l2 per position, mean over positions and windows (fp32)",
+  "ratio_overall_mean": 3.061009758069039,
+  "ratio_per_pass": [
+    {
+      "k": 1,
+      "pass": 1,
+      "s_norm_mean": 96.0252456665039,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 2.9108778446098187
+    },
+    {
+      "k": 2,
+      "pass": 1,
+      "s_norm_mean": 96.0252456665039,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 2.9108778446098187
+    },
+    {
+      "k": 2,
+      "pass": 2,
+      "s_norm_mean": 103.9630126953125,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.151500714350554
+    },
+    {
+      "k": 3,
+      "pass": 1,
+      "s_norm_mean": 96.0252456665039,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 2.9108778446098187
+    },
+    {
+      "k": 3,
+      "pass": 2,
+      "s_norm_mean": 103.9630126953125,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.151500714350554
+    },
+    {
+      "k": 3,
+      "pass": 3,
+      "s_norm_mean": 104.55828857421875,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.16954571236448
+    },
+    {
+      "k": 4,
+      "pass": 1,
+      "s_norm_mean": 96.0252456665039,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 2.9108778446098187
+    },
+    {
+      "k": 4,
+      "pass": 2,
+      "s_norm_mean": 103.9630126953125,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.151500714350554
+    },
+    {
+      "k": 4,
+      "pass": 3,
+      "s_norm_mean": 104.55828857421875,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.16954571236448
+    },
+    {
+      "k": 4,
+      "pass": 4,
+      "s_norm_mean": 104.6719970703125,
+      "x_norm_mean": 32.9884147644043,
+      "ratio": 3.1729926344704933
+    }
+  ],
+  "load_seconds": 10.96,
+  "total_seconds": 103.75,
+  "captured_at": "2026-12-21T06:13:12Z"
+}

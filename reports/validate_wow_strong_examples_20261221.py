@@ -140,7 +140,30 @@ def build():
 def validate(path):
     tasks, generated, _ = load_sources()
     records = [json.loads(line) for line in path.open(encoding="utf-8") if line.strip()]
-    assert len(records) >= 3
+    expected_keys = {
+        (example_id, tasks[index]["id"], index)
+        for index, example_id, _subtype, _utility in SPECS
+    }
+    actual_keys = [
+        (
+            record["example_id"],
+            record["provenance"]["task_id"],
+            record["provenance"]["row_index"],
+        )
+        for record in records
+    ]
+    # Набор является доказательным артефактом: усечение, дубли и подмена
+    # примеров должны отклоняться до оценки отдельных строк.
+    assert len(records) == len(SPECS), (
+        f"expected exactly {len(SPECS)} examples, got {len(records)}"
+    )
+    assert len(set(actual_keys)) == len(actual_keys), (
+        "duplicate examples: (example_id, task_id, row_index) must be unique"
+    )
+    assert set(actual_keys) == expected_keys, (
+        f"example set mismatch: missing={sorted(expected_keys - set(actual_keys))}, "
+        f"unexpected={sorted(set(actual_keys) - expected_keys)}"
+    )
     sys.path.insert(0, str(ROOT / "evals/archspine-sim/v1"))
     for record in records:
         index = record["provenance"]["row_index"]

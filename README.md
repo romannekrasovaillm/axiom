@@ -21,6 +21,37 @@
 - Репозиторий содержит **решение до кода**: спеки, ADR, спайн-инварианты, конфиги, JSON-схемы, fitness-правила. Исполняемый код пишет кодовый харнесс по пакету `.arch-handoff/TASK.md` (walking skeleton).
 - Человеческое решение A3: пакет выбора (choice / rationale / constraints / rejected / expiry) — в §«Гейты» ниже.
 
+## Актуальное состояние (2026-12-21)
+
+Подробная сводка: [`docs/STATUS-2026-12-21.ru.md`](docs/STATUS-2026-12-21.ru.md).
+
+- **Модель:** 199M research-контур — гибрид **KDA + MLA + AttnRes** с
+  looped-развёрткой `2+4+2` (4 общих core-слоя из 8). Встроен в
+  **правила + машинный verifier**: модель предлагает, политика и verifier
+  решают.
+- **Historical SFT:** `deep1665-soup3-1463-tokDS` — **129/131 = 98,47 %**
+  exact после снятия think-блока против внутреннего baseline `ax199-hard1-s1337`
+  **101/131 = 77,10 %**; raw exact 114/131 против 92/131; база до SFT 0/131
+  ([`reports/wow-role-eval-20261221.json`](reports/wow-role-eval-20261221.json)).
+- **Rule + model cascade:** model-only **0,9542** → hybrid v2 **0,9873**,
+  paired Δ +3,3 п.п. (95 % CI [+1,5; +5,1]), модель вызывается в 51/131 задаче
+  ([`training/results/hybrid_router_v2_soup3_3seed.md`](training/results/hybrid_router_v2_soup3_3seed.md)).
+- **Fresh source-disjoint v6 (48 задач):** json_parseable 37/48, schema_valid
+  35/48, **semantic L1 1/48** (единственный pass — abstain), executed L2
+  NOT_MEASURED ([`reports/wow-v6-fresh-eval-20261221.json`](reports/wow-v6-fresh-eval-20261221.json)).
+- **Fresh v7 elastic depth k=1→2→4 (looped step-00001910):** 0/48 по всем
+  уровням у обеих конфигураций при 3,00× токенов и 4,01× wall time —
+  честный negative control ([`reports/wow-v7-research-cascade-20261221.json`](reports/wow-v7-research-cascade-20261221.json)).
+- **Looping k>1 не улучшает качество:** на step1880 k=2 ΔCE −0,01419 (CI
+  включает 0), k=4 +0,07120 (хуже); цена — 1,51×/2,50× warm time
+  ([`reports/wow-ab-architecture-20261221.json`](reports/wow-ab-architecture-20261221.json)).
+- **Воспроизводимость:** 9/9 артефактов по SHA-256, validator strong-examples
+  6/6 PASS дважды, negative controls rc=1
+  ([`reports/wow-v4-repro-hardening.json`](reports/wow-v4-repro-hardening.json)).
+- **Frontier-исследование (GLM-5.4, Kimi):** `reports/frontier-glm54-research.md`,
+  `reports/frontier-kimi-research.md`, `reports/frontier-architecture-review.md`.
+  Adoption HOLD: нужна отдельная k=2 gated-update абляция с k=1 parity.
+
 ## Карта репозитория
 
 ```

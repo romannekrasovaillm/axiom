@@ -1,0 +1,53 @@
+{
+  "task_id": "offer41/findings/wildcard-bureau-chart-dependency",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:42:31.655074+00:00",
+  "finished_at": "2026-12-21T13:42:35.970004+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": false,
+  "schema_errors": [
+    "findings[0]: missing keys ['finding_id', 'severity']",
+    "findings[0].finding_id: expected F-<12 lowercase hex>",
+    "findings[0].severity: expected info|warn|error"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "12a85cb8fc48255f428a25b5b06c82cf0f5123fe51fbf409370a465fbb9c6205",
+  "prompt_tokens": 299,
+  "generated_tokens": 50,
+  "generation_cap_hit": false,
+  "wall_s": 4.312738,
+  "prompt_sha256": "c3fac15eb0c8a80237d54d4ea6375ff0dc532cab1d2239b22c4c854439282078",
+  "raw_sha256": "12a85cb8fc48255f428a25b5b06c82cf0f5123fe51fbf409370a465fbb9c6205",
+  "expected_sha256": "0d43a95d964822a4872277dbd35ac2e54a63f95034b56868c51a12a76fe71028",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

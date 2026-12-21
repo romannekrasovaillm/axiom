@@ -1,0 +1,15 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: offer41-fraud-feature-worker
+spec:
+  template:
+    spec:
+      containers:
+        - name: feature-worker
+          image: registry.bank.invalid/risk/fraud-feature-worker:current
+          env:
+            - name: FEATURE_SNAPSHOT
+              value: "hourly"
+            - name: KAFKA_CLIENT_ID
+              value: "fraud-features-v6"

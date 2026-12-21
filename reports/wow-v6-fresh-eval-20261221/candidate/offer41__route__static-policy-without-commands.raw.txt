@@ -1,0 +1,2 @@
+<think>Шаг 1. Инструмент — fitness_check; аргументы зависят от предыдущего результата: {"path":".","no_exec":true}.</think>
+{"name":"fitness_check","arguments":{"path":".","no_exec":true}}

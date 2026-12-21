@@ -1,0 +1,16 @@
+constraints:
+  - id: C-V6-COLLATERAL-010
+    name: collateral_inventory_present
+    type: file_exists
+    severity: high
+    path: model/CMP-V6-COLLATERAL-REGISTRY.yaml
+  - id: C-V6-COLLATERAL-011
+    name: recovery_runbook_present
+    type: file_exists
+    severity: high
+    path: docs/runbooks/collateral-recovery.md
+  - id: C-V6-COLLATERAL-012
+    name: no_placeholder_owner
+    type: must_not_contain
+    glob: model/CMP-V6-COLLATERAL-*.yaml
+    pattern: 'owner: TBD'

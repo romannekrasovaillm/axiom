@@ -1,0 +1,2 @@
+<think>Маркеры: допущения 1, вопросы 0, конфликты 1; блокировка нет. Статус: partial.</think>
+{"status":"partial","assumptions":["AS-1"],"open_questions":[],"conflicts_with_prior_decisions":["ADR-1216"]}

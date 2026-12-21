@@ -1,0 +1,75 @@
+{
+  "task_id": "offer41/contracts/mobile-pinning-partial",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:43:53.704358+00:00",
+  "finished_at": "2026-12-21T13:43:56.569437+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "contract_ids": {
+      "ok": false,
+      "source_available": true,
+      "allowed": {
+        "assumptions": [
+          "AS-321"
+        ],
+        "open_questions": [
+          "Q-321",
+          "Q-322"
+        ],
+        "conflicts_with_prior_decisions": []
+      },
+      "unknown": {
+        "assumptions": [
+          "AS-1"
+        ]
+      }
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": false,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": false,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": true,
+  "final_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057",
+  "prompt_tokens": 181,
+  "generated_tokens": 66,
+  "generation_cap_hit": false,
+  "wall_s": 2.863389,
+  "prompt_sha256": "a3825c57a7d9c94b63762e9f42cb7ee952a3b4d8c5be36a7b6a744269a9148f3",
+  "raw_sha256": "dcb0a5180ad5792141197e77c1007df85276eb4e59db5f727a2206b13a0f27f3",
+  "expected_sha256": "40ceec2c49b7845c398c7f2ee14070bfcd68aaa7b671d9f59aeb5f214ddeb4cb",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

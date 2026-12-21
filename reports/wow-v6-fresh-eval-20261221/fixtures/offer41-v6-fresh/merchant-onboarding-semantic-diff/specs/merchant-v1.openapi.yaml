@@ -1,0 +1,3 @@
+openapi: 3.0.3
+info: {title: Merchant onboarding v1, version: 1.4.0}
+paths: {}

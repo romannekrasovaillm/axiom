@@ -1,0 +1,68 @@
+{
+  "task_id": "offer41/findings/missing-recall-component",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:43:08.286184+00:00",
+  "finished_at": "2026-12-21T13:43:11.592415+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "quote_at_declared_line": {
+      "ok": false,
+      "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/missing-recall-component",
+      "rows": [
+        {
+          "index": 0,
+          "declared_line": 5,
+          "ok": false,
+          "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/missing-recall-component/ARCHITECTURE-SPINE.md'"
+        }
+      ]
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "ids": true,
+    "quotes": false,
+    "comments": true,
+    "severity": true,
+    "set": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "3b9603036a83e35a9e3688ed179513c96ffa39f2591162e6e6af50bcc1cc6c5a",
+  "prompt_tokens": 290,
+  "generated_tokens": 60,
+  "generation_cap_hit": false,
+  "wall_s": 3.304172,
+  "prompt_sha256": "c04891396da776075523fa8ab4a105909c3027fb10ea653934b605b63f719bbe",
+  "raw_sha256": "3b9603036a83e35a9e3688ed179513c96ffa39f2591162e6e6af50bcc1cc6c5a",
+  "expected_sha256": "d0567bfa8dde2b4779a0a077de02a57a3fa2544b0771f042a320526e687ba349",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

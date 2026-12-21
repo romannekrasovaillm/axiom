@@ -1,0 +1,7 @@
+id: SYS-V6-LIQUIDITY-HUB
+name: Концентратор внутридневной ликвидности offer41
+status: active
+owner: OWNER-V6-TREASURY-NOT-DECLARED
+capabilities:
+  - CAP-V6-INTRADAY-BUFFER
+criticality: high

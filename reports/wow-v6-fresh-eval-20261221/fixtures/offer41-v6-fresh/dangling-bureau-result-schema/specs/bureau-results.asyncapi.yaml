@@ -1,0 +1,19 @@
+asyncapi: 2.6.0
+info:
+  title: Offer41 bureau result stream
+  version: 6.0.0
+channels:
+  bureau.score.received:
+    publish:
+      message:
+        payload:
+          $ref: "#/components/schemas/BureauScoreV41"
+components:
+  schemas:
+    BureauScoreV6:
+      type: object
+      properties:
+        application_id:
+          type: string
+        score:
+          type: integer

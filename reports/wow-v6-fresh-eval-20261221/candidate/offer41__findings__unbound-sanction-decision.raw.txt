@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":4,"quote":"## AD-1110. Свой-- Prevents: \n- Rule: `test -f docs/adr------------------ Rule: \n- [ADOPTED]","severity":"error","finding_id":"F-f55144b83c8d","ru_comment":"lint: empty_field"}]

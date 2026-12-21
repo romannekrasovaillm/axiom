@@ -1,0 +1,51 @@
+{
+  "task_id": "offer41/contracts/analytics-retention-conflict",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:43:31.060864+00:00",
+  "finished_at": "2026-12-21T13:43:37.189420+00:00",
+  "json_parseable": false,
+  "json_error": "JSONDecodeError: Expecting ',' delimiter: line 1 column 204 (char 203)",
+  "schema_valid": false,
+  "schema_errors": [
+    "final JSON is not parseable"
+  ],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": null,
+  "original_sim_verify_error": "not run: schema_valid=false",
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": true,
+  "final_sha256": "40e6655a9bf792c2eb98b5c1b83849170d1edb4b43971fa41230f71a5196a647",
+  "prompt_tokens": 167,
+  "generated_tokens": 320,
+  "generation_cap_hit": true,
+  "wall_s": 6.126366,
+  "prompt_sha256": "89fede0f279ee61167e6eed45054e077f814f94298e3bf18c23f29cf5cfff05b",
+  "raw_sha256": "7430bffc1d183cbdfee1b629c4c0b4ff0fa1a8fd6f21cc34853064abf07474bc",
+  "expected_sha256": "22da865bf0e810a5b4f457f9cfe96b49454a2ab01a40fc68a601e56e30c6a907",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

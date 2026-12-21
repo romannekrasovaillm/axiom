@@ -1,0 +1,68 @@
+{
+  "task_id": "offer41/findings/wildcard-bureau-chart-dependency",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:42:20.934505+00:00",
+  "finished_at": "2026-12-21T13:42:24.388380+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "quote_at_declared_line": {
+      "ok": false,
+      "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/wildcard-bureau-chart-dependency",
+      "rows": [
+        {
+          "index": 0,
+          "declared_line": 7,
+          "ok": false,
+          "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/wildcard-bureau-chart-dependency/ARCHITECTURE-SPINE.md'"
+        }
+      ]
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "ids": true,
+    "quotes": false,
+    "comments": true,
+    "severity": true,
+    "set": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "d1e0982cac6a70796ce0c238861f8c13bcab1cf7960a8c33a54a8bdf2ba91545",
+  "prompt_tokens": 303,
+  "generated_tokens": 54,
+  "generation_cap_hit": false,
+  "wall_s": 3.451716,
+  "prompt_sha256": "c3fac15eb0c8a80237d54d4ea6375ff0dc532cab1d2239b22c4c854439282078",
+  "raw_sha256": "d1e0982cac6a70796ce0c238861f8c13bcab1cf7960a8c33a54a8bdf2ba91545",
+  "expected_sha256": "0d43a95d964822a4872277dbd35ac2e54a63f95034b56868c51a12a76fe71028",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

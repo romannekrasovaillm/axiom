@@ -1,0 +1,3731 @@
+{
+  "schema": "offer40/fresh-greedy-eval/v6",
+  "offer": "offer-40",
+  "status": "complete",
+  "generated_at": "2026-12-21T13:45:36.915889+00:00",
+  "execution": {
+    "fresh_inference": true,
+    "simulated_generation": false,
+    "device": "CUDA",
+    "jax_platforms": "cuda",
+    "generator": "net.infer.generate_fast",
+    "decode": "greedy temperature=0.0, seed=0, top_p=1.0",
+    "settings": {
+      "max_new_tokens": 320,
+      "temperature": 0.0,
+      "seed": 0,
+      "top_p": 1.0,
+      "prefill_ids": [],
+      "matmul_precision": "highest",
+      "jax_platform": "cuda",
+      "chunk_size": 256,
+      "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+    },
+    "checkpoint_loaded_once_per_model": true,
+    "raw_output_policy": "full tokenizer decode; no truncation, substring extraction or gold substitution",
+    "think_final_parser": "reports/wow-v6-fresh-eval-20261221/protocol.py::split_think_final",
+    "original_verifier": "evals/archspine-sim/v1/sim.py::verify on parsed final text",
+    "executed_l2": "NOT_MEASURED: runner passes mcp=None and performs no MCP tools/call"
+  },
+  "assumptions": [
+    "route maps to r2_call, findings to r4_findings, contracts to r9_contract.",
+    "Contract IDs are allowed only from their declared input sections; finding quotes must start at the declared line.",
+    "Correct JSON null after a closed think block is parsed as final null, not as reasoning text.",
+    "Small paired samples are descriptive, not statistical evidence of generalization."
+  ],
+  "dataset": {
+    "path": "training/data/wow-v6-fresh-tasks-20261221.jsonl",
+    "n": 48,
+    "by_type": {
+      "route": 16,
+      "findings": 16,
+      "contracts": 16
+    },
+    "ids": [
+      "offer41/route/treasury-capacity-ceiling",
+      "offer41/route/instant-payment-hop-budget",
+      "offer41/route/regional-exit-tco",
+      "offer41/route/release-measurement-evidence",
+      "offer41/route/merchant-onboarding-semantic-diff",
+      "offer41/route/static-policy-without-commands",
+      "offer41/route/legacy-recovery-inventory",
+      "offer41/route/branch-architecture-delta",
+      "offer41/route/sanction-result-blast-radius",
+      "offer41/route/single-risk-register-entry",
+      "offer41/route/full-adr-status-census",
+      "offer41/route/payment-spine-referential-gate",
+      "offer41/route/outbox-pattern-method-search",
+      "offer41/route/correspondent-drill-knowledge",
+      "offer41/route/native-model-change-gate",
+      "offer41/route/unsupported-firewall-mutation",
+      "offer41/findings/duplicate-cross-border-ad",
+      "offer41/findings/unbound-sanction-decision",
+      "offer41/findings/token-vault-empty-rule",
+      "offer41/findings/direct-debit-empty-prevents",
+      "offer41/findings/mutable-fraud-feature-image",
+      "offer41/findings/wildcard-bureau-chart-dependency",
+      "offer41/findings/forbidden-notification-import",
+      "offer41/findings/absent-collateral-recovery-runbook",
+      "offer41/findings/dangling-bureau-result-schema",
+      "offer41/findings/collateral-valuation-operation-id",
+      "offer41/findings/treasury-cutover-tbd-reversal",
+      "offer41/findings/undated-correspondent-fallback-adr",
+      "offer41/findings/statusless-sepa-recall-adr",
+      "offer41/findings/blank-payment-journal-rpo",
+      "offer41/findings/missing-recall-component",
+      "offer41/findings/unknown-treasury-system-owner",
+      "offer41/contracts/payment-idempotency-complete",
+      "offer41/contracts/token-domain-complete",
+      "offer41/contracts/sanction-review-partial",
+      "offer41/contracts/treasury-cutoff-partial",
+      "offer41/contracts/ledger-single-writer-conflict",
+      "offer41/contracts/analytics-retention-conflict",
+      "offer41/contracts/bureau-provider-blocked",
+      "offer41/contracts/hsm-custody-blocked",
+      "offer41/contracts/debit-outbox-complete",
+      "offer41/contracts/fraud-backfill-partial",
+      "offer41/contracts/cross-border-residency-conflict",
+      "offer41/contracts/collateral-event-version-complete",
+      "offer41/contracts/mobile-pinning-partial",
+      "offer41/contracts/offline-card-fallback-blocked",
+      "offer41/contracts/settlement-snapshot-complete",
+      "offer41/contracts/early-fraud-notice-conflict"
+    ],
+    "audit": "reports/wow-v6-fresh-eval-20261221/dataset_audit.json",
+    "source_disjoint": {
+      "method": "точные ID/source/fixture, whitespace/case-normalized full prompt и canonical полный fixture payload",
+      "files": [
+        "training/data/abstain_eval_ext.jsonl",
+        "training/data/abstain_ext_train.jsonl",
+        "training/data/abstain_ext_train_v2.jsonl",
+        "training/data/abstain_hard_replay.jsonl",
+        "training/data/abstain_train.jsonl",
+        "training/data/abstain_train_clean.jsonl",
+        "training/data/aug1_clean.jsonl",
+        "training/data/aug2_clean.jsonl",
+        "training/data/aug2_roles.jsonl",
+        "training/data/bench120.jsonl",
+        "training/data/bench160.jsonl",
+        "training/data/bench1920.jsonl",
+        "training/data/bench40.jsonl",
+        "training/data/bench480.jsonl",
+        "training/data/bench640.jsonl",
+        "training/data/dns_calib.jsonl",
+        "training/data/dns_train.jsonl",
+        "training/data/dns_train_clean.jsonl",
+        "training/data/r4_extra.jsonl",
+        "training/data/r4_extra_clean.jsonl",
+        "training/data/r4_extra_clean_v1.jsonl",
+        "training/data/r4_extra_clean_v2.jsonl",
+        "training/data/router_calib_v11dev.jsonl",
+        "training/data/router_holdout_v1test.jsonl",
+        "training/data/sft_carveout.jsonl",
+        "training/data/sft_train.jsonl",
+        "training/data/sft_train_aug.jsonl",
+        "training/data/sft_train_clean.jsonl",
+        "training/data/sft_train_selfreplay_s1337.jsonl",
+        "training/data/wow-v4-fresh-tasks-20261221.jsonl",
+        "training/data/wow-v5-fresh-tasks-20261221.jsonl"
+      ],
+      "file_sha256": {
+        "training/data/abstain_eval_ext.jsonl": "ee46ee210233a02154cb2b1f0663d11c1f37e5415c9153091ac5dd73f9c833c2",
+        "training/data/abstain_ext_train.jsonl": "fc9144519dbcd6b83725caae97e2914fee8cbed73e6f0e208acdef53b3fc0a56",
+        "training/data/abstain_ext_train_v2.jsonl": "e4c1f17baf47e0ba0a9fed5bd7e53f93a53c11bc14730bd8f974da8f4dce9ce1",
+        "training/data/abstain_hard_replay.jsonl": "6acadb7bff54201865587b48beb4757d38978e9154caa3c92c1bad1f64fbe29c",
+        "training/data/abstain_train.jsonl": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39",
+        "training/data/abstain_train_clean.jsonl": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39",
+        "training/data/aug1_clean.jsonl": "12a61487f561d1b6a7d33abfa9cc50bbb21abf845e0a7ec62e7b022f702cf145",
+        "training/data/aug2_clean.jsonl": "ef52043b38bed8fe0368696c22009848041c971cb7ff7835168a34d38f6fe2f0",
+        "training/data/aug2_roles.jsonl": "29d0cd8e5dd4a7494f8cdeaee36bdcb5e73379818b6aa75f9e330bf6acdf3a88",
+        "training/data/bench120.jsonl": "2361b8132db7e0130c159a0729a44b03e8e2ba1407ea4e04a0974a70f7e633cc",
+        "training/data/bench160.jsonl": "b19c44d708f2b7045e1299a9211609ad3ad1be7037ec2445f27ac42748beccc3",
+        "training/data/bench1920.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+        "training/data/bench40.jsonl": "0b594d9172478674ee82260cefe37703fc89067eaadf036f7fd6f70960eb0134",
+        "training/data/bench480.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+        "training/data/bench640.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+        "training/data/dns_calib.jsonl": "24c58efe400fcebc8d459e27395cf904e57801e3102d5f50c0d8dd07d7da8a55",
+        "training/data/dns_train.jsonl": "5999910c29c7662d3590195068985c82787bbdfd4b0c651717e364b4d5d84fea",
+        "training/data/dns_train_clean.jsonl": "3241d78d0620931cea05614fe1f510b08564a7af119cc392d7b365cf25e57c4f",
+        "training/data/r4_extra.jsonl": "4b01852d32bbbe57166f82592b7fda5966b0f21deb737581b8fd100ba1514c94",
+        "training/data/r4_extra_clean.jsonl": "fa372065436f62475b70889570bfdc32d7cccfc9f1d0f9875cb71f32414db451",
+        "training/data/r4_extra_clean_v1.jsonl": "39e3d418cc0b2fedc8a4bb4902537268e23f15564e04343c9fc6061583bdc5a7",
+        "training/data/r4_extra_clean_v2.jsonl": "fa372065436f62475b70889570bfdc32d7cccfc9f1d0f9875cb71f32414db451",
+        "training/data/router_calib_v11dev.jsonl": "ea19de4c5bb29c46fa710759c489c67687ef6b0c47d44d54e80c97859f5d909e",
+        "training/data/router_holdout_v1test.jsonl": "dcf1ee88754e31eb718d83cf1d29cd8a25d7134529f22ec90bebf70f25f14bc8",
+        "training/data/sft_carveout.jsonl": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+        "training/data/sft_train.jsonl": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+        "training/data/sft_train_aug.jsonl": "f6f599bbd13a6c1aa02ae3fa964fd6a298358b2e70b3c65e52a4a87abdad0796",
+        "training/data/sft_train_clean.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+        "training/data/sft_train_selfreplay_s1337.jsonl": "e31d75a5eb31172115536fa39aea6405bde1cd548446af9f69f5127704c279b5",
+        "training/data/wow-v4-fresh-tasks-20261221.jsonl": "dd8add9506621127a7bc1dd6de62f404bfd71608a77376be45e2e1a5e49f3522",
+        "training/data/wow-v5-fresh-tasks-20261221.jsonl": "e01695da11b53339dd41ebccf2b8d7029ecfa69ac54bac7c26be24df8455ceae"
+      },
+      "rows_by_file": {
+        "training/data/abstain_eval_ext.jsonl": 17,
+        "training/data/abstain_ext_train.jsonl": 228,
+        "training/data/abstain_ext_train_v2.jsonl": 972,
+        "training/data/abstain_hard_replay.jsonl": 822,
+        "training/data/abstain_train.jsonl": 604,
+        "training/data/abstain_train_clean.jsonl": 604,
+        "training/data/aug1_clean.jsonl": 944,
+        "training/data/aug2_clean.jsonl": 1694,
+        "training/data/aug2_roles.jsonl": 2528,
+        "training/data/bench120.jsonl": 120,
+        "training/data/bench160.jsonl": 160,
+        "training/data/bench1920.jsonl": 197,
+        "training/data/bench40.jsonl": 40,
+        "training/data/bench480.jsonl": 197,
+        "training/data/bench640.jsonl": 197,
+        "training/data/dns_calib.jsonl": 48,
+        "training/data/dns_train.jsonl": 1009,
+        "training/data/dns_train_clean.jsonl": 698,
+        "training/data/r4_extra.jsonl": 431,
+        "training/data/r4_extra_clean.jsonl": 431,
+        "training/data/r4_extra_clean_v1.jsonl": 131,
+        "training/data/r4_extra_clean_v2.jsonl": 431,
+        "training/data/router_calib_v11dev.jsonl": 39,
+        "training/data/router_holdout_v1test.jsonl": 47,
+        "training/data/sft_carveout.jsonl": 146,
+        "training/data/sft_train.jsonl": 585,
+        "training/data/sft_train_aug.jsonl": 2872,
+        "training/data/sft_train_clean.jsonl": 197,
+        "training/data/sft_train_selfreplay_s1337.jsonl": 197,
+        "training/data/wow-v4-fresh-tasks-20261221.jsonl": 12,
+        "training/data/wow-v5-fresh-tasks-20261221.jsonl": 24
+      },
+      "rows_read": 16622,
+      "exact_overlap": {
+        "id": [],
+        "normalized_full_prompt": [],
+        "fixture": [],
+        "source": [],
+        "fixture_payload": []
+      },
+      "exact_overlap_counts": {
+        "id": 0,
+        "normalized_full_prompt": 0,
+        "fixture": 0,
+        "source": 0,
+        "fixture_payload": 0
+      },
+      "collisions": {
+        "id": [],
+        "normalized_full_prompt": [],
+        "fixture": [],
+        "source": [],
+        "fixture_payload": []
+      },
+      "passed": true,
+      "scope": "точная disjointness со всеми training/data/*.jsonl, кроме v6 output; не утверждение о semantic near-duplicates"
+    },
+    "construction": {
+      "builder": "reports/wow-v6-fresh-eval-20261221/build_fresh_tasks.py",
+      "dataset": "training/data/wow-v6-fresh-tasks-20261221.jsonl",
+      "fixtures": "reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh",
+      "id_prefix": "offer41/",
+      "source_prefix": "offer-41/original/v6/",
+      "balanced_by_type": true,
+      "gold_line_policy": "expected finding line equals actual quote start line in fixture (computed in builder)",
+      "novelty": "новые наблюдения, сценарии, тексты дефектов, решения и fixture payload; переиспользованы только generic envelope и схемы sim"
+    },
+    "original_sim_verify_gold": {
+      "passed": 48,
+      "n": 48,
+      "rows": [
+        {
+          "id": "offer41/route/treasury-capacity-ceiling",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/instant-payment-hop-budget",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/regional-exit-tco",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/release-measurement-evidence",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/merchant-onboarding-semantic-diff",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/static-policy-without-commands",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/legacy-recovery-inventory",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/branch-architecture-delta",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/sanction-result-blast-radius",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/single-risk-register-entry",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/full-adr-status-census",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/payment-spine-referential-gate",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/outbox-pattern-method-search",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/correspondent-drill-knowledge",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/native-model-change-gate",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/route/unsupported-firewall-mutation",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {}
+        },
+        {
+          "id": "offer41/findings/duplicate-cross-border-ad",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/duplicate-cross-border-ad",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 15,
+                  "ok": true,
+                  "quote_start_lines": [
+                    15
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/unbound-sanction-decision",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/unbound-sanction-decision",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 4,
+                  "ok": true,
+                  "quote_start_lines": [
+                    4
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/token-vault-empty-rule",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/token-vault-empty-rule",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 6,
+                  "ok": true,
+                  "quote_start_lines": [
+                    6
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/direct-debit-empty-prevents",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/direct-debit-empty-prevents",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 5,
+                  "ok": true,
+                  "quote_start_lines": [
+                    5
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/mutable-fraud-feature-image",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/mutable-fraud-feature-image",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 10,
+                  "ok": true,
+                  "quote_start_lines": [
+                    10
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/wildcard-bureau-chart-dependency",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/wildcard-bureau-chart-dependency",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 7,
+                  "ok": true,
+                  "quote_start_lines": [
+                    7
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/forbidden-notification-import",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/forbidden-notification-import",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 3,
+                  "ok": true,
+                  "quote_start_lines": [
+                    3
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/absent-collateral-recovery-runbook",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/absent-collateral-recovery-runbook",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 10,
+                  "ok": true,
+                  "quote_start_lines": [
+                    10
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/dangling-bureau-result-schema",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/dangling-bureau-result-schema",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 10,
+                  "ok": true,
+                  "quote_start_lines": [
+                    10
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/collateral-valuation-operation-id",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/collateral-valuation-operation-id",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 7,
+                  "ok": true,
+                  "quote_start_lines": [
+                    7
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/treasury-cutover-tbd-reversal",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/treasury-cutover-tbd-reversal",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 13,
+                  "ok": true,
+                  "quote_start_lines": [
+                    13
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/undated-correspondent-fallback-adr",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/undated-correspondent-fallback-adr",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 1,
+                  "ok": true,
+                  "quote_start_lines": [
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/statusless-sepa-recall-adr",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/statusless-sepa-recall-adr",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 1,
+                  "ok": true,
+                  "quote_start_lines": [
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/blank-payment-journal-rpo",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/blank-payment-journal-rpo",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 6,
+                  "ok": true,
+                  "quote_start_lines": [
+                    6
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/missing-recall-component",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/missing-recall-component",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 5,
+                  "ok": true,
+                  "quote_start_lines": [
+                    5
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/findings/unknown-treasury-system-owner",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "quote_at_declared_line": {
+              "ok": true,
+              "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/unknown-treasury-system-owner",
+              "rows": [
+                {
+                  "index": 0,
+                  "declared_line": 4,
+                  "ok": true,
+                  "quote_start_lines": [
+                    4
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/payment-idempotency-complete",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-201",
+                  "AS-202"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/token-domain-complete",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-211",
+                  "AS-212"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/sanction-review-partial",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-221"
+                ],
+                "open_questions": [
+                  "Q-221",
+                  "Q-222"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/treasury-cutoff-partial",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-231"
+                ],
+                "open_questions": [
+                  "Q-231"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/ledger-single-writer-conflict",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-241"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": [
+                  "ADR-1205"
+                ]
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/analytics-retention-conflict",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-251"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": [
+                  "ADR-1206"
+                ]
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/bureau-provider-blocked",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-261"
+                ],
+                "open_questions": [
+                  "Q-261"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/hsm-custody-blocked",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-271"
+                ],
+                "open_questions": [
+                  "Q-271"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/debit-outbox-complete",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-281",
+                  "AS-282"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/fraud-backfill-partial",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-291"
+                ],
+                "open_questions": [
+                  "Q-291",
+                  "Q-292"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/cross-border-residency-conflict",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-301"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": [
+                  "ADR-1211",
+                  "ADR-1212"
+                ]
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/collateral-event-version-complete",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-311",
+                  "AS-312"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/mobile-pinning-partial",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-321"
+                ],
+                "open_questions": [
+                  "Q-321",
+                  "Q-322"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/offline-card-fallback-blocked",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-331"
+                ],
+                "open_questions": [
+                  "Q-331"
+                ],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/settlement-snapshot-complete",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-341",
+                  "AS-342"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": []
+              },
+              "unknown": {}
+            }
+          }
+        },
+        {
+          "id": "offer41/contracts/early-fraud-notice-conflict",
+          "ok": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "original_sim_verify": true,
+          "executed_l2": "NOT_MEASURED",
+          "schema_errors": [],
+          "semantic_l1_checks": {
+            "contract_ids": {
+              "ok": true,
+              "source_available": true,
+              "allowed": {
+                "assumptions": [
+                  "AS-351"
+                ],
+                "open_questions": [],
+                "conflicts_with_prior_decisions": [
+                  "ADR-1216"
+                ]
+              },
+              "unknown": {}
+            }
+          }
+        }
+      ]
+    },
+    "protocol_gold": {
+      "passed": 48,
+      "n": 48,
+      "levels": [
+        "json_parseable",
+        "schema_valid",
+        "semantic_l1"
+      ]
+    }
+  },
+  "runs": {
+    "candidate": {
+      "label": "deep1665-soup3-1463-tokDS",
+      "checkpoint": "training/runs/deep1665-soup3-1463-tokDS.pkl",
+      "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+      "tokenizer": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+      "tokenizer_format": "sentencepiece",
+      "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+      "artifact_dir": "reports/wow-v6-fresh-eval-20261221/candidate",
+      "records": [
+        {
+          "task_id": "offer41/route/treasury-capacity-ceiling",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 7.536068,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/instant-payment-hop-budget",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 49,
+          "wall_s": 2.93733,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__instant-payment-hop-budget.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__instant-payment-hop-budget.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__instant-payment-hop-budget.expected.json",
+          "raw_sha256": "3e5990b568d1dca213b27fa99f2f105fa84cc89f3179ebed78850a2b2a704929"
+        },
+        {
+          "task_id": "offer41/route/regional-exit-tco",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.295779,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__regional-exit-tco.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__regional-exit-tco.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__regional-exit-tco.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/release-measurement-evidence",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 49,
+          "wall_s": 2.652875,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__release-measurement-evidence.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__release-measurement-evidence.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__release-measurement-evidence.expected.json",
+          "raw_sha256": "3e5990b568d1dca213b27fa99f2f105fa84cc89f3179ebed78850a2b2a704929"
+        },
+        {
+          "task_id": "offer41/route/merchant-onboarding-semantic-diff",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.274497,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__merchant-onboarding-semantic-diff.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__merchant-onboarding-semantic-diff.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__merchant-onboarding-semantic-diff.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/static-policy-without-commands",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 52,
+          "wall_s": 2.707909,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__static-policy-without-commands.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__static-policy-without-commands.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__static-policy-without-commands.expected.json",
+          "raw_sha256": "332c22f7fa26c3841b8d856d6e101a6c6bc5fb4a42bbf8fdccde5d4549e8e574"
+        },
+        {
+          "task_id": "offer41/route/legacy-recovery-inventory",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.381036,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__legacy-recovery-inventory.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__legacy-recovery-inventory.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__legacy-recovery-inventory.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/branch-architecture-delta",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.415555,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__branch-architecture-delta.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__branch-architecture-delta.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__branch-architecture-delta.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/sanction-result-blast-radius",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.38903,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__sanction-result-blast-radius.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__sanction-result-blast-radius.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__sanction-result-blast-radius.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/single-risk-register-entry",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.399136,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__single-risk-register-entry.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__single-risk-register-entry.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__single-risk-register-entry.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/full-adr-status-census",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.260337,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__full-adr-status-census.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__full-adr-status-census.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__full-adr-status-census.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/payment-spine-referential-gate",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 49,
+          "wall_s": 2.999805,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__payment-spine-referential-gate.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__payment-spine-referential-gate.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__payment-spine-referential-gate.expected.json",
+          "raw_sha256": "3e5990b568d1dca213b27fa99f2f105fa84cc89f3179ebed78850a2b2a704929"
+        },
+        {
+          "task_id": "offer41/route/outbox-pattern-method-search",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.259307,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/correspondent-drill-knowledge",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 41,
+          "wall_s": 2.365732,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__correspondent-drill-knowledge.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__correspondent-drill-knowledge.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__correspondent-drill-knowledge.expected.json",
+          "raw_sha256": "dde3d3fe914f337c749bfeb91c5e9c25ff9b7ba16355d5be15a636efe2b282c6"
+        },
+        {
+          "task_id": "offer41/route/native-model-change-gate",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.371735,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__native-model-change-gate.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__native-model-change-gate.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__native-model-change-gate.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/unsupported-firewall-mutation",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.035032,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__unsupported-firewall-mutation.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__unsupported-firewall-mutation.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__unsupported-firewall-mutation.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/findings/duplicate-cross-border-ad",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 13.909826,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__duplicate-cross-border-ad.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__duplicate-cross-border-ad.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__duplicate-cross-border-ad.expected.json",
+          "raw_sha256": "81e328642c8de90495925e6fb739109d321baea8d3688553c67ab28ca3c38e5a"
+        },
+        {
+          "task_id": "offer41/findings/unbound-sanction-decision",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 99,
+          "wall_s": 5.6389,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unbound-sanction-decision.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unbound-sanction-decision.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unbound-sanction-decision.expected.json",
+          "raw_sha256": "6c08e9174b0bce1e52ca2318fb5b76926e7a25d28f2fe514273ad9477d06e2aa"
+        },
+        {
+          "task_id": "offer41/findings/token-vault-empty-rule",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 57,
+          "wall_s": 4.84374,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__token-vault-empty-rule.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__token-vault-empty-rule.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__token-vault-empty-rule.expected.json",
+          "raw_sha256": "b956a308accd57922f512475cebe9a1ee3d9f11770bda039cced204f24a20c1c"
+        },
+        {
+          "task_id": "offer41/findings/direct-debit-empty-prevents",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 77,
+          "wall_s": 4.962434,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__direct-debit-empty-prevents.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__direct-debit-empty-prevents.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__direct-debit-empty-prevents.expected.json",
+          "raw_sha256": "331c44e9c5e20780b67568f66fae0df02f5c80ceea7975a2ff20fcadf8218164"
+        },
+        {
+          "task_id": "offer41/findings/mutable-fraud-feature-image",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 8.529868,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__mutable-fraud-feature-image.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__mutable-fraud-feature-image.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__mutable-fraud-feature-image.expected.json",
+          "raw_sha256": "7192a8d7a30a24cea94940425d2c74def1ced7c42ccfa9c879afd63cf00000f0"
+        },
+        {
+          "task_id": "offer41/findings/wildcard-bureau-chart-dependency",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 50,
+          "wall_s": 4.312738,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__wildcard-bureau-chart-dependency.expected.json",
+          "raw_sha256": "12a85cb8fc48255f428a25b5b06c82cf0f5123fe51fbf409370a465fbb9c6205"
+        },
+        {
+          "task_id": "offer41/findings/forbidden-notification-import",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 63,
+          "wall_s": 4.32525,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__forbidden-notification-import.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__forbidden-notification-import.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__forbidden-notification-import.expected.json",
+          "raw_sha256": "163e02e6c4e347cf01c88965059906ec8a8b7e7a5af769bfea545114a415f446"
+        },
+        {
+          "task_id": "offer41/findings/absent-collateral-recovery-runbook",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 54,
+          "wall_s": 5.487133,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__absent-collateral-recovery-runbook.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__absent-collateral-recovery-runbook.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__absent-collateral-recovery-runbook.expected.json",
+          "raw_sha256": "967482c8db75c14e8c2f2965fae82ab66637b037a0687f2d80fecd2aa092cdec"
+        },
+        {
+          "task_id": "offer41/findings/dangling-bureau-result-schema",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 55,
+          "wall_s": 4.318313,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__dangling-bureau-result-schema.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__dangling-bureau-result-schema.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__dangling-bureau-result-schema.expected.json",
+          "raw_sha256": "eed970806c9096e6d071233a8b39b7970a1c8b3b5ffbde984c3572409bea671d"
+        },
+        {
+          "task_id": "offer41/findings/collateral-valuation-operation-id",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.89265,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__collateral-valuation-operation-id.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__collateral-valuation-operation-id.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__collateral-valuation-operation-id.expected.json",
+          "raw_sha256": "00b078559f6565944ef7cd8848e4ae3fb6d096597f4467b45e69536f45ddc6f9"
+        },
+        {
+          "task_id": "offer41/findings/treasury-cutover-tbd-reversal",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 63,
+          "wall_s": 4.040592,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__treasury-cutover-tbd-reversal.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__treasury-cutover-tbd-reversal.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__treasury-cutover-tbd-reversal.expected.json",
+          "raw_sha256": "7fba377f0329199544af5e0976fcb662f05201165bd49e10924ca8e1d56491ab"
+        },
+        {
+          "task_id": "offer41/findings/undated-correspondent-fallback-adr",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.828295,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__undated-correspondent-fallback-adr.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__undated-correspondent-fallback-adr.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__undated-correspondent-fallback-adr.expected.json",
+          "raw_sha256": "931fbe9c66193fd9babea50696b5d2236ce840bd6ec255c361a2e22484fbea59"
+        },
+        {
+          "task_id": "offer41/findings/statusless-sepa-recall-adr",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 8.433026,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__statusless-sepa-recall-adr.expected.json",
+          "raw_sha256": "15537845caded769ef59c88834a2e25504c35ec3dbfe306c5bd7fd094478c8dd"
+        },
+        {
+          "task_id": "offer41/findings/blank-payment-journal-rpo",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.893729,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__blank-payment-journal-rpo.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__blank-payment-journal-rpo.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__blank-payment-journal-rpo.expected.json",
+          "raw_sha256": "0982a86502e3026bfa13b81bf0f9f33ba01a37b27eebb08705088230823c3545"
+        },
+        {
+          "task_id": "offer41/findings/missing-recall-component",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.431179,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__missing-recall-component.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__missing-recall-component.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__missing-recall-component.expected.json",
+          "raw_sha256": "500430b5f321102b1a94e809e5944b84739e80caf96727ac0db6db1edf45cafb"
+        },
+        {
+          "task_id": "offer41/findings/unknown-treasury-system-owner",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 60,
+          "wall_s": 3.742759,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unknown-treasury-system-owner.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unknown-treasury-system-owner.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__findings__unknown-treasury-system-owner.expected.json",
+          "raw_sha256": "08debb7470520aad7e5e1d4bf6265190d9d1537f0302860b2c534c8c3a45a449"
+        },
+        {
+          "task_id": "offer41/contracts/payment-idempotency-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.530218,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__payment-idempotency-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__payment-idempotency-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__payment-idempotency-complete.expected.json",
+          "raw_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057"
+        },
+        {
+          "task_id": "offer41/contracts/token-domain-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.390002,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__token-domain-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__token-domain-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__token-domain-complete.expected.json",
+          "raw_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057"
+        },
+        {
+          "task_id": "offer41/contracts/sanction-review-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.433722,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__sanction-review-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__sanction-review-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__sanction-review-partial.expected.json",
+          "raw_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057"
+        },
+        {
+          "task_id": "offer41/contracts/treasury-cutoff-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 58,
+          "wall_s": 2.840291,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__treasury-cutoff-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__treasury-cutoff-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__treasury-cutoff-partial.expected.json",
+          "raw_sha256": "6eed71d3aaa7ee75fb3be57069f32f528afa91357510949c93dedc50db61196b"
+        },
+        {
+          "task_id": "offer41/contracts/ledger-single-writer-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 60,
+          "wall_s": 2.832595,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__ledger-single-writer-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__ledger-single-writer-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__ledger-single-writer-conflict.expected.json",
+          "raw_sha256": "aeb387b3d32d7bb1e2d900af6c535c087dfa61ca23b58616a4f29c4c8ff3fd71"
+        },
+        {
+          "task_id": "offer41/contracts/analytics-retention-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 6.732258,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__analytics-retention-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__analytics-retention-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__analytics-retention-conflict.expected.json",
+          "raw_sha256": "cba8dfc04a2888ad4c5b4097889cabb7609301c581ffe54837033146d25dbf48"
+        },
+        {
+          "task_id": "offer41/contracts/bureau-provider-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.627391,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__bureau-provider-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__bureau-provider-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__bureau-provider-blocked.expected.json",
+          "raw_sha256": "414b2fb3f8c456df62ce32c1aba11c1f14cd02a0744c1179fa3f051026c5fb2c"
+        },
+        {
+          "task_id": "offer41/contracts/hsm-custody-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.641993,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__hsm-custody-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__hsm-custody-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__hsm-custody-blocked.expected.json",
+          "raw_sha256": "414b2fb3f8c456df62ce32c1aba11c1f14cd02a0744c1179fa3f051026c5fb2c"
+        },
+        {
+          "task_id": "offer41/contracts/debit-outbox-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.14193,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__debit-outbox-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__debit-outbox-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__debit-outbox-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/fraud-backfill-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.273869,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__fraud-backfill-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__fraud-backfill-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__fraud-backfill-partial.expected.json",
+          "raw_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057"
+        },
+        {
+          "task_id": "offer41/contracts/cross-border-residency-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 36,
+          "wall_s": 2.177253,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.expected.json",
+          "raw_sha256": "8a65386ae68f3754efd934567a59f65ebfd730c2d96d24584e90fb8fa585a43c"
+        },
+        {
+          "task_id": "offer41/contracts/collateral-event-version-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 38,
+          "wall_s": 2.046563,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__collateral-event-version-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__collateral-event-version-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__collateral-event-version-complete.expected.json",
+          "raw_sha256": "af21db4225c58b4fe9d07be0ab3f51be3c0aea8ab8ad02d95ab3caec1c9ab585"
+        },
+        {
+          "task_id": "offer41/contracts/mobile-pinning-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 30,
+          "wall_s": 2.019872,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__mobile-pinning-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__mobile-pinning-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__mobile-pinning-partial.expected.json",
+          "raw_sha256": "ba0906e34c11677fa018d84b4edd48247f087951ca094cc9fa00a170f894b057"
+        },
+        {
+          "task_id": "offer41/contracts/offline-card-fallback-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 58,
+          "wall_s": 2.493338,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__offline-card-fallback-blocked.expected.json",
+          "raw_sha256": "5233328c59e804fc029035859e5df4d69e706e5ef60155109990c463f5fc183e"
+        },
+        {
+          "task_id": "offer41/contracts/settlement-snapshot-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.025396,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__settlement-snapshot-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__settlement-snapshot-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__settlement-snapshot-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/early-fraud-notice-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 63,
+          "wall_s": 2.432252,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__early-fraud-notice-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__early-fraud-notice-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__early-fraud-notice-conflict.expected.json",
+          "raw_sha256": "259074f512b5abace3c69fff0a787f8f13f520fe5f69c425e1d7ffb13773cf29"
+        }
+      ]
+    },
+    "baseline": {
+      "label": "ax199-hard1-s1337",
+      "checkpoint": "training/runs/ax199-hard1-s1337.pkl",
+      "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+      "tokenizer": "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json",
+      "tokenizer_format": "hf_tokenizers_json",
+      "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+      "artifact_dir": "reports/wow-v6-fresh-eval-20261221/baseline",
+      "records": [
+        {
+          "task_id": "offer41/route/treasury-capacity-ceiling",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 6.644328,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__treasury-capacity-ceiling.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__treasury-capacity-ceiling.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__treasury-capacity-ceiling.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/instant-payment-hop-budget",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.739769,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__instant-payment-hop-budget.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__instant-payment-hop-budget.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__instant-payment-hop-budget.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/regional-exit-tco",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.606703,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__regional-exit-tco.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__regional-exit-tco.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__regional-exit-tco.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/release-measurement-evidence",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.46749,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__release-measurement-evidence.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__release-measurement-evidence.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__release-measurement-evidence.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/merchant-onboarding-semantic-diff",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 1,
+          "wall_s": 2.098111,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__merchant-onboarding-semantic-diff.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__merchant-onboarding-semantic-diff.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__merchant-onboarding-semantic-diff.expected.json",
+          "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+        },
+        {
+          "task_id": "offer41/route/static-policy-without-commands",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 50,
+          "wall_s": 2.485713,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__static-policy-without-commands.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__static-policy-without-commands.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__static-policy-without-commands.expected.json",
+          "raw_sha256": "3e5990b568d1dca213b27fa99f2f105fa84cc89f3179ebed78850a2b2a704929"
+        },
+        {
+          "task_id": "offer41/route/legacy-recovery-inventory",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.691323,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__legacy-recovery-inventory.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__legacy-recovery-inventory.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__legacy-recovery-inventory.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/branch-architecture-delta",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.774632,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__branch-architecture-delta.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__branch-architecture-delta.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__branch-architecture-delta.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/sanction-result-blast-radius",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.987161,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__sanction-result-blast-radius.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__sanction-result-blast-radius.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__sanction-result-blast-radius.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/single-risk-register-entry",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.919029,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__single-risk-register-entry.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__single-risk-register-entry.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__single-risk-register-entry.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/full-adr-status-census",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.790387,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/payment-spine-referential-gate",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.575148,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__payment-spine-referential-gate.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__payment-spine-referential-gate.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__payment-spine-referential-gate.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/outbox-pattern-method-search",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.755369,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__outbox-pattern-method-search.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__outbox-pattern-method-search.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__outbox-pattern-method-search.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/correspondent-drill-knowledge",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 1.998634,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__correspondent-drill-knowledge.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__correspondent-drill-knowledge.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__correspondent-drill-knowledge.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/native-model-change-gate",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.863983,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__native-model-change-gate.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__native-model-change-gate.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__native-model-change-gate.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/route/unsupported-firewall-mutation",
+          "task_type": "route",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": true,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 48,
+          "wall_s": 2.144188,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__unsupported-firewall-mutation.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__unsupported-firewall-mutation.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__unsupported-firewall-mutation.expected.json",
+          "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c"
+        },
+        {
+          "task_id": "offer41/findings/duplicate-cross-border-ad",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 102,
+          "wall_s": 10.315032,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__duplicate-cross-border-ad.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__duplicate-cross-border-ad.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__duplicate-cross-border-ad.expected.json",
+          "raw_sha256": "e981419f4cb219a648233a41573eeb526393bb6927aaa0dd561efa976ba18105"
+        },
+        {
+          "task_id": "offer41/findings/unbound-sanction-decision",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 77,
+          "wall_s": 4.151126,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unbound-sanction-decision.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unbound-sanction-decision.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unbound-sanction-decision.expected.json",
+          "raw_sha256": "7d24311133c0e78e019bc18ce81cf1fa86e7d4bf00fc5353b8282aa968a690a5"
+        },
+        {
+          "task_id": "offer41/findings/token-vault-empty-rule",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 58,
+          "wall_s": 3.864383,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__token-vault-empty-rule.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__token-vault-empty-rule.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__token-vault-empty-rule.expected.json",
+          "raw_sha256": "4fafc1551edb32bd0eecdf979952027f5bbe83755c3849668f3218d006742318"
+        },
+        {
+          "task_id": "offer41/findings/direct-debit-empty-prevents",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 78,
+          "wall_s": 4.561352,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__direct-debit-empty-prevents.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__direct-debit-empty-prevents.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__direct-debit-empty-prevents.expected.json",
+          "raw_sha256": "6afae6995aae1369854cab1a9b32f0143a4cd73bc258855a29cf9016f49970d8"
+        },
+        {
+          "task_id": "offer41/findings/mutable-fraud-feature-image",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 51,
+          "wall_s": 3.221413,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__mutable-fraud-feature-image.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__mutable-fraud-feature-image.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__mutable-fraud-feature-image.expected.json",
+          "raw_sha256": "9198cf8b97b0437d237352e1a55212dff3b68dc0d75fe021e7c261014a1c631a"
+        },
+        {
+          "task_id": "offer41/findings/wildcard-bureau-chart-dependency",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 54,
+          "wall_s": 3.451716,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__wildcard-bureau-chart-dependency.expected.json",
+          "raw_sha256": "d1e0982cac6a70796ce0c238861f8c13bcab1cf7960a8c33a54a8bdf2ba91545"
+        },
+        {
+          "task_id": "offer41/findings/forbidden-notification-import",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 50,
+          "wall_s": 3.567483,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__forbidden-notification-import.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__forbidden-notification-import.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__forbidden-notification-import.expected.json",
+          "raw_sha256": "481650f1cc787c477265b435b0a997c2ac39ddc350d71316e251cff7c616a03a"
+        },
+        {
+          "task_id": "offer41/findings/absent-collateral-recovery-runbook",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 65,
+          "wall_s": 4.118156,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.expected.json",
+          "raw_sha256": "e11605a924a3cfbb45bd3d0b6eab26adecae1530f40cb71bce8746b89b9155f7"
+        },
+        {
+          "task_id": "offer41/findings/dangling-bureau-result-schema",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.795508,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__dangling-bureau-result-schema.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__dangling-bureau-result-schema.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__dangling-bureau-result-schema.expected.json",
+          "raw_sha256": "7063472d79d8305ef6c05bdef22134cf94f8411835d7a484ec373051a3518038"
+        },
+        {
+          "task_id": "offer41/findings/collateral-valuation-operation-id",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 52,
+          "wall_s": 3.722546,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__collateral-valuation-operation-id.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__collateral-valuation-operation-id.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__collateral-valuation-operation-id.expected.json",
+          "raw_sha256": "43a1adfae6e1e64fc50f8169d9cb5783f16119802b2dc50237992c1eb9b9f3ee"
+        },
+        {
+          "task_id": "offer41/findings/treasury-cutover-tbd-reversal",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.495063,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__treasury-cutover-tbd-reversal.expected.json",
+          "raw_sha256": "bcc82ea17ac3065cb9f8b17e9871992c7d1e473f355cab6849fb4f457fd3c7c3"
+        },
+        {
+          "task_id": "offer41/findings/undated-correspondent-fallback-adr",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 65,
+          "wall_s": 3.284013,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__undated-correspondent-fallback-adr.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__undated-correspondent-fallback-adr.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__undated-correspondent-fallback-adr.expected.json",
+          "raw_sha256": "50d7ed7a1360a67d271b6b2d9567e841bd43408da2f6ac187b7a9eda99594bd0"
+        },
+        {
+          "task_id": "offer41/findings/statusless-sepa-recall-adr",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 6.984504,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__statusless-sepa-recall-adr.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__statusless-sepa-recall-adr.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__statusless-sepa-recall-adr.expected.json",
+          "raw_sha256": "7b99a2d65dc0c16a0b7b719249735a43cab3ee3a489f62fb1b4ca15a66158fcc"
+        },
+        {
+          "task_id": "offer41/findings/blank-payment-journal-rpo",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 6.857196,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__blank-payment-journal-rpo.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__blank-payment-journal-rpo.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__blank-payment-journal-rpo.expected.json",
+          "raw_sha256": "e27481a4d933c03d95f76ad349ce13c12041a9e40ed40b4ff5a70097193705f3"
+        },
+        {
+          "task_id": "offer41/findings/missing-recall-component",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 60,
+          "wall_s": 3.304172,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__missing-recall-component.expected.json",
+          "raw_sha256": "3b9603036a83e35a9e3688ed179513c96ffa39f2591162e6e6af50bcc1cc6c5a"
+        },
+        {
+          "task_id": "offer41/findings/unknown-treasury-system-owner",
+          "task_type": "findings",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 7.102198,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unknown-treasury-system-owner.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unknown-treasury-system-owner.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__unknown-treasury-system-owner.expected.json",
+          "raw_sha256": "f1886681cf3e70fe86551fd7785b28a92a8112c4598ff15e33081fc364b305c0"
+        },
+        {
+          "task_id": "offer41/contracts/payment-idempotency-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.500132,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__payment-idempotency-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__payment-idempotency-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__payment-idempotency-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/token-domain-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.233387,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__token-domain-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__token-domain-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__token-domain-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/sanction-review-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 70,
+          "wall_s": 2.384204,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__sanction-review-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__sanction-review-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__sanction-review-partial.expected.json",
+          "raw_sha256": "da4058afb8db82dc83b76b373c351f3047de73050df79176df6a129ec20652ac"
+        },
+        {
+          "task_id": "offer41/contracts/treasury-cutoff-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.400793,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__treasury-cutoff-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__treasury-cutoff-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__treasury-cutoff-partial.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/ledger-single-writer-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 71,
+          "wall_s": 2.807167,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__ledger-single-writer-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__ledger-single-writer-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__ledger-single-writer-conflict.expected.json",
+          "raw_sha256": "5e526c7e7214a3dc27be6b6be6768d8b9f3e24faa6ceef62ed8348d86d747800"
+        },
+        {
+          "task_id": "offer41/contracts/analytics-retention-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": false,
+          "schema_valid": false,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": true,
+          "generated_tokens": 320,
+          "wall_s": 6.126366,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__analytics-retention-conflict.expected.json",
+          "raw_sha256": "7430bffc1d183cbdfee1b629c4c0b4ff0fa1a8fd6f21cc34853064abf07474bc"
+        },
+        {
+          "task_id": "offer41/contracts/bureau-provider-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 76,
+          "wall_s": 3.139792,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__bureau-provider-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__bureau-provider-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__bureau-provider-blocked.expected.json",
+          "raw_sha256": "e26888006449c9f50e246e4ba717040bc9b5b31260598b2b89547d5a37551783"
+        },
+        {
+          "task_id": "offer41/contracts/hsm-custody-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 70,
+          "wall_s": 3.08534,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__hsm-custody-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__hsm-custody-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__hsm-custody-blocked.expected.json",
+          "raw_sha256": "c7f66aa2ed71350da124090b73cd5479a2dd7452c2d718f895307611ab2bea25"
+        },
+        {
+          "task_id": "offer41/contracts/debit-outbox-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.42468,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__debit-outbox-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__debit-outbox-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__debit-outbox-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/fraud-backfill-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 70,
+          "wall_s": 2.925589,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__fraud-backfill-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__fraud-backfill-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__fraud-backfill-partial.expected.json",
+          "raw_sha256": "73b0214c3f60d484b2ee0cdc75c607ae4a8b1168314bf80112a97727e3fb919e"
+        },
+        {
+          "task_id": "offer41/contracts/cross-border-residency-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 39,
+          "wall_s": 2.590747,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__cross-border-residency-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__cross-border-residency-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__cross-border-residency-conflict.expected.json",
+          "raw_sha256": "1eda17465323bc73be1ca81b40b5da53a5ddb8c2d730bbf55000d1729418068f"
+        },
+        {
+          "task_id": "offer41/contracts/collateral-event-version-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.298649,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__collateral-event-version-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__collateral-event-version-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__collateral-event-version-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/mobile-pinning-partial",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 66,
+          "wall_s": 2.863389,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__mobile-pinning-partial.expected.json",
+          "raw_sha256": "dcb0a5180ad5792141197e77c1007df85276eb4e59db5f727a2206b13a0f27f3"
+        },
+        {
+          "task_id": "offer41/contracts/offline-card-fallback-blocked",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 80,
+          "wall_s": 3.294967,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.expected.json",
+          "raw_sha256": "416a82de2bd01248250a78285220a658d225f4bf817e5ef1bfa6bb62ca729f85"
+        },
+        {
+          "task_id": "offer41/contracts/settlement-snapshot-complete",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 34,
+          "wall_s": 2.415131,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__settlement-snapshot-complete.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__settlement-snapshot-complete.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__settlement-snapshot-complete.expected.json",
+          "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8"
+        },
+        {
+          "task_id": "offer41/contracts/early-fraud-notice-conflict",
+          "task_type": "contracts",
+          "completed": true,
+          "json_parseable": true,
+          "schema_valid": true,
+          "semantic_l1": false,
+          "executed_l2": {
+            "status": "NOT_MEASURED",
+            "passed": null,
+            "attempted": false,
+            "reason": "real MCP was not provided"
+          },
+          "generation_cap_hit": false,
+          "generated_tokens": 75,
+          "wall_s": 2.520563,
+          "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__early-fraud-notice-conflict.prompt.txt",
+          "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__early-fraud-notice-conflict.raw.txt",
+          "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__early-fraud-notice-conflict.expected.json",
+          "raw_sha256": "0694e389c9fe9cddd7a5698aed2f866d7239bf5930df9132910ed4bb4b2f2fa7"
+        }
+      ]
+    }
+  },
+  "metrics": {
+    "candidate": {
+      "n_completed": 48,
+      "n_expected": 48,
+      "level_metrics": {
+        "json_parseable": {
+          "passed": 37,
+          "n": 48,
+          "rate": 0.7708333333333334
+        },
+        "schema_valid": {
+          "passed": 35,
+          "n": 48,
+          "rate": 0.7291666666666666
+        },
+        "semantic_l1": {
+          "passed": 1,
+          "n": 48,
+          "rate": 0.020833333333333332
+        },
+        "executed_l2": {
+          "status": "NOT_MEASURED",
+          "passed": 0,
+          "failed": 0,
+          "measured": 0,
+          "not_measured": 48,
+          "n": 48,
+          "rate": null,
+          "coverage_rate": 0.0
+        }
+      },
+      "generated_tokens": 3980,
+      "generation_cap_hits": 8,
+      "wall_s": 190.510538,
+      "by_type": {
+        "route": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 16,
+              "n": 16,
+              "rate": 1.0
+            },
+            "schema_valid": {
+              "passed": 16,
+              "n": 16,
+              "rate": 1.0
+            },
+            "semantic_l1": {
+              "passed": 1,
+              "n": 16,
+              "rate": 0.0625
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 0
+        },
+        "findings": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 6,
+              "n": 16,
+              "rate": 0.375
+            },
+            "schema_valid": {
+              "passed": 5,
+              "n": 16,
+              "rate": 0.3125
+            },
+            "semantic_l1": {
+              "passed": 0,
+              "n": 16,
+              "rate": 0.0
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 7
+        },
+        "contracts": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 15,
+              "n": 16,
+              "rate": 0.9375
+            },
+            "schema_valid": {
+              "passed": 14,
+              "n": 16,
+              "rate": 0.875
+            },
+            "semantic_l1": {
+              "passed": 0,
+              "n": 16,
+              "rate": 0.0
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 1
+        }
+      },
+      "json_parseable": 37,
+      "json_parseable_rate": 0.7708333333333334,
+      "schema_valid": 35,
+      "schema_valid_rate": 0.7291666666666666,
+      "semantic_l1": 1,
+      "semantic_l1_rate": 0.020833333333333332,
+      "levels": {
+        "json_parseable": {
+          "passed": 37,
+          "n": 48,
+          "rate": 0.7708333333333334
+        },
+        "schema_valid": {
+          "passed": 35,
+          "n": 48,
+          "rate": 0.7291666666666666
+        },
+        "semantic_l1": {
+          "passed": 1,
+          "n": 48,
+          "rate": 0.020833333333333332
+        },
+        "executed_l2": {
+          "status": "NOT_MEASURED",
+          "passed": 0,
+          "failed": 0,
+          "measured": 0,
+          "not_measured": 48,
+          "n": 48,
+          "rate": null,
+          "coverage_rate": 0.0
+        }
+      },
+      "original_sim_verify": 1
+    },
+    "baseline": {
+      "n_completed": 48,
+      "n_expected": 48,
+      "level_metrics": {
+        "json_parseable": {
+          "passed": 42,
+          "n": 48,
+          "rate": 0.875
+        },
+        "schema_valid": {
+          "passed": 41,
+          "n": 48,
+          "rate": 0.8541666666666666
+        },
+        "semantic_l1": {
+          "passed": 1,
+          "n": 48,
+          "rate": 0.020833333333333332
+        },
+        "executed_l2": {
+          "status": "NOT_MEASURED",
+          "passed": 0,
+          "failed": 0,
+          "measured": 0,
+          "not_measured": 48,
+          "n": 48,
+          "rate": null,
+          "coverage_rate": 0.0
+        }
+      },
+      "generated_tokens": 4176,
+      "generation_cap_hits": 6,
+      "wall_s": 175.348725,
+      "by_type": {
+        "route": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 16,
+              "n": 16,
+              "rate": 1.0
+            },
+            "schema_valid": {
+              "passed": 16,
+              "n": 16,
+              "rate": 1.0
+            },
+            "semantic_l1": {
+              "passed": 1,
+              "n": 16,
+              "rate": 0.0625
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 0
+        },
+        "findings": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 11,
+              "n": 16,
+              "rate": 0.6875
+            },
+            "schema_valid": {
+              "passed": 11,
+              "n": 16,
+              "rate": 0.6875
+            },
+            "semantic_l1": {
+              "passed": 0,
+              "n": 16,
+              "rate": 0.0
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 5
+        },
+        "contracts": {
+          "n": 16,
+          "level_metrics": {
+            "json_parseable": {
+              "passed": 15,
+              "n": 16,
+              "rate": 0.9375
+            },
+            "schema_valid": {
+              "passed": 14,
+              "n": 16,
+              "rate": 0.875
+            },
+            "semantic_l1": {
+              "passed": 0,
+              "n": 16,
+              "rate": 0.0
+            },
+            "executed_l2": {
+              "status": "NOT_MEASURED",
+              "passed": 0,
+              "failed": 0,
+              "measured": 0,
+              "not_measured": 16,
+              "n": 16,
+              "rate": null,
+              "coverage_rate": 0.0
+            }
+          },
+          "generation_cap_hits": 1
+        }
+      },
+      "json_parseable": 42,
+      "json_parseable_rate": 0.875,
+      "schema_valid": 41,
+      "schema_valid_rate": 0.8541666666666666,
+      "semantic_l1": 1,
+      "semantic_l1_rate": 0.020833333333333332,
+      "levels": {
+        "json_parseable": {
+          "passed": 42,
+          "n": 48,
+          "rate": 0.875
+        },
+        "schema_valid": {
+          "passed": 41,
+          "n": 48,
+          "rate": 0.8541666666666666
+        },
+        "semantic_l1": {
+          "passed": 1,
+          "n": 48,
+          "rate": 0.020833333333333332
+        },
+        "executed_l2": {
+          "status": "NOT_MEASURED",
+          "passed": 0,
+          "failed": 0,
+          "measured": 0,
+          "not_measured": 48,
+          "n": 48,
+          "rate": null,
+          "coverage_rate": 0.0
+        }
+      },
+      "original_sim_verify": 1
+    },
+    "paired": {
+      "n": 48,
+      "both_pass": 1,
+      "candidate_only_pass": 0,
+      "baseline_only_pass": 0,
+      "both_fail": 47,
+      "candidate_minus_baseline_json_parseable_rate": -0.10416666666666663,
+      "candidate_minus_baseline_schema_valid_rate": -0.125,
+      "candidate_minus_baseline_semantic_l1_rate": 0.0
+    }
+  },
+  "level_metrics": {
+    "candidate": {
+      "json_parseable": {
+        "passed": 37,
+        "n": 48,
+        "rate": 0.7708333333333334
+      },
+      "schema_valid": {
+        "passed": 35,
+        "n": 48,
+        "rate": 0.7291666666666666
+      },
+      "semantic_l1": {
+        "passed": 1,
+        "n": 48,
+        "rate": 0.020833333333333332
+      },
+      "executed_l2": {
+        "status": "NOT_MEASURED",
+        "passed": 0,
+        "failed": 0,
+        "measured": 0,
+        "not_measured": 48,
+        "n": 48,
+        "rate": null,
+        "coverage_rate": 0.0
+      }
+    },
+    "baseline": {
+      "json_parseable": {
+        "passed": 42,
+        "n": 48,
+        "rate": 0.875
+      },
+      "schema_valid": {
+        "passed": 41,
+        "n": 48,
+        "rate": 0.8541666666666666
+      },
+      "semantic_l1": {
+        "passed": 1,
+        "n": 48,
+        "rate": 0.020833333333333332
+      },
+      "executed_l2": {
+        "status": "NOT_MEASURED",
+        "passed": 0,
+        "failed": 0,
+        "measured": 0,
+        "not_measured": 48,
+        "n": 48,
+        "rate": null,
+        "coverage_rate": 0.0
+      }
+    }
+  },
+  "metric_definitions": {
+    "json_parseable": "strict json.loads consumes the entire post-think final text; JSON null is parseable",
+    "schema_valid": "route/findings/contracts role schema including required keys and primitive types; independent of task semantics",
+    "semantic_l1": "original sim.verify on final text AND input-ID/quote-line grounding gates; no MCP execution",
+    "executed_l2": "PASS/FAIL only for an actual original-sim L2 MCP call; otherwise NOT_MEASURED, passed=null, rate=null",
+    "per_type_rate": "passes/completed at that level; null for zero denominator",
+    "generation_cap_hit": "generated token count reached max_new_tokens; reported separately from semantic failure"
+  },
+  "sha256": {
+    "dataset": "16267a58ab675c91e02b9cffe26834715c98363854e4afbc56961ffc32ba1de9",
+    "fixtures_tree": "68cbd65389d1465988de79aba179f91c8b3098f076535b7af26f74513ccb62dd",
+    "checkpoint_candidate": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+    "checkpoint_baseline": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+    "tokenizer_candidate": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "tokenizer_baseline": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+    "axiom_config_arch195m": "e520b4f96127c8c4ec5e22485a29bfe9790f06ee37cd591d636e3ce6aaf97649",
+    "original_sim_verify": "4676f706a2b47a0b209b99e733a8023f7d8851e9179083eb6bb12363e4640c7c",
+    "protocol": "59666e683fcf99b1106f827640d2c28f96ac0f9c575963abae41860c3c57c806",
+    "protocol_selftest": "80406855e05c2569776b959e7bf7a97a11ef44a98dc7fff22b5ce3f56fa7178d",
+    "generation_infer": "e0046d32783fe734dd23662ca44dbb059f3fdbcc05f53933ea92b2966950c62c",
+    "reference_ax_eval": "1117f358dd3d8cc8ba5e35ccf4b88fbe58e3aa9da66918f50dbceb5cc42da8c1",
+    "runner": "65c0c5bdd358516a2f11af486df2cb2185e21cacaccd6f9297b4a1cfd422c8cc",
+    "dataset_builder": "78ea6b0594860c41f220c2be1770e78c8cdcf616d597e3fb2095ba7f004ece9a"
+  },
+  "blocker": null,
+  "board_finding": {
+    "title": "offer-40 fresh CUDA eval v6: candidate vs ax199 baseline (48 tasks)",
+    "summary": "FRESH greedy CUDA, 48 source-disjoint tasks; semantic L1 candidate 1/48, baseline 1/48. JSON/schema/L1 are separate; executed L2 is NOT_MEASURED because no real MCP was supplied. Full raw outputs and hashes saved.",
+    "evidence": [
+      "reports/wow-v6-fresh-eval-20261221/fresh_eval_report.json",
+      "reports/wow-v6-fresh-eval-20261221/dataset_audit.json",
+      "training/data/wow-v6-fresh-tasks-20261221.jsonl"
+    ]
+  },
+  "board_publication": {
+    "status": "pending"
+  },
+  "reproduce": [
+    "python reports/wow-v6-fresh-eval-20261221/protocol_selftest.py",
+    "AXIOM_DIR=/home/roman/axiom-r5 JAX_PLATFORMS=cuda python reports/wow-v6-fresh-eval-20261221/run_fresh_eval.py --model candidate",
+    "AXIOM_DIR=/home/roman/axiom-r5 JAX_PLATFORMS=cuda python reports/wow-v6-fresh-eval-20261221/run_fresh_eval.py --model baseline",
+    "python reports/wow-v6-fresh-eval-20261221/run_fresh_eval.py --finalize"
+  ]
+}

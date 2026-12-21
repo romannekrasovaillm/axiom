@@ -1,0 +1,2 @@
+{"status":"partial","assumptions":["AS-1"],"open_questions":[],"conflicts_with_prior_decisions":["ADR-1205 о единственном активном писателе платёжного журнала — о закрытом наборе. Отказываюсь: null.</think>
+null

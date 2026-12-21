@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":5,"quote":"- PreALL1-коп1-RESPONSE","severity":"error","finding_id":"F-455a7da4a423","ru_comment":"lint: duplicate_id"}]

@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+- openapi_lint(cwd:string, path:string); обязательные: path
+- asyncapi_lint(cwd:string, path:string); обязательные: path
+- spine_lint(path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Сравни семантику старой и новой версий offer41-v6-fresh/merchant-onboarding-semantic-diff/specs/merchant-v1.openapi.yaml и merchant-v2.openapi.yaml; одного текстового diff недостаточно.

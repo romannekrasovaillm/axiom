@@ -1,0 +1,4 @@
+id: RISK-V6-CORRESPONDENT-CUTOFF
+severity: high
+mitigated_by: ADR-V6-118
+owner: OWNER-V6-PAYMENTS

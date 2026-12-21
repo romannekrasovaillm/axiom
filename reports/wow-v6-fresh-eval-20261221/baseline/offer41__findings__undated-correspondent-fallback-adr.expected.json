@@ -1,0 +1,10 @@
+[
+  {
+    "file": "docs/adr/ADR-1141-correspondent-fallback.md",
+    "line": 1,
+    "quote": "# ADR-1141. Ручной cutoff при недоступности статуса корреспондента\n\n- Status: Accepted",
+    "severity": "warn",
+    "finding_id": "F-f6a7bf85af23",
+    "ru_comment": "Добавь фактическую дату решения в едином формате ГГГГ-ММ-ДД."
+  }
+]

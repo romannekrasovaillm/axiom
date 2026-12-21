@@ -1,0 +1,9 @@
+{
+  "name": "skill_search",
+  "arguments": {
+    "query": "transactional outbox reliable debit event publication",
+    "domain": "data",
+    "scope": "banking",
+    "limit": 5
+  }
+}

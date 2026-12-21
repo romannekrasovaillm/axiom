@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":5,"quote":"- Prevents: \n- Rule: `test -f docs/adr/CMP-V6-MANDATE-REGISTRY","severity":"warn","finding_id":"F-455a7da4a423","ru_comment":"lint: empty_field"}]

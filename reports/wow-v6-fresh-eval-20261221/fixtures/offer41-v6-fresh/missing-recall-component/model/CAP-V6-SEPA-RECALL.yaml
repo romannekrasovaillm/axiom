@@ -1,0 +1,8 @@
+id: CAP-V6-SEPA-RECALL
+name: Двухшаговая отмена исходящего SEPA-перевода
+status: active
+realized_by:
+  - CMP-V6-RECALL-ORCHESTRATOR-NOT-DECLARED
+nfr:
+  - NFR-V6-RECALL-RESPONSE
+owner: OWNER-V6-EURO-PAYMENTS

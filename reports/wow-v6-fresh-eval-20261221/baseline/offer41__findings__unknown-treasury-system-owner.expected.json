@@ -1,0 +1,10 @@
+[
+  {
+    "file": "model/SYS-V6-LIQUIDITY-HUB.yaml",
+    "line": 4,
+    "quote": "owner: OWNER-V6-TREASURY-NOT-DECLARED\ncapabilities:",
+    "severity": "error",
+    "finding_id": "F-104b2014d414",
+    "ru_comment": "Зарегистрируй OWNER-V6-TREASURY-NOT-DECLARED либо назначь существующего ответственного владельца."
+  }
+]

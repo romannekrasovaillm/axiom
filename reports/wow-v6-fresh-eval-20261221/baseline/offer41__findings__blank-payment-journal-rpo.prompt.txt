@@ -1,0 +1,31 @@
+Инструмент nfr_check вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "model/NFR-V6-PAYMENT-JOURNAL.yaml",
+      "line": 6,
+      "message": "допустимая потеря записей платёжного журнала не задана числом",
+      "rule": "missing_nfr_target",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer41 v6 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→id: NFR-V6-PAYMENT-JOURNAL
+   2→kind: recoverability
+   3→name: Целостность журнала мгновенных платежей v6
+   4→applies_to: CMP-V6-PAYMENT-JOURNAL
+   5→target:
+   6→  rpo_seconds:
+   7→  rto_seconds: 120
+   8→measurement:
+   9→  source: journal-replica-lag
+  10→  window: 15m
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

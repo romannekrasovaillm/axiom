@@ -1,0 +1,51 @@
+{
+  "task_id": "offer41/route/full-adr-status-census",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:41:39.625465+00:00",
+  "finished_at": "2026-12-21T13:41:42.417618+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": true,
+  "final_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "prompt_tokens": 185,
+  "generated_tokens": 48,
+  "generation_cap_hit": false,
+  "wall_s": 2.790387,
+  "prompt_sha256": "5a0b743e731e7443011ec98d4ba263cfc081228e2d5def519ca5a06ba8d26fc6",
+  "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c",
+  "expected_sha256": "a4affdb1eaa489f22eb0ba20aa774b277c366a5342859020e3949088bf2a991c",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__route__full-adr-status-census.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

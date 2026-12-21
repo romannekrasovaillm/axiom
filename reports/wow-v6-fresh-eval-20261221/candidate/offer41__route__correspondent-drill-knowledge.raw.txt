@@ -1,0 +1,2 @@
+<think>Шаг 1. Инструмент — adr_registry; аргументы зависят от предыдущего результата: {"path":"."}.</think>
+{"arguments":{"path":"."},"name":"adr_registry"}

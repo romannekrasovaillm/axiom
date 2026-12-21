@@ -1,0 +1,11 @@
+apiVersion: v2
+name: offer41-bureau-adapter
+description: Адаптер запросов в кредитное бюро
+version: 6.1.0
+dependencies:
+  - name: mtls-sidecar
+    repository: oci://registry.bank.invalid/platform
+    version: "*"
+  - name: audit-sink
+    repository: oci://registry.bank.invalid/observability
+    version: 3.8.2

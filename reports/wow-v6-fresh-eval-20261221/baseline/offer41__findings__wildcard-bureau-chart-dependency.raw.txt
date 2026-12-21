@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":7,"quote":"## AD-bureau-adapter","severity":"error","finding_id":"F-fdd3f1733216","ru_comment":"lint: duplicate_id"}]

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "deploy/bureau-adapter/Chart.yaml",
+    "line": 7,
+    "quote": "    repository: oci://registry.bank.invalid/platform\n    version: \"*\"",
+    "severity": "error",
+    "finding_id": "F-97f045c15dcb",
+    "ru_comment": "Укажи точную совместимую версию chart и зафиксируй её в lock-файле."
+  }
+]

@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- kb_search(limit:integer, query:string); обязательные: query
+- skill_search(domain:string, limit:integer, query:string, scope:string); обязательные: query
+- recover(format:string, max_files:integer, path:string); обязательные: path
+- nfr_check(kind:string, path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Найди во внутренней базе не более шести заметок о учениях по отключению корреспондентского банка и ручному cutoff; существующий код и численные НФТ не анализируй.

@@ -1,0 +1,78 @@
+{
+  "task_id": "offer41/contracts/cross-border-residency-conflict",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:44:06.956798+00:00",
+  "finished_at": "2026-12-21T13:44:09.136632+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "contract_ids": {
+      "ok": false,
+      "source_available": true,
+      "allowed": {
+        "assumptions": [
+          "AS-301"
+        ],
+        "open_questions": [],
+        "conflicts_with_prior_decisions": [
+          "ADR-1211",
+          "ADR-1212"
+        ]
+      },
+      "unknown": {
+        "assumptions": [
+          "AS-1"
+        ],
+        "conflicts_with_prior_decisions": [
+          "ADR-121211"
+        ]
+      }
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": true,
+    "conflicts": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "8a65386ae68f3754efd934567a59f65ebfd730c2d96d24584e90fb8fa585a43c",
+  "prompt_tokens": 184,
+  "generated_tokens": 36,
+  "generation_cap_hit": false,
+  "wall_s": 2.177253,
+  "prompt_sha256": "5b89c066df5466822d2698520f2472ae060988b9d11b74c1a851e11a75542250",
+  "raw_sha256": "8a65386ae68f3754efd934567a59f65ebfd730c2d96d24584e90fb8fa585a43c",
+  "expected_sha256": "4d4bc019bcbb758ec5b85cf052bcadf44087207b69963d96b7df3cdc3c87711a",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__contracts__cross-border-residency-conflict.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

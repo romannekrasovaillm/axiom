@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 15,
+    "quote": "## AD-1101. Повторное решение о нумерации пакетов\n- Binds: CMP-V6-SEQUENCE-RECONCILER",
+    "severity": "error",
+    "finding_id": "F-edb4ae8e2555",
+    "ru_comment": "Выдели повторному решению новый AD-id и исправь все ссылки на старый номер."
+  }
+]

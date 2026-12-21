@@ -1,0 +1,1 @@
+[{"file":"docs/adr_registry_comment_3","line":3,"quote":"## AD-4d3d3f3a222","severity":"error","finding_id":"F-81a8e080c375","ru_comment":"lint: duplicate_id"}]

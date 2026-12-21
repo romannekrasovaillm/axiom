@@ -1,0 +1,2 @@
+<think>Маркеры: допущения 0, вопросы 0, конфликты 0; блокировка есть. Статус: blocked.</think>
+{"status":"blocked","assumptions":["AS-1"],"open_questions":[],"conflicts_with_prior_decisions":[]}

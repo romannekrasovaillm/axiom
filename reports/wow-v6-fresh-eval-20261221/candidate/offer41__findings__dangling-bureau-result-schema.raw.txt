@@ -1,0 +1,2 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":10,"quote":"- Rule: \n- [
+   ","severity":"error","finding_id":"F-f55144b83c8d","ru_comment":"lint: empty_field"}]

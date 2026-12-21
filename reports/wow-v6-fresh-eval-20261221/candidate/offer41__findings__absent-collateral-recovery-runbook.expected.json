@@ -1,0 +1,10 @@
+[
+  {
+    "file": "CONSTRAINTS.yaml",
+    "line": 10,
+    "quote": "    severity: high\n    path: docs/runbooks/collateral-recovery.md",
+    "severity": "error",
+    "finding_id": "F-297ba1a2fd44",
+    "ru_comment": "Добавь docs/runbooks/collateral-recovery.md с проверкой восстановления и владельцем процедуры."
+  }
+]

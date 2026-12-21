@@ -1,0 +1,2 @@
+<think>Маркеры решения: допущения 0, открытые вопросы 1, конфликты 0. Статус: complete. Списки — точно по идентификаторам из текста.</think>
+{"status":"complete","assumptions":["AS-1","AS-2"],"open_questions":[],"conflicts_with_prior_decisions":[]}

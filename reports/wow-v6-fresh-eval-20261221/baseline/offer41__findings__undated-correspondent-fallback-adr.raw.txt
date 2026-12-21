@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":11,"quote":"- Pre-1141. Ручной cutoff при недоступности Син корреспондента","severity":"warn","finding_id":"F-7bb32d3f092e","ru_comment":"lint: duplicate_id"}]

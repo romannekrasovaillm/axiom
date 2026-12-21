@@ -1,0 +1,51 @@
+{
+  "task_id": "offer41/route/treasury-capacity-ceiling",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:41:09.377127+00:00",
+  "finished_at": "2026-12-21T13:41:16.915508+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "prompt_tokens": 169,
+  "generated_tokens": 1,
+  "generation_cap_hit": false,
+  "wall_s": 7.536068,
+  "prompt_sha256": "fd919d260aae1a5df9cb5e258505db44bfc6b653a52515dda032c4336ad8d71c",
+  "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "expected_sha256": "23a7753ad6834f0451b29c1f8cc73d31aeaea248d98c58631d517137eea1ddcc",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__treasury-capacity-ceiling.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

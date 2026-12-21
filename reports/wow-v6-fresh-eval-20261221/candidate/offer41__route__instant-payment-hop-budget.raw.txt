@@ -1,0 +1,2 @@
+<think>Шаг 1. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {"path":"ARCHITECTURE-SPINE.md"}.</think>
+{"arguments":{"path":"ARCHITECTURE-SPINE.md"},"name":"spine_lint"}

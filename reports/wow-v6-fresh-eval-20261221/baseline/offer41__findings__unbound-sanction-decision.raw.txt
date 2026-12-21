@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":19,"quote":"- Prevents: \n- Rule: `test -f model/CMP-V6-SCREENING-EVIDENCE.yaml`","severity":"error","finding_id":"F-2ac47efed88f","ru_comment":"lint: empty_field"}]

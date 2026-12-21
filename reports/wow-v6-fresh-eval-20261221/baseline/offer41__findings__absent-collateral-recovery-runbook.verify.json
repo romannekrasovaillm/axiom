@@ -1,0 +1,68 @@
+{
+  "task_id": "offer41/findings/absent-collateral-recovery-runbook",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:42:27.965409+00:00",
+  "finished_at": "2026-12-21T13:42:32.085940+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "quote_at_declared_line": {
+      "ok": false,
+      "fixture_root": "/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/absent-collateral-recovery-runbook",
+      "rows": [
+        {
+          "index": 0,
+          "declared_line": 10,
+          "ok": false,
+          "error": "FileNotFoundError: [Errno 2] No such file or directory: '/home/roman/gb10-shared/wow-v6-jev-slm/reports/wow-v6-fresh-eval-20261221/fixtures/offer41-v6-fresh/absent-collateral-recovery-runbook/ARCHITECTURE-SPINE.md'"
+        }
+      ]
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "ids": true,
+    "quotes": false,
+    "comments": true,
+    "severity": true,
+    "set": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "e11605a924a3cfbb45bd3d0b6eab26adecae1530f40cb71bce8746b89b9155f7",
+  "prompt_tokens": 376,
+  "generated_tokens": 65,
+  "generation_cap_hit": false,
+  "wall_s": 4.118156,
+  "prompt_sha256": "0fb3d36671c39ada6699d6df265ded291cbdfc039a4f161e81769877b6f541a3",
+  "raw_sha256": "e11605a924a3cfbb45bd3d0b6eab26adecae1530f40cb71bce8746b89b9155f7",
+  "expected_sha256": "1c782b3d3ad88401bb0812885cf5515af3ef80766d06e6657ce3f25342765aa8",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__findings__absent-collateral-recovery-runbook.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

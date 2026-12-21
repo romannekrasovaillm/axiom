@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- skill_search(domain:string, limit:integer, query:string, scope:string); обязательные: query
+- kb_search(limit:integer, query:string); обязательные: query
+- model_query(id:string, path:string, type:string); обязательные: —
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Найди банковский архитектурный навык именно про transactional outbox и надёжную публикацию дебетовых событий; нужны методики домена data, не более пяти результатов, а не поиск по заметкам.

@@ -1,0 +1,1 @@
+# Synthetic treasury policy fixture

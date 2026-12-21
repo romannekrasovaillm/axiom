@@ -1,0 +1,4 @@
+id: NFR-V6-TREASURY-CAP
+kind: capacity
+target_rps: 18400
+applies_to: CAP-V6-TREASURY-PLACEMENT

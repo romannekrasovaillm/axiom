@@ -1,0 +1,1 @@
+[{"file":"docs/adr/ADR-1140-treasury-cutover.md","line":13,"quote":"## Reversibility","severity":"warn","finding_id":"F-f06a23f243d2","ru_comment":"реестр: нет обязательного поля"}]

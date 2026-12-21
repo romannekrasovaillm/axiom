@@ -1,0 +1,4 @@
+id: NFR-V6-REGION-COST
+kind: cost
+annual_budget_usd: 740000
+exit_notice_days: 180

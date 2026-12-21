@@ -1,0 +1,8 @@
+{
+  "name": "recover",
+  "arguments": {
+    "path": "offer41-v6-fresh/legacy-recovery-inventory",
+    "format": "json",
+    "max_files": 73
+  }
+}

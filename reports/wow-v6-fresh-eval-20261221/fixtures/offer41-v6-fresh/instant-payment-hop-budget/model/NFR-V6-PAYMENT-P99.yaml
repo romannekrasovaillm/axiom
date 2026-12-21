@@ -1,0 +1,3 @@
+id: NFR-V6-PAYMENT-P99
+kind: latency
+p99_ms: 640

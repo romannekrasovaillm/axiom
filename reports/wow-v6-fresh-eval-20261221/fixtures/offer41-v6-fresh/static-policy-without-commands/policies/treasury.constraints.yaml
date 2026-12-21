@@ -1,0 +1,4 @@
+constraints:
+  - id: C-V6-TREASURY-001
+    type: file_exists
+    path: README.md

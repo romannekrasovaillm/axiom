@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- change_impact(cwd:string, id:string, path:string, paths:array); обязательные: —
+- model_query(id:string, path:string, type:string); обязательные: —
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+- fitness_check(constraints:string, no_exec:boolean, path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Определи радиус влияния замены INT-V6-SANCTION-RESULTS в offer41-v6-fresh/sanction-result-blast-radius по связям модели; не ограничивайся текстовым поиском имени топика.

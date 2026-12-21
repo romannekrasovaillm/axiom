@@ -1,0 +1,78 @@
+{
+  "task_id": "offer41/contracts/offline-card-fallback-blocked",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:43:56.574204+00:00",
+  "finished_at": "2026-12-21T13:43:59.871488+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {
+    "contract_ids": {
+      "ok": false,
+      "source_available": true,
+      "allowed": {
+        "assumptions": [
+          "AS-331"
+        ],
+        "open_questions": [
+          "Q-331"
+        ],
+        "conflicts_with_prior_decisions": []
+      },
+      "unknown": {
+        "assumptions": [
+          "AS-1",
+          "AS-2"
+        ],
+        "open_questions": [
+          "Q-2"
+        ]
+      }
+    }
+  },
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": false,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": true,
+  "final_sha256": "2219a4ba8d96ffb6257ea2c0337902e86f7f2e19cee31b71d83758355fc04cb6",
+  "prompt_tokens": 188,
+  "generated_tokens": 80,
+  "generation_cap_hit": false,
+  "wall_s": 3.294967,
+  "prompt_sha256": "13e5bcf908f5f73acc8e962ab150f0470e082913b393d660634ca74ba07d30a0",
+  "raw_sha256": "416a82de2bd01248250a78285220a658d225f4bf817e5ef1bfa6bb62ca729f85",
+  "expected_sha256": "6ce062d372fc39bdc6efdc1a202439b981266adb745de3d9b45dc861b4943507",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/baseline/offer41__contracts__offline-card-fallback-blocked.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

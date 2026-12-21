@@ -1,0 +1,10 @@
+id: NFR-V6-PAYMENT-JOURNAL
+kind: recoverability
+name: Целостность журнала мгновенных платежей v6
+applies_to: CMP-V6-PAYMENT-JOURNAL
+target:
+  rpo_seconds:
+  rto_seconds: 120
+measurement:
+  source: journal-replica-lag
+  window: 15m

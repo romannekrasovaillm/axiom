@@ -1,0 +1,4 @@
+id: INT-V6-PAYMENT-CHAIN
+source: CMP-V6-PAYMENT-GATEWAY
+target: CMP-V6-SETTLEMENT-ADAPTER
+latency_budget_ms: 210

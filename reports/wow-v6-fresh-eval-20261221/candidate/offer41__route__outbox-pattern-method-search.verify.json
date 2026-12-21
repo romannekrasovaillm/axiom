@@ -1,0 +1,51 @@
+{
+  "task_id": "offer41/route/outbox-pattern-method-search",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:41:44.681445+00:00",
+  "finished_at": "2026-12-21T13:41:46.942775+00:00",
+  "json_parseable": true,
+  "json_error": null,
+  "schema_valid": true,
+  "schema_errors": [],
+  "semantic_l1": false,
+  "semantic_l1_checks": {},
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "executed_l2": {
+    "status": "NOT_MEASURED",
+    "passed": null,
+    "attempted": false,
+    "reason": "real MCP was not provided"
+  },
+  "had_think": false,
+  "final_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "prompt_tokens": 184,
+  "generated_tokens": 1,
+  "generation_cap_hit": false,
+  "wall_s": 2.259307,
+  "prompt_sha256": "dba12a5118eafc15917427b9dffd77470def3cd45dc1c482a4d1fcb823376c4d",
+  "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "expected_sha256": "4a9ed5f8d011341fdfa4c577d0e88db893772a7da3b4f85ace1f2d70e760c562",
+  "prompt_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.prompt.txt",
+  "raw_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.raw.txt",
+  "expected_file": "reports/wow-v6-fresh-eval-20261221/candidate/offer41__route__outbox-pattern-method-search.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v6-fresh-eval-20261221/jax_cache"
+  }
+}

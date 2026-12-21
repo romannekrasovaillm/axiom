@@ -1,0 +1,91 @@
+{
+  "schema": "axiom-wow-reproducibility/1",
+  "created_at": "2026-12-21T10:12:10Z",
+  "status": "verified_artifacts_and_repeated_validator",
+  "code": {
+    "jev-slm": {
+      "path": "/home/roman/jev-slm",
+      "commit": "714f087432a0bef2f2d08e367b6954d1dc33487c",
+      "branch": "main"
+    },
+    "axiom-r5": {
+      "path": "/home/roman/axiom-r5",
+      "commit": "563c58792fc1db4a1d5b3538eb123ddc81c84bf9",
+      "branch": "feat/looped-r5"
+    }
+  },
+  "artifacts": {
+    "sft_checkpoint": {
+      "path": "/home/roman/gb10-shared/jev-slm-sync/training/runs/deep1665-soup3-1463-tokDS.pkl",
+      "sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+      "bytes": 797872510
+    },
+    "sft_baseline_checkpoint": {
+      "path": "/home/roman/jev-slm/training/runs/ax199-hard1-s1337.pkl",
+      "sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+      "bytes": 398940351
+    },
+    "role_dataset": {
+      "path": "/home/roman/jev-slm/training/data/sft_carveout.jsonl",
+      "sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+      "bytes": 209891
+    },
+    "role_eval_raw": {
+      "path": "/home/roman/jev-slm/training/results/deep1665/eval_tune1463_soup3_tokDS.f32h.json",
+      "sha256": "2e41d9360874ae8548c2141a01bfb2856ffede4a2719d8c47e79da635805ae47",
+      "bytes": 34610
+    },
+    "role_baseline_eval_raw": {
+      "path": "/home/roman/jev-slm/training/results/deep1665/eval_ax199-hard1-s1337_prod.f32h.json",
+      "sha256": "0f970343809cf94f4e82495ca1869542686e59de112790a5b12a5dcb76618302",
+      "bytes": 45228
+    },
+    "elastic_k_data": {
+      "path": "/home/roman/gb10-shared/val-batches/D.bin",
+      "sha256": "4b61a7a5ae749639dcb76717bf2f88c21b7ce5cfaf3e284ebc4b1e8e942bf760",
+      "bytes": 1048576
+    },
+    "strong_examples": {
+      "path": "/home/roman/jev-slm/reports/wow-strong-examples-20261221.jsonl",
+      "sha256": "150a85086287d035018b09ea6fc7ed309b02c9d1d6cc16b1ea5bb11be0367001",
+      "bytes": 17887
+    },
+    "role_summary": {
+      "path": "/home/roman/jev-slm/reports/wow-role-eval-20261221.json",
+      "sha256": "385a9331f1a609e823bb2dde0962c64230fc957f88eaa63738106d4a61d2774b",
+      "bytes": 8916
+    },
+    "ab_summary": {
+      "path": "/home/roman/jev-slm/reports/wow-ab-architecture-20261221.json",
+      "sha256": "fe2c5775bf4f650e5156cfe81d84752b1321f44973481c2ad33823ba57b2c95d",
+      "bytes": 13497
+    }
+  },
+  "repeat_determinism": {
+    "strong_examples_validator": {
+      "run1_returncode": 0,
+      "run2_returncode": 0,
+      "stdout_byte_identical": true,
+      "stdout": "PASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify",
+      "meaning": "Два независимых процесса повторно сверяют сырые prompt/raw с первичными источниками и strict JSON/original sim.verify."
+    },
+    "elastic_k_existing_repeat": {
+      "repeat_process": "smoke-post1880-l128 vs main, first identical window",
+      "ce_equal_at_reported_6dp": true,
+      "values": {
+        "k1": 1.599924,
+        "k2": 1.624307,
+        "k4": 1.760577
+      }
+    },
+    "pre_loop_existing_repeat": {
+      "comparison": "первые 8 окон совпали с независимым отчётом n=8 для k1/k2/k4 на 6 decimal places",
+      "all_24_values_equal": true
+    }
+  },
+  "important_caveats": [
+    "Это воспроизводимость артефактов/scoring и повторной проверки, не fresh generation на новом holdout.",
+    "SFT role-набор использовался при разработке/выборе модели; near-duplicates и selection bias не сняты.",
+    "Elastic-k eval slice имеет train overlap; сравнения допустимы только как same-checkpoint regression."
+  ]
+}

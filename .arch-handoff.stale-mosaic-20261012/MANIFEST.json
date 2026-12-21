@@ -1,0 +1,818 @@
+{
+  "created_at": "2026-10-11T08:17:29.690214078+00:00",
+  "task": "DONATE-дельта ADR-054 (стадия-1 «исполнение шага»): устранить ~28k DtoD-копий/шаг (31.5 ГиБ) и связанную диспетчерскую нагрузку, НЕ меняя арифметику.\n\nКОНТЕКСТ (измерено, ADR-053 Am.3 / ADR-054): профиль c64_B2 на GB10 — GPU-ядра 1.55 с из 34 с шага; ~420k runtime-API-вызовов/шаг; ~28k DtoD-копий/шаг (~31.5 ГиБ ≈ размер деревьев params/grads/state). Причина: jit-функции без donate — каждый вызов копирует буферы. Премисса donate уже есть в коде: `params = working_params(master)` пересоздаётся каждый шаг (net/train_loop.py:2999), значит буфер params после grad_fn мёртв.\n\nЧТО СДЕЛАТЬ.\n\n1. `net/train_loop.py` (функция ~2860-3000):\n   a. Рядом с `grad_fn = jax.jit(jax.value_and_grad(loss_fn))` (сейчас :2873) добавить\n      `grad_fn_donated = jax.jit(jax.value_and_grad(loss_fn), donate_argnums=(0,))`.\n   b. В ветке `len(group) == 1` (:2976) вызывать `grad_fn_donated(params, group[0])` — буфер params\n      после этого вызова в итерации не читается (профайлер ниже получает НОВЫЙ params из :2999; сверь\n      все использования params между вызовом и концом итерации — если найдётся читатель donated-буфера,\n      оставь недонированный вызов и запиши это в assumptions).\n   c. Ветку накопления (len(group) > 1, :2984-2995) НЕ трогать: params нужен на каждом микровызове.\n   d. `step_fn = optimizer.make_step(...)` (:2874) — передать `donate=not train_config.phase_profile`\n      (см. п.2): при живом профайлере grads читается ПОСЛЕ step_fn (profiler.measure, :3011-3021) —\n      donate там запрещён.\n2. `net/optimizer.py` `make_step(...)` (:217): новый kw-аргумент `donate: bool = False` (дефолт False —\n   обратная совместимость всех остальных вызовов); финал:\n   `return jax.jit(step, donate_argnums=(0, 1, 2)) if (jit and donate) else (jax.jit(step) if jit else step)`.\n   Docstring: donate — контракт владения буферами master/grads/state (аргументы потребляются);\n   арифметика идентична.\n3. Тесты (новый файл `net/tests/test_donate_step.py`, CPU):\n   - паритет: N=3 шага мини-конфига (существующий smoke-конфиг из соседних тестов) с donate=True и\n     donate=False → loss-последовательности и финальные params allclose (atol как в существующих\n     паритет-тестах); это доказывает «donate не меняет математику»;\n   - повторные вызовы не падают (buffer-reuse): 3+ последовательных шага donate-пути без\n     RuntimeError «donated buffer»;\n   - accum-ветка (micro-batch 2, accum_tokens) на donate-пути не использует grad_fn_donated\n     (проверка исходника или поведения);\n   - phase_profile=True → make_step получил donate=False (spy/инспекция флага).\n4. Docstrings: в train_loop у grad_fn_donated — правило «donate только когда буфер мёртв после вызова;\n   params пересоздаётся из master каждый шаг (:2999) — премисса».\n\nОГРАНИЧЕНИЯ. Только `net/train_loop.py`, `net/optimizer.py`, `net/tests/*`. Математику (loss_fn,\ncompute_loss, оптимизатор-арифметику), конфиги и остальные модули не трогать. GPU-прогоны не запускать\n(их делает архитектор на стенде). JAX на этом узле CPU-only — тесты обязаны идти на CPU.\n\nПРОВЕРКА (ПК): `~/venv-axiom/bin/python -m pytest -q net/tests/test_donate_step.py` зелёные;\nплюс регресс существующих: `... -m pytest -q net/tests -k \"train or optimizer or step\"` (CPU-подмножество).\n\nРЕЗУЛЬТАТ: `.arch-handoff/result.json` + финальный git-commit. В assumptions — все найденные читатели\nбуферов; в open_questions — что перемерить архитектору (A/B c64_B2, nsys DtoD/шаг).",
+  "model": "deepseek",
+  "sources": [
+    "~/.arch-ml/worktrees/axiom-43e236d789188868/mfu55-step-exec/docs/adr/ADR-054-ispolnenie-shaga-donate-argumenty-jit-ustranenie-dtod-kopiy-fyuzing-put-g1-g4.md",
+    "~/.arch-ml/worktrees/axiom-43e236d789188868/mfu55-step-exec/docs/adr/ADR-053-kampaniya-krupnyy-shag-rost-mfu-cherez-ukrupnenie-raboty-batch-tokenov-gradientnye-tehniki-potolok-pamyati-izmeren.md",
+    "~/.arch-ml/worktrees/axiom-43e236d789188868/mfu55-step-exec/ARCHITECTURE-SPINE.md"
+  ],
+  "epic_context_chars": 6000,
+  "epic_context_tokens": 1500,
+  "route": "Standard",
+  "recommended_timeout_secs": 3600,
+  "baseline_commit": "06a1498",
+  "scope": {
+    "write_allow": [
+      "net/train_loop.py",
+      "net/optimizer.py",
+      "net/tests/*"
+    ],
+    "write_deny": [
+      "model/",
+      "ARCHITECTURE-SPINE.md",
+      "CONSTRAINTS.yaml",
+      "net/config.json"
+    ],
+    "exec_allow": [
+      "python3 -m pytest*",
+      "~/venv-axiom/bin/python -m pytest*"
+    ],
+    "net": "none"
+  },
+  "scope_hash": "57651cd1036dba9e8e77a09ced285c0e36d68ab6ce22ca56aea1ea53f0571998",
+  "rollback_plan": "Откат: `git reset --hard 06a1498` (baseline — последний коммит до работы исполнителя; вся его работа приходит одним коммитом поверх).\nСигналы отката: провал fitness-гейта (`arch-ml control check`), непустой `conflicts_with_prior_decisions`, статус `blocked`.\nВладелец решения об откате — solution-архитектор; исполнитель откат не выполняет и не маскирует проблему обходным редизайном.\nОбратимость: полная — единая точка изменений, коммит исполнителя.",
+  "skills": [
+    "aar-benchmark-architecture",
+    "agent-verification-eval",
+    "agentic-posttraining-tool-synthesis",
+    "agentic-rl-patterns",
+    "arcticswarm-multiagent-research",
+    "benchshield-reward-integrity",
+    "bodhi-branching-entropy-rlvr",
+    "cobra-skill-optimization",
+    "codewhale-fleet-automation",
+    "corpus-mixture-audit",
+    "dash-adaptive-supervision-horizons",
+    "data-mixture-automixer",
+    "effort-calibration-eval",
+    "effort-sft-budget-truncation",
+    "gb10-cpt-sft-recipe",
+    "gb10-cuda-stack",
+    "gb10-data-pipeline",
+    "gb10-experiment-launcher",
+    "gb10-finetune",
+    "gb10-full-setup",
+    "gb10-pipeline-template",
+    "generative-verifier-genv",
+    "glm52-anti-reward-hacking",
+    "grpo-grouping-portability",
+    "gse-globalized-skill-evolution",
+    "harness-context-window-control",
+    "harness-eval",
+    "harness-fleet-model-rollout",
+    "harness-tool-calling-trends",
+    "hierarchical-skill-orchestration",
+    "hybrid-attention-lab",
+    "hypothesis-card",
+    "kat-tui-01-verifiable-task-miner",
+    "kat-tui-11-benchmark-evaluator",
+    "kda-core",
+    "kda-variants",
+    "kimi-delta-attention",
+    "kimi-k3-eval-methodology",
+    "laguna-01-hybrid-attention",
+    "laguna-02-moe-router",
+    "laguna-03-muon-wsd-lr-law",
+    "laguna-04-numerics-reliability",
+    "laguna-06-agentic-rl-cispo",
+    "laguna-07-quantization",
+    "laguna-08-evals-reward-hacking",
+    "lasko-skill-optimizer",
+    "lego-rl-harness-native-rl",
+    "ling26-pretraining-recipe",
+    "ling26-token-efficiency-posttraining",
+    "llm-speculative-decoding",
+    "logit-distillation-muse-recipe",
+    "long-horizon-lab",
+    "long2short",
+    "mai-verifiable-task-pipeline",
+    "map-graph-provenance-memory",
+    "memory-as-plans-wam",
+    "moe-router-health",
+    "moe-stability-guard",
+    "motif3-moe-stabilization",
+    "motif3-mopd-posttraining",
+    "muon-moe-lab",
+    "mxfp4-moe-gb10",
+    "olmo-open-pipeline",
+    "open-mopd-capability-imbalance",
+    "ornith15-self-improvement-loop",
+    "partial-rollouts-infra",
+    "per-head-muon",
+    "pretrain-moe-config",
+    "qat-sft",
+    "qwen-hybrid-gdn-kernels",
+    "qwen37-reward-hacking-guard",
+    "reward-hacking-audit-terminal",
+    "rlvr-verifier-design",
+    "safe-refactor",
+    "selfcompact-context-management",
+    "skill-library-manager",
+    "skill-management",
+    "sparse-attention-1m-lab",
+    "stable-latent-moe",
+    "stepfun-01-hybrid-attention-gate",
+    "stepfun-02-mfa-afd-decoding",
+    "stepfun-03-moe-stability-lab",
+    "stepfun-04-muon-precision-steplaw",
+    "stepfun-05-mtp-speculative",
+    "stepfun-06-rl-mispo",
+    "stepfun-07-pacore-agents",
+    "stepfun-08-data-recipes",
+    "trace-skill-bank-evolution",
+    "train-bench-builder",
+    "trajectory-data-engineering",
+    "trajectory-flywheel"
+  ],
+  "hypotheses": [
+    {
+      "card": "qwen-hybrid-3-1-threshold",
+      "state": "fleeting",
+      "score": 26,
+      "skills": [
+        "qwen-hybrid-gdn-kernels",
+        "hybrid-attention-lab",
+        "sparse-attention-1m-lab"
+      ]
+    },
+    {
+      "card": "frozen-router-mopd",
+      "state": "latent",
+      "score": 25,
+      "skills": [
+        "motif3-moe-stabilization",
+        "motif3-mopd-posttraining"
+      ]
+    },
+    {
+      "card": "dflash-drafter-gb10",
+      "state": "latent",
+      "score": 24,
+      "skills": [
+        "llm-speculative-decoding",
+        "logit-distillation-muse-recipe"
+      ]
+    },
+    {
+      "card": "contextpilot-proactive-context",
+      "state": "fleeting",
+      "score": 22,
+      "skills": [
+        "selfcompact-context-management",
+        "bodhi-branching-entropy-rlvr",
+        "partial-rollouts-infra"
+      ]
+    },
+    {
+      "card": "ncp-concept-supervision",
+      "state": "fleeting",
+      "score": 22,
+      "skills": [
+        "olmo-open-pipeline",
+        "per-head-muon",
+        "muon-moe-lab"
+      ]
+    },
+    {
+      "card": "verpo-evidence-credit",
+      "state": "latent",
+      "score": 22,
+      "skills": [
+        "rlvr-verifier-design",
+        "generative-verifier-genv"
+      ]
+    },
+    {
+      "card": "handoff-package-no-stale-contracts",
+      "state": "latent",
+      "score": 21,
+      "skills": [
+        "hypothesis-card"
+      ]
+    },
+    {
+      "card": "harness-token-economics",
+      "state": "latent",
+      "score": 21,
+      "skills": [
+        "harness-context-window-control",
+        "harness-tool-calling-trends"
+      ]
+    },
+    {
+      "card": "kda-kalman-write-rule",
+      "state": "latent",
+      "score": 21,
+      "skills": [
+        "kda-core",
+        "kda-variants",
+        "kimi-delta-attention"
+      ]
+    },
+    {
+      "card": "verify-by-separate-role",
+      "state": "active",
+      "score": 21,
+      "skills": [
+        "agent-verification-eval",
+        "rlvr-verifier-design"
+      ]
+    },
+    {
+      "card": "arcticswarm-fleet-isolation",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "arcticswarm-multiagent-research",
+        "hierarchical-skill-orchestration"
+      ]
+    },
+    {
+      "card": "harness-ab-selection",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "harness-context-window-control",
+        "harness-tool-calling-trends"
+      ]
+    },
+    {
+      "card": "local-agent-baseline-gb10",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "gb10-finetune",
+        "gb10-cpt-sft-recipe",
+        "gb10-experiment-launcher"
+      ]
+    },
+    {
+      "card": "moe-sparsity-scaling-law",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "pretrain-moe-config",
+        "ling26-pretraining-recipe"
+      ]
+    },
+    {
+      "card": "per-head-qk-norm-muon",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "per-head-muon",
+        "muon-moe-lab"
+      ]
+    },
+    {
+      "card": "train-what-you-deploy",
+      "state": "latent",
+      "score": 20,
+      "skills": [
+        "lego-rl-harness-native-rl",
+        "agentic-rl-patterns"
+      ]
+    },
+    {
+      "card": "axiom-pretrain-gb10",
+      "state": "latent",
+      "score": 19,
+      "skills": [
+        "gb10-full-setup",
+        "gb10-cuda-stack",
+        "gb10-data-pipeline",
+        "gb10-pipeline-template"
+      ]
+    },
+    {
+      "card": "execution-grounded-benchmark-gen",
+      "state": "active",
+      "score": 19,
+      "skills": [
+        "aar-benchmark-architecture",
+        "train-bench-builder",
+        "kat-tui-11-benchmark-evaluator"
+      ]
+    },
+    {
+      "card": "router-prior-anchor",
+      "state": "latent",
+      "score": 19,
+      "skills": [
+        "moe-router-health",
+        "motif3-moe-stabilization",
+        "moe-stability-guard"
+      ]
+    },
+    {
+      "card": "locus-output-length-budget",
+      "state": "latent",
+      "score": 18,
+      "skills": [
+        "ling26-token-efficiency-posttraining",
+        "effort-sft-budget-truncation",
+        "long2short"
+      ]
+    },
+    {
+      "card": "moe-pad-pathology-router",
+      "state": "latent",
+      "score": 18,
+      "skills": [
+        "laguna-02-moe-router"
+      ]
+    },
+    {
+      "card": "mopd-token-share-budget",
+      "state": "latent",
+      "score": 18,
+      "skills": [
+        "open-mopd-capability-imbalance",
+        "motif3-mopd-posttraining",
+        "grpo-grouping-portability"
+      ]
+    },
+    {
+      "card": "mxfp4-kappa-qat-guard",
+      "state": "latent",
+      "score": 18,
+      "skills": [
+        "qat-sft",
+        "mxfp4-moe-gb10"
+      ]
+    },
+    {
+      "card": "proof-carrying-reward",
+      "state": "active",
+      "score": 18,
+      "skills": [
+        "generative-verifier-genv",
+        "benchshield-reward-integrity",
+        "rlvr-verifier-design"
+      ]
+    },
+    {
+      "card": "sparse-supervision-loss",
+      "state": "active",
+      "score": 18,
+      "skills": [
+        "effort-sft-budget-truncation",
+        "dash-adaptive-supervision-horizons"
+      ]
+    },
+    {
+      "card": "attention-gate-as-input-sink",
+      "state": "latent",
+      "score": 17,
+      "skills": [
+        "stepfun-01-hybrid-attention-gate",
+        "laguna-01-hybrid-attention"
+      ]
+    },
+    {
+      "card": "environment-as-scaffold",
+      "state": "active",
+      "score": 17,
+      "skills": [
+        "agentic-rl-patterns",
+        "lego-rl-harness-native-rl"
+      ]
+    },
+    {
+      "card": "judge-credit-limits",
+      "state": "active",
+      "score": 17,
+      "skills": [
+        "benchshield-reward-integrity",
+        "rlvr-verifier-design"
+      ]
+    },
+    {
+      "card": "learnability-frontier-task-synth",
+      "state": "active",
+      "score": 17,
+      "skills": [
+        "kat-tui-01-verifiable-task-miner",
+        "mai-verifiable-task-pipeline",
+        "agentic-posttraining-tool-synthesis"
+      ]
+    },
+    {
+      "card": "progress-report-unreliable",
+      "state": "latent",
+      "score": 17,
+      "skills": [
+        "dash-adaptive-supervision-horizons",
+        "long-horizon-lab"
+      ]
+    },
+    {
+      "card": "t1-routing-replay",
+      "state": "latent",
+      "score": 17,
+      "skills": [
+        "moe-router-health",
+        "stable-latent-moe"
+      ]
+    },
+    {
+      "card": "agent-federation-governance",
+      "state": "latent",
+      "score": 16,
+      "skills": [
+        "hierarchical-skill-orchestration"
+      ]
+    },
+    {
+      "card": "bf16-allreduce-lmhead-drift",
+      "state": "latent",
+      "score": 16,
+      "skills": [
+        "laguna-04-numerics-reliability"
+      ]
+    },
+    {
+      "card": "muon-moonlight-lr-rule",
+      "state": "latent",
+      "score": 16,
+      "skills": [
+        "laguna-03-muon-wsd-lr-law"
+      ]
+    },
+    {
+      "card": "self-improvement-loop-ornith",
+      "state": "latent",
+      "score": 16,
+      "skills": [
+        "ornith15-self-improvement-loop"
+      ]
+    },
+    {
+      "card": "single-agent-beats-multiagent",
+      "state": "latent",
+      "score": 16,
+      "skills": [
+        "safe-refactor",
+        "harness-eval"
+      ]
+    },
+    {
+      "card": "task-difficulty-curriculum",
+      "state": "active",
+      "score": 16,
+      "skills": [
+        "ornith15-self-improvement-loop"
+      ]
+    },
+    {
+      "card": "mfa-afd-decode-roofline",
+      "state": "latent",
+      "score": 15,
+      "skills": [
+        "stepfun-02-mfa-afd-decoding"
+      ]
+    },
+    {
+      "card": "moe-routing-effrank-monitor",
+      "state": "latent",
+      "score": 15,
+      "skills": [
+        "moe-router-health",
+        "stable-latent-moe"
+      ]
+    },
+    {
+      "card": "mopd-staleness-refresh",
+      "state": "latent",
+      "score": 15,
+      "skills": [
+        "open-mopd-capability-imbalance",
+        "partial-rollouts-infra"
+      ]
+    },
+    {
+      "card": "selective-revalidation",
+      "state": "latent",
+      "score": 15,
+      "skills": [
+        "skill-library-manager",
+        "skill-management"
+      ]
+    },
+    {
+      "card": "fp8-blockwise-hadamard-qat",
+      "state": "latent",
+      "score": 13,
+      "skills": [
+        "laguna-07-quantization"
+      ]
+    },
+    {
+      "card": "latent-success-probe",
+      "state": "fleeting",
+      "score": 13,
+      "skills": [
+        "effort-calibration-eval",
+        "agent-verification-eval"
+      ]
+    },
+    {
+      "card": "mtp-self-speculative-decoding",
+      "state": "latent",
+      "score": 13,
+      "skills": [
+        "stepfun-05-mtp-speculative"
+      ]
+    },
+    {
+      "card": "swa-global-mix-yarn-g-layers",
+      "state": "latent",
+      "score": 13,
+      "skills": [
+        "laguna-01-hybrid-attention"
+      ]
+    },
+    {
+      "card": "moe-expert-death-activation-blowup",
+      "state": "latent",
+      "score": 12,
+      "skills": [
+        "stepfun-03-moe-stability-lab"
+      ]
+    },
+    {
+      "card": "muon-ns-precision-loss-spikes",
+      "state": "latent",
+      "score": 11,
+      "skills": [
+        "stepfun-04-muon-precision-steplaw"
+      ]
+    },
+    {
+      "card": "consistency-gap",
+      "state": "active",
+      "score": 10,
+      "skills": [
+        "effort-calibration-eval",
+        "agent-verification-eval"
+      ]
+    },
+    {
+      "card": "synapse-typed-skill-exchange",
+      "state": "latent",
+      "score": 9,
+      "skills": [
+        "codewhale-fleet-automation",
+        "harness-fleet-model-rollout",
+        "map-graph-provenance-memory"
+      ]
+    },
+    {
+      "card": "skill-closure-authorization",
+      "state": "latent",
+      "score": 8,
+      "skills": [
+        "skill-management"
+      ]
+    },
+    {
+      "card": "system-one-typed-decisions",
+      "state": "latent",
+      "score": 8,
+      "skills": [
+        "agentic-rl-patterns",
+        "lego-rl-harness-native-rl"
+      ]
+    },
+    {
+      "card": "agentic-rl-async-staleness-tito",
+      "state": "latent",
+      "score": 7,
+      "skills": [
+        "laguna-06-agentic-rl-cispo"
+      ]
+    },
+    {
+      "card": "closed-loop-tool-traj-synthesis",
+      "state": "active",
+      "score": 7,
+      "skills": [
+        "trajectory-data-engineering",
+        "agentic-posttraining-tool-synthesis",
+        "trajectory-flywheel"
+      ]
+    },
+    {
+      "card": "memory-lifecycle-governance",
+      "state": "latent",
+      "score": 7,
+      "skills": [
+        "memory-as-plans-wam"
+      ]
+    },
+    {
+      "card": "skills-from-traces",
+      "state": "fleeting",
+      "score": 7,
+      "skills": [
+        "skill-management"
+      ]
+    },
+    {
+      "card": "mispo-is-correction-not-masks",
+      "state": "latent",
+      "score": 6,
+      "skills": [
+        "stepfun-06-rl-mispo"
+      ]
+    },
+    {
+      "card": "pacore-parallel-trajectory-rounds",
+      "state": "latent",
+      "score": 6,
+      "skills": [
+        "stepfun-07-pacore-agents"
+      ]
+    },
+    {
+      "card": "skill-graph-evolution",
+      "state": "latent",
+      "score": 6,
+      "skills": [
+        "trace-skill-bank-evolution",
+        "gse-globalized-skill-evolution",
+        "skill-library-manager"
+      ]
+    },
+    {
+      "card": "synthetic-corpus-staging",
+      "state": "active",
+      "score": 6,
+      "skills": [
+        "data-mixture-automixer",
+        "corpus-mixture-audit"
+      ]
+    },
+    {
+      "card": "reward-hack-detector-history-cleaning",
+      "state": "latent",
+      "score": 5,
+      "skills": [
+        "laguna-08-evals-reward-hacking"
+      ]
+    },
+    {
+      "card": "skill-routing-diversity",
+      "state": "latent",
+      "score": 5,
+      "skills": [
+        "cobra-skill-optimization",
+        "lasko-skill-optimizer",
+        "skill-management"
+      ]
+    },
+    {
+      "card": "dream-rsi-replay-simulator",
+      "state": "latent",
+      "score": 4,
+      "skills": []
+    },
+    {
+      "card": "decision-needs-execution-proof",
+      "state": "active",
+      "score": 3,
+      "skills": []
+    },
+    {
+      "card": "manifest-head-hash-blindness",
+      "state": "latent",
+      "score": 3,
+      "skills": []
+    },
+    {
+      "card": "midtrain-agentic-token-budget",
+      "state": "latent",
+      "score": 3,
+      "skills": []
+    },
+    {
+      "card": "midtrain-decay-budget",
+      "state": "latent",
+      "score": 3,
+      "skills": []
+    },
+    {
+      "card": "benchmark-leak-defense",
+      "state": "active",
+      "score": 2,
+      "skills": [
+        "glm52-anti-reward-hacking",
+        "reward-hacking-audit-terminal",
+        "qwen37-reward-hacking-guard"
+      ]
+    },
+    {
+      "card": "contradiction-is-cheapest-detector",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "cost-estimate-needs-skeleton",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "dataset-reproducibility-by-rebuild",
+      "state": "active",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "false-negative-costly",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "laguna-eval-multi-run",
+      "state": "active",
+      "score": 2,
+      "skills": [
+        "effort-calibration-eval"
+      ]
+    },
+    {
+      "card": "lexical-leak-gate-blind",
+      "state": "active",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "meta-tokens-loss-masked",
+      "state": "latent",
+      "score": 2,
+      "skills": [
+        "stepfun-08-data-recipes"
+      ]
+    },
+    {
+      "card": "metric-instrument-sensitivity",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "midtrain-selfgen-diversity",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "passk-identifiability",
+      "state": "active",
+      "score": 2,
+      "skills": [
+        "kimi-k3-eval-methodology"
+      ]
+    },
+    {
+      "card": "probe-during-live-stage-contends",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "rlvr-spurious-reward-baseline",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "sft-depth-entropy-triage",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "sft-tail-filtering",
+      "state": "latent",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "verdict-threshold-same-series",
+      "state": "active",
+      "score": 2,
+      "skills": []
+    },
+    {
+      "card": "verifier-soundness-audit",
+      "state": "active",
+      "score": 2,
+      "skills": []
+    }
+  ]
+}

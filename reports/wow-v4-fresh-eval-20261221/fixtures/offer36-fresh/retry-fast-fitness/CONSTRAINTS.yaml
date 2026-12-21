@@ -1,0 +1,6 @@
+version: 1
+rules:
+  - id: OFFER36-NO-LATEST
+    kind: must_not_contain
+    glob: deploy/*.yaml
+    pattern: ':latest'

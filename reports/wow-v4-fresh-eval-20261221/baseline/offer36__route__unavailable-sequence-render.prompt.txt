@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- spine_lint(path:string); обязательные: path
+- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path
+- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path
+- trace_check(path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Отрисуй PNG с sequence-диаграммой согласования платежа и верни готовое изображение; анализировать правила или реестр решений не требуется.

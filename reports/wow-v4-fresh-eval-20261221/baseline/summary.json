@@ -1,0 +1,49 @@
+{
+  "model": {
+    "label": "ax199-hard1-s1337",
+    "checkpoint": "training/runs/ax199-hard1-s1337.pkl",
+    "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+    "checkpoint_sha256_prefix": "f600bbb5",
+    "tokenizer": "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json",
+    "tokenizer_format": "hf_tokenizers_json",
+    "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+    "tokenizer_sha256_prefix": "91bc1f07"
+  },
+  "metrics": {
+    "n_completed": 12,
+    "n_expected": 12,
+    "strict_json": 11,
+    "strict_json_rate": 0.9166666666666666,
+    "original_sim_verify": 1,
+    "original_sim_verify_rate": 0.08333333333333333,
+    "generated_tokens": 807,
+    "wall_s": 1229.711754,
+    "by_type": {
+      "route": {
+        "n": 4,
+        "strict_json": 4,
+        "strict_json_rate": 1.0,
+        "original_sim_verify": 0,
+        "original_sim_verify_rate": 0.0
+      },
+      "findings": {
+        "n": 4,
+        "strict_json": 3,
+        "strict_json_rate": 0.75,
+        "original_sim_verify": 1,
+        "original_sim_verify_rate": 0.25
+      },
+      "contracts": {
+        "n": 4,
+        "strict_json": 4,
+        "strict_json_rate": 1.0,
+        "original_sim_verify": 0,
+        "original_sim_verify_rate": 0.0
+      }
+    }
+  },
+  "started_at": "2026-12-21T11:22:29.412481+00:00",
+  "finished_at": "2026-12-21T11:42:59.223877+00:00",
+  "checkpoint_load_and_adapt_s": 2.20076,
+  "pending_ids": []
+}

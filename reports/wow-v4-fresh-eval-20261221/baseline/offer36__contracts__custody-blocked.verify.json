@@ -1,0 +1,42 @@
+{
+  "task_id": "offer36/contracts/custody-blocked",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T11:42:05.068479+00:00",
+  "finished_at": "2026-12-21T11:42:59.222114+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": false,
+    "status_enum": false,
+    "assumptions": false,
+    "open_questions": true,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 149,
+  "generated_tokens": 66,
+  "wall_s": 54.152144,
+  "prompt_sha256": "e653ef5d43ef4d653b5c243ac9c39be57edb27a4ab07cd7164fcd6c9b5ff3148",
+  "raw_sha256": "888ca0b2a6b1b675b06c2a31a91a766242ab79cb1643566627460a8d0f47a3b1",
+  "expected_sha256": "29a5faa021f5aa13afd510bde134b1ae4a17e2325b2f7c451b6b5e3851e84ef6",
+  "prompt_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__contracts__custody-blocked.prompt.txt",
+  "raw_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__contracts__custody-blocked.raw.txt",
+  "expected_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__contracts__custody-blocked.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cpu",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v4-fresh-eval-20261221/jax_cache"
+  }
+}

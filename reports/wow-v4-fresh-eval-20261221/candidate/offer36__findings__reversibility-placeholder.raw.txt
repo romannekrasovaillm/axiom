@@ -1,0 +1,1 @@
+[{"file":"docs/adr/ADR-731-retry-budget.md","line":13,"quote":"## AD-831. Контрактa","severity":"warn","finding_id":"F-612c094a1b24","ru_comment":"реестр: нет обязательного поля"}]

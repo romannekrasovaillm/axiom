@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 15,
+    "quote": "## AD-610. Повторная регистрация решения о журнале\n- Binds: CMP-LEDGER-READER",
+    "severity": "error",
+    "finding_id": "F-cfc398eabaa7",
+    "ru_comment": "Переименуй повторный AD и сохрани единственный идентификатор решения."
+  }
+]

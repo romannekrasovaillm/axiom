@@ -1,0 +1,7 @@
+PASS route-paraphrase-mode-status (r2/train/004/mode_status)
+PASS route-paraphrase-spine-lint (r2/train/001/spine_lint)
+PASS route-distractor-adr-registry (r2/train/013/distractor/adr_registry)
+PASS route-distractor-fitness-check (r2/train/027/distractor/fitness_check)
+PASS finding-missing-spine-rule (r4/train/035/lint)
+PASS contract-id-lists (r9/train/035)
+PASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify

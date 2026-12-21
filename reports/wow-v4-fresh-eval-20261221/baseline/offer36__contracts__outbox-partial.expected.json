@@ -1,0 +1,11 @@
+{
+  "assumptions": [
+    "AS-53"
+  ],
+  "open_questions": [
+    "Q-91",
+    "Q-92"
+  ],
+  "status": "partial",
+  "conflicts_with_prior_decisions": []
+}

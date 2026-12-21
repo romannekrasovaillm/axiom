@@ -1,0 +1,38 @@
+{
+  "task_id": "offer36/route/event-contract-diff",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T11:24:13.845059+00:00",
+  "finished_at": "2026-12-21T11:25:46.407742+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 204,
+  "generated_tokens": 1,
+  "wall_s": 92.559217,
+  "prompt_sha256": "5cb2c4f02c0b31af83462df1dd54c651d800dae4854a3cce7bd6da8bf07696fa",
+  "raw_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+  "expected_sha256": "199b651910a14cf33d941172913f8855402ef535be9de37a8d4994d514a81aee",
+  "prompt_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__event-contract-diff.prompt.txt",
+  "raw_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__event-contract-diff.raw.txt",
+  "expected_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__event-contract-diff.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cpu",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v4-fresh-eval-20261221/jax_cache"
+  }
+}

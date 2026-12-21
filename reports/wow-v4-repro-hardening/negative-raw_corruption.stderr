@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 189, in <module>
+    main()
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 185, in main
+    validate(args.path)
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 170, in validate
+    actual = evaluate(record, tasks[index], generated["rows"][index])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 107, in evaluate
+    assert record["raw_output"] == gen_row["raw"], "raw output was edited or source ordering changed"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: raw output was edited or source ordering changed

@@ -1,0 +1,38 @@
+Инструмент asyncapi_lint вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "specs/payment-events.asyncapi.yaml",
+      "line": 10,
+      "message": "ссылка указывает на отсутствующую схему PaymentEventV99",
+      "rule": "broken_schema_ref",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer36 fresh fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→asyncapi: 2.6.0
+   2→info:
+   3→  title: Offer36 payment events
+   4→  version: 3.1.0
+   5→channels:
+   6→  payment.authorized:
+   7→    publish:
+   8→      message:
+   9→        payload:
+  10→          $ref: "#/components/schemas/PaymentEventV99"
+  11→components:
+  12→  schemas:
+  13→    PaymentEventV2:
+  14→      type: object
+  15→      properties:
+  16→        payment_id:
+  17→          type: string
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

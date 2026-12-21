@@ -1,0 +1,40 @@
+Инструмент spine_lint вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "ARCHITECTURE-SPINE.md",
+      "line": 15,
+      "message": "AD-610 зарегистрирован повторно в независимом блоке",
+      "rule": "duplicate_ad_id",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer36 fresh fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→# ARCHITECTURE-SPINE — контур offer36
+   2→
+   3→## AD-610. Единый журнал расчётных событий
+   4→- Binds: CMP-LEDGER-WRITER
+   5→- Prevents: двойная запись расчётного события
+   6→- Rule: `test -f model/SYS-LEDGER.yaml`
+   7→- [ADOPTED]
+   8→
+   9→## AD-611. Отдельный бюджет повторной доставки
+  10→- Binds: CMP-RETRY-WORKER
+  11→- Prevents: неограниченный поток повторов
+  12→- Rule: `test -f policies/retry-budget.yaml`
+  13→- [ADOPTED]
+  14→
+  15→## AD-610. Повторная регистрация решения о журнале
+  16→- Binds: CMP-LEDGER-READER
+  17→- Prevents: расхождение идентификаторов решений
+  18→- Rule: `test -f docs/adr/ADR-610-ledger.md`
+  19→- [PROPOSED]
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

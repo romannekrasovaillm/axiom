@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: offer36-settlement-dispatcher
+spec:
+  template:
+    spec:
+      containers:
+        - name: dispatcher
+          image: registry.example.local/payments/dispatcher:latest
+          env:
+            - name: OFFER36_RETRY_LIMIT
+              value: "4"

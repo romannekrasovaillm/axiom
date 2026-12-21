@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+- arch_diff(base:string, path:string); обязательные: base, path
+- model_query(id:string, path:string, type:string); обязательные: —
+- adr_registry(active_only:boolean, cwd:string, path:string, strict:boolean); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Сравни семантику двух локальных AsyncAPI-файлов offer36-fresh/event-contract-diff/old.asyncapi.yaml и offer36-fresh/event-contract-diff/new.asyncapi.yaml, а не git-ревизии.

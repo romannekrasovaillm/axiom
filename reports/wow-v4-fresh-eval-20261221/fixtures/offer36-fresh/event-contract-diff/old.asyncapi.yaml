@@ -1,0 +1,10 @@
+asyncapi: 2.6.0
+info:
+  title: offer36-old
+  version: 1.0.0
+channels:
+  ledger.settled:
+    publish:
+      message:
+        payload:
+          type: object

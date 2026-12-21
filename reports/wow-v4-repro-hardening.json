@@ -1,0 +1,321 @@
+{
+  "schema": "axiom-wow-v4-repro-hardening/1",
+  "offer": "offer-37",
+  "task": "wow-v4-repro",
+  "created_at": "2026-12-21T11:05:17.785048+00:00",
+  "status": "PASS (self-graded)",
+  "report_role": "auditor_draft",
+  "claim": {
+    "from": "repro-v4",
+    "task": "wow-v4-repro",
+    "granted": false,
+    "error": "config: агент 'repro-v4' не зарегистрирован в profiles.yaml",
+    "continuation": "explicit parent assignment; no manual Board/profiles edits"
+  },
+  "python": {
+    "version": "3.11.8 | packaged by conda-forge | (main, Feb 16 2024, 20:53:32) [GCC 12.3.0]",
+    "version_info": [
+      3,
+      11,
+      8,
+      "final",
+      0
+    ],
+    "implementation": "CPython",
+    "executable": "/home/roman/miniconda3/bin/python3"
+  },
+  "commands": {
+    "runner": "PYTHONDONTWRITEBYTECODE=1 python3 reports/wow-v4-repro-hardening/run_repro.py",
+    "hash_artifacts": "sha256sum evals/archspine-sim/v1/sim.py reports/validate_wow_strong_examples_20261221.py evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json training/runs/ax199-soup3-s1337-tokDS.pkl.manifest.json training/data/sft_carveout.jsonl reports/wow-strong-examples-20261221.jsonl training/results/deep1665/eval_tune1463_soup3_tokDS.f32h.json evals/archspine-sim/v1/build_sim.py evals/archspine-sim/v1/restore_fixtures.py",
+    "fixture_check": "PYTHONDONTWRITEBYTECODE=1 python3 evals/archspine-sim/v1/restore_fixtures.py --check",
+    "positive": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-strong-examples-20261221.jsonl",
+    "negative_controls": {
+      "truncated": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-truncated.jsonl",
+      "duplicate": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-duplicate.jsonl",
+      "raw_corruption": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-raw_corruption.jsonl",
+      "expected_corruption": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-expected_corruption.jsonl",
+      "stale_machine_check": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-stale_machine_check.jsonl"
+    }
+  },
+  "sha256": {
+    "sim": {
+      "path": "evals/archspine-sim/v1/sim.py",
+      "bytes": 8888,
+      "sha256": "4676f706a2b47a0b209b99e733a8023f7d8851e9179083eb6bb12363e4640c7c"
+    },
+    "validator": {
+      "path": "reports/validate_wow_strong_examples_20261221.py",
+      "bytes": 8747,
+      "sha256": "f016db382c7bb208256e483cac9d41bb6924ed4d2f54a23cbe2253f49418bb9d"
+    },
+    "grammar": {
+      "path": "evals/archspine-sim/v1/harness/grammar-mcp-0.8.31.json",
+      "bytes": 186354,
+      "sha256": "127ba07ed09e179dd1526bc82cc10ad007ee7bb3fa3ce0bf7d47da180ddbe710"
+    },
+    "model_manifest": {
+      "path": "training/runs/ax199-soup3-s1337-tokDS.pkl.manifest.json",
+      "bytes": 2648,
+      "sha256": "24155744baa84409960bffc807d041b5bc62b87caab352d558a25e73be28b6f9"
+    },
+    "sft_carveout": {
+      "path": "training/data/sft_carveout.jsonl",
+      "bytes": 209891,
+      "sha256": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75"
+    },
+    "strong_examples": {
+      "path": "reports/wow-strong-examples-20261221.jsonl",
+      "bytes": 17887,
+      "sha256": "150a85086287d035018b09ea6fc7ed309b02c9d1d6cc16b1ea5bb11be0367001"
+    },
+    "generation_artifact": {
+      "path": "training/results/deep1665/eval_tune1463_soup3_tokDS.f32h.json",
+      "bytes": 34610,
+      "sha256": "2e41d9360874ae8548c2141a01bfb2856ffede4a2719d8c47e79da635805ae47"
+    },
+    "build_sim": {
+      "path": "evals/archspine-sim/v1/build_sim.py",
+      "bytes": 22898,
+      "sha256": "7b3d6bbe6b6957b5b0067772f10f80b179281cb8581f68a07de0c0a7f419b37d"
+    },
+    "restore_fixtures": {
+      "path": "evals/archspine-sim/v1/restore_fixtures.py",
+      "bytes": 5459,
+      "sha256": "317129bccf46cacfdee5108981a860134bbcd47f732d060bbb488323fdd233fb"
+    }
+  },
+  "fixture_tree": {
+    "root": "/tmp/archspine-sim-v1",
+    "algorithm": "sha256(relative_path_utf8 + NUL + file_bytes + NUL), sorted by relative path",
+    "sha256": "1982ee9c345b13e9130906126fcd9a6cb8ec7d0fea0afe306d7a6dd7d4fec614",
+    "files": 537,
+    "total_file_bytes": 212585,
+    "directories": 259,
+    "symlinks": 0,
+    "recorded_sha256": "1982ee9c345b13e9130906126fcd9a6cb8ec7d0fea0afe306d7a6dd7d4fec614",
+    "recorded_files": 537,
+    "matches_recorded_sha256": true,
+    "matches_recorded_file_count": true,
+    "per_file_manifest": "reports/wow-v4-repro-hardening/fixture-files.sha256",
+    "per_file_manifest_sha256": "d4682142dd81398a58da300b632db34858183e5456addd1d422fe9c5fb64802e",
+    "check": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 evals/archspine-sim/v1/restore_fixtures.py --check",
+      "argv": [
+        "python3",
+        "evals/archspine-sim/v1/restore_fixtures.py",
+        "--check"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 0,
+      "stdout_sha256": "8ac9b14a284ada67fa12854dab28d3014c65aa33c8b320acf3ed8b3ad96ea141",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 96,
+      "stderr_bytes": 0,
+      "stdout": "sha совпал с fixtures.sha256\ngold-check OK: эталоны r4 проходят verify_r4\n",
+      "stderr": "",
+      "stdout_log": "reports/wow-v4-repro-hardening/fixture-check.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/fixture-check.stderr",
+      "expected_returncode": 0,
+      "actual_returncode": 0,
+      "expected_rc_observed": true
+    }
+  },
+  "positive_runs": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-strong-examples-20261221.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-strong-examples-20261221.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 0,
+      "stdout_sha256": "39139030c96f8daefab901dc24658332153755128be38d84bdc9b0c0e0467156",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 439,
+      "stderr_bytes": 0,
+      "stdout": "PASS route-paraphrase-mode-status (r2/train/004/mode_status)\nPASS route-paraphrase-spine-lint (r2/train/001/spine_lint)\nPASS route-distractor-adr-registry (r2/train/013/distractor/adr_registry)\nPASS route-distractor-fitness-check (r2/train/027/distractor/fitness_check)\nPASS finding-missing-spine-rule (r4/train/035/lint)\nPASS contract-id-lists (r9/train/035)\nPASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify\n",
+      "stderr": "",
+      "stdout_log": "reports/wow-v4-repro-hardening/positive-1.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/positive-1.stderr",
+      "expected_returncode": 0,
+      "actual_returncode": 0,
+      "expected_rc_observed": true,
+      "run": 1,
+      "passed": 6,
+      "total": 6,
+      "final_line": "PASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-strong-examples-20261221.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-strong-examples-20261221.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 0,
+      "stdout_sha256": "39139030c96f8daefab901dc24658332153755128be38d84bdc9b0c0e0467156",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 439,
+      "stderr_bytes": 0,
+      "stdout": "PASS route-paraphrase-mode-status (r2/train/004/mode_status)\nPASS route-paraphrase-spine-lint (r2/train/001/spine_lint)\nPASS route-distractor-adr-registry (r2/train/013/distractor/adr_registry)\nPASS route-distractor-fitness-check (r2/train/027/distractor/fitness_check)\nPASS finding-missing-spine-rule (r4/train/035/lint)\nPASS contract-id-lists (r9/train/035)\nPASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify\n",
+      "stderr": "",
+      "stdout_log": "reports/wow-v4-repro-hardening/positive-2.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/positive-2.stderr",
+      "expected_returncode": 0,
+      "actual_returncode": 0,
+      "expected_rc_observed": true,
+      "run": 2,
+      "passed": 6,
+      "total": 6,
+      "final_line": "PASS: 6 examples; strict JSON, exact sources/expectations, original sim.verify"
+    }
+  ],
+  "positive_stdout_byte_identical": true,
+  "negative_controls": {
+    "truncated": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-truncated.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-v4-repro-hardening/negative-truncated.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "bd978b23e56cdb49484dc2771de7e284378e4074de47e0158e7b6a7cabd31554",
+      "stdout_bytes": 0,
+      "stderr_bytes": 499,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 189, in <module>\n    main()\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 185, in main\n    validate(args.path)\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 157, in validate\n    assert len(records) == len(SPECS), (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: expected exactly 6 examples, got 3\n",
+      "stdout_log": "reports/wow-v4-repro-hardening/negative-truncated.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/negative-truncated.stderr",
+      "expected_returncode": 1,
+      "actual_returncode": 1,
+      "expected_rc_observed": true,
+      "mutation": "only first 3 of 6 canonical records retained",
+      "input": "reports/wow-v4-repro-hardening/negative-truncated.jsonl",
+      "input_sha256": "3a70ecd34adcf4aec234e773d33217eca983610032ed602f9c46d8d5a35585b9",
+      "records": 3,
+      "rejected": true
+    },
+    "duplicate": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-duplicate.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-v4-repro-hardening/negative-duplicate.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "2a67db0a26db042e6744e8c4e938fd05132cb84cbefcc53ca6c219aefe0df39f",
+      "stdout_bytes": 0,
+      "stderr_bytes": 562,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 189, in <module>\n    main()\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 185, in main\n    validate(args.path)\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 160, in validate\n    assert len(set(actual_keys)) == len(actual_keys), (\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: duplicate examples: (example_id, task_id, row_index) must be unique\n",
+      "stdout_log": "reports/wow-v4-repro-hardening/negative-duplicate.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/negative-duplicate.stderr",
+      "expected_returncode": 1,
+      "actual_returncode": 1,
+      "expected_rc_observed": true,
+      "mutation": "record 2 replaced by an exact semantic duplicate of record 1; six records total",
+      "input": "reports/wow-v4-repro-hardening/negative-duplicate.jsonl",
+      "input_sha256": "6a8be4d78ec21b68e81cb7af13c866d349d157d7189d3ec963767743010c2cb7",
+      "records": 6,
+      "rejected": true
+    },
+    "raw_corruption": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-raw_corruption.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-v4-repro-hardening/negative-raw_corruption.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "35ed3b7fd2f5a5e5ae243328fc984793be2f8915863e97f8aad810e2d67b854f",
+      "stdout_bytes": 0,
+      "stderr_bytes": 827,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 189, in <module>\n    main()\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 185, in main\n    validate(args.path)\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 170, in validate\n    actual = evaluate(record, tasks[index], generated[\"rows\"][index])\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 107, in evaluate\n    assert record[\"raw_output\"] == gen_row[\"raw\"], \"raw output was edited or source ordering changed\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: raw output was edited or source ordering changed\n",
+      "stdout_log": "reports/wow-v4-repro-hardening/negative-raw_corruption.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/negative-raw_corruption.stderr",
+      "expected_returncode": 1,
+      "actual_returncode": 1,
+      "expected_rc_observed": true,
+      "mutation": "append CORRUPTED to record 1 raw_output",
+      "input": "reports/wow-v4-repro-hardening/negative-raw_corruption.jsonl",
+      "input_sha256": "0fc96144ab0b97943bc0df590b0b815b0573fa774256cc6e6511032433fad79e",
+      "records": 6,
+      "rejected": true
+    },
+    "expected_corruption": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-expected_corruption.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-v4-repro-hardening/negative-expected_corruption.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "3773d9df85a0ed14cd9c52e07f915833081402722a4c94b9d1771acc7703a4f6",
+      "stdout_bytes": 0,
+      "stderr_bytes": 823,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 189, in <module>\n    main()\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 185, in main\n    validate(args.path)\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 170, in validate\n    actual = evaluate(record, tasks[index], generated[\"rows\"][index])\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 108, in evaluate\n    assert record[\"expected\"] == expected_for(task_row), \"expected result differs from source task\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: expected result differs from source task\n",
+      "stdout_log": "reports/wow-v4-repro-hardening/negative-expected_corruption.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/negative-expected_corruption.stderr",
+      "expected_returncode": 1,
+      "actual_returncode": 1,
+      "expected_rc_observed": true,
+      "mutation": "add unexpected key to record 1 expected",
+      "input": "reports/wow-v4-repro-hardening/negative-expected_corruption.jsonl",
+      "input_sha256": "a0eea83798e2ede79b8e8a8d006e3438bcf7da6d1087833fe183b26f7110b27e",
+      "records": 6,
+      "rejected": true
+    },
+    "stale_machine_check": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 python3 reports/validate_wow_strong_examples_20261221.py reports/wow-v4-repro-hardening/negative-stale_machine_check.jsonl",
+      "argv": [
+        "python3",
+        "reports/validate_wow_strong_examples_20261221.py",
+        "reports/wow-v4-repro-hardening/negative-stale_machine_check.jsonl"
+      ],
+      "cwd": "/home/roman/jev-slm",
+      "returncode": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "59f091480a3354bac12a34a1e3172f287b67e606fa38e1674e0f389b5e083f43",
+      "stdout_bytes": 0,
+      "stderr_bytes": 573,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 189, in <module>\n    main()\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 185, in main\n    validate(args.path)\n  File \"/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py\", line 172, in validate\n    assert record[\"machine_check\"] == actual, f\"stale machine_check: {record['example_id']}\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: stale machine_check: route-paraphrase-mode-status\n",
+      "stdout_log": "reports/wow-v4-repro-hardening/negative-stale_machine_check.stdout",
+      "stderr_log": "reports/wow-v4-repro-hardening/negative-stale_machine_check.stderr",
+      "expected_returncode": 1,
+      "actual_returncode": 1,
+      "expected_rc_observed": true,
+      "mutation": "flip record 1 stored machine_check.passed true -> false",
+      "input": "reports/wow-v4-repro-hardening/negative-stale_machine_check.jsonl",
+      "input_sha256": "f6330ceafd2b1b0b2c3dea1d5cce44e39508cfe284d7037b88d777301a2c90d6",
+      "records": 6,
+      "rejected": true
+    }
+  },
+  "source_artifacts_unchanged": true,
+  "scope": [
+    "artifact/scoring reproducibility only; no model inference or fresh generation",
+    "selected positives are not a quality average or independent holdout"
+  ],
+  "board": {
+    "finding": "finding-70",
+    "published": true,
+    "from": "repro-v4",
+    "topic": "finding",
+    "ts": "2026-12-21T14:05:32.000936841+03:00",
+    "evidence": "file:reports/wow-v4-repro-hardening.json"
+  }
+}

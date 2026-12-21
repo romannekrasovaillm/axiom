@@ -1,0 +1,10 @@
+[
+  {
+    "file": "deploy/dispatcher.yaml",
+    "line": 10,
+    "quote": "          image: registry.example.local/payments/dispatcher:latest\n          env:",
+    "severity": "error",
+    "finding_id": "F-2c0475ba2e2e",
+    "ru_comment": "Закрепи неизменяемый digest образа вместо latest."
+  }
+]

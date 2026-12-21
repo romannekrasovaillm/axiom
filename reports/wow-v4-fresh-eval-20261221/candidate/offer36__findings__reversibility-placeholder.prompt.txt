@@ -1,0 +1,34 @@
+Инструмент adr_registry вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "docs/adr/ADR-731-retry-budget.md",
+      "line": 13,
+      "message": "обязательный план обратимости оставлен заглушкой TBD",
+      "rule": "placeholder",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer36 fresh fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→# ADR-731. Бюджет повторов расчётного контура
+   2→
+   3→## Context
+   4→В новом стенде offer36 повторная доставка ограничена бюджетом.
+   5→
+   6→## Decision
+   7→После четырёх попыток событие переводится в очередь ручного разбора.
+   8→
+   9→## Consequences
+  10→Ручная очередь требует наблюдаемости и владельца.
+  11→
+  12→## Reversibility
+  13→- Reversibility: TBD — владелец не описал восстановление после миграции
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

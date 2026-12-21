@@ -1,0 +1,10 @@
+[
+  {
+    "file": "specs/payment-events.asyncapi.yaml",
+    "line": 10,
+    "quote": "          $ref: \"#/components/schemas/PaymentEventV99\"\ncomponents:",
+    "severity": "error",
+    "finding_id": "F-ebe001829773",
+    "ru_comment": "Исправь ссылку на объявленную схему или добавь PaymentEventV99."
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "task_id": "offer36/route/retry-fast-fitness",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T11:25:46.411560+00:00",
+  "finished_at": "2026-12-21T11:27:22.781194+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 168,
+  "generated_tokens": 48,
+  "wall_s": 96.365228,
+  "prompt_sha256": "3a7f681d6baeedc9529db847881611de62ecd728df6cbf74a1f8566351def49f",
+  "raw_sha256": "636a08d7d3d941b93d42c3414a43526e28002c6055ef9f05cc7d9cf2dc58e61c",
+  "expected_sha256": "c1ea0d0b059f2be58def7a2aade8ece84297a98ca71bafbaf05dc76281534f9d",
+  "prompt_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__retry-fast-fitness.prompt.txt",
+  "raw_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__retry-fast-fitness.raw.txt",
+  "expected_file": "reports/wow-v4-fresh-eval-20261221/baseline/offer36__route__retry-fast-fitness.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cpu",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v4-fresh-eval-20261221/jax_cache"
+  }
+}

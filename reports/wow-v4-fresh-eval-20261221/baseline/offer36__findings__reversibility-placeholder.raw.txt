@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":13,"quote":"## AD-731. Бюджет повторов расчётного контура","severity":"warn","finding_id":"F-825541a6ec9e","ru_comment":"lint: duplicate_id"}]

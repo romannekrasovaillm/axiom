@@ -1,0 +1,2 @@
+<think>Маркеры решения: допущения 0, открытые вопросы 0, конфликты 0. Статус: blocked. Списки — точно по идентификаторам из текста.</think>
+{"assumptions":["AS-1","AS-2"],"open_questions":[],"conflicts_with_prior_decisions":[]}

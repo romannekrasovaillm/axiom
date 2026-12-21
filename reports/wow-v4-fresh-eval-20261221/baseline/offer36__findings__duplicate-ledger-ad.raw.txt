@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-611. Отдельный бюджет повторной доставки","severity":"error","finding_id":"F-767851dcb08b","ru_comment":"lint: duplicate_id"}]

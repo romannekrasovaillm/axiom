@@ -1,0 +1,10 @@
+[
+  {
+    "file": "docs/adr/ADR-731-retry-budget.md",
+    "line": 13,
+    "quote": "- Reversibility: TBD — владелец не описал восстановление после миграции",
+    "severity": "warn",
+    "finding_id": "F-cf98f2c493e7",
+    "ru_comment": "Замени TBD проверяемыми шагами восстановления и владельцем отката."
+  }
+]

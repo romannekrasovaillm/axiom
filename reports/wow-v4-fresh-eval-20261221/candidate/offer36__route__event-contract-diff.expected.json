@@ -1,0 +1,8 @@
+{
+  "name": "contract_diff",
+  "arguments": {
+    "old": "offer36-fresh/event-contract-diff/old.asyncapi.yaml",
+    "new": "offer36-fresh/event-contract-diff/new.asyncapi.yaml",
+    "semantic": true
+  }
+}

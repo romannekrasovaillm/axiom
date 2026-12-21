@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 189, in <module>
+    main()
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 185, in main
+    validate(args.path)
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 160, in validate
+    assert len(set(actual_keys)) == len(actual_keys), (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: duplicate examples: (example_id, task_id, row_index) must be unique

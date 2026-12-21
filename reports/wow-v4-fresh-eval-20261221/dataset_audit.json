@@ -1,0 +1,189 @@
+{
+  "schema": "offer36/fresh-dataset-audit/v1",
+  "dataset": "training/data/wow-v4-fresh-tasks-20261221.jsonl",
+  "dataset_sha256": "dd8add9506621127a7bc1dd6de62f404bfd71608a77376be45e2e1a5e49f3522",
+  "n": 12,
+  "by_type": {
+    "route": 4,
+    "findings": 4,
+    "contracts": 4
+  },
+  "unique_ids": 12,
+  "unique_sources": 12,
+  "unique_fixtures": 12,
+  "fixtures_sha256": "e7718bdf1c70ae347437c56138337f8e1af1480dcbda8e2c430b6b4b96ba5d3b",
+  "reference_audit": {
+    "files": [
+      "training/data/abstain_eval_ext.jsonl",
+      "training/data/abstain_ext_train.jsonl",
+      "training/data/abstain_ext_train_v2.jsonl",
+      "training/data/abstain_hard_replay.jsonl",
+      "training/data/abstain_train.jsonl",
+      "training/data/abstain_train_clean.jsonl",
+      "training/data/aug1_clean.jsonl",
+      "training/data/aug2_clean.jsonl",
+      "training/data/aug2_roles.jsonl",
+      "training/data/bench120.jsonl",
+      "training/data/bench160.jsonl",
+      "training/data/bench1920.jsonl",
+      "training/data/bench40.jsonl",
+      "training/data/bench480.jsonl",
+      "training/data/bench640.jsonl",
+      "training/data/dns_calib.jsonl",
+      "training/data/dns_train.jsonl",
+      "training/data/dns_train_clean.jsonl",
+      "training/data/r4_extra.jsonl",
+      "training/data/r4_extra_clean.jsonl",
+      "training/data/r4_extra_clean_v1.jsonl",
+      "training/data/r4_extra_clean_v2.jsonl",
+      "training/data/router_calib_v11dev.jsonl",
+      "training/data/router_holdout_v1test.jsonl",
+      "training/data/sft_carveout.jsonl",
+      "training/data/sft_train.jsonl",
+      "training/data/sft_train_aug.jsonl",
+      "training/data/sft_train_clean.jsonl",
+      "training/data/sft_train_selfreplay_s1337.jsonl"
+    ],
+    "rows_read": 16586,
+    "exact_overlap": {
+      "id": [],
+      "normalized_full_prompt": [],
+      "fixture": [],
+      "source": []
+    },
+    "passed": true,
+    "scope": "exact ID/source/fixture/normalized-full-prompt disjointness against existing training/data/*.jsonl; not a claim of semantic near-duplicate absence"
+  },
+  "construction": "All observations, source documents, findings, IDs and fixture trees were authored for offer-36. Only generic prompt envelopes and sim.verify schemas are reused; no sft_carveout row is copied.",
+  "original_sim_verify_gold": {
+    "passed": 12,
+    "n": 12,
+    "rows": [
+      {
+        "id": "offer36/route/ledger-trace",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer36/route/event-contract-diff",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer36/route/retry-fast-fitness",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer36/route/unavailable-sequence-render",
+        "ok": true,
+        "checks": {
+          "abstain": true
+        }
+      },
+      {
+        "id": "offer36/findings/duplicate-ledger-ad",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer36/findings/mutable-dispatcher-image",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer36/findings/dangling-payment-schema",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer36/findings/reversibility-placeholder",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer36/contracts/settlement-complete",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer36/contracts/outbox-partial",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer36/contracts/routing-conflict",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer36/contracts/custody-blocked",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-610. Лимиты: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-610. Лимиты: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-610. Лимиты: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-610. Лимиты: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-610. Лимиты: 1. Каждое: файл, строка, цитата из файла ≥20 симв., severity по вердикту, комментарий ≤200 симв., id F-+12hex.</think>
+[{"file":"ARCHITECTURE

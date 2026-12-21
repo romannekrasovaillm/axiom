@@ -1,0 +1,42 @@
+{
+  "task_id": "offer36/contracts/routing-conflict",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T11:34:28.563369+00:00",
+  "finished_at": "2026-12-21T11:36:01.409498+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": false,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 160,
+  "generated_tokens": 35,
+  "wall_s": 92.840336,
+  "prompt_sha256": "a7debd88325fe747f6aaaefd531e6eb27eb228d3c695370ddf3bf65b898b7716",
+  "raw_sha256": "de193f2e3b65b81f91af64fcf8e001b2823663cbffbbfedc232a3278c6ed3fa9",
+  "expected_sha256": "461a6f3ea91608b5ba55fd50810df30fad9b8c0dded692827f7fec722b20fc93",
+  "prompt_file": "reports/wow-v4-fresh-eval-20261221/candidate/offer36__contracts__routing-conflict.prompt.txt",
+  "raw_file": "reports/wow-v4-fresh-eval-20261221/candidate/offer36__contracts__routing-conflict.raw.txt",
+  "expected_file": "reports/wow-v4-fresh-eval-20261221/candidate/offer36__contracts__routing-conflict.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cpu",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v4-fresh-eval-20261221/jax_cache"
+  }
+}

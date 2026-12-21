@@ -1,0 +1,6 @@
+{
+  "name": "trace_check",
+  "arguments": {
+    "path": "offer36-fresh/ledger-trace"
+  }
+}

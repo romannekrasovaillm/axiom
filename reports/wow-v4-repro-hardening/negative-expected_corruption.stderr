@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 189, in <module>
+    main()
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 185, in main
+    validate(args.path)
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 170, in validate
+    actual = evaluate(record, tasks[index], generated["rows"][index])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/roman/jev-slm/reports/validate_wow_strong_examples_20261221.py", line 108, in evaluate
+    assert record["expected"] == expected_for(task_row), "expected result differs from source task"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: expected result differs from source task

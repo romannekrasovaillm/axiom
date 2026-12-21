@@ -1,0 +1,8 @@
+{
+  "name": "fitness_check",
+  "arguments": {
+    "path": "offer36-fresh/retry-fast-fitness",
+    "constraints": "offer36-fresh/retry-fast-fitness/CONSTRAINTS.yaml",
+    "no_exec": true
+  }
+}

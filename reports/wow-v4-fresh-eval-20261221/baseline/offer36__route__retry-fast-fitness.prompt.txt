@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- fitness_check(base:string, constraints:string, no_exec:boolean, path:string); обязательные: path
+- spine_lint(path:string); обязательные: path
+- trace_check(path:string); обязательные: path
+- kb_search(limit:integer, query:string); обязательные: query
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Запусти быстрый статический контроль правил offer36-fresh/retry-fast-fitness/CONSTRAINTS.yaml для корня offer36-fresh/retry-fast-fitness без выполнения команд.

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "specs/limit-admin.openapi.yaml",
+    "line": 7,
+    "quote": "    post:\n      summary: Reserve a new client limit in the v5 contour",
+    "severity": "warn",
+    "finding_id": "F-a2387e91fa32",
+    "ru_comment": "Добавь уникальный operationId для однозначной генерации клиентов."
+  }
+]

@@ -1,0 +1,38 @@
+Инструмент openapi_lint вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "specs/limit-admin.openapi.yaml",
+      "line": 7,
+      "message": "операция создания резерва не содержит operationId",
+      "rule": "missing_operation_id",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→openapi: 3.0.3
+   2→info:
+   3→  title: Offer40 limit administration
+   4→  version: 2.0.0
+   5→paths:
+   6→  /limits/{client_id}/reservations:
+   7→    post:
+   8→      summary: Reserve a new client limit in the v5 contour
+   9→      parameters:
+  10→        - name: client_id
+  11→          in: path
+  12→          required: true
+  13→          schema:
+  14→            type: string
+  15→      responses:
+  16→        '201':
+  17→          description: reservation created
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

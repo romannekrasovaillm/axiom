@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":15,"quote":"## AD-920. Вердикал-API.yaml`","severity":"error","finding_id":"F-f06a23f243d2","ru_comment":"lint: duplicate_id"}]

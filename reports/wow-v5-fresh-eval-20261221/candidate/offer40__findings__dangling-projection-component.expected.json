@@ -1,0 +1,10 @@
+[
+  {
+    "file": "model/CAP-V5-PROJECTION.yaml",
+    "line": 5,
+    "quote": "  - CMP-V5-PROJECTION-REBUILDER-MISSING\nnfr:",
+    "severity": "error",
+    "finding_id": "F-8428c7a41b63",
+    "ru_comment": "Добавь карточку компонента либо исправь ссылку realized_by."
+  }
+]

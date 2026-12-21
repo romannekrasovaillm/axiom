@@ -1,0 +1,42 @@
+{
+  "task_id": "offer40/contracts/webhook-complete",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:24:00.476192+00:00",
+  "finished_at": "2026-12-21T13:24:02.656380+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": true,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": true,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 156,
+  "generated_tokens": 34,
+  "wall_s": 2.178157,
+  "prompt_sha256": "45c9068d8ec3a36eae180e9fc3c1e431300ebc1d9ee57367ae9fa8f940544e00",
+  "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8",
+  "expected_sha256": "89e91236180a142a89960537ffd9bd06452678bcd0a97c2baf59561efa321c2e",
+  "prompt_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__webhook-complete.prompt.txt",
+  "raw_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__webhook-complete.raw.txt",
+  "expected_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__webhook-complete.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  }
+}

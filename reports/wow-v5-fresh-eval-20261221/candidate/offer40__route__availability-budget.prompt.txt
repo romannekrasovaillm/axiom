@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- nfr_check(kind:string, path:string); обязательные: path
+- trace_check(path:string); обязательные: path
+- model_query(id:string, path:string, type:string); обязательные: —
+- adr_registry(active_only:boolean, path:string, strict:boolean); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Проверь композицию доступности и RTO/RPO в offer40-v5-fresh/availability-budget; задержку и стоимость в этом шаге не рассчитывай.

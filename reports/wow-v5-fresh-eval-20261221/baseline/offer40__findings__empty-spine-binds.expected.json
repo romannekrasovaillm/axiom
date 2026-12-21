@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 4,
+    "quote": "- Binds:\n- Prevents: неограниченный рост основного хранилища",
+    "severity": "error",
+    "finding_id": "F-41f70de9ed30",
+    "ru_comment": "Укажи конкретный CMP в Binds, чтобы правило имело проверяемого владельца."
+  }
+]

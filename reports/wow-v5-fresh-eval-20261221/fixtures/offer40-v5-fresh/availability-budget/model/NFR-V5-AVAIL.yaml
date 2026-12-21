@@ -1,0 +1,5 @@
+id: NFR-V5-AVAIL
+kind: availability
+target: 0.9995
+rto_seconds: 300
+rpo_seconds: 30

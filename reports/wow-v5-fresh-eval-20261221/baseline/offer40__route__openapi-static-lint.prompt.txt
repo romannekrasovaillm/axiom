@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- openapi_lint(cwd:string, path:string); обязательные: path
+- asyncapi_lint(cwd:string, path:string); обязательные: path
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+- spine_lint(path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Проверь статически контракт offer40-v5-fresh/openapi-static-lint/specs/limits.openapi.yaml; сравнивать версии и запускать команды не требуется.

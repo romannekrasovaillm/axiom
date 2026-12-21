@@ -1,0 +1,38 @@
+Инструмент asyncapi_lint вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "specs/dispute-events.asyncapi.yaml",
+      "line": 10,
+      "message": "ссылка указывает на необъявленную схему EscalatedDisputeV40",
+      "rule": "broken_schema_ref",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→asyncapi: 2.6.0
+   2→info:
+   3→  title: Offer40 dispute events
+   4→  version: 4.2.0
+   5→channels:
+   6→  dispute.escalated:
+   7→    publish:
+   8→      message:
+   9→        payload:
+  10→          $ref: "#/components/schemas/EscalatedDisputeV40"
+  11→components:
+  12→  schemas:
+  13→    EscalatedDisputeV4:
+  14→      type: object
+  15→      properties:
+  16→        dispute_id:
+  17→          type: string
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

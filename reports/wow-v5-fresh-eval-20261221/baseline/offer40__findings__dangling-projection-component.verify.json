@@ -1,0 +1,38 @@
+{
+  "task_id": "offer40/findings/dangling-projection-component",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:23:51.456142+00:00",
+  "finished_at": "2026-12-21T13:23:58.217072+00:00",
+  "strict_json": false,
+  "strict_json_detail": "JSONDecodeError: Unterminated string starting at: line 1 column 51 (char 50)",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format_list": false
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 263,
+  "generated_tokens": 320,
+  "wall_s": 6.75831,
+  "prompt_sha256": "221939e9f7a6f39da4de68581a1de100023e2d63044a6f35352f3a5349f49d90",
+  "raw_sha256": "66f4c755e8b2045e66e92a1935547a44440da14ea1cd065027924d8eb8aad7e4",
+  "expected_sha256": "b505a7d7875a36bfb77c5186e3d64acb09ab6d2386ccb8b1d8281dbfa98f5769",
+  "prompt_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__findings__dangling-projection-component.prompt.txt",
+  "raw_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__findings__dangling-projection-component.raw.txt",
+  "expected_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__findings__dangling-projection-component.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  }
+}

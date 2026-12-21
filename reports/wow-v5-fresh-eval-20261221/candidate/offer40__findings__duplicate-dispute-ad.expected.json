@@ -1,0 +1,10 @@
+[
+  {
+    "file": "ARCHITECTURE-SPINE.md",
+    "line": 15,
+    "quote": "## AD-920. Повторное решение о статусе спора\n- Binds: CMP-V5-STATUS-PROJECTOR",
+    "severity": "error",
+    "finding_id": "F-68ca68de8923",
+    "ru_comment": "Присвой повторному блоку новый AD-id и обнови ссылки на него."
+  }
+]

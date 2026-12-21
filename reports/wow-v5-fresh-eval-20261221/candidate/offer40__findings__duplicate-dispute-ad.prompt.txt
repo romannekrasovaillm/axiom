@@ -1,0 +1,40 @@
+Инструмент spine_lint вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "ARCHITECTURE-SPINE.md",
+      "line": 15,
+      "message": "AD-920 повторно зарегистрирован для другого компонента",
+      "rule": "duplicate_ad_id",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→# ARCHITECTURE-SPINE — offer40 dispute desk
+   2→
+   3→## AD-920. Единый источник статуса спора
+   4→- Binds: CMP-V5-DISPUTE-API
+   5→- Prevents: расхождение статусов между каналами
+   6→- Rule: `test -f model/CMP-V5-DISPUTE-API.yaml`
+   7→- [ADOPTED]
+   8→
+   9→## AD-921. Отдельный журнал уведомлений
+  10→- Binds: CMP-V5-NOTIFIER
+  11→- Prevents: потеря подтверждения доставки
+  12→- Rule: `test -f model/CMP-V5-NOTIFIER.yaml`
+  13→- [ADOPTED]
+  14→
+  15→## AD-920. Повторное решение о статусе спора
+  16→- Binds: CMP-V5-STATUS-PROJECTOR
+  17→- Prevents: неоднозначная ссылка на архитектурное решение
+  18→- Rule: `test -f docs/adr/ADR-920-dispute-status.md`
+  19→- [PROPOSED]
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

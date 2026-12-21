@@ -1,0 +1,29 @@
+Инструмент trace_check вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "model/CAP-V5-PROJECTION.yaml",
+      "line": 5,
+      "message": "realized_by ссылается на отсутствующий компонент проекции",
+      "rule": "dangling_ref",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→id: CAP-V5-PROJECTION
+   2→name: Восстановление проекции споров offer40
+   3→status: active
+   4→realized_by:
+   5→  - CMP-V5-PROJECTION-REBUILDER-MISSING
+   6→nfr:
+   7→  - NFR-V5-PROJECTION-RTO
+   8→owner: OWNER-V5-DATA
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

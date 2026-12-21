@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- asyncapi_lint(cwd:string, path:string); обязательные: path
+- openapi_lint(cwd:string, path:string); обязательные: path
+- trace_check(path:string); обязательные: path
+- kb_search(limit:integer, query:string); обязательные: query
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Запусти линтер события offer40-v5-fresh/asyncapi-static-lint/specs/disputes.asyncapi.yaml и верни его находки; другие контракты не проверяй.

@@ -1,0 +1,6 @@
+{
+  "name": "openapi_lint",
+  "arguments": {
+    "path": "offer40-v5-fresh/openapi-static-lint/specs/limits.openapi.yaml"
+  }
+}

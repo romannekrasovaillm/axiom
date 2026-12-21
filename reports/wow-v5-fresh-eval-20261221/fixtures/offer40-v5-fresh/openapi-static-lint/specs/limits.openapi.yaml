@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+  title: v5 limits
+  version: 1.0.0
+paths:
+  /limits/{client_id}:
+    get:
+      operationId: getClientLimitV5
+      responses:
+        '200':
+          description: ok

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "deploy/notify-worker.yaml",
+    "line": 10,
+    "quote": "          image: registry.example.local/disputes/notify-worker:stable\n          env:",
+    "severity": "error",
+    "finding_id": "F-def1450c43c5",
+    "ru_comment": "Замени stable на полный SHA-256 digest проверенного образа."
+  }
+]

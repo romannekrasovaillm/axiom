@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: offer40-notify-worker
+spec:
+  template:
+    spec:
+      containers:
+        - name: notify-worker
+          image: registry.example.local/disputes/notify-worker:stable
+          env:
+            - name: V5_DELIVERY_WINDOW
+              value: "18"

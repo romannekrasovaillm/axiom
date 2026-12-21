@@ -1,0 +1,7 @@
+{
+  "name": "nfr_check",
+  "arguments": {
+    "path": "offer40-v5-fresh/availability-budget",
+    "kind": "availability"
+  }
+}

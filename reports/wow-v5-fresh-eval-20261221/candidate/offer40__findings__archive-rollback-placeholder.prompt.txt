@@ -1,0 +1,34 @@
+Инструмент adr_registry вернул:
+{
+  "error_count": 0,
+  "warn_count": 1,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "docs/adr/ADR-944-archive-cutover.md",
+      "line": 13,
+      "message": "обратимость переключения оставлена в виде TODO",
+      "rule": "placeholder",
+      "severity": "warn"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (warn)"
+}
+
+Файл (нумерация строк):
+   1→# ADR-944. Переключение чтения выписок на архив v5
+   2→
+   3→## Context
+   4→Новый архив принимает исторические выписки после ночной репликации.
+   5→
+   6→## Decision
+   7→Чтение переключается feature flag после сверки контрольных сумм.
+   8→
+   9→## Consequences
+  10→Старое хранилище остаётся доступным до завершения наблюдения.
+  11→
+  12→## Reversibility
+  13→- Reversibility: TODO — описать возврат чтения после частичной очистки архива
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

@@ -1,0 +1,38 @@
+{
+  "task_id": "offer40/route/asyncapi-static-lint",
+  "task_type": "route",
+  "role": "r2_call",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:23:03.849022+00:00",
+  "finished_at": "2026-12-21T13:23:06.482861+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format": false
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 168,
+  "generated_tokens": 41,
+  "wall_s": 2.632012,
+  "prompt_sha256": "b8a1a1f1bc2a1a3a87c7445de61f08a3a552a37d8273e60adfc1aa61ef6050a8",
+  "raw_sha256": "3aaff6b219a62ebcad3fd1203c2a1bae08e5cb920f276de4402f143045655423",
+  "expected_sha256": "80b872bd173282e9b1ccd921e902497901321ff558e78770df7f00990553855b",
+  "prompt_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__route__asyncapi-static-lint.prompt.txt",
+  "raw_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__route__asyncapi-static-lint.raw.txt",
+  "expected_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__route__asyncapi-static-lint.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "change_impact",
+  "arguments": {
+    "id": "INT-V5-DISPUTE-EVENTS",
+    "path": "offer40-v5-fresh/impact-of-queue-change"
+  }
+}

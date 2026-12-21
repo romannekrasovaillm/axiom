@@ -1,0 +1,8 @@
+{
+  "name": "adr_registry",
+  "arguments": {
+    "path": "offer40-v5-fresh/active-adr-snapshot",
+    "active_only": true,
+    "strict": true
+  }
+}

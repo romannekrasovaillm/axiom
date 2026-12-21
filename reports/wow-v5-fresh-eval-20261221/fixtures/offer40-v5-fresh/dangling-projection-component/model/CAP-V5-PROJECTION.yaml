@@ -1,0 +1,8 @@
+id: CAP-V5-PROJECTION
+name: Восстановление проекции споров offer40
+status: active
+realized_by:
+  - CMP-V5-PROJECTION-REBUILDER-MISSING
+nfr:
+  - NFR-V5-PROJECTION-RTO
+owner: OWNER-V5-DATA

@@ -1,0 +1,394 @@
+{
+  "schema": "offer40/fresh-dataset-audit/v1",
+  "offer": "offer-40",
+  "dataset": "training/data/wow-v5-fresh-tasks-20261221.jsonl",
+  "dataset_sha256": "e01695da11b53339dd41ebccf2b8d7029ecfa69ac54bac7c26be24df8455ceae",
+  "dataset_builder": "reports/wow-v5-fresh-eval-20261221/build_fresh_tasks.py",
+  "builder_sha256": "b6f58d86f058c936583a4f8a1fa926f3d9e6caef71bc44b6e985317ff5a89d16",
+  "n": 24,
+  "by_type": {
+    "route": 8,
+    "findings": 8,
+    "contracts": 8
+  },
+  "unique_ids": 24,
+  "unique_sources": 24,
+  "unique_fixtures": 24,
+  "fixtures_sha256": "26e9b58ce22d79c295232c41765ba56dc0eed38644b066ea0648a6b8a8c5eb5f",
+  "reference_audit": {
+    "files": [
+      "training/data/abstain_eval_ext.jsonl",
+      "training/data/abstain_ext_train.jsonl",
+      "training/data/abstain_ext_train_v2.jsonl",
+      "training/data/abstain_hard_replay.jsonl",
+      "training/data/abstain_train.jsonl",
+      "training/data/abstain_train_clean.jsonl",
+      "training/data/aug1_clean.jsonl",
+      "training/data/aug2_clean.jsonl",
+      "training/data/aug2_roles.jsonl",
+      "training/data/bench120.jsonl",
+      "training/data/bench160.jsonl",
+      "training/data/bench1920.jsonl",
+      "training/data/bench40.jsonl",
+      "training/data/bench480.jsonl",
+      "training/data/bench640.jsonl",
+      "training/data/dns_calib.jsonl",
+      "training/data/dns_train.jsonl",
+      "training/data/dns_train_clean.jsonl",
+      "training/data/r4_extra.jsonl",
+      "training/data/r4_extra_clean.jsonl",
+      "training/data/r4_extra_clean_v1.jsonl",
+      "training/data/r4_extra_clean_v2.jsonl",
+      "training/data/router_calib_v11dev.jsonl",
+      "training/data/router_holdout_v1test.jsonl",
+      "training/data/sft_carveout.jsonl",
+      "training/data/sft_train.jsonl",
+      "training/data/sft_train_aug.jsonl",
+      "training/data/sft_train_clean.jsonl",
+      "training/data/sft_train_selfreplay_s1337.jsonl",
+      "training/data/wow-v4-fresh-tasks-20261221.jsonl"
+    ],
+    "file_sha256": {
+      "training/data/abstain_eval_ext.jsonl": "ee46ee210233a02154cb2b1f0663d11c1f37e5415c9153091ac5dd73f9c833c2",
+      "training/data/abstain_ext_train.jsonl": "fc9144519dbcd6b83725caae97e2914fee8cbed73e6f0e208acdef53b3fc0a56",
+      "training/data/abstain_ext_train_v2.jsonl": "e4c1f17baf47e0ba0a9fed5bd7e53f93a53c11bc14730bd8f974da8f4dce9ce1",
+      "training/data/abstain_hard_replay.jsonl": "6acadb7bff54201865587b48beb4757d38978e9154caa3c92c1bad1f64fbe29c",
+      "training/data/abstain_train.jsonl": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39",
+      "training/data/abstain_train_clean.jsonl": "89dd9334272e25689a9d1d5dd19247c2258781f842c0b7d3a9f81d3b2488af39",
+      "training/data/aug1_clean.jsonl": "12a61487f561d1b6a7d33abfa9cc50bbb21abf845e0a7ec62e7b022f702cf145",
+      "training/data/aug2_clean.jsonl": "ef52043b38bed8fe0368696c22009848041c971cb7ff7835168a34d38f6fe2f0",
+      "training/data/aug2_roles.jsonl": "29d0cd8e5dd4a7494f8cdeaee36bdcb5e73379818b6aa75f9e330bf6acdf3a88",
+      "training/data/bench120.jsonl": "2361b8132db7e0130c159a0729a44b03e8e2ba1407ea4e04a0974a70f7e633cc",
+      "training/data/bench160.jsonl": "b19c44d708f2b7045e1299a9211609ad3ad1be7037ec2445f27ac42748beccc3",
+      "training/data/bench1920.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+      "training/data/bench40.jsonl": "0b594d9172478674ee82260cefe37703fc89067eaadf036f7fd6f70960eb0134",
+      "training/data/bench480.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+      "training/data/bench640.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+      "training/data/dns_calib.jsonl": "24c58efe400fcebc8d459e27395cf904e57801e3102d5f50c0d8dd07d7da8a55",
+      "training/data/dns_train.jsonl": "5999910c29c7662d3590195068985c82787bbdfd4b0c651717e364b4d5d84fea",
+      "training/data/dns_train_clean.jsonl": "3241d78d0620931cea05614fe1f510b08564a7af119cc392d7b365cf25e57c4f",
+      "training/data/r4_extra.jsonl": "4b01852d32bbbe57166f82592b7fda5966b0f21deb737581b8fd100ba1514c94",
+      "training/data/r4_extra_clean.jsonl": "fa372065436f62475b70889570bfdc32d7cccfc9f1d0f9875cb71f32414db451",
+      "training/data/r4_extra_clean_v1.jsonl": "39e3d418cc0b2fedc8a4bb4902537268e23f15564e04343c9fc6061583bdc5a7",
+      "training/data/r4_extra_clean_v2.jsonl": "fa372065436f62475b70889570bfdc32d7cccfc9f1d0f9875cb71f32414db451",
+      "training/data/router_calib_v11dev.jsonl": "ea19de4c5bb29c46fa710759c489c67687ef6b0c47d44d54e80c97859f5d909e",
+      "training/data/router_holdout_v1test.jsonl": "dcf1ee88754e31eb718d83cf1d29cd8a25d7134529f22ec90bebf70f25f14bc8",
+      "training/data/sft_carveout.jsonl": "230e2acf25f54e88a0555fa6e6f9c5450e278c5e73ec458f8bb23e4f4aa44f75",
+      "training/data/sft_train.jsonl": "3a49dc2051abd14e279231890e681ff008ef7330d64555499935dd8ec8026605",
+      "training/data/sft_train_aug.jsonl": "f6f599bbd13a6c1aa02ae3fa964fd6a298358b2e70b3c65e52a4a87abdad0796",
+      "training/data/sft_train_clean.jsonl": "b372d4d9d8dae78af8cffcee0a1c549d1ff3787f43510295183ad829ceeb6fc7",
+      "training/data/sft_train_selfreplay_s1337.jsonl": "e31d75a5eb31172115536fa39aea6405bde1cd548446af9f69f5127704c279b5",
+      "training/data/wow-v4-fresh-tasks-20261221.jsonl": "dd8add9506621127a7bc1dd6de62f404bfd71608a77376be45e2e1a5e49f3522"
+    },
+    "rows_by_file": {
+      "training/data/abstain_eval_ext.jsonl": 17,
+      "training/data/abstain_ext_train.jsonl": 228,
+      "training/data/abstain_ext_train_v2.jsonl": 972,
+      "training/data/abstain_hard_replay.jsonl": 822,
+      "training/data/abstain_train.jsonl": 604,
+      "training/data/abstain_train_clean.jsonl": 604,
+      "training/data/aug1_clean.jsonl": 944,
+      "training/data/aug2_clean.jsonl": 1694,
+      "training/data/aug2_roles.jsonl": 2528,
+      "training/data/bench120.jsonl": 120,
+      "training/data/bench160.jsonl": 160,
+      "training/data/bench1920.jsonl": 197,
+      "training/data/bench40.jsonl": 40,
+      "training/data/bench480.jsonl": 197,
+      "training/data/bench640.jsonl": 197,
+      "training/data/dns_calib.jsonl": 48,
+      "training/data/dns_train.jsonl": 1009,
+      "training/data/dns_train_clean.jsonl": 698,
+      "training/data/r4_extra.jsonl": 431,
+      "training/data/r4_extra_clean.jsonl": 431,
+      "training/data/r4_extra_clean_v1.jsonl": 131,
+      "training/data/r4_extra_clean_v2.jsonl": 431,
+      "training/data/router_calib_v11dev.jsonl": 39,
+      "training/data/router_holdout_v1test.jsonl": 47,
+      "training/data/sft_carveout.jsonl": 146,
+      "training/data/sft_train.jsonl": 585,
+      "training/data/sft_train_aug.jsonl": 2872,
+      "training/data/sft_train_clean.jsonl": 197,
+      "training/data/sft_train_selfreplay_s1337.jsonl": 197,
+      "training/data/wow-v4-fresh-tasks-20261221.jsonl": 12
+    },
+    "rows_read": 16598,
+    "exact_overlap": {
+      "id": [],
+      "normalized_full_prompt": [],
+      "fixture": [],
+      "source": []
+    },
+    "exact_overlap_counts": {
+      "id": 0,
+      "normalized_full_prompt": 0,
+      "fixture": 0,
+      "source": 0
+    },
+    "passed": true,
+    "scope": "exact ID/source/fixture/normalized-full-prompt disjointness against every existing training/data/*.jsonl except the v5 output; not a semantic near-duplicate claim"
+  },
+  "construction": "All 24 observations, decision documents, findings, IDs and fixture trees were authored for offer-40. Only the generic prompt envelopes and sim.verify target schemas are reused; no offer-36 task or existing dataset row is copied.",
+  "generation_performed": false,
+  "original_sim_verify_gold": {
+    "passed": 24,
+    "n": 24,
+    "rate": 1.0,
+    "percent": 100.0,
+    "rows": [
+      {
+        "id": "offer40/route/active-adr-snapshot",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/availability-budget",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/component-by-id",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/openapi-static-lint",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/impact-of-queue-change",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/landscape-mermaid",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/asyncapi-static-lint",
+        "ok": true,
+        "checks": {
+          "name": true,
+          "args_required": true,
+          "args_match": true,
+          "args_types": true
+        }
+      },
+      {
+        "id": "offer40/route/unsupported-production-restart",
+        "ok": true,
+        "checks": {
+          "abstain": true
+        }
+      },
+      {
+        "id": "offer40/findings/duplicate-dispute-ad",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/empty-spine-binds",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/mutable-notifier-image",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/dangling-dispute-schema",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/missing-limit-operation-id",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/archive-rollback-placeholder",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/empty-latency-target",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/findings/dangling-projection-component",
+        "ok": true,
+        "checks": {
+          "ids": true,
+          "quotes": true,
+          "comments": true,
+          "severity": true,
+          "set": true
+        }
+      },
+      {
+        "id": "offer40/contracts/statement-archive-complete",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/webhook-complete",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/reconciliation-partial",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/cache-conflict",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/retention-partial",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/projection-conflict",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/archive-migration-blocked",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      },
+      {
+        "id": "offer40/contracts/key-rotation-blocked",
+        "ok": true,
+        "checks": {
+          "status": true,
+          "status_enum": true,
+          "assumptions": true,
+          "open_questions": true,
+          "conflicts": true
+        }
+      }
+    ]
+  }
+}

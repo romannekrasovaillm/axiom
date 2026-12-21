@@ -1,0 +1,2 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":7,"quote":"## AD-30072d — spine_lint. Инструмент закрытого набора — spine_lint.</think>
+{"arguments":{"path":"ARCHITECTURE-SPINE.md"},"name":"spine_lint"}

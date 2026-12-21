@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":7,"quote":"## AD-810cc29","severity":"error","finding_id":"F-f866189a0ff5","ru_comment":"lint: duplicate_id"}]

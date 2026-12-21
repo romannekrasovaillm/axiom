@@ -1,0 +1,113 @@
+{
+  "original_sim_verify_gold": {
+    "passed": 24,
+    "n": 24,
+    "rows": [
+      {
+        "id": "offer40/route/active-adr-snapshot",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/availability-budget",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/component-by-id",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/openapi-static-lint",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/impact-of-queue-change",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/landscape-mermaid",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/asyncapi-static-lint",
+        "ok": true
+      },
+      {
+        "id": "offer40/route/unsupported-production-restart",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/duplicate-dispute-ad",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/empty-spine-binds",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/mutable-notifier-image",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/dangling-dispute-schema",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/missing-limit-operation-id",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/archive-rollback-placeholder",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/empty-latency-target",
+        "ok": true
+      },
+      {
+        "id": "offer40/findings/dangling-projection-component",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/statement-archive-complete",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/webhook-complete",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/reconciliation-partial",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/cache-conflict",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/retention-partial",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/projection-conflict",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/archive-migration-blocked",
+        "ok": true
+      },
+      {
+        "id": "offer40/contracts/key-rotation-blocked",
+        "ok": true
+      }
+    ]
+  },
+  "n": 24,
+  "by_type": {
+    "route": 8,
+    "findings": 8,
+    "contracts": 8
+  },
+  "candidate": "training/runs/deep1665-soup3-1463-tokDS.pkl",
+  "baseline": "training/runs/ax199-hard1-s1337.pkl",
+  "inference_performed": false
+}

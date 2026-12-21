@@ -1,0 +1,49 @@
+{
+  "model": {
+    "label": "deep1665-soup3-1463-tokDS",
+    "checkpoint": "training/runs/deep1665-soup3-1463-tokDS.pkl",
+    "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+    "checkpoint_sha256_prefix": "38213c90",
+    "tokenizer": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+    "tokenizer_format": "sentencepiece",
+    "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+    "tokenizer_sha256_prefix": "03277bf1"
+  },
+  "metrics": {
+    "n_completed": 24,
+    "n_expected": 24,
+    "strict_json": 18,
+    "strict_json_rate": 0.75,
+    "original_sim_verify": 1,
+    "original_sim_verify_rate": 0.041666666666666664,
+    "generated_tokens": 1963,
+    "wall_s": 96.586284,
+    "by_type": {
+      "route": {
+        "n": 8,
+        "strict_json": 8,
+        "strict_json_rate": 1.0,
+        "original_sim_verify": 1,
+        "original_sim_verify_rate": 0.125
+      },
+      "findings": {
+        "n": 8,
+        "strict_json": 2,
+        "strict_json_rate": 0.25,
+        "original_sim_verify": 0,
+        "original_sim_verify_rate": 0.0
+      },
+      "contracts": {
+        "n": 8,
+        "strict_json": 8,
+        "strict_json_rate": 1.0,
+        "original_sim_verify": 0,
+        "original_sim_verify_rate": 0.0
+      }
+    }
+  },
+  "started_at": "2026-12-21T13:22:44.664667+00:00",
+  "finished_at": "2026-12-21T13:24:21.390019+00:00",
+  "checkpoint_load_and_adapt_s": 2.987783,
+  "pending_ids": []
+}

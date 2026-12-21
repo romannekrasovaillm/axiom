@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- change_impact(cwd:string, id:string, path:string, paths:array); обязательные: —
+- contract_diff(old:string, new:string, semantic:boolean); обязательные: old, new
+- model_query(id:string, path:string, type:string); обязательные: —
+- fitness_check(no_exec:boolean, path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Оцени радиус влияния изменения INT-V5-DISPUTE-EVENTS в offer40-v5-fresh/impact-of-queue-change; diff двух файлов не заменяет анализ связей модели.

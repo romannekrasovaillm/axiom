@@ -1,0 +1,8 @@
+Доступные инструменты (закрытый набор; ничего другого вызывать нельзя):
+- landscape_report(format:string, path:string); обязательные: path
+- adr_registry(active_only:boolean, path:string, strict:boolean); обязательные: path
+- model_query(id:string, path:string, type:string); обязательные: —
+- nfr_check(kind:string, path:string); обязательные: path
+Формат ответа — строго JSON: {"name": <инструмент>, "arguments": {...}} или null, если ни один инструмент не подходит.
+
+Наблюдение (шаг 1): Построй Mermaid-ландшафт систем для набора проектов offer40-v5-fresh/landscape-mermaid; численные НФТ и реестр ADR не запрашивай.

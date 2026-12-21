@@ -1,0 +1,10 @@
+[
+  {
+    "file": "docs/adr/ADR-944-archive-cutover.md",
+    "line": 13,
+    "quote": "- Reversibility: TODO — описать возврат чтения после частичной очистки архива",
+    "severity": "warn",
+    "finding_id": "F-2da613e2794f",
+    "ru_comment": "Опиши условия отката, владельца и проверку восстановления чтения."
+  }
+]

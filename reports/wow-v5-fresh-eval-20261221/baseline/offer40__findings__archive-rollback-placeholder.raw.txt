@@ -1,0 +1,1 @@
+[{"file":"ARCHITECTURE-SPINE.md","line":13,"quote":"## AD-944. Переключение чтения выписокoe архив v5","severity":"warn","finding_id":"F-d61f1b4d3db1","ru_comment":"lint: duplicate_id"}]

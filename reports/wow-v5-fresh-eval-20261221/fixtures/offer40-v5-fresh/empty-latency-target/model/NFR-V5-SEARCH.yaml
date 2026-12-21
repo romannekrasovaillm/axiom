@@ -1,0 +1,10 @@
+id: NFR-V5-SEARCH
+kind: latency
+name: Поиск по архиву споров offer40
+applies_to: CAP-V5-DISPUTE-SEARCH
+budget:
+  p99_ms:
+  sample_window: 5m
+measurement:
+  source: gateway-v5
+  percentile: p99

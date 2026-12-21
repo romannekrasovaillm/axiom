@@ -1,0 +1,1 @@
+[{"file":"docs/adr/ADR-944-archive-cutover.md","line":13,"quote":"## Reversibility","severity":"warn","finding_id":"F-6d0c37523b11","ru_comment":"реестр: нет обязательного поля"}]

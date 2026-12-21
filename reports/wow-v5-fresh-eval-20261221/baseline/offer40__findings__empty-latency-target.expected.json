@@ -1,0 +1,10 @@
+[
+  {
+    "file": "model/NFR-V5-SEARCH.yaml",
+    "line": 6,
+    "quote": "  p99_ms:\n  sample_window: 5m",
+    "severity": "error",
+    "finding_id": "F-10c95cc0fc51",
+    "ru_comment": "Задай числовой p99_ms и подтверди его измерением на репрезентативной нагрузке."
+  }
+]

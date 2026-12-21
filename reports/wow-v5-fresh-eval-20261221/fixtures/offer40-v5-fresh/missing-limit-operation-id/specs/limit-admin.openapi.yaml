@@ -1,0 +1,17 @@
+openapi: 3.0.3
+info:
+  title: Offer40 limit administration
+  version: 2.0.0
+paths:
+  /limits/{client_id}/reservations:
+    post:
+      summary: Reserve a new client limit in the v5 contour
+      parameters:
+        - name: client_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: reservation created

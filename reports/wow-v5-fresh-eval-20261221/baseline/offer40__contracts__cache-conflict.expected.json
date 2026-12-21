@@ -1,0 +1,10 @@
+{
+  "assumptions": [
+    "AS-131"
+  ],
+  "open_questions": [],
+  "status": "partial",
+  "conflicts_with_prior_decisions": [
+    "ADR-955"
+  ]
+}

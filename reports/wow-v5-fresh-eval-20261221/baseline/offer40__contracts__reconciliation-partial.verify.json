@@ -1,0 +1,42 @@
+{
+  "task_id": "offer40/contracts/reconciliation-partial",
+  "task_type": "contracts",
+  "role": "r9_contract",
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:24:02.659967+00:00",
+  "finished_at": "2026-12-21T13:24:05.096089+00:00",
+  "strict_json": true,
+  "strict_json_detail": "ok",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "status": false,
+    "status_enum": true,
+    "assumptions": false,
+    "open_questions": false,
+    "conflicts": true
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 169,
+  "generated_tokens": 34,
+  "wall_s": 2.433768,
+  "prompt_sha256": "2fe27bbd1bdcd12a4fde070374527eb6f4b9225b53d8e6d3b9b9f6034812bd79",
+  "raw_sha256": "7af148407a02d52a11ee89ac9c5be0b6ce8f67c0b1746dd3d278da1b886751a8",
+  "expected_sha256": "7238fa072d35213a6e87a59822dfd0e8bf022991d3a996dcd8c1573965039592",
+  "prompt_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__reconciliation-partial.prompt.txt",
+  "raw_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__reconciliation-partial.raw.txt",
+  "expected_file": "reports/wow-v5-fresh-eval-20261221/baseline/offer40__contracts__reconciliation-partial.expected.json",
+  "checkpoint_sha256": "f600bbb5afde01c89556a6d60903941d74e05b64b1a2660f288bc8128d895a86",
+  "tokenizer_sha256": "91bc1f0735d9379df9582d7f77e779d8e07d4075583f072d68e2d2f1950766b1",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "model_key": "baseline",
+  "model_label": "ax199-hard1-s1337",
+  "started_at": "2026-12-21T13:22:40.485171+00:00",
+  "python": "3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]",
+  "platform": "Linux-6.17.0-1029-nvidia-aarch64-with-glibc2.39",
+  "cpu_count": 20,
+  "jax_version": "0.11.2",
+  "jax_backend": "gpu",
+  "jax_devices": [
+    "cuda:0"
+  ],
+  "axiom_dir": "/home/roman/axiom-r5",
+  "infer_file": "/home/roman/axiom-r5/net/infer.py",
+  "config_file": "/home/roman/axiom-r5/net/config-arch195m.json",
+  "config_vocab_size": 48000,
+  "tokenizer_vocab_size": 48000,
+  "settings": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  },
+  "checkpoint_load_and_adapt_s": 2.539287
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "file": "specs/dispute-events.asyncapi.yaml",
+    "line": 10,
+    "quote": "          $ref: \"#/components/schemas/EscalatedDisputeV40\"\ncomponents:",
+    "severity": "error",
+    "finding_id": "F-8845f9f55d6e",
+    "ru_comment": "Исправь $ref на EscalatedDisputeV4 либо добавь объявление V40."
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "schema": "offer40/board-publication/v1",
+  "offer_id": "offer-40",
+  "task": "wow-v5-dataset",
+  "claim": {
+    "from": "dataset-v5",
+    "published": false,
+    "status": "rejected_unregistered_profile",
+    "reason": "Субагент 'dataset-v5' не зарегистрирован в profiles.yaml; profile.yaml предписывает зарегистрироваться перед claim",
+    "resolution": "profiles.yaml не изменён из-за allow_paths; работа продолжена по прямому назначению родителя"
+  },
+  "finding": {
+    "published": true,
+    "id": "finding-77",
+    "from": "dataset-v5",
+    "topic": "finding",
+    "ts": "2026-12-21T16:10:33.403660887+03:00",
+    "title": "offer-40: WOW v5 dataset frozen — 24/24 gold, exact overlap 0",
+    "evidence": "file:reports/wow-v5-fresh-eval-20261221/dataset_audit.json"
+  },
+  "validation": {
+    "builder_check": "PASS",
+    "runner_validate_dataset": "24/24",
+    "inference_performed": false
+  }
+}

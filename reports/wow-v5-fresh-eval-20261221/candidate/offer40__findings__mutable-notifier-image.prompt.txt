@@ -1,0 +1,34 @@
+Инструмент fitness_check вернул:
+{
+  "error_count": 1,
+  "warn_count": 0,
+  "issue_count": 1,
+  "issues": [
+    {
+      "file": "deploy/notify-worker.yaml",
+      "line": 10,
+      "message": "изменяемый тег stable не фиксирует содержимое notify-worker",
+      "rule": "mutable_image",
+      "severity": "error"
+    }
+  ],
+  "passed": false,
+  "summary": "offer40 v5 fixture: 1 находка (error)"
+}
+
+Файл (нумерация строк):
+   1→apiVersion: apps/v1
+   2→kind: Deployment
+   3→metadata:
+   4→  name: offer40-notify-worker
+   5→spec:
+   6→  template:
+   7→    spec:
+   8→      containers:
+   9→        - name: notify-worker
+  10→          image: registry.example.local/disputes/notify-worker:stable
+  11→          env:
+  12→            - name: V5_DELIVERY_WINDOW
+  13→              value: "18"
+
+Формат ответа — JSON-массив находок: [{finding_id, file, line, quote, ru_comment, severity}].

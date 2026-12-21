@@ -1,0 +1,17 @@
+asyncapi: 2.6.0
+info:
+  title: Offer40 dispute events
+  version: 4.2.0
+channels:
+  dispute.escalated:
+    publish:
+      message:
+        payload:
+          $ref: "#/components/schemas/EscalatedDisputeV40"
+components:
+  schemas:
+    EscalatedDisputeV4:
+      type: object
+      properties:
+        dispute_id:
+          type: string

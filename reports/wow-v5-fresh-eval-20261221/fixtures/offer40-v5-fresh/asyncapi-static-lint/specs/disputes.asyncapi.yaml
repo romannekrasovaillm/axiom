@@ -1,0 +1,10 @@
+asyncapi: 2.6.0
+info:
+  title: v5 disputes
+  version: 1.0.0
+channels:
+  dispute.opened:
+    publish:
+      message:
+        payload:
+          type: object

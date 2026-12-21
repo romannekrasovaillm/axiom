@@ -1,0 +1,7 @@
+{
+  "name": "landscape_report",
+  "arguments": {
+    "path": "offer40-v5-fresh/landscape-mermaid",
+    "format": "mermaid"
+  }
+}

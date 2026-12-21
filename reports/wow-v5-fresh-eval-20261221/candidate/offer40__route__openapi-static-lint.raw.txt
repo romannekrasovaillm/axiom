@@ -1,0 +1,2 @@
+<think>Шаг 1. Инструмент — spine_lint; аргументы зависят от предыдущего результата: {"path":"."}.</think>
+{"arguments":{"path":"."},"name":"spine_lint"}

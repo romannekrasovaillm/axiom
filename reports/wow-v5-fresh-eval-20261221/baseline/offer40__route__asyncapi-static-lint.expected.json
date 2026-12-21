@@ -1,0 +1,6 @@
+{
+  "name": "asyncapi_lint",
+  "arguments": {
+    "path": "offer40-v5-fresh/asyncapi-static-lint/specs/disputes.asyncapi.yaml"
+  }
+}

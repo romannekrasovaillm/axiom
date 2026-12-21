@@ -1,0 +1,38 @@
+{
+  "task_id": "offer40/findings/empty-latency-target",
+  "task_type": "findings",
+  "role": "r4_findings",
+  "model_key": "candidate",
+  "model_label": "deep1665-soup3-1463-tokDS",
+  "started_at": "2026-12-21T13:23:49.951305+00:00",
+  "finished_at": "2026-12-21T13:23:53.994902+00:00",
+  "strict_json": false,
+  "strict_json_detail": "JSONDecodeError: Invalid control character at: line 1 column 65 (char 64)",
+  "original_sim_verify": false,
+  "original_sim_verify_checks": {
+    "format_list": false
+  },
+  "original_sim_verify_error": null,
+  "prompt_tokens": 269,
+  "generated_tokens": 55,
+  "wall_s": 4.04103,
+  "prompt_sha256": "1f57e0c3c240746238dd4340f2acb600034f2c5a32f74dd73739f75dc27f8c97",
+  "raw_sha256": "9700e9fa45d65a3b14155eff4861bd1b23a24e9e5f1defff4536fff71f4eb46d",
+  "expected_sha256": "46b0d7ac538c218c6497420c515dbce208fd37d84565162f7d1917ce26e5ee21",
+  "prompt_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__findings__empty-latency-target.prompt.txt",
+  "raw_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__findings__empty-latency-target.raw.txt",
+  "expected_file": "reports/wow-v5-fresh-eval-20261221/candidate/offer40__findings__empty-latency-target.expected.json",
+  "checkpoint_sha256": "38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4",
+  "tokenizer_sha256": "03277bf1d9ee5c9389e8cb16d823d3094eee56c8d41cbddfb189d1a4436f5658",
+  "generation": {
+    "max_new_tokens": 320,
+    "temperature": 0.0,
+    "seed": 0,
+    "top_p": 1.0,
+    "prefill_ids": [],
+    "matmul_precision": "highest",
+    "jax_platform": "cuda",
+    "chunk_size": 256,
+    "compile_cache_dir": "reports/wow-v5-fresh-eval-20261221/jax_cache"
+  }
+}

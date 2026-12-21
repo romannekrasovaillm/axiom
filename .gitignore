@@ -28,3 +28,6 @@ __pycache__/
 .idea/
 .vscode/
 .DS_Store
+
+# Runtime-состояние ассистентов харнесса (таймстемпы, шумит каждые ~120 с)
+.arch/assistants/state.json

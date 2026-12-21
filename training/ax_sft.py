@@ -29,7 +29,9 @@ AXIOM = Path(os.environ.get("AXIOM_DIR", "/home/roman/axiom"))
 sys.path.insert(0, str(AXIOM))
 sys.path.insert(0, str(ROOT / "evals/archspine-sim/v1"))
 
-TOKENIZER = "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json"
+# ADR-022: датасет претрейна domain-48k токенизирован этим файлом (вариант B, sha 03277bf1…); v4-json (91bc1f07…) даёт
+# на чекпойнтах arch195m лосс ≈ ln V (чужие id). Старые pkl, обученные с v4-json, оценивать через ax_tok_wrap.py eval v4.
+TOKENIZER = "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model"
 BOS, EOS, PAD = 1, 2, 0
 MAX_SEQ = 640           # Axiom 48k BPE: p95=322, max=580 (измерено)
 CE_CHUNK = 256
@@ -175,9 +177,47 @@ def encode(tok, row):
     return x, lab, mk
 
 
+PRETRAIN_FRAC = 0.0          # доля примеров батча из претрейн-потоков (small-llm-posttrain: ~0.4 против забывания)
+_PRETRAIN_POOL = []         # окна токенов претрейна (ids), заполняется один раз
+PRETRAIN_USED = 0
+
+
+def pretrain_pool(n_head_per_stream: int = 120, seed: int = 0):
+    """Пул окон претрейна из ГОЛОВ потоков (J,S,D,K,R): хвосты заняты под holdout-метрику (stream_loss).
+
+    Токены берутся как есть (без decode/encode): окно = срез длины MAX_SEQ-2 случайной позиции окна 8192.
+    """
+    global _PRETRAIN_POOL
+    if _PRETRAIN_POOL:
+        return _PRETRAIN_POOL
+    import ax_deep_test as T
+    import numpy as np
+    rng = random.Random(seed)
+    for sname in T.STREAMS:
+        head = T.read_records(sname, 1, n_head_per_stream)["head"]  # tail=0 ломает reshape в read_records; 1 окно не используется
+        for w in np.asarray(head):
+            L = len(w) - (MAX_SEQ - 2) + 1
+            for _ in range(6):                       # 6 случайных срезов из каждого окна 8192
+                st = rng.randrange(max(L, 1))
+                _PRETRAIN_POOL.append([int(t) for t in w[st:st + MAX_SEQ - 2]])
+    return _PRETRAIN_POOL
+
+
+def pretrain_example(rng):
+    """Пример претрейна: loss на всех реальных токенах окна (искусственные EOS/pad не обучаются)."""
+    global PRETRAIN_USED
+    from net.data import pack_sequence_masked
+    pool = pretrain_pool()
+    ids = pool[rng.randrange(len(pool))]
+    PRETRAIN_USED += 1
+    return pack_sequence_masked(ids, [1] * len(ids), MAX_SEQ, pad_id=PAD, bos_id=BOS, eos_id=EOS)
+
+
 def make_batch(tok, rows, bs, rng):
     idx = rng.sample(range(len(rows)), min(bs, len(rows)))
     ex = [encode(tok, rows[i]) for i in idx]
+    if PRETRAIN_FRAC > 0:
+        ex = [pretrain_example(rng) if rng.random() < PRETRAIN_FRAC else e for e in ex]
     # NaN-защита 1 (15.12, abstain-s31337: loss 0.009→nan на шаге ~3450): строка без токенов-целей после обрезки MAX_SEQ
     # даёт 0/0 в masked CE. Такие примеры в батч не берём (если не осталось ни одного — шаг пропустит защита 2).
     kept = [e for e in ex if float(e[2].sum()) > 0]
@@ -222,13 +262,25 @@ def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print, schedule="con
     state = opt.init(params)
     rng = random.Random(seed)
     t0 = time.time(); nstep = 0; n_skipped = 0
+    # Атрибуция шага (gb10-jax-step-attribution): AX_SFT_PHASE_TIMERS=1 → в логе data/gpu секунды на окно из 20 шагов
+    timers = os.environ.get("AX_SFT_PHASE_TIMERS", "0") == "1"
+    acc_data = acc_gpu = 0.0; first_step = True
     for ep in range(epochs):
         rng.shuffle(rows)
         for b in range(0, len(rows), bs):
             chunk = rows[b:b + bs]
+            td = time.time()
             x, lab, mk = make_batch(tok, chunk, bs, random.Random(seed * 10 + ep * 1000 + b))
+            acc_data += time.time() - td
+            tg = time.time()
             params, state, loss, skipped = step(params, state, jnp.asarray(x), jnp.asarray(lab), jnp.asarray(mk))
+            if timers:
+                float(loss); float(skipped)                   # синхронизация: время шага без буферизации очереди
+                acc_gpu += time.time() - tg
             nstep += 1
+            if timers and first_step:
+                log(f"step 1 (вкл. компиляцию XLA) {acc_gpu:.1f}s")
+                first_step = False
             if bool(skipped):
                 n_skipped += 1
                 log(f"step {nstep} ep {ep+1} loss {float(loss)} NON-FINITE loss/grad — шаг пропущен "
@@ -236,7 +288,9 @@ def train(params, tok, cfg, rows, lr, seed, epochs, bs, log=print, schedule="con
             if nstep % 20 == 0 or nstep == 1:
                 pm = _peak_mem_gb()
                 log(f"step {nstep} ep {ep+1} loss {float(loss):.4f} elapsed {time.time()-t0:.0f}s"
-                    + (f" peak_mem {pm:.2f}GiB" if pm is not None else ""))
+                    + (f" peak_mem {pm:.2f}GiB" if pm is not None else "")
+                    + (f" | окно 20 шагов: data {acc_data:.2f}s gpu {acc_gpu:.2f}s ({acc_gpu/20:.2f} s/шаг)" if timers else ""))
+                acc_data = acc_gpu = 0.0
     return params, {"steps": nstep, "loss_last": float(loss), "duration_s": round(time.time() - t0, 1), "steps_skipped_nonfinite": n_skipped}
 
 
@@ -281,6 +335,9 @@ def main():
     ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--skip-before", action="store_true")
     ap.add_argument("--think-mix", type=float, default=0.5, help="доля обучающих строк с <think> (0 — без think вообще)")
+    ap.add_argument("--pretrain-frac", type=float, default=0.0,
+                    help="доля примеров батча из голов претрейн-потоков J,S,D,K,R (small-llm-posttrain: ~0.4 против забывания; "
+                         "holdout-метрика stream_loss считается на хвостах и не contaminated)")
     ap.add_argument("--extra-data", default="", help="доп. файлы training/data (через запятую), напр. abstain_train_clean.jsonl")
     ap.add_argument("--base-data", default="sft_train_clean.jsonl,aug1_clean.jsonl,aug2_clean.jsonl",
                     help="базовые clean-файлы (через запятую); пустая строка — только extra")
@@ -303,7 +360,9 @@ def main():
     base_data = tuple(x.strip() for x in a.base_data.split(",") if x.strip())
     global THINK_MIX
     THINK_MIX = a.think_mix
-    res = {"ckpt": a.ckpt, "init_pkl": a.init_pkl or None, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "base_data": list(base_data), "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac}
+    global PRETRAIN_FRAC
+    PRETRAIN_FRAC = max(0.0, min(0.9, a.pretrain_frac))
+    res = {"ckpt": a.ckpt, "init_pkl": a.init_pkl or None, "epochs": a.epochs, "lr": a.lr, "seed": a.seed, "bs": a.bs, "max_seq": MAX_SEQ, "base_data": list(base_data), "extra_data": list(extra), "think_mix": a.think_mix, "lr_schedule": a.lr_schedule, "warmup_frac": a.warmup_frac, "pretrain_frac": PRETRAIN_FRAC, "pretrain_examples_used": PRETRAIN_USED}
     if a.skip_before:
         res["eval_before"] = "skipped (см. ax199-ckpt1400-zeroshot.json: 0/131)"
     else:

@@ -23,3 +23,14 @@ budgets:
   model_p95_max_ms: 3000
   cli_cold_start_max_ms: 600   # НЕ норматив ADR-021: отладочный потолок холодного старта CLI (python+импорты; плавает под нагрузкой). Прод-путь правил — in-process, норматив rules_max_ms: 50
 log_path: training/results/router_requests.jsonl
+
+# Canary в тени (ADR-026): после основного решения (прод hard1-s1337) асинхронно спросить теневую модель
+# (сервер configs/router-shadow.yaml на 127.0.0.1:8794) и записать сравнение в лог. На ответ не влияет,
+# при занятом воркере запись пропускается (dropped). Отключить: enabled: false.
+shadow:
+  enabled: true
+  endpoint: http://127.0.0.1:8794/generate
+  model_id: ax199-soup3-s1337-tokDS
+  sample_rate: 1.0
+  timeout_ms: 2000
+  log_path: training/results/router_shadow.jsonl

@@ -55,6 +55,14 @@ def main(argv=None) -> int:
     import numpy as np
     from tokenizers import Tokenizer
 
+    # ADR-025: IEEE fp32 для eval по умолчанию (AX_EVAL_MATMUL_PRECISION="" — не трогать дефолт jax)
+    import os
+    _prec = os.environ.get("AX_EVAL_MATMUL_PRECISION", "highest")
+    if _prec:
+        jax.config.update("jax_default_matmul_precision", _prec)
+    matmul_precision = str(jax.config.jax_default_matmul_precision)
+    print(f"jax_default_matmul_precision={matmul_precision}", flush=True)
+
     axiom = Path(a.axiom).resolve()
     sys.path.insert(0, str(axiom))
     sys.path.insert(0, str(ROOT / "evals/archspine-sim/v1"))
@@ -126,6 +134,7 @@ def main(argv=None) -> int:
         "prefill": a.prefill,
         "axiom": str(axiom),
         "max_new_tokens": a.max_new_tokens,
+        "matmul_precision": matmul_precision,
     }
     outp = Path(a.out)
     outp.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,18 @@
+schema: spine/swarm-launch/v1
+cycle: cb87f643127b41a8
+size:
+  mode: self-developing
+  min: 4
+  max: 16
+budget:
+  max_input_tokens: 10000000
+  max_output_tokens: 2000000
+agents:
+- profile: kimi-e0-parity
+  count: 1
+- profile: kimi-runtime-guard
+  count: 1
+- profile: kimi-budget-flops
+  count: 1
+- profile: kimi-calibration
+  count: 1

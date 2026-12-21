@@ -165,6 +165,7 @@ class RouterConfig:
         cli_cold_start_max_ms: float = 200.0,
         log_path: str = "training/results/router_requests.jsonl",
         raw: dict[str, Any] | None = None,
+        shadow: dict[str, Any] | None = None,
     ):
         self.path = path
         self.repo_root = os.path.abspath(os.fspath(repo_root)) if repo_root is not None else os.getcwd()
@@ -187,6 +188,9 @@ class RouterConfig:
         self.cli_cold_start_max_ms = cli_cold_start_max_ms
         self.log_path = log_path
         self.raw = raw if raw is not None else {}
+        # shadow (canary в тени): необязательная вторая модель, вызывается асинхронно после основного решения,
+        # только пишет лог сравнения (никак не влияет на ответ) — ADR-026/ADR-028
+        self.shadow = dict(shadow or {})
 
     # --- разрешение путей ------------------------------------------------
     def resolve(self, raw: str):
@@ -239,15 +243,55 @@ def _validate_section(name: str, value: Any) -> dict[str, Any]:
     return value
 
 
+SHADOW_KEYS = ("enabled", "endpoint", "model_id", "sample_rate", "timeout_ms", "log_path")
+
+
+def _validate_shadow(value: Any) -> dict[str, Any]:
+    """shadow: {enabled, endpoint(http loopback), model_id, sample_rate∈[0,1], timeout_ms>0, log_path} — необязательный раздел."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ConfigError("shadow: ожидается отображение")
+    unknown = sorted(set(value) - set(SHADOW_KEYS))
+    if unknown:
+        raise ConfigError(f"shadow: неизвестные ключи: {unknown}")
+    out = dict(value)
+    out["enabled"] = bool(out.get("enabled", False))
+    if out["enabled"]:
+        endpoint = str(out.get("endpoint", "")).strip()
+        from urllib.parse import urlparse
+        parsed = urlparse(endpoint)
+        if parsed.scheme != "http" or (parsed.hostname or "") not in LOOPBACK_HOSTS or not parsed.port:
+            raise ConfigError(f"shadow.endpoint: допустим только http URL на loopback с портом, получено {endpoint!r}")
+        out["endpoint"] = endpoint
+        if not str(out.get("model_id", "")).strip():
+            raise ConfigError("shadow.model_id: обязателен при shadow.enabled")
+        sr = out.get("sample_rate", 1.0)
+        if isinstance(sr, bool) or not isinstance(sr, (int, float)) or not (0.0 <= float(sr) <= 1.0):
+            raise ConfigError("shadow.sample_rate: ожидается число в [0, 1]")
+        out["sample_rate"] = float(sr)
+        tm = out.get("timeout_ms", 2000)
+        if isinstance(tm, bool) or not isinstance(tm, (int, float)) or tm <= 0:
+            raise ConfigError("shadow.timeout_ms: ожидается положительное число")
+        out["timeout_ms"] = float(tm)
+        lp = out.get("log_path", "training/results/router_shadow.jsonl")
+        if not isinstance(lp, str) or not lp.strip():
+            raise ConfigError("shadow.log_path: ожидается непустая строка")
+        out["log_path"] = lp
+    return out
+
+
 def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | None = None) -> RouterConfig:
     if not isinstance(data, dict):
         raise ConfigError("корень конфига должен быть отображением")
-    unknown_top = sorted(set(data) - set(TOP_LEVEL_KEYS))
+    unknown_top = sorted(set(data) - set(TOP_LEVEL_KEYS) - {"shadow"})
     if unknown_top:
         raise ConfigError(f"неизвестные ключи верхнего уровня: {unknown_top}")
     missing_top = [key for key in TOP_LEVEL_KEYS if key not in data]
     if missing_top:
         raise ConfigError(f"отсутствуют обязательные разделы: {missing_top}")
+
+    shadow = _validate_shadow(data.get("shadow"))
 
     router = _validate_section("router", data["router"])
     model = _validate_section("model", data["model"])
@@ -339,6 +383,7 @@ def validate_config_dict(data: dict[str, Any], *, repo_root: Path, path: Path | 
         cli_cold_start_max_ms=float(budgets.get("cli_cold_start_max_ms", 200.0)),
         log_path=log_path,
         raw=data,
+        shadow=shadow,
     )
 
 

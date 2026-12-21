@@ -1,0 +1,322 @@
+{
+ "mode": "cal",
+ "n_items": 611,
+ "spec": "cal:923,1463,1665",
+ "protocol": "ext_eval_v3 (PMI, L=192, BOS=1, PAD=0, chunk 32)",
+ "by_step": {
+  "923": {
+   "acc": 0.2782,
+   "se": 0.0181,
+   "by_task": {
+    "CODE": {
+     "acc": 0.2713,
+     "se": 0.0391,
+     "n": 129
+    },
+    "EN": {
+     "acc": 0.4043,
+     "se": 0.0716,
+     "n": 47
+    },
+    "MATH": {
+     "acc": 0.2857,
+     "se": 0.0312,
+     "n": 210
+    },
+    "RU": {
+     "acc": 0.2489,
+     "se": 0.0288,
+     "n": 225
+    }
+   },
+   "by_part": {
+    "CODE/expr_value": {
+     "acc": 0.22,
+     "n": 50
+    },
+    "CODE/truth_expr": {
+     "acc": 0.36,
+     "n": 50
+    },
+    "CODE/valid_line": {
+     "acc": 0.2069,
+     "n": 29
+    },
+    "EN/antonym": {
+     "acc": 0.5833,
+     "n": 12
+    },
+    "EN/authored": {
+     "acc": 0.1667,
+     "n": 12
+    },
+    "EN/capital": {
+     "acc": 0.375,
+     "n": 16
+    },
+    "EN/category": {
+     "acc": 0.5714,
+     "n": 7
+    },
+    "MATH/arith": {
+     "acc": 0.2455,
+     "n": 110
+    },
+    "MATH/logic": {
+     "acc": 0.3167,
+     "n": 60
+    },
+    "MATH/minmax": {
+     "acc": 0.35,
+     "n": 40
+    },
+    "RU/agreement": {
+     "acc": 0.15,
+     "n": 20
+    },
+    "RU/authored": {
+     "acc": 0.2,
+     "n": 20
+    },
+    "RU/authored_ext": {
+     "acc": 0.2571,
+     "n": 105
+    },
+    "RU/cases": {
+     "acc": 0.3,
+     "n": 60
+    },
+    "RU/conjugation": {
+     "acc": 0.2,
+     "n": 20
+    }
+   },
+   "mean_margin": 1.1411,
+   "pos_hist": [
+    211,
+    130,
+    108,
+    162
+   ],
+   "wall_s": 186.9
+  },
+  "1463": {
+   "acc": 0.2635,
+   "se": 0.0178,
+   "by_task": {
+    "CODE": {
+     "acc": 0.2558,
+     "se": 0.0384,
+     "n": 129
+    },
+    "EN": {
+     "acc": 0.3617,
+     "se": 0.0701,
+     "n": 47
+    },
+    "MATH": {
+     "acc": 0.281,
+     "se": 0.031,
+     "n": 210
+    },
+    "RU": {
+     "acc": 0.2311,
+     "se": 0.0281,
+     "n": 225
+    }
+   },
+   "by_part": {
+    "CODE/expr_value": {
+     "acc": 0.2,
+     "n": 50
+    },
+    "CODE/truth_expr": {
+     "acc": 0.24,
+     "n": 50
+    },
+    "CODE/valid_line": {
+     "acc": 0.3793,
+     "n": 29
+    },
+    "EN/antonym": {
+     "acc": 0.25,
+     "n": 12
+    },
+    "EN/authored": {
+     "acc": 0.1667,
+     "n": 12
+    },
+    "EN/capital": {
+     "acc": 0.5625,
+     "n": 16
+    },
+    "EN/category": {
+     "acc": 0.4286,
+     "n": 7
+    },
+    "MATH/arith": {
+     "acc": 0.2636,
+     "n": 110
+    },
+    "MATH/logic": {
+     "acc": 0.3167,
+     "n": 60
+    },
+    "MATH/minmax": {
+     "acc": 0.275,
+     "n": 40
+    },
+    "RU/agreement": {
+     "acc": 0.15,
+     "n": 20
+    },
+    "RU/authored": {
+     "acc": 0.35,
+     "n": 20
+    },
+    "RU/authored_ext": {
+     "acc": 0.2381,
+     "n": 105
+    },
+    "RU/cases": {
+     "acc": 0.2167,
+     "n": 60
+    },
+    "RU/conjugation": {
+     "acc": 0.2,
+     "n": 20
+    }
+   },
+   "mean_margin": 1.8589,
+   "pos_hist": [
+    297,
+    122,
+    84,
+    108
+   ],
+   "wall_s": 72.5
+  },
+  "1665": {
+   "acc": 0.2635,
+   "se": 0.0178,
+   "by_task": {
+    "CODE": {
+     "acc": 0.2791,
+     "se": 0.0395,
+     "n": 129
+    },
+    "EN": {
+     "acc": 0.383,
+     "se": 0.0709,
+     "n": 47
+    },
+    "MATH": {
+     "acc": 0.2476,
+     "se": 0.0298,
+     "n": 210
+    },
+    "RU": {
+     "acc": 0.2444,
+     "se": 0.0287,
+     "n": 225
+    }
+   },
+   "by_part": {
+    "CODE/expr_value": {
+     "acc": 0.22,
+     "n": 50
+    },
+    "CODE/truth_expr": {
+     "acc": 0.32,
+     "n": 50
+    },
+    "CODE/valid_line": {
+     "acc": 0.3103,
+     "n": 29
+    },
+    "EN/antonym": {
+     "acc": 0.4167,
+     "n": 12
+    },
+    "EN/authored": {
+     "acc": 0.1667,
+     "n": 12
+    },
+    "EN/capital": {
+     "acc": 0.5,
+     "n": 16
+    },
+    "EN/category": {
+     "acc": 0.4286,
+     "n": 7
+    },
+    "MATH/arith": {
+     "acc": 0.2182,
+     "n": 110
+    },
+    "MATH/logic": {
+     "acc": 0.2667,
+     "n": 60
+    },
+    "MATH/minmax": {
+     "acc": 0.3,
+     "n": 40
+    },
+    "RU/agreement": {
+     "acc": 0.3,
+     "n": 20
+    },
+    "RU/authored": {
+     "acc": 0.55,
+     "n": 20
+    },
+    "RU/authored_ext": {
+     "acc": 0.1905,
+     "n": 105
+    },
+    "RU/cases": {
+     "acc": 0.25,
+     "n": 60
+    },
+    "RU/conjugation": {
+     "acc": 0.15,
+     "n": 20
+    }
+   },
+   "mean_margin": 1.8041,
+   "pos_hist": [
+    332,
+    115,
+    78,
+    86
+   ],
+   "wall_s": 160.2
+  }
+ },
+ "pairs_vs_base": {
+  "1463": {
+   "delta_acc": -0.0147,
+   "mcnemar_p": 0.4672,
+   "base_only_right": 65,
+   "cand_only_right": 56,
+   "by_task_delta": {
+    "CODE": -0.0155,
+    "EN": -0.0426,
+    "MATH": -0.0047,
+    "RU": -0.0178
+   }
+  },
+  "1665": {
+   "delta_acc": -0.0147,
+   "mcnemar_p": 0.4814,
+   "base_only_right": 69,
+   "cand_only_right": 60,
+   "by_task_delta": {
+    "CODE": 0.0078,
+    "EN": -0.0213,
+    "MATH": -0.0381,
+    "RU": -0.0045
+   }
+  }
+ }
+}

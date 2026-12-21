@@ -1,0 +1,54 @@
+{
+ "schema": "archspine-sim/l3-manifest/v1",
+ "version": "l3",
+ "generated_at": "2026-12-19T07:12:57+00:00",
+ "n_tasks": 129,
+ "by_subtype": {
+  "spine_lint": {
+   "n": 24,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "adr_registry": {
+   "n": 22,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "fitness_check": {
+   "n": 21,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "mode_status": {
+   "n": 22,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "abstain": {
+   "n": 24,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "distractor": {
+   "n": 12,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  },
+  "two_step": {
+   "n": 4,
+   "near_dup_ge_0.5": 0,
+   "max": 0.0,
+   "share_ge_0.5": 0.0
+  }
+ },
+ "observations_sha256": "d5820cc08bd4db44ed4cd6cf491a8ff99b6321ad602646fe74c0dfacf0c16d01",
+ "tasks_sha256": "dad210a299b9d44a647e2bbf6fb2e9f849d133f3f8aa0d8759f0dacd2c0b0733",
+ "contract_from": "build_sim.r2_prompt_contract (grammar-mcp-0.8.31)",
+ "rule_near_dup": "≤ 0.10 на группу по 5-граммам текста наблюдения к любому SFT-файлу (IMPROVEMENT-STUDY §12)"
+}

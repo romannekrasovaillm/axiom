@@ -1,0 +1,18 @@
+schema: spine/swarm-launch/v1
+cycle: 2fa69300b2730cf0
+size:
+  mode: self-developing
+  min: 4
+  max: 6
+budget:
+  max_input_tokens: 10000000
+  max_output_tokens: 2000000
+agents:
+- profile: claude-code
+  count: 1
+- profile: qwen-code
+  count: 1
+- profile: openclaw
+  count: 1
+- profile: spine
+  count: 1

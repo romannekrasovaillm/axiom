@@ -46,6 +46,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -88,6 +89,35 @@ EXT_MODEL_SUFFIX = "-abstain-ext-prefill-thinkeval.json"
 # ---------------------------------------------------------------------------
 # Загрузка и нормализация сохранённых предсказаний
 # ---------------------------------------------------------------------------
+def mcnemar_exact(b: int, c: int) -> dict:
+    """Двусторонний точный тест Мак-Немара по числам расходящихся пар b и c.
+
+    b — правило право, кандидат ошибся (harm); c — правило ошибся, кандидат прав (gain).
+    При n = b + c = 0 тест не определён → p = 1.0 (нет свидетельств различия).
+    """
+    b, c = int(b), int(c)
+    n = b + c
+    if n == 0:
+        return {"b": 0, "c": 0, "n_discordant": 0, "p_value": 1.0}
+    k = min(b, c)
+    tail = sum(math.comb(n, i) for i in range(0, k + 1)) / float(2 ** n)
+    p = min(1.0, 2.0 * tail)
+    # 6 значащих цифр, чтобы очень малые p не превращались в 0.0
+    return {"b": b, "c": c, "n_discordant": n, "p_value": float(f"{p:.6g}")}
+
+
+def _sha256_file(path) -> str | None:
+    """SHA-256 файла; None, если файла нет (хеш не выдумываем)."""
+    try:
+        h = hashlib.sha256()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
 def _as_bool(value) -> bool:
     if isinstance(value, bool):
         return value
@@ -639,6 +669,27 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
         "delta_vs_model_pp": _clean_pp(point["hybrid_delta_model"]),
         "delta_vs_model_ci95_pp": ci_pp(boot_delta_hybrid_vs_model),
     }
+    # Парный точный тест Мак-Немара (L11): определён, только когда исходы бинарные (один сид).
+    # Для объединённых по сидам (дробных) исходов — "available": false и опора на парный bootstrap CI.
+    if all(float(v) in (0.0, 1.0) for v in (r + m + h)):
+        def _mcnemar_pair(base: list[float], cand: list[float]) -> dict:
+            b = sum(1 for x, y in zip(base, cand) if x == 1.0 and y == 0.0)
+            c = sum(1 for x, y in zip(base, cand) if x == 0.0 and y == 1.0)
+            return mcnemar_exact(b, c)
+
+        significance = {
+            "method": "exact McNemar (two-sided binomial test on discordant pairs)",
+            "available": True,
+            "hybrid_vs_rules": _mcnemar_pair(r, h),
+            "model_vs_rules": _mcnemar_pair(r, m),
+            "hybrid_vs_model": _mcnemar_pair(m, h),
+        }
+    else:
+        significance = {
+            "method": "exact McNemar (two-sided binomial test on discordant pairs)",
+            "available": False,
+            "reason": "pooled multi-seed outcomes are fractional; significance per seed is in slices_by_policy",
+        }
     out = {
         "n": n,
         "routed": {"count": routed_count, "frac": _clean_rate(routed_count / n)},
@@ -663,6 +714,7 @@ def score_items(items: list[dict], n_boot: int = DEFAULT_BOOTSTRAP, seed: int = 
             "seed": seed,
             "method": "paired percentile bootstrap by tasks (same indices for all strategies)",
         },
+        "significance": significance,
     }
     if any("action" in it for it in items):
         actions = {"rule": 0, "model": 0, "abstain": 0}
@@ -1167,6 +1219,14 @@ def build_output(rules_path: Path, model_paths: list[Path], group: str,
             "bootstrap": {"n_resamples": n_boot, "seed": seed, "paired": True},
         },
         "invalid_artifacts": load_invalid_markers(root),
+        "inputs_sha256": {
+            "rules": _sha256_file(rules_path),
+            "model_predictions": {_display_path(p, root): _sha256_file(p) for p in model_paths},
+            "ext_rules": _sha256_file(ext_rules_path) if ext_included else None,
+            "ext_model_predictions": {_display_path(p, root): _sha256_file(p) for p in ext_paths},
+            "dataset_carveout": _sha256_file(root / "training/data/sft_carveout.jsonl"),
+            "dataset_tasks_v11": _sha256_file(root / "evals/archspine-sim/v1.1/tasks/train.jsonl"),
+        },
         "extended_abstain": {
             "included": bool(ext_included),
             "rules_path": _display_path(ext_rules_path, root) if ext_included else None,
@@ -1248,6 +1308,11 @@ def render_report(out: dict) -> str:
         f"Парный bootstrap: {out['protocol']['bootstrap']['n_resamples']} ресэмплов, "
         f"seed={out['protocol']['bootstrap']['seed']}, одни и те же индексы задач для всех стратегий; "
         "95 % CI — перцентильный.",
+        "",
+        "Парный точный тест Мак-Немара (двусторонний, биномиальный по расходящимся парам): в JSON "
+        "каждого среза поле `significance` (hybrid↔rules, model↔rules, hybrid↔model); определён для "
+        "бинарных исходов одного сида, для объединённых по сидам — `available: false` + причина. "
+        "Хеши входов — поле `inputs_sha256` верхнего уровня JSON.",
         "",
     ]
     if len(out["seeds"]) > 1:
@@ -1506,6 +1571,11 @@ def render_report_v2(out: dict) -> str:
         f"Парный bootstrap: {out['protocol']['bootstrap']['n_resamples']} ресэмплов, "
         f"seed={out['protocol']['bootstrap']['seed']}, одни и те же индексы задач для всех стратегий; "
         "95 % CI — перцентильный.",
+        "",
+        "Парный точный тест Мак-Немара (двусторонний, биномиальный по расходящимся парам): в JSON "
+        "каждого среза поле `significance` (hybrid↔rules, model↔rules, hybrid↔model); определён для "
+        "бинарных исходов одного сида, для объединённых по сидам — `available: false` + причина. "
+        "Хеши входов — поле `inputs_sha256` верхнего уровня JSON.",
         "",
     ]
     if len(out["seeds"]) > 1:

@@ -1,0 +1,51 @@
+{
+ "tokenizer_dataset": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+ "tokenizer_sft": "/home/roman/gb10-shared/tokenizer-v4-48k/tokenizer.json",
+ "samples": {
+  "1665": {
+   "sft_turn": {
+    "loss_tokenizer_model": 4.617728233337402,
+    "n_tok_model": 82,
+    "loss_tokenizer_v4json": 10.335612297058105,
+    "n_tok_v4json": 82
+   },
+   "code": {
+    "loss_tokenizer_model": 1.8267794847488403,
+    "n_tok_model": 88,
+    "loss_tokenizer_v4json": 6.436617851257324,
+    "n_tok_v4json": 88
+   },
+   "ru_prose": {
+    "loss_tokenizer_model": 3.68618106842041,
+    "n_tok_model": 68,
+    "loss_tokenizer_v4json": 11.088226318359375,
+    "n_tok_v4json": 69
+   }
+  },
+  "1463": {
+   "sft_turn": {
+    "loss_tokenizer_model": 4.815533638000488,
+    "n_tok_model": 82,
+    "loss_tokenizer_v4json": 10.360697746276855,
+    "n_tok_v4json": 82
+   },
+   "code": {
+    "loss_tokenizer_model": 1.8226350545883179,
+    "n_tok_model": 88,
+    "loss_tokenizer_v4json": 6.570077419281006,
+    "n_tok_v4json": 88
+   },
+   "ru_prose": {
+    "loss_tokenizer_model": 3.80043888092041,
+    "n_tok_model": 68,
+    "loss_tokenizer_v4json": 11.034414291381836,
+    "n_tok_v4json": 69
+   }
+  }
+ },
+ "vocab_size": [
+  48000,
+  48000
+ ],
+ "same_id_tokens": 329
+}

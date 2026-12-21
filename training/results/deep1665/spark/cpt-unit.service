@@ -1,0 +1,16 @@
+[Unit]
+Description=CPT-leg pretrain-199m-domain-48k-cpt (jev-slm ADR-027): 830 steps from ckpt 1665, cosine peak 1.2e-3, resume on failure
+After=default.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/roman/axiom-r4
+ExecStart=/home/roman/axiom-r4/pretrain-cpt-unit.sh
+Restart=on-failure
+RestartSec=120
+# 10 минут на graceful-остановку (STOP-файл тренажёра проверяется каждые 5 шагов ≈ 18 мин) — даём сигналу время
+TimeoutStopSec=3600
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

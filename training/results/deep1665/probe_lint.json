@@ -1,0 +1,5 @@
+{
+ "pkl": "runs/deep1665-tune1665-tokDS.pkl",
+ "prefill": "<think>\n\n</think>\n\n",
+ "variants": []
+}

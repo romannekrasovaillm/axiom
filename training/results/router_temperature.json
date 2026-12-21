@@ -1,0 +1,43 @@
+{
+ "schema": "router-temperature/v1",
+ "generated_at": "2026-12-18T12:24:57Z",
+ "dev": "training/results/router_calibration.json",
+ "holdout": "training/results/router_calibration_holdout.json",
+ "targets": {
+  "noul": {
+   "T": 3.6075,
+   "dev": {
+    "n": 39,
+    "ece_before": 0.1046,
+    "ece_after": 0.1086,
+    "nll_before": 0.526247,
+    "nll_after": 0.24065
+   },
+   "holdout": {
+    "n": 47,
+    "ece_before": 0.1042,
+    "ece_after": 0.1006,
+    "nll_before": 0.269107,
+    "nll_after": 0.209492
+   }
+  },
+  "confidence": {
+   "T": 3.6841,
+   "dev": {
+    "n": 39,
+    "ece_before": 0.0949,
+    "ece_after": 0.0874,
+    "nll_before": 0.51543,
+    "nll_after": 0.212645
+   },
+   "holdout": {
+    "n": 47,
+    "ece_before": 0.1144,
+    "ece_after": 0.0625,
+    "nll_before": 1.345634,
+    "nll_after": 0.285534
+   }
+  }
+ },
+ "warning": "n<=50: точечные оценки; доверительные интервалы для ECE не считались"
+}

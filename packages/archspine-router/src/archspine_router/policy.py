@@ -15,7 +15,10 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from .catalog import Catalog, CatalogError, load_catalog
 from .config import ConfigError, RouterConfig, load_config
@@ -110,6 +113,82 @@ class RouterPolicy:
         self._load_calibration()
         if config.mode == "hybrid":
             self._enforce_gate()
+        # shadow (canary в тени): вторая модель отвечает асинхронно после основного решения и только логируется;
+        # на ответ пользователя не влияет, при занятости одного воркера — запись пропускается (dropped), не блокирует.
+        self._shadow_cfg: dict[str, Any] = dict(getattr(self.config, "shadow", None) or {})
+        self._shadow_model: Any | None = None
+        self._shadow_exec: ThreadPoolExecutor | None = (ThreadPoolExecutor(max_workers=1, thread_name_prefix="router-shadow")
+                                                        if self._shadow_cfg.get("enabled") else None)
+        self._shadow_lock = threading.RLock()      # reentrant: _shadow_submit держит лок и пишет dropped через _shadow_append
+        self._shadow_busy = False
+        self._shadow_rng = random.Random(0xC0FFEE)
+
+    # --- shadow --------------------------------------------------------------
+    def _shadow_get_model(self):
+        if self._shadow_model is None:
+            self._shadow_model = make_model(
+                {"transport": "http", "endpoint": self._shadow_cfg["endpoint"], "timeout_ms": self._shadow_cfg["timeout_ms"],
+                 "max_new_tokens": self.config.max_new_tokens},
+                repo_root=self.repo_root,
+            )
+        return self._shadow_model
+
+    def _shadow_submit(self, model_prompt: str, decision: RuleDecision, primary: dict[str, Any]) -> None:
+        """Планирует сравнение с теневой моделью (fire-and-forget). Никогда не бросает и не блокирует основной путь."""
+        cfg = self._shadow_cfg
+        if not cfg.get("enabled") or self._shadow_exec is None:
+            return
+        try:
+            if self._shadow_rng.random() > float(cfg["sample_rate"]):
+                return
+            with self._shadow_lock:
+                if self._shadow_busy:
+                    self._shadow_append({"ts": now_utc(), "dropped": True, "model_id": cfg["model_id"],
+                                         "primary": self._shadow_primary(primary)})
+                    return
+                self._shadow_busy = True
+            candidates = [decision.tool.name, "null"] if getattr(decision, "tool", None) else ["null"]
+            self._shadow_exec.submit(self._shadow_run, model_prompt, candidates, self._shadow_primary(primary), cfg)
+        except Exception:  # noqa: BLE001 — тень не имеет права ломать основной маршрут
+            with self._shadow_lock:
+                self._shadow_busy = False
+
+    def _shadow_primary(self, result: dict[str, Any]) -> dict[str, Any]:
+        tool = result.get("tool")
+        name = getattr(tool, "name", None) if tool is not None and not isinstance(tool, dict) else (tool or {}).get("name") if isinstance(tool, dict) else None
+        return {"tool": name, "status": result.get("status"), "source": result.get("source"),
+                "noul_probability": result.get("noul_probability"), "confidence": result.get("confidence")}
+
+    def _shadow_append(self, record: dict[str, Any]) -> None:
+        try:
+            path = os.path.expanduser(self._shadow_cfg["log_path"])
+            if not os.path.isabs(path):
+                path = os.path.join(self.repo_root, path)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with self._shadow_lock, open(path, "a", encoding="utf-8") as f:
+                f.write(canonical_json(record) + "\n")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _shadow_run(self, prompt: str, candidates: list[str], primary: dict[str, Any], cfg: dict[str, Any]) -> None:
+        t0 = time.perf_counter()
+        record: dict[str, Any] = {"ts": now_utc(), "model_id": cfg["model_id"], "primary": primary}
+        try:
+            res = self._shadow_get_model().generate(prompt, candidates=candidates, max_new_tokens=self.config.max_new_tokens,
+                                                    timeout_ms=cfg["timeout_ms"])
+            record["shadow"] = {"text": (getattr(res, "text", "") or "")[:400],
+                                "noul_probability": getattr(res, "noul_probability", None),
+                                "confidence": getattr(res, "confidence", None), "margin": getattr(res, "margin", None)}
+            record["agree_abstain"] = (primary.get("noul_probability") is not None and record["shadow"]["noul_probability"] is not None
+                                       and (float(primary["noul_probability"]) >= self.theta_noul) == (float(record["shadow"]["noul_probability"]) >= self.theta_noul))
+        except Exception as exc:  # noqa: BLE001
+            record["shadow"] = {"error": f"{type(exc).__name__}: {exc}"[:200]}
+        record["shadow_latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 1)
+        try:
+            self._shadow_append(record)
+        finally:
+            with self._shadow_lock:
+                self._shadow_busy = False
 
     # --- конструктор из файла --------------------------------------------
     @classmethod
@@ -533,6 +612,7 @@ class RouterPolicy:
             else:
                 model_prompt = prompt if prompt is not None else self._build_model_prompt(observation, history)
                 result = self._model_answer(decision, model_prompt)
+                self._shadow_submit(model_prompt, decision, result)
 
         latency_ms = (time.perf_counter() - started) * 1000.0
         result["provenance"] = self._build_provenance(result, latency_ms)

@@ -1,0 +1,36 @@
+{
+  "confidence": 0.382,
+  "confidence_basis": {
+    "evidence_coverage": 1.0,
+    "judges_agree": true,
+    "norm_stdev": 0.236,
+    "note": "уверенность механики в суждении, не вероятность правоты",
+    "position_sensitive": false,
+    "qualification_factor": 0.5,
+    "qualified": false,
+    "samples_stdev": 0.943
+  },
+  "decision": "human",
+  "escalation": {
+    "reasons": [
+      "уверенность 0.38 ниже 0.50"
+    ],
+    "to_human": true
+  },
+  "evidence": [],
+  "fitness_function": "handoff_quality",
+  "mode": "design",
+  "provenance": {
+    "author_model": "k3.1-pro-highspeed",
+    "judge_model": "deepseek-flash",
+    "standing": "отчёта квалификации модели 'deepseek-flash' нет — прогоните `spine rubric qualify` на эталонном наборе"
+  },
+  "recommended_action": "[inferred] свидетельство отсутствует — формат машинного завершения прогона (статус complete/partial/blocked, assumptions/open_questions/conflicts_with_prior_decisions) в тексте не описан; упомянутый `archspine-handoff.json` — артефакт пакета, а не контракт результата исполнения.",
+  "rubric_version": "sha256:1d7975de1e094b36ae66960ff99723bde1ed4e78d9d32ab81df96a97496f8937",
+  "schema": "spine/agentic-verdict/v1",
+  "score": 0.525,
+  "subject": "artifacts/kimi-k31-highspeed-swarm/archspine-handoff.md",
+  "violated_criteria": [
+    "result_contract"
+  ]
+}

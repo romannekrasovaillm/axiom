@@ -1,0 +1,1464 @@
+{
+ "n": 131,
+ "acc": 0.0,
+ "acc_as_scored": 0.0,
+ "n_think": 0,
+ "by_role": {
+  "r2_call": "0/100",
+  "r4_findings": "0/16",
+  "r9_contract": "0/15"
+ },
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config` | `model_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config` | `model_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` | `model` | `assistant` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config` | `model_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` | `config_drift` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** | **A. 9.1** |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `assistant` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` | `active_only` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `judge_passport` | `",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant|>\n| `assistant",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` | `model_type` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be",
+   "checks": {
+    "abstain": false
+   }
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n| `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|-------|--------|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|----|\n|",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1` | `arch-be/judge/v1`",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n| `model` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config/pipeline.yaml` | `config",
+   "checks": {
+    "format_list": false
+   }
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи. Она может быть использована для решения задачи, если она не является частью модели.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для р",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи. Она может быть использована для решения задачи, если она не является частью модели.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для р",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задач, связанных с выбором, и для решения задач, связанных с выбором.\n\n## Decision\n\nПользовательская модель, которая может быть использована для решения задач, связанных с выбором, и для решения задач, связанных с выбором.\n\n## Alternatives Considered\n\n| Вариант | Плюсы | Минусы |\n|---------|-------|--------|\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сценарии и решения** | Доказательство, что решение не является частью модели, а зависит от выбора, а не от выбора. |\n| **A. Сце",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Binds**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи.\n- **Prevents**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для ",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи. Она может быть использована для решения задачи, если она не является частью модели.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для р",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Binds**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи.\n- **Prevents**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для ",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Binds**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи.\n- **Prevents**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для ",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи. Она может быть использована для решения задачи, если она не является частью модели.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для р",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задач, связанных с безопасностью, но не является частью модели.\n\n## Decision\n\nПользовательская модель, которая может быть использована для решения задач, связанных с безопасностью, но не является частью модели.\n\n## Alternatives Considered\n\n| Вариант | Плюсы | Минусы |\n|---------|-------|--------|\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A. Сценарии** | Дешевлее | Дешевлее |\n| **A",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи. Она может быть использована для решения задачи, если она не является частью модели.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для решения задачи.\n- **Пользовательская модель** — это модель, которая может быть использована для р",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задач, связанных с безопасностью, но не является частью модели.\n\n## Decision\n\nПользовательская модель, которая может быть использована для решения задач, связанных с безопасностью, но не является частью модели.\n\n## Alternatives Considered\n\n| Вариант | Плюсы | Минусы |\n|---------|-------|--------|\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |\n| **A. Сценарии** | Доказательство |",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n\n## Decision\n\n1. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n2. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n3. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n4. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n5. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n6. **Пользовательская модель, которая может быть использован",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задач, связанных с задачей.\n\n## Decision\n\nПользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n\n## Alternatives Considered\n\n| Вариант | Плюсы | Минусы | Почему отвергнут |\n|---|---|---|---|\n| **A. Синтетика** | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n| B. Синтетика | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n| B. Синтетика | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n| B. Синтетика | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n| B. Синтетика | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей, с целью решения задачи.\n| B. Синтетика | Пользовательская модель, которая может быть использована для решения задач, связанных с задачей",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n\n## Decision\n\n1. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n2. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n3. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n4. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n5. **Пользовательская модель, которая может быть использована для решения задачи, которая может быть использована для решения задачи, которая может быть использована для решения задачи.\n6. **Пользовательская модель, которая может быть использован",
+   "checks": {
+    "format": false
+   }
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Context\n\nПользовательская модель, которая, как и пользователь, является частью модели, которая может быть использована для решения задачи. Она не является частью модели, а является частью модели, которая может быть использована для решения задачи.\n\n## Decision\n\n- **Binds**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи.\n- **Prevents**: модель, которая может быть использована для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для решения задачи, для ",
+   "checks": {
+    "format": false
+   }
+  }
+ ],
+ "reverified_from": "training/results/deep1665/eval_base1463_tokDS.json",
+ "pkl": "results/deep1665/ax199-base1463.pkl",
+ "prefill": "",
+ "acc_before": 0.0,
+ "by_role_before": {
+  "r2_call": "0/100",
+  "r4_findings": "0/16",
+  "r9_contract": "0/15"
+ },
+ "fixtures_sha256": "1982ee9c345b13e9130906126fcd9a6cb8ec7d0fea0afe306d7a6dd7d4fec614"
+}

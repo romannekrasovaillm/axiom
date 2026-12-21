@@ -1,0 +1,34 @@
+{
+  "confidence": 0.441,
+  "confidence_basis": {
+    "evidence_coverage": 1.0,
+    "judges_agree": true,
+    "norm_stdev": 0.118,
+    "note": "уверенность механики в суждении, не вероятность правоты",
+    "position_sensitive": false,
+    "qualification_factor": 0.5,
+    "qualified": false,
+    "samples_stdev": 0.471
+  },
+  "decision": "human",
+  "escalation": {
+    "reasons": [
+      "уверенность 0.44 ниже 0.50"
+    ],
+    "to_human": true
+  },
+  "evidence": [],
+  "fitness_function": "arch195m_spine_production_candidate_readiness",
+  "mode": "design",
+  "provenance": {
+    "author_model": "k3.1-pro-highspeed",
+    "judge_model": "deepseek-flash",
+    "standing": "рубрика arch195m_spine_production_candidate_readiness не найдена в каталоге — допуск не проверить"
+  },
+  "recommended_action": "[inferred] действий не требуется",
+  "rubric_version": "sha256:unknown",
+  "schema": "spine/agentic-verdict/v1",
+  "score": 0.679,
+  "subject": "artifacts/kimi-k31-highspeed-swarm/production-frontier-plan.md",
+  "violated_criteria": []
+}

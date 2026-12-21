@@ -1,0 +1,14 @@
+{
+  "final_status": "done",
+  "handoff_issue": "контракт результата не найден в отчёте",
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "profile": "auditor",
+  "report": "Приёмка (accept): PASS · exit 0 · команда: spine control check . --baseline .arch-handoff/accept-baseline.json --json --base 1b993c482cb2dbc51faabae986235bfb87becc9e\nКопии Markdown после проверки секретов: 1 · reports_dir/harness/hr-20261215-205643-00-1862142-0.report-1.md (нумерация с 1). Это материалы прогона, приёмка отдельно.\ntimeout_secs: манифест 7200, итог 7200 (MANIFEST.json).\nprompt-режим: окно тишины 1800 с меньше 3600 с — фаза чтения без вывода и правок может снять работающего исполнителя; для длинного чтения передайте idle_timeout_secs=3600 (LSN-10018b1b).\nБюджеты прогона: абсолютный 7200 с; тишина без вывода и изменений файлов 1800 с; приёмка 7200 с; фоновых слотов свободно: 400 из 400.\nПревентивная граница: bwrap, rw только allow_paths; runtime-дом кэшей: /home/roman/.arch-harness/state/scope-runtime/auditor-1797357403461776444-1862142-0.\nХарнесс 'auditor' завершился: код 0, 232.4 с. Пост-гейт: PASS. Приёмка: PASS.\nРежим: prompt.\nОкружение: исполнитель закреплён: /usr/bin/bwrap (sha256 e31890386239).\nАВТО-КОММИТ: результат сохранён хостом и передан на механическую приёмку. Исполнитель не зафиксировал результат — харнесс закоммитил 2 путей: 9067368 «harness(auditor): Владелец требует «терафлопсы по полной, до 100 TFLOPS» с GB1… · reports/swarm/mfu-ceiling-check.py +1 · в границах: 2 · вне границ: 0». Контракт TASK.md требует финального коммита от самого исполнителя; при повторении проверьте задачу/доступ к git.\nГраницы записи (ADR-176): в границах: 2; вне границ: 0; контур контроля: 0.\nПост-гейт: PASS\n  Сводка: гейт пройден (маршрут Fast).\n  База: 1b993c482cb2dbc51faabae986235bfb87becc9e\n  Exit-код гейта: 0\n  Находки:\n    [fitness] [warn] .arch-handoff/CONSTRAINTS.yaml:0 textual_critical_unverified — critical-правила судят по тексту файла, а не по поведению, и не несут свидетельства (`evidence`/`ad`): model_budget_declared, model_class_declared, tokenizer_source_declared, envelope_has_typed_decision_fields, envelope_has_versions, envelope_has_audit_chai",
+  "run_id": "hr-20261215-205643-00-1862142-0",
+  "schema": "spine/swarm-launch/v1",
+  "state": "finished",
+  "supervisor_pid": 1862142,
+  "task_id": "offer-11",
+  "worktree": "/home/roman/.arch-harness/worktrees/repo-af63a34c86018bb1/swarm-auditor-18f17f09085f6d5e-1862142-0"
+}

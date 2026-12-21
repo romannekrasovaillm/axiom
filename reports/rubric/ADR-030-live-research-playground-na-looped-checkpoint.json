@@ -1,0 +1,131 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-030-live-research-playground-na-looped-checkpoint.md",
+  "target_sha256": "866ead7802f7c103ed2fbb8ea11afdafdb82ea2ec102eb6d3dbf6166b7885d06",
+  "judge_model": "deepseek-flash",
+  "author_model": "k3.1-pro-highspeed",
+  "weighted_total": 4.3,
+  "verdict": "ADR сильное: честный контекст, реальные альтернативы с причинами отказа и описанный путь отката. Главный риск — эксплуатационные издержки CPU-инференса и очередь при одном in-flight описаны без количественной оценки, а статус-дисциплина не проработана в части связей Superseded; к реализации в целом готово.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "independence": "declared_cross_family",
+  "provenance": {
+    "mode": "declared",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "samples": [
+      {
+        "sha256": "cbd81da027ffeee8ce2b315eb77f4000d077a9e3e2b3fea153532d85d1a53704",
+        "dropped": false
+      },
+      {
+        "sha256": "17fcddc809398eddd3d2a7776ce1f959b83bd03778722dd4759b4b966d1999d3",
+        "dropped": false
+      },
+      {
+        "sha256": "6436ae7e37e92c53e428ac920873e64390faf4c8629d196db1a2907370dc4983",
+        "dropped": false
+      }
+    ]
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"Нужен интерактивный inference без mock, с честной границей quality/status, защитой prompt-данных и без влияния на production и активное обучение на Spark\". Проблема, силы (отсутствие интерактивности, незавершённый checkpoint, занятый Spark/GPU) и ограничения (loopback, одна in-flight заявка, CPU) названы; цена бездействия — демо остаётся статическим — видна из сравнения «Только историческая offline-demo». Полноты уровня 5 нет: бюджет, сроки эксплуатации и явное условие «сегодняшние предпосылки» не зафиксированы (только review_by допущений).",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"| Только историческая offline-demo | Нет runtime-риска и задержки | Не даёт поиграться с моделью; подходит, если CPU inference недоступен |\" Статус-кво оценён с условием, когда он достаточен; кроме него ещё mock API, production/Spark, plain CPT — у каждого названа причина отказа (подмена доказательства, занятый GPU, не отвечает на запрос). Есть условия, при которых выбор изменился бы («если CPU inference недоступен»).",
+      "samples": [
+        4,
+        5,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"CPU inference может занимать секунды и давать слабый или неестественный текст\" и \"Один in-flight ограничивает нагрузку, но создаёт очередь ожидания для пользователя; при занятости возвращается fail-fast `model_busy`\". Издержки адресны (пользователь ждёт, качество текста слабое, приватность prompt), каждая сопровождается митигацией или принятием (запрет логирования prompt, loopback-only, явное labeling raw continuation, fail-fast). Не хватает количественной проверяемости (оценка латентности/предел очереди) — отсюда не 5.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [
+        "evidence_partial"
+      ],
+      "evidence_unconfirmed_ratio": 0.3333333333333333,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"reversible: playground — отдельный временный loopback-процесс и UI-панель. Остановка сервера и удаление панели полностью откатывают изменение\". Категория названа честно, путь назад конкретен и проверяем (стоп процесса, удаление панели), явно указано, что необратимые вещи (веса, обучение) не затрагиваются. Отсутствуют след человеческого решения/владелец и фиксированное условие пересмотра временного процесса (review_by только у допущений) — потому 4.",
+      "samples": [
+        4,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"- Status: Proposed\" ADR написан до реализации (дата 2026-12-20, статус Proposed), допущения имеют review_by на 2026-12-27 — механизм пересмотра есть. Связей Superseded/Deprecated с предыдущими ADR нет явно (только ссылки на ADR-029 и ADR-091 в References), и нет условия пересмотра для самого решения вне assumptions.",
+      "samples": [
+        3,
+        4,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "human",
+  "decision_reasons": [
+    "критерий 'negative_consequences': метки [\"evidence_partial\"] — механике нечем подтвердить суждение"
+  ],
+  "judged_at": "2026-12-20T11:20:53.780424928+03:00"
+}

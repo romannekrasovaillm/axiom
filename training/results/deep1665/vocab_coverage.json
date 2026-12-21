@@ -1,0 +1,861 @@
+{
+ "tokenizer": "/home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model",
+ "threshold": 5,
+ "stages": {
+  "stage1_TUNE6": {
+   "files": [
+    "sft_train_clean.jsonl",
+    "abstain_train_clean.jsonl",
+    "r4_extra_clean.jsonl"
+   ],
+   "n_targets": 1232,
+   "total_target_tokens": 84733,
+   "coverage_pct": 1.18,
+   "starving_tokens": 47434,
+   "never_seen_tokens": 47278,
+   "starving_by_script": {
+    "LATIN": 25581,
+    "CYRILLIC": 19539,
+    "NON_ALPHA": 2242,
+    "GREEK": 53,
+    "DEVANAGARI": 8,
+    "ARABIC": 6,
+    "OTHER": 4,
+    "CJK": 1
+   },
+   "special_tokens": [
+    [
+     "<pad>",
+     0
+    ],
+    [
+     "<bos>",
+     0
+    ],
+    [
+     "<eos>",
+     0
+    ],
+    [
+     "<|code|>",
+     0
+    ],
+    [
+     "<_>>",
+     0
+    ]
+   ],
+   "sample_starving_decoded": [
+    {
+     "id": 0,
+     "token": "<pad>",
+     "decoded": "<pad>"
+    },
+    {
+     "id": 1,
+     "token": "<bos>",
+     "decoded": "<bos>"
+    },
+    {
+     "id": 2,
+     "token": "<eos>",
+     "decoded": "<eos>"
+    },
+    {
+     "id": 3,
+     "token": "<|code|>",
+     "decoded": "<|code|>"
+    },
+    {
+     "id": 4,
+     "token": "!",
+     "decoded": "!"
+    },
+    {
+     "id": 7,
+     "token": "$",
+     "decoded": "$"
+    },
+    {
+     "id": 8,
+     "token": "%",
+     "decoded": "%"
+    },
+    {
+     "id": 9,
+     "token": "&",
+     "decoded": "&"
+    },
+    {
+     "id": 10,
+     "token": "'",
+     "decoded": "'"
+    },
+    {
+     "id": 11,
+     "token": "(",
+     "decoded": "("
+    },
+    {
+     "id": 13,
+     "token": "*",
+     "decoded": "*"
+    },
+    {
+     "id": 14,
+     "token": "+",
+     "decoded": "+"
+    },
+    {
+     "id": 31,
+     "token": "<",
+     "decoded": "<"
+    },
+    {
+     "id": 33,
+     "token": ">",
+     "decoded": ">"
+    },
+    {
+     "id": 34,
+     "token": "?",
+     "decoded": "?"
+    },
+    {
+     "id": 35,
+     "token": "@",
+     "decoded": "@"
+    },
+    {
+     "id": 36,
+     "token": "A",
+     "decoded": "A"
+    },
+    {
+     "id": 37,
+     "token": "B",
+     "decoded": "B"
+    },
+    {
+     "id": 38,
+     "token": "C",
+     "decoded": "C"
+    },
+    {
+     "id": 39,
+     "token": "D",
+     "decoded": "D"
+    },
+    {
+     "id": 40,
+     "token": "E",
+     "decoded": "E"
+    },
+    {
+     "id": 42,
+     "token": "G",
+     "decoded": "G"
+    },
+    {
+     "id": 43,
+     "token": "H",
+     "decoded": "H"
+    },
+    {
+     "id": 44,
+     "token": "I",
+     "decoded": "I"
+    },
+    {
+     "id": 45,
+     "token": "J",
+     "decoded": "J"
+    }
+   ]
+  },
+  "stage2_extfix_noreplay": {
+   "files": [
+    "abstain_train_clean.jsonl",
+    "r4_extra_clean.jsonl",
+    "abstain_ext_train.jsonl",
+    "abstain_ext_train_v2.jsonl"
+   ],
+   "n_targets": 2235,
+   "total_target_tokens": 122467,
+   "coverage_pct": 1.03,
+   "starving_tokens": 47505,
+   "never_seen_tokens": 47362,
+   "starving_by_script": {
+    "LATIN": 25599,
+    "CYRILLIC": 19573,
+    "NON_ALPHA": 2261,
+    "GREEK": 53,
+    "DEVANAGARI": 8,
+    "ARABIC": 6,
+    "OTHER": 4,
+    "CJK": 1
+   },
+   "special_tokens": [
+    [
+     "<pad>",
+     0
+    ],
+    [
+     "<bos>",
+     0
+    ],
+    [
+     "<eos>",
+     0
+    ],
+    [
+     "<|code|>",
+     0
+    ],
+    [
+     "<_>>",
+     0
+    ]
+   ],
+   "sample_starving_decoded": [
+    {
+     "id": 0,
+     "token": "<pad>",
+     "decoded": "<pad>"
+    },
+    {
+     "id": 1,
+     "token": "<bos>",
+     "decoded": "<bos>"
+    },
+    {
+     "id": 2,
+     "token": "<eos>",
+     "decoded": "<eos>"
+    },
+    {
+     "id": 3,
+     "token": "<|code|>",
+     "decoded": "<|code|>"
+    },
+    {
+     "id": 4,
+     "token": "!",
+     "decoded": "!"
+    },
+    {
+     "id": 5,
+     "token": "\"",
+     "decoded": "\""
+    },
+    {
+     "id": 7,
+     "token": "$",
+     "decoded": "$"
+    },
+    {
+     "id": 8,
+     "token": "%",
+     "decoded": "%"
+    },
+    {
+     "id": 9,
+     "token": "&",
+     "decoded": "&"
+    },
+    {
+     "id": 10,
+     "token": "'",
+     "decoded": "'"
+    },
+    {
+     "id": 11,
+     "token": "(",
+     "decoded": "("
+    },
+    {
+     "id": 13,
+     "token": "*",
+     "decoded": "*"
+    },
+    {
+     "id": 14,
+     "token": "+",
+     "decoded": "+"
+    },
+    {
+     "id": 30,
+     "token": ";",
+     "decoded": ";"
+    },
+    {
+     "id": 31,
+     "token": "<",
+     "decoded": "<"
+    },
+    {
+     "id": 33,
+     "token": ">",
+     "decoded": ">"
+    },
+    {
+     "id": 34,
+     "token": "?",
+     "decoded": "?"
+    },
+    {
+     "id": 35,
+     "token": "@",
+     "decoded": "@"
+    },
+    {
+     "id": 36,
+     "token": "A",
+     "decoded": "A"
+    },
+    {
+     "id": 37,
+     "token": "B",
+     "decoded": "B"
+    },
+    {
+     "id": 38,
+     "token": "C",
+     "decoded": "C"
+    },
+    {
+     "id": 39,
+     "token": "D",
+     "decoded": "D"
+    },
+    {
+     "id": 40,
+     "token": "E",
+     "decoded": "E"
+    },
+    {
+     "id": 42,
+     "token": "G",
+     "decoded": "G"
+    },
+    {
+     "id": 43,
+     "token": "H",
+     "decoded": "H"
+    }
+   ]
+  },
+  "stage2_extfixR_replay": {
+   "files": [
+    "sft_train_clean.jsonl",
+    "abstain_train_clean.jsonl",
+    "r4_extra_clean.jsonl",
+    "abstain_ext_train.jsonl",
+    "abstain_ext_train_v2.jsonl"
+   ],
+   "n_targets": 2432,
+   "total_target_tokens": 135562,
+   "coverage_pct": 1.23,
+   "starving_tokens": 47411,
+   "never_seen_tokens": 47255,
+   "starving_by_script": {
+    "LATIN": 25581,
+    "CYRILLIC": 19516,
+    "NON_ALPHA": 2242,
+    "GREEK": 53,
+    "DEVANAGARI": 8,
+    "ARABIC": 6,
+    "OTHER": 4,
+    "CJK": 1
+   },
+   "special_tokens": [
+    [
+     "<pad>",
+     0
+    ],
+    [
+     "<bos>",
+     0
+    ],
+    [
+     "<eos>",
+     0
+    ],
+    [
+     "<|code|>",
+     0
+    ],
+    [
+     "<_>>",
+     0
+    ]
+   ],
+   "sample_starving_decoded": [
+    {
+     "id": 0,
+     "token": "<pad>",
+     "decoded": "<pad>"
+    },
+    {
+     "id": 1,
+     "token": "<bos>",
+     "decoded": "<bos>"
+    },
+    {
+     "id": 2,
+     "token": "<eos>",
+     "decoded": "<eos>"
+    },
+    {
+     "id": 3,
+     "token": "<|code|>",
+     "decoded": "<|code|>"
+    },
+    {
+     "id": 4,
+     "token": "!",
+     "decoded": "!"
+    },
+    {
+     "id": 7,
+     "token": "$",
+     "decoded": "$"
+    },
+    {
+     "id": 8,
+     "token": "%",
+     "decoded": "%"
+    },
+    {
+     "id": 9,
+     "token": "&",
+     "decoded": "&"
+    },
+    {
+     "id": 10,
+     "token": "'",
+     "decoded": "'"
+    },
+    {
+     "id": 11,
+     "token": "(",
+     "decoded": "("
+    },
+    {
+     "id": 13,
+     "token": "*",
+     "decoded": "*"
+    },
+    {
+     "id": 14,
+     "token": "+",
+     "decoded": "+"
+    },
+    {
+     "id": 31,
+     "token": "<",
+     "decoded": "<"
+    },
+    {
+     "id": 33,
+     "token": ">",
+     "decoded": ">"
+    },
+    {
+     "id": 34,
+     "token": "?",
+     "decoded": "?"
+    },
+    {
+     "id": 35,
+     "token": "@",
+     "decoded": "@"
+    },
+    {
+     "id": 36,
+     "token": "A",
+     "decoded": "A"
+    },
+    {
+     "id": 37,
+     "token": "B",
+     "decoded": "B"
+    },
+    {
+     "id": 38,
+     "token": "C",
+     "decoded": "C"
+    },
+    {
+     "id": 39,
+     "token": "D",
+     "decoded": "D"
+    },
+    {
+     "id": 40,
+     "token": "E",
+     "decoded": "E"
+    },
+    {
+     "id": 42,
+     "token": "G",
+     "decoded": "G"
+    },
+    {
+     "id": 43,
+     "token": "H",
+     "decoded": "H"
+    },
+    {
+     "id": 44,
+     "token": "I",
+     "decoded": "I"
+    },
+    {
+     "id": 45,
+     "token": "J",
+     "decoded": "J"
+    }
+   ]
+  },
+  "stage3_hard1_noreplay": {
+   "files": [
+    "abstain_hard_replay.jsonl"
+   ],
+   "n_targets": 822,
+   "total_target_tokens": 34575,
+   "coverage_pct": 0.23,
+   "starving_tokens": 47890,
+   "never_seen_tokens": 47888,
+   "starving_by_script": {
+    "LATIN": 25689,
+    "CYRILLIC": 19712,
+    "NON_ALPHA": 2417,
+    "GREEK": 53,
+    "DEVANAGARI": 8,
+    "ARABIC": 6,
+    "OTHER": 4,
+    "CJK": 1
+   },
+   "special_tokens": [
+    [
+     "<pad>",
+     0
+    ],
+    [
+     "<bos>",
+     0
+    ],
+    [
+     "<eos>",
+     0
+    ],
+    [
+     "<|code|>",
+     0
+    ],
+    [
+     "<_>>",
+     0
+    ]
+   ],
+   "sample_starving_decoded": [
+    {
+     "id": 0,
+     "token": "<pad>",
+     "decoded": "<pad>"
+    },
+    {
+     "id": 1,
+     "token": "<bos>",
+     "decoded": "<bos>"
+    },
+    {
+     "id": 2,
+     "token": "<eos>",
+     "decoded": "<eos>"
+    },
+    {
+     "id": 3,
+     "token": "<|code|>",
+     "decoded": "<|code|>"
+    },
+    {
+     "id": 4,
+     "token": "!",
+     "decoded": "!"
+    },
+    {
+     "id": 5,
+     "token": "\"",
+     "decoded": "\""
+    },
+    {
+     "id": 6,
+     "token": "#",
+     "decoded": "#"
+    },
+    {
+     "id": 7,
+     "token": "$",
+     "decoded": "$"
+    },
+    {
+     "id": 8,
+     "token": "%",
+     "decoded": "%"
+    },
+    {
+     "id": 9,
+     "token": "&",
+     "decoded": "&"
+    },
+    {
+     "id": 10,
+     "token": "'",
+     "decoded": "'"
+    },
+    {
+     "id": 11,
+     "token": "(",
+     "decoded": "("
+    },
+    {
+     "id": 12,
+     "token": ")",
+     "decoded": ")"
+    },
+    {
+     "id": 13,
+     "token": "*",
+     "decoded": "*"
+    },
+    {
+     "id": 14,
+     "token": "+",
+     "decoded": "+"
+    },
+    {
+     "id": 19,
+     "token": "0",
+     "decoded": "0"
+    },
+    {
+     "id": 20,
+     "token": "1",
+     "decoded": "1"
+    },
+    {
+     "id": 21,
+     "token": "2",
+     "decoded": "2"
+    },
+    {
+     "id": 22,
+     "token": "3",
+     "decoded": "3"
+    },
+    {
+     "id": 23,
+     "token": "4",
+     "decoded": "4"
+    },
+    {
+     "id": 24,
+     "token": "5",
+     "decoded": "5"
+    },
+    {
+     "id": 25,
+     "token": "6",
+     "decoded": "6"
+    },
+    {
+     "id": 26,
+     "token": "7",
+     "decoded": "7"
+    },
+    {
+     "id": 27,
+     "token": "8",
+     "decoded": "8"
+    },
+    {
+     "id": 28,
+     "token": "9",
+     "decoded": "9"
+    }
+   ]
+  },
+  "stage3_hard1R_replay": {
+   "files": [
+    "sft_train_clean.jsonl",
+    "abstain_hard_replay.jsonl"
+   ],
+   "n_targets": 1019,
+   "total_target_tokens": 47670,
+   "coverage_pct": 0.62,
+   "starving_tokens": 47704,
+   "never_seen_tokens": 47570,
+   "starving_by_script": {
+    "LATIN": 25643,
+    "CYRILLIC": 19617,
+    "NON_ALPHA": 2372,
+    "GREEK": 53,
+    "DEVANAGARI": 8,
+    "ARABIC": 6,
+    "OTHER": 4,
+    "CJK": 1
+   },
+   "special_tokens": [
+    [
+     "<pad>",
+     0
+    ],
+    [
+     "<bos>",
+     0
+    ],
+    [
+     "<eos>",
+     0
+    ],
+    [
+     "<|code|>",
+     0
+    ],
+    [
+     "<_>>",
+     0
+    ]
+   ],
+   "sample_starving_decoded": [
+    {
+     "id": 0,
+     "token": "<pad>",
+     "decoded": "<pad>"
+    },
+    {
+     "id": 1,
+     "token": "<bos>",
+     "decoded": "<bos>"
+    },
+    {
+     "id": 2,
+     "token": "<eos>",
+     "decoded": "<eos>"
+    },
+    {
+     "id": 3,
+     "token": "<|code|>",
+     "decoded": "<|code|>"
+    },
+    {
+     "id": 4,
+     "token": "!",
+     "decoded": "!"
+    },
+    {
+     "id": 7,
+     "token": "$",
+     "decoded": "$"
+    },
+    {
+     "id": 8,
+     "token": "%",
+     "decoded": "%"
+    },
+    {
+     "id": 9,
+     "token": "&",
+     "decoded": "&"
+    },
+    {
+     "id": 10,
+     "token": "'",
+     "decoded": "'"
+    },
+    {
+     "id": 11,
+     "token": "(",
+     "decoded": "("
+    },
+    {
+     "id": 12,
+     "token": ")",
+     "decoded": ")"
+    },
+    {
+     "id": 13,
+     "token": "*",
+     "decoded": "*"
+    },
+    {
+     "id": 14,
+     "token": "+",
+     "decoded": "+"
+    },
+    {
+     "id": 31,
+     "token": "<",
+     "decoded": "<"
+    },
+    {
+     "id": 33,
+     "token": ">",
+     "decoded": ">"
+    },
+    {
+     "id": 34,
+     "token": "?",
+     "decoded": "?"
+    },
+    {
+     "id": 35,
+     "token": "@",
+     "decoded": "@"
+    },
+    {
+     "id": 36,
+     "token": "A",
+     "decoded": "A"
+    },
+    {
+     "id": 37,
+     "token": "B",
+     "decoded": "B"
+    },
+    {
+     "id": 38,
+     "token": "C",
+     "decoded": "C"
+    },
+    {
+     "id": 39,
+     "token": "D",
+     "decoded": "D"
+    },
+    {
+     "id": 40,
+     "token": "E",
+     "decoded": "E"
+    },
+    {
+     "id": 42,
+     "token": "G",
+     "decoded": "G"
+    },
+    {
+     "id": 43,
+     "token": "H",
+     "decoded": "H"
+    },
+    {
+     "id": 44,
+     "token": "I",
+     "decoded": "I"
+    }
+   ]
+  }
+ }
+}

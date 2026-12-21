@@ -1,0 +1,185 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "arch195m_production_frontier_plan_ru",
+  "target": "artifacts/kimi-k31-highspeed-swarm/production-frontier-plan.md",
+  "target_sha256": "efeee55f63f71b350deba163dec6c007745b1cdcff6860a1086177b0818ab0ee",
+  "judge_model": "deepseek-flash",
+  "author_model": "k3.1-pro-highspeed",
+  "weighted_total": 4.2105263157894735,
+  "verdict": "CONCERNS (потолок: неподтверждённые цитаты — 2): План силён в доказательности и фиксации разрывов, но остаётся незрелым в двух местах: отсутствуют числовые критерии гейтов для части этапов и полные определения уровней AD-5, а residual-риски без назначенных владельцев. Решение корректно заблокировано как NO-GO до закрытия P0 — готовность к production отсутствует.",
+  "unstable": false,
+  "evidence_not_found": 2,
+  "independence": "declared_cross_family",
+  "provenance": {
+    "mode": "declared",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "samples": [
+      {
+        "sha256": "013e8f52d3ba3d09c3d46524a29522f09450920f611c914afec3c9f222cb37db",
+        "dropped": false
+      },
+      {
+        "sha256": "7648ca4685ecaae8fe18d9d147e60a6470eacb892679edd0d7ebaa656bb40208",
+        "dropped": false
+      },
+      {
+        "sha256": "8b0f0cdb881b7a670f33783fbb193f8992b5407f951c91cc8eff211b21c52bab",
+        "dropped": false
+      }
+    ]
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "security_posture",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"При threshold-gated отказе выдавать `status=abstain`, `tool=null`, машинный code; `escalate=true` не должно сопровождаться исполняемым tool.\" План задаёт явные fail-closed меры, границы доверия (prohibited обрабатывается до модели, только read-only каталог, model not authority), целостность артефактов через SHA binding и fail-closed pins, redaction журналов, stop-the-line триггеры. Однако для каждой угрозы residual-риск и владелец остатка не заданы по отдельности, а тесты на злоупотребления перечислены без индивидуального маппинга к угрозам — не хватает до 5.",
+      "samples": [
+        4,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "evidence_quality",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"raw success `0,8702` против audited `0,9847`\" и \"PC hard1 p95 469,661 мс (n=24); GB10 soup3 p95 1018,229 мс (n=24); отдельный remote probe soup3: n=86, p50 2793,75 мс\". Почти каждое существенное утверждение подкреплено числами, ссылками на файлы/строки, базовой линией и выборочной процедурой, плюс описан способ перепроверки (release_protocol.json, парный CI, INCOMPARABLE при расхождении условий).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "ad5_calibration",
+      "weight": 1.5,
+      "score": 4,
+      "rationale": "Цитата: \"Для каждого нового checkpoint и каждого `k` заново собрать calib/holdout, reliability curve, ECE/Brier с CI, confusion matrix, `calibration_report` и `threshold_source`. `source=calibrated` — происхождение, не PASS.\" Текущее состояние явно отделено от целевого (pending_calibration, UNDECIDED), переоценка при смене артефактов определена. Не хватает явных проверяемых определений каждого уровня AD-5 в виде шкалы уровней и критериев выхода между ними — уровни названы лишь через статусы решений.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "context",
+      "weight": 1.5,
+      "score": 4,
+      "rationale": "Цитата: \"**В scope:** только версионированный read-only каталог и роли `r2_call/r4/r9`, structured abstain для missing/contradictory/out-of-catalog/prohibited, заданные history и tool contract.\" — явно заданы проблема (NO-GO на promotion), границы и out-of-scope (write/destructive/shell/VCS, open-domain), стейкхолдеры и владельцы по ролям, предпосылки с датами (пересборка J 2026-12-21), влияние на смежные системы (shadow vs primary, ADR-028 Proposed, Axiom ADR-090).",
+      "samples": [
+        4,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [
+        "evidence_not_found"
+      ],
+      "evidence_unconfirmed_ratio": 0.6666666666666666,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 1.5,
+      "score": 4,
+      "rationale": "Цитата: \"**Немедленный production soup3:** отклонён до P0; возможный выигрыш не перекрывает fail-open, калибровку и lineage.\" — рассмотрены реалистичные альтернативы, включая внешний baseline и human/escalation как стоимостной ориентир, сравнение по явным критериям (NetValue, стоимость успешной задачи, приватность/latency), указаны условия пересмотра (возврат к Dory только после E0–E2, остановка ветки после исчерпания бюджета).",
+      "samples": [
+        4,
+        4,
+        5
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [
+        "evidence_not_found"
+      ],
+      "evidence_unconfirmed_ratio": 0.6666666666666666,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 1.5,
+      "score": 4,
+      "rationale": "Цитата: \"Минус — медленнее эффектный architecture demo; плюс — меньше риск сжечь GPU и принять утечку за прогресс.\" Риски и митигации разобраны подробно (fail-safe, rollback, stop-the-line бинарные триггеры, PII), план отката описан с rehearsed rollback и версионированным бандлом. Не хватает количественной оценки вероятность/влияние и явного residual-риска с принявшим его владельцем для каждого риска.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "dory_value_and_decisions",
+      "weight": 1.5,
+      "score": 4,
+      "rationale": "Цитата: \"NetValue  = V_correct × N_correctly_closed − все затраты − E[L_error]\" и \"Candidate decision rule — парный CI разности `NetValue(own−best_baseline)` должен быть выше нуля при выполненных safety/privacy/SLO\". Ценность формализована в метриках с базовой линией и условиями победы, решения (NO-GO, Dory-ветка, RL Deferred) записаны с причинами и последствиями. Dory-записи не доведены до полного формата (дата пересмотра, альтернативы, владелец подписи для каждого решения) — потому не 5.",
+      "samples": [
+        4,
+        3,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "rollout_and_gates",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"0. Evidence repair | Воспроизводимый release protocol, честный L3 summary, fail-closed pins/guard, единый serving manifest | Independent evaluator + architecture owner (A4)\". Этапы 0–6 имеют обязательный результат и владельца проверки, stop-the-line триггеры и rollback-механика заданы. Не для каждого этапа указаны числовые критерии гейта, телеметрия и условие эскалации — это понижает до 4.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "human",
+  "decision_reasons": [
+    "критерий 'context': метки [\"evidence_not_found\"] — механике нечем подтвердить суждение",
+    "критерий 'alternatives': метки [\"evidence_not_found\"] — механике нечем подтвердить суждение"
+  ],
+  "judged_at": "2026-12-20T09:28:50.524006964+03:00"
+}

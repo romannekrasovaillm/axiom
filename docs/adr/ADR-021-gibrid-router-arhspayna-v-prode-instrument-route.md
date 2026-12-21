@@ -134,3 +134,22 @@ assumptions:
 - ADR-007 (MCP-first, режим embedded), ADR-008 (контракт decision-инструментов: readout, noul, калибровка), ADR-018 (правила без ML против моделей: условие возврата D4), ADR-020 (бенч как инструмент; Поправка 1 — измерение гибрида), ADR-019 Am.57 (финальный рецепт ckpt1658).
 - `specs/mcp/route_request.tool.json`, `specs/mcp/provenance.schema.json`, `configs/router.yaml`, `packages/archspine-router/`.
 - Измерения: `training/results/hybrid_router_report.md`, `training/results/rules_carveout.json`, `training/results/archspine_bench_rules_baseline.v2.md`.
+
+
+## Уточнение 2026-12-18: ось уверенности (библиотека Ариадны: jev-realtime-confidence, jev-primitives-api)
+
+`policy.py`: `escalate = status!=ok OR noul>=θ_noul OR confidence<θ`. На калибровочных строках dev (n=39)
+`confidence == 1 − noul` в 36/39 строк: кандидаты [инструмент правила, null] → распределение из двух исходов,
+два порога — **одна ось** (θ=0,75 ⇔ θ_noul=0,25). Проверка второй оси (GB10, `training/router_margin_probe.py`,
+кандидаты = все инструменты промпта + null, 86 строк dev+holdout, модель soup3): 83/86 верны; AUC(«ответ верен»):
+confidence 0,767, margin_tools 0,759, 1−noul 0,643 — все три умеренные и эквивалентные; все 3 ошибки
+«уверенно неверные» (conf 0,98–0,998, margin_tools 0,97–0,997): нет поля `name` в JSON, не тот инструмент
+(mode_status вместо fitness_check), дегенерат «:::::::». Зона confirm по margin_tools < 0,9 пометила бы 18 верных
+и 0 ошибок → бесполезна. AUC(«нужен abstain»): 1−noul 1,000, top_tool_prob 0,998.
+
+Решение: (1) в спеке зафиксировано, что для однокандидатных решений `confidence` и `noul` — одна ось;
+абстейн-гейт остаётся по `noul`; (2) «уверенно неверные» случаи должны ловиться структурно, а не вероятностью:
+schema-valid (нет `name` → rules/escalate), детектор дегенерата (повтор одного символа/токена → rules) —
+в гибридные правила (следующий рычаг L2c); (3) вероятности полного распределения (`probabilities`) писать в
+калибровочные строки — вторая ось имеет смысл только при ≥ 2 конкурирующих инструментах.
+Данные: `training/results/deep1665/router_margin_probe_soup3.json`.

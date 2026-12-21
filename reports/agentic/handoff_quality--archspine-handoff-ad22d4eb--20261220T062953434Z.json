@@ -1,0 +1,32 @@
+{
+  "confidence": 0.5,
+  "confidence_basis": {
+    "evidence_coverage": 1.0,
+    "judges_agree": true,
+    "norm_stdev": 0.0,
+    "note": "уверенность механики в суждении, не вероятность правоты",
+    "position_sensitive": false,
+    "qualification_factor": 0.5,
+    "qualified": false,
+    "samples_stdev": 0.0
+  },
+  "decision": "pass",
+  "escalation": {
+    "reasons": [],
+    "to_human": false
+  },
+  "evidence": [],
+  "fitness_function": "handoff_quality",
+  "mode": "design",
+  "provenance": {
+    "author_model": "k3.1-pro-highspeed",
+    "judge_model": "deepseek-flash",
+    "standing": "отчёта квалификации модели 'deepseek-flash' нет — прогоните `spine rubric qualify` на эталонном наборе"
+  },
+  "recommended_action": "[inferred] действий не требуется",
+  "rubric_version": "sha256:1d7975de1e094b36ae66960ff99723bde1ed4e78d9d32ab81df96a97496f8937",
+  "schema": "spine/agentic-verdict/v1",
+  "score": 0.875,
+  "subject": "artifacts/kimi-k31-highspeed-swarm/archspine-handoff.md",
+  "violated_criteria": []
+}

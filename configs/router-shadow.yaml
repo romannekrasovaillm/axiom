@@ -1,0 +1,21 @@
+# Теневая модель для canary (ADR-026, canary в тени): сервер model_server на 127.0.0.1:8794, отвечает
+# ТОЛЬКО на асинхронные запросы политики (configs/router.yaml → shadow:) и ничего не решает в проде.
+# Кандидат: soup(1,2R,3R) на ckpt1463 + tokenizer.model, сид 1337 — гейт D7 на 3 сидах пройден
+# (training/results/router_gate_soup3_3seed.json). Манифест: training/runs/ax199-soup3-s1337-tokDS.pkl.manifest.json
+router:
+  mode: rules            # гейт для теневого сервера не нужен: он не обслуживает пользователей
+  policy_version: router-shadow
+model:
+  path: training/runs/ax199-soup3-s1337-tokDS.pkl
+  sha256: 38213c900761db3b37426e31fc322f70910658759a21fa457646e7cafe6ba3e4
+  tokenizer_path: /home/roman/gb10-shared/datasets/axiom-slice-v1/tokenizer/tokenizer.model   # tokenizer.model (ADR-022)
+  axiom_path: /home/roman/axiom
+  axiom_commit: c4e5cad83578
+  timeout_ms: 3000
+  max_new_tokens: 128
+  transport: inproc
+budgets:
+  rules_max_ms: 50
+  model_p95_max_ms: 3000
+  cli_cold_start_max_ms: 600
+log_path: training/results/router_shadow_model_requests.jsonl

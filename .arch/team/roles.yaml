@@ -1,0 +1,208 @@
+schema: spine/team-roles/v1
+roles:
+- id: adr-editor
+  display_name: Редактор ADR
+  owner: solution-architect
+  mission: Готовить черновик архитектурного решения по подтверждённому пакету изменений API
+  inputs:
+  - team-handoff
+  - integration-registry
+  - active-adr
+  trigger:
+    schedule: null
+    events:
+    - handoff
+  output:
+    kind: adr-draft
+    criteria:
+    - Сохранены ссылки на первоисточники
+    - Перечислены все затронутые системы
+    - Назначен утверждающий
+  handoff: null
+  stop_conditions:
+  - Пакет доказательств неполон
+  - Изменение противоречит действующему ADR
+  memory:
+    retain:
+    - seen_events
+    - accepted_decisions
+    - rejected_alerts
+  enabled: true
+  profile:
+    id: adr-editor
+    adapter: claude-code
+    role: implementation
+    acceptance: audit_report
+    model: deepseek-flash
+    allow_paths:
+    - reports/**
+    max_concurrent_runs: 1
+    budgets:
+      timeout_secs: 3600
+      idle_timeout_secs: 1800
+  created_at: 1797012747
+  updated_at: 1797012747
+- id: api-watch
+  display_name: Наблюдатель API
+  owner: solution-architect
+  mission: Замечать изменения API, влияющие на согласованные интеграции
+  inputs:
+  - vendor-changelog
+  - integration-registry
+  trigger:
+    schedule: '*/30 * * * *'
+    events:
+    - registry.changed
+  output:
+    kind: evidence-package
+    criteria:
+    - Подтверждённая дата и ссылка на первоисточник
+    - Точный список затронутых систем
+  handoff:
+    to: adr-editor
+    with:
+    - sources
+    - affected_systems
+    - previous_decision
+  stop_conditions:
+  - Источник недоступен
+  - Изменение не подтверждено
+  memory:
+    retain:
+    - seen_events
+    - accepted_decisions
+    - rejected_alerts
+  enabled: true
+  profile:
+    id: api-watch
+    adapter: claude-code
+    role: implementation
+    acceptance: audit_report
+    model: deepseek-flash
+    allow_paths:
+    - reports/**
+    max_concurrent_runs: 1
+    budgets:
+      timeout_secs: 3600
+      idle_timeout_secs: 1800
+  created_at: 1797012747
+  updated_at: 1797012747
+- id: boundary-review
+  display_name: Артур · Ревизор границ
+  owner: solution-architect
+  mission: Сопоставь фактические вызовы между доменами с разрешёнными связями и найди обходы публичных контрактов.
+  inputs:
+  - Границы доменов в model/
+  - Импорты и обращения в исходном коде
+  - Действующие исключения в ADR
+  trigger:
+    schedule: null
+    events:
+    - boundary.changed
+  output:
+    kind: boundary-review-report
+    criteria:
+    - Список нарушений с местами вызова
+    - Для нарушения указаны оба домена и файл вызова
+    - Проверены действующие исключения и предложен способ устранения
+  handoff: null
+  stop_conditions:
+  - Нет согласованной карты границ
+  - Нужна правка объекта проверки или решение владельца
+  memory:
+    retain:
+    - seen_events
+    - accepted_decisions
+    - rejected_alerts
+  enabled: true
+  profile:
+    id: boundary-review
+    adapter: claude-code
+    role: adversarial
+    acceptance: audit_report
+    model: deepseek-flash
+    allow_paths:
+    - reports/swarm/**
+    max_concurrent_runs: 1
+    budgets:
+      timeout_secs: 3600
+      idle_timeout_secs: 1800
+  created_at: 1797775492
+  updated_at: 1797775492
+- id: change-impact
+  display_name: Ирина · Аналитик влияния
+  owner: solution-architect
+  mission: Пройди от изменённого компонента по цепочке зависимостей до потребителей. Отдели подтверждённые связи от предполагаемых.
+  inputs:
+  - Изменения относительно базовой версии
+  - Модель компонентов и интеграций в model/
+  trigger:
+    schedule: null
+    events:
+    - component.changed
+  output:
+    kind: change-impact-report
+    criteria:
+    - Карта последствий с владельцами систем
+    - Для каждой цепочки указаны узлы и источник связи
+    - Названы владельцы или отмечены пробелы и проверки
+  handoff: null
+  stop_conditions:
+  - Не установлен исходный компонент или базовая версия
+  - Нужна правка объекта проверки или решение владельца
+  memory:
+    retain:
+    - seen_events
+    - accepted_decisions
+    - rejected_alerts
+  enabled: true
+  profile:
+    id: change-impact
+    adapter: claude-code
+    role: verification
+    acceptance: audit_report
+    model: deepseek-flash
+    allow_paths:
+    - reports/swarm/**
+    max_concurrent_runs: 1
+    budgets:
+      timeout_secs: 3600
+      idle_timeout_secs: 1800
+  created_at: 1797775472
+  updated_at: 1797775472
+- id: jev-dev
+  display_name: Джева
+  owner: solution-architect
+  mission: разрабатывает архитектуру Jev на базе Axiom
+  inputs:
+  - не знаю
+  trigger:
+    schedule: null
+    events: []
+  output:
+    kind: evidence-package
+    criteria:
+    - не знаю
+  handoff: null
+  stop_conditions:
+  - не знаю
+  memory:
+    retain:
+    - seen_events
+    - accepted_decisions
+    - rejected_alerts
+  enabled: true
+  profile:
+    id: jev-dev
+    adapter: opencode
+    role: implementation
+    acceptance: audit_report
+    model: deepseek-flash
+    allow_paths:
+    - reports/**
+    max_concurrent_runs: 1
+    budgets:
+      timeout_secs: 3600
+      idle_timeout_secs: 1800
+  created_at: 1797012181
+  updated_at: 1797661399

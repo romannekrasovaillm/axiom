@@ -1,0 +1,126 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-026-konveyer-sft-routera-na-tokenizer-model-repley.md",
+  "target_sha256": "6e4456eea84e4bce02c0819529d8af38936118083e75958e795249e5e04427f8",
+  "judge_model": "deepseek-flash",
+  "author_model": "glm-5.4",
+  "weighted_total": 4.5,
+  "verdict": "Решение сильное по альтернативам и конкретике издержек, но ещё не готово к переводу в Accepted: выводы держатся на одном сиде, а обратимость и условие пересмотра заявлены, но не подтверждены прогоном.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "independence": "declared_cross_family",
+  "provenance": {
+    "mode": "declared",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "samples": [
+      {
+        "sha256": "9c5cdb66eb9d7714fc0671e65d971df6d1cae0a1ac5e0551e6fa11e0a3de8652",
+        "dropped": false
+      },
+      {
+        "sha256": "44f4d0ae873ea615a2c112a31c805c842bd67478481aa4aa9fcb5f77eb558608",
+        "dropped": false
+      },
+      {
+        "sha256": "7596e70263a0a74576b7a439a5315416f5807526ae4c2d082cb427aa39a88449",
+        "dropped": false
+      }
+    ]
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"Без реплея abstain-тяжёлые стадии стирают навык r2_call (100 → 71; на старом токенизаторе прод терял лишь 89 → 85 — у модели с переставленными эмбеддингами навык был «заучен», у модели с сохранённым претрейн-приором он хрупче)\". Проблема, силы (смена tokenizer.model из ADR-022, хрупкость претрейн-приора, NFR по abstain-ext), ограничения (один сид, IEEE fp32 eval, гейт D7) и таблица до/после названы явно; цена бездействия показана деградацией r2 100→71.",
+      "samples": [
+        5,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"B. Прод-рецепт без реплея (статус-кво) | Так делался прод | r2_call 100 → 71 на правильном токенизаторе: неприемлемо\". Пять вариантов включая статус-кво, у каждого причина отказа; условия смены выбора заданы через AS-1/D7 (carve-out ≥0,90 и ext ≥14/17 на трёх сидах).",
+      "samples": [
+        5,
+        5,
+        5
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"Время конвейера на сид растёт (~1,9 ч на PC: 65 + 22 + 25 мин + eval) из-за реплея базы\". Издержки конкретны и адресны (рост времени, хрупкость r4 с указанием контроля через probe_lint --margin, сид-лотерея при одном сиде), есть митигация и привязка к сроку проверки AS-1 (2026-12-20), но митигация для хрупкости r4 ограничена мониторингом без запасного плана, если monitoring покажет ухудшение.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"reversible: рецепт — параметры CLI; soup — отдельный pkl; откат на прод hard1-s1337 (`configs/router.yaml`)\". Категория названа и путь отката описан конкретно (pkl + конфиг), есть след человеческого решения — \"[ДОПУЩЕНИЕ 2026-12-18, режим «Автомат», ждёт подписи владельца — A3\"; не хватает проверки, что откат реально проделан/проверен.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"Status: Proposed\". ADR записан до реализации (идёт 3-сидовая проверка), статус соответствует реальности, связи с ADR-019/020/021/022/024/025 есть, у временного допущения AS-1 задан review_by 2026-12-20. Не хватает явной связи Superseded для «устаревших» рецептов без реплея из пункта решения.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "pass",
+  "judged_at": "2026-12-18T19:12:47.392236876+03:00"
+}

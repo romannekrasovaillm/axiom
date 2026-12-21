@@ -32,6 +32,7 @@ run_eval.py   ── python3 run_eval.py --tasks dev --predictor keyword --exec 
 - Отладочные L2-прогоны через харнесс — не замеры качества модели.
 - Смена `spine_sha256` или sha256 сплита = новый снапшот; старые числа несравнимы.
 - Fixtures волатильны (`/tmp`): `python3 build_sim.py` восстанавливает их детерминированно; manifest sha256 должен совпасть.
+- Если снапшот заморожен (spine ≠ 0.8.31, пересборка tasks невозможна) — только fixtures: `python3 restore_fixtures.py` (без MCP, tasks не трогает; сверяет sha дерева с `fixtures.sha256` и делает gold-check: эталон каждого r4-задания проходит `verify_r4`). Без fixtures `verify_r4` теперь падает (fail-closed), а не ставит `quotes=False` эталону; `training/ax_eval.py` делает preflight и пишет `fixtures_sha256` в eval-JSON; пересчёт сохранённого eval без модели — `ax_eval.py --reverify <eval.json>`.
 
 ## Состояние (2026-12-14)
 - train 316 / dev 94 / test 94; недетерминированных вызовов 0; keyword dev L2 = 100 % (94/94) —

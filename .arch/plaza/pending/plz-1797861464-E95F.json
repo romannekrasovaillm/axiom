@@ -1,0 +1,12 @@
+{
+  "id": "plz-1797861464-E95F",
+  "action": "launch_swarm",
+  "args": {
+    "task": "Усилить AXIOM до максимально близкого к frontier уровня: исследование GLM-5.4 и Kimi, article-inspired elastic-depth cascade, независимая архитекторская и eval-проверка, фактический A/B на DGX Spark."
+  },
+  "phrase": "ПОДТВЕРЖДАЮ ЗАПУСК РОЯ E95F",
+  "workspace": "/home/roman/jev-slm",
+  "created_unix": 1797861464,
+  "expires_unix": 1797862364,
+  "requested_by": "agent"
+}

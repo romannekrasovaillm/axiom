@@ -1,0 +1,327 @@
+{
+ "max_new": 120,
+ "by_step": {
+  "1665": {
+   "ru_nfr": {
+    "prompt_tokens": 11,
+    "greedy": {
+     "text": "\n- **Rule**: `src/agent/auto_gate.rs` — `src/agent/auto_gate.rs` (дефолт `src/agent/auto_gate.rs`) — `src/agent/auto_gate.rs` (дефолт `src/agent/auto_gate.rs`) — `src/agent/auto_gate.rs` (дефолт `src/agent/auto_gate.rs`) — `src/agent/auto_gate.rs` (дефолт `src/agent/auto_gate.rs`) — `src/",
+     "eos_emitted": false,
+     "mean_logp": 0.304,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.158,
+     "distinct2": 0.185,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "\n# - **Сервис-границы** — входе каждого инструмента; p-путь — C-33/C-33/C-33;\n# - **Rule-решительность** — решение по умолчанию; таймаут/аутентификация не выполняется (дефолт); не для агента;\n# для AI-агентов — риск «неизвестный фактор»; риск — полный лог;\n# для AI-агентов — риск отвергается.\n\n**Механизм оценки:**\n- **Правило:** если GAI-агент принимает решение о маршрутизации, он должен выполнить оценку с именами провайдеров,",
+     "eos_emitted": false,
+     "mean_logp": 2.691,
+     "teacher_forced_acc": 0.483,
+     "n": 120,
+     "distinct1": 0.608,
+     "distinct2": 0.84,
+     "loop_frac": 0.0
+    }
+   },
+   "ru_adr": {
+    "prompt_tokens": 18,
+    "greedy": {
+     "text": "щадящий режим.\n\n**Сигнал введения:** \"The agent must access a user-defined agent to account for the current user.\"\n\n**Ключевые свойства:**\n- **Секреты:** `a` (секреты), `b` (секреты), `c` (секреты), `c` (секреты), `c` (секреты), `c` (секреты), `c` (секреты), `c` (секреты), `c` (секреты), `c` (секреты),",
+     "eos_emitted": false,
+     "mean_logp": 0.805,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.317,
+     "distinct2": 0.412,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "ютгазетовую экспоненту. Это достигается благодаря тому, что в нём нет нет возможности пользоваться унифицированными данными, без доступа к внутренним состояниям. Шлюз не должен предоставлять информацию о задачах, которыми агент реализует, включая данные, ответы и метаданные в формате \"выгрузку\" каждого.\n\n### Ключевые свойства\n\n- **Структура**: список задач (пользовательский чат, агенты, логи, временные ряды, аудиторские транскрипты)\n- **Конфигурация**: connect 1, 16,000 запросов (пользовательский чат, агенты, логи, временные ряды, ауди",
+     "eos_emitted": false,
+     "mean_logp": 2.518,
+     "teacher_forced_acc": 0.475,
+     "n": 120,
+     "distinct1": 0.708,
+     "distinct2": 0.866,
+     "loop_frac": 0.0
+    }
+   },
+   "ru_prose": {
+    "prompt_tokens": 7,
+    "greedy": {
+     "text": "ходит в город.\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-\n-",
+     "eos_emitted": false,
+     "mean_logp": 0.284,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.05,
+     "distinct2": 0.05,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "ходит, что это случилось, и он с этим занимается.\nВ город, где населяют мира, мы жили в разных городах: Иркутск, Алматы, Татарстан, Ераветск, Омск, Иркутск, Новосибирск, Губань, Мюнхенск, Болгария, Майорск, Казань, Татарстан и другие. Мы жили в городе Рово, в Ярошке, Болгарии, Татарстане, в городе Волово.\nВо время когда-то к нам приехали деревья, и",
+     "eos_emitted": false,
+     "mean_logp": 2.382,
+     "teacher_forced_acc": 0.533,
+     "n": 120,
+     "distinct1": 0.608,
+     "distinct2": 0.824,
+     "loop_frac": 0.0
+    }
+   },
+   "en_prose": {
+    "prompt_tokens": 15,
+    "greedy": {
+     "text": "ходит в первую очередь, чтобы не видеть ни одного человека.\n\n## Отличие от альтернативы\nВ отличие от простого подсчета количества шагов, dog ходит в первую очередь, что позволяет более точно оценивать качество решений.\n\n## Сигнал введения\n\"The dog is a simple, simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a simple, and a",
+     "eos_emitted": false,
+     "mean_logp": 0.839,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.342,
+     "distinct2": 0.429,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "ходит, F can hide, and R to allow multiple penetration tests.\n\n## Основная идея\nIn this module, the dog dog is injected as an additional layout to the dog plane. This is the unit of rendering, complementing the dog code generated using the original dog: it is executed, and it must be executed. The dog dog serves as an additional layout to the dog queue.\n\n## Отличие от альтернативы\nUnlike the last smoothing function (which is one of just the slow/slow) and the overall dog dog, the dog dog is injected as a CAD object.",
+     "eos_emitted": false,
+     "mean_logp": 2.707,
+     "teacher_forced_acc": 0.533,
+     "n": 120,
+     "distinct1": 0.558,
+     "distinct2": 0.832,
+     "loop_frac": 0.0
+    }
+   },
+   "en_tech": {
+    "prompt_tokens": 14,
+    "greedy": {
+     "text": "\n… [усечено до 8192 символов]\n\n1. **Контекстная модель — только через attention.** `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `model_validate` (ADR-166 A3): `",
+     "eos_emitted": false,
+     "mean_logp": 0.471,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.275,
+     "distinct2": 0.294,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "\n# run the SAE-based feature network. The transformer is model-based by the\n# Transformer module.\n\n## Мотивация\nTo capture the acceptable component of the attention mechanism by building the Transformer\n\n---",
+     "eos_emitted": false,
+     "mean_logp": 2.589,
+     "teacher_forced_acc": 0.477,
+     "n": 44,
+     "distinct1": 0.636,
+     "distinct2": 0.93,
+     "loop_frac": 0.0
+    }
+   },
+   "py_sort": {
+    "prompt_tokens": 9,
+    "greedy": {
+     "text": " \"\"\"\n    This is a hack to work around the same workaround.\n    \"\"\"\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr, (list, tuple)):\n      return\n    if not isinstance(arr",
+     "eos_emitted": false,
+     "mean_logp": 0.461,
+     "teacher_forced_acc": 0.992,
+     "n": 120,
+     "distinct1": 0.208,
+     "distinct2": 0.244,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": " #  not a pad-like order, which isn't a little little, when we are done of the other's\n      # no pad-like order/index so we can pass last_index a single item in _ 2 instead.\n     #  \"\" works with \"max_index\" instead.\n     #\n     # \"max_index is supported by other order.\"\n     #\n     batch_index = os.index()\n     #  \"total_index\" link to the same pad-like order (a \"total\", \"total_index\")\n     #  \"max_index\"",
+     "eos_emitted": false,
+     "mean_logp": 2.782,
+     "teacher_forced_acc": 0.442,
+     "n": 120,
+     "distinct1": 0.5,
+     "distinct2": 0.723,
+     "loop_frac": 0.0
+    }
+   },
+   "py_http": {
+    "prompt_tokens": 25,
+    "greedy": {
+     "text": "\ndef fetch(url: str) -> dict:\n    \"\"\"GET url and returns JSON.\"\"\"\n    return json.loads(url)\n\ndef fetch(url: str) -> dict:\n    \"\"\"GET url and returns JSON.\"\"\"\n    return json.loads(url)\n\ndef fetch(url: str) -> dict:\n    \"\"\"GET url and returns JSON.\"\"\"\n    return json.loads(url)\n\ndef fetch(url: str) -> dict:\n    \"\"\"GET url and returns JSON.\"\"\"\n    return json.loads(url)\n\ndef fetch(url: str)",
+     "eos_emitted": false,
+     "mean_logp": 0.165,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.183,
+     "distinct2": 0.227,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "\n# ав август\n# USD\n\nclass httpx.ipian:\n    \"\"\"\n    This class represents the request that depends on httpx under the HTTP\n    port of HTTP.\n    \"\"\"\n    def __init__(self, *args, **cmd):\n        self.arg_server = httpx.ipian.httpx\n        self.net = httpx.netcode\n        self.htt = httpx.htt\n\nclass HTTPError(RequestedError):\n\n    def __init__(self, *args, **kwargs):\n        self.htt = httpx.htt",
+     "eos_emitted": false,
+     "mean_logp": 1.84,
+     "teacher_forced_acc": 0.642,
+     "n": 120,
+     "distinct1": 0.45,
+     "distinct2": 0.664,
+     "loop_frac": 0.0
+    }
+   },
+   "sql": {
+    "prompt_tokens": 33,
+    "greedy": {
+     "text": "\nSELECT department, COUNT(*) AS n\nFROM employees\nWHERE posting_at >= '2020-01-01'\nGROUP BY \nSELECT department, COUNT(*) AS n\nFROM employees\nWHERE posting_at >= '2020-01-01'\nGROUP BY \nSELECT department, COUNT(*) AS n\nFROM employees\nWHERE posting_at >= '2020-01-01'\nGROUP BY \nSELECT department, COUNT(*) AS n\nFROM employees\nWHERE posting_at >=",
+     "eos_emitted": false,
+     "mean_logp": 0.188,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.225,
+     "distinct2": 0.269,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "\n# n.REQUEST_ID\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nSPECIAL_ID\nFROM employee\nAND _\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\nWHERE send_id\nFROM employee\n",
+     "eos_emitted": false,
+     "mean_logp": 0.73,
+     "teacher_forced_acc": 0.908,
+     "n": 120,
+     "distinct1": 0.15,
+     "distinct2": 0.193,
+     "loop_frac": 0.0
+    }
+   },
+   "json": {
+    "prompt_tokens": 35,
+    "greedy": {
+     "text": " \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\": \"openai_compat\"}, \"openai_compat\":",
+     "eos_emitted": false,
+     "mean_logp": 0.243,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.058,
+     "distinct2": 0.067,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": " 4, \"files\": \"5\", \"mode\": \"top-7/src/webui/llm.rs\", \"calibration\": \"narrative_profiles\", \"channel\": \"llm.rs\", \"latency_budget_ms\": 2000, \"limits\": \"10.0%\", \"budget_ms\": \"10.3%\", \"agent_session\": \"около 10.5%\", \"verdict\": \"narrative_profiles\", \"metrics\": \"narrative_profiles = 5, \"metrics\": \"narrative_profiles = 5, \"metrics\": \"n",
+     "eos_emitted": false,
+     "mean_logp": 1.561,
+     "teacher_forced_acc": 0.7,
+     "n": 120,
+     "distinct1": 0.35,
+     "distinct2": 0.571,
+     "loop_frac": 0.0
+    }
+   },
+   "yaml": {
+    "prompt_tokens": 27,
+    "greedy": {
+     "text": " # noqa: E402\n    name: \"RQ-002\"\n    type: must_contain\n    glob: \"RQ-002\"\n    pattern:  # noqa: E402\n    name: \"RQ-003\"\n    type: must_contain\n    glob: \"RQ-003\"\n    pattern:  # noqa: E402\n    name: \"RQ-003\"\n    type: must_contain\n    glob: \"RQ-003\"\n    pattern:  # noqa: E402\n    name: \"RQ-003\"\n    type:",
+     "eos_emitted": false,
+     "mean_logp": 0.188,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.183,
+     "distinct2": 0.244,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": " #  The name of a different policy to use\n  - id: R-003\n    name: *\n    policy:\n      - id: R-002\n    name: *\n    policy:\n      - id: R-003\n    name: *\n    policy:\n      - id: R-002\n    name: *\n    policy:\n      - id: R-003\n    name: *\n    namespace:\n      - id: R-003\n    name: @()\n    policy:\n      - id: R-002\n    name: @()\n    policy:\n      - id: R-002\n    name:",
+     "eos_emitted": false,
+     "mean_logp": 0.81,
+     "teacher_forced_acc": 0.825,
+     "n": 120,
+     "distinct1": 0.2,
+     "distinct2": 0.269,
+     "loop_frac": 0.0
+    }
+   },
+   "dlg": {
+    "prompt_tokens": 23,
+    "greedy": {
+     "text": "<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n",
+     "eos_emitted": false,
+     "mean_logp": 0.149,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.033,
+     "distinct2": 0.034,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "<g>\n</g>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n<tool>\n",
+     "eos_emitted": false,
+     "mean_logp": 0.163,
+     "teacher_forced_acc": 0.975,
+     "n": 120,
+     "distinct1": 0.05,
+     "distinct2": 0.067,
+     "loop_frac": 0.5
+    }
+   },
+   "dlg_nothink": {
+    "prompt_tokens": 26,
+    "greedy": {
+     "text": "\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>\n<think>",
+     "eos_emitted": false,
+     "mean_logp": 0.218,
+     "teacher_forced_acc": 1.0,
+     "n": 120,
+     "distinct1": 0.033,
+     "distinct2": 0.034,
+     "loop_frac": 0.5
+    },
+    "sample08": {
+     "text": "\n#   # Первая проверка: процесс и память совместимы\n<think>\n\n<think>\n\n</think>\n\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n<canvas>\n",
+     "eos_emitted": false,
+     "mean_logp": 0.621,
+     "teacher_forced_acc": 0.892,
+     "n": 120,
+     "distinct1": 0.142,
+     "distinct2": 0.176,
+     "loop_frac": 0.5
+    }
+   }
+  }
+ },
+ "eos_boundary": {
+  "1665": {
+   "D": {
+    "n_eos": 29,
+    "mean_p_eos_at_boundary": 0.9977,
+    "median_p_eos_at_boundary": 0.9987,
+    "mean_p_eos_inside": 0.0001,
+    "p90_p_eos_inside": 1e-05,
+    "sep_auc_proxy": 1.0
+   },
+   "J": {
+    "n_eos": 1,
+    "mean_p_eos_at_boundary": 0.0002,
+    "median_p_eos_at_boundary": 0.0002,
+    "mean_p_eos_inside": 4e-05,
+    "p90_p_eos_inside": 5e-05,
+    "sep_auc_proxy": 1.0
+   },
+   "K": {
+    "n_eos": 5,
+    "mean_p_eos_at_boundary": 0.5798,
+    "median_p_eos_at_boundary": 0.7914,
+    "mean_p_eos_inside": 0.00017,
+    "p90_p_eos_inside": 1e-05,
+    "sep_auc_proxy": 1.0
+   },
+   "R": {
+    "n_eos": 12,
+    "mean_p_eos_at_boundary": 0.08,
+    "median_p_eos_at_boundary": 0.0249,
+    "mean_p_eos_inside": 0.00087,
+    "p90_p_eos_inside": 0.00025,
+    "sep_auc_proxy": 1.0
+   },
+   "S": {
+    "n_eos": 24,
+    "mean_p_eos_at_boundary": 0.9621,
+    "median_p_eos_at_boundary": 1.0,
+    "mean_p_eos_inside": 8e-05,
+    "p90_p_eos_inside": 1e-05,
+    "sep_auc_proxy": 1.0
+   }
+  }
+ }
+}

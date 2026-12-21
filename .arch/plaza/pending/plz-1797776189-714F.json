@@ -1,0 +1,12 @@
+{
+  "id": "plz-1797776189-714F",
+  "action": "launch_swarm",
+  "args": {
+    "task": "ПОДДЕРЖИТЕ КОЛЛЕГУ — сессию ArchSpine s1 (zai-glm-5.4) в /home/roman, Комната решений http://127.0.0.1:36125/#token=1ea40fc20b4efaedaa4de4b2b1085b3fe280448846f70f520f192070059c9648 . Коллега ведёт эксперимент Looped Axiom (ADR-091, ветка feat/looped-r5 в /home/roman/axiom-r5, 54 теста); его рой (impl/critic) собран, но спавн падает: workspace /home/roman не git-репозиторий, а allow_paths src/** не находят файлов (layout: tools/net/model/env). Линии поддержки: (1) причины 5 прогонов «Не пройдена проверка репозитория» hr-20261220-144834-05, 152720-06, 160724-07, 160726-08, 164236-09 (суффикс -2656630-0; отчёты через subagent_result); (2) «провалено 25» и ошибка fetch__fetch; (3) nGPT/looped-знания -> конкретные действия по Axiom; (4) исправление профилей impl/critic. Уже подготовлено субагентами jev-slm: доска роя topic='support-colleague' (from='jev-slm-roy') и отчёт reports/swarm/support-colleague-looped-axiom.md — опирайтесь, не дублируйте. Результаты — на доску роя и в отчёт. Границы: без дорогих запусков на GB10 (узел занят looped-ногой — решение владельца), чужие worktree не трогать, git — только чтение."
+  },
+  "phrase": "ПОДТВЕРЖДАЮ ЗАПУСК РОЯ 714F",
+  "workspace": "/home/roman/jev-slm",
+  "created_unix": 1797776189,
+  "expires_unix": 1797777089,
+  "requested_by": "agent"
+}

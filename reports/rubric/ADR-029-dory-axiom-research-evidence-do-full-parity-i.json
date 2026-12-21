@@ -1,0 +1,131 @@
+{
+  "schema": "spine/rubric-report/v1",
+  "rubric": "adr_quality",
+  "target": "docs/adr/ADR-029-dory-axiom-research-evidence-do-full-parity-i.md",
+  "target_sha256": "d8cbc6775672a007e196606be9b4afd8d454b47f4a9599f85228030abd7541a3",
+  "judge_model": "deepseek-flash",
+  "author_model": "k3.1-pro-highspeed",
+  "weighted_total": 4.5,
+  "verdict": "ADR честен и хорошо аргументирован: контекст, альтернативы с ценой статус-кво и адресные издержки закрыты, главный риск — недооценка операционных издержек поддержки промежуточного research-only контура и отсутствие формального expiry для самого решения. Решение к принятию готово при условии доработки плана отката и срока пересмотра.",
+  "unstable": false,
+  "evidence_not_found": 0,
+  "independence": "declared_cross_family",
+  "provenance": {
+    "mode": "declared",
+    "session_calls_before": 0,
+    "prompt_issued_in_session": false,
+    "samples": [
+      {
+        "sha256": "d4cb3be862661a65ac090b55c51fc4d1de35b5bad98c4b547ba5804ae707414b",
+        "dropped": false
+      },
+      {
+        "sha256": "125b4dc5db02cd327faa662ee8051d0faa5ef0304ac4a1185182119a883ae6f0",
+        "dropped": false
+      },
+      {
+        "sha256": "a577c542a2799ce5929e990bdc41af33bd2de6c2531d12ad2f7eee565e58c945",
+        "dropped": false
+      }
+    ]
+  },
+  "pack_kind": null,
+  "subject": null,
+  "pack_sha256": null,
+  "inputs": [],
+  "scores": [
+    {
+      "criterion_id": "context",
+      "weight": 2.0,
+      "score": 5,
+      "rationale": "Цитата: \"Первичный PDF покрывает несопоставимые по масштабу 4B/6,3T/256K стадии, поэтому буквальный перенос невозможен. На 2026-12-20 есть 19 задокументированных capability и независимый обзор 25; serving/RLVR разделены между ветками, full-scale plain↔looped parity ещё не доказан, а release-аудит выявил отсутствие fresh independent eval, PII-lineage и реальные 503 при `/health=loaded`.\" Силы, ограничения (масштаб, недоказанная parity, блокеры аудита) и активный фактор (реальный negative control с числами) названы конкретно; из контекста ясно, почему надо решать именно сейчас и что подразумевается под ценой бездействия — невалидный перенос и ложные production-claims.",
+      "samples": [
+        5,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [
+        "evidence_partial"
+      ],
+      "evidence_unconfirmed_ratio": 0.3333333333333333,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "alternatives",
+      "weight": 3.0,
+      "score": 5,
+      "rationale": "Цитата: \"| Ничего не публиковать до полного production | Нет риска преждевременного claims | Скрывает реальную исследовательскую работу, negative control и блокеры; выбор при полном release PASS |\". Рассмотрены минимум три реальные альтернативы плюс статус-кво с причинами отказа и условиями переключения выбора (\"возврат при независимом paired выигрыше\", \"выбор при полном release PASS\").",
+      "samples": [
+        5,
+        5,
+        4
+      ],
+      "stdev": 0.4714045207910317,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "negative_consequences",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"Публикация может быть неправильно понята вне контекста, поэтому обязательны badge `NEGATIVE CONTROL`, provenance и статус Proposed. Владельцы release/calibration обязаны остановить любую попытку использовать этот ADR как production-допуск\". Издержки адресны (репутационный риск, дополнительное время владельца Axiom и ML/runtime) и имеют митигацию; не хватает количественной проверяемости издержек при пересмотре, что удерживает от пятёрки.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "reversibility",
+      "weight": 2.0,
+      "score": 4,
+      "rationale": "Цитата: \"reversible: ADR имеет статус Proposed, production и Accepted AD-5 не меняются, demo и change можно снять или заменить новым ADR после paired eval\". Категория названа честно, путь назад описан, а переход к production отделён как costly шаг с owner A3 и release rollback; отсутствует явное формальное правило/триггер пересмотра для самого отката, поэтому 4.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    },
+    {
+      "criterion_id": "status_discipline",
+      "weight": 1.0,
+      "score": 4,
+      "rationale": "Цитата: \"- Status: Proposed\" и \"review_by: 2026-12-27\". Статус Proposed корректен для записи до реализации, заданы expire-условия через assumptions с review_by и условием пересмотра при смене release gate; не хватает явных связей Superseded с ADR-090/091 и подтверждения, что номера не переиспользуются.",
+      "samples": [
+        4,
+        4,
+        4
+      ],
+      "stdev": 0.0,
+      "flags": [],
+      "evidence_unconfirmed_ratio": 0.0,
+      "invalid_samples": 0,
+      "checked": [],
+      "evidence_channel": "prose"
+    }
+  ],
+  "invalid_samples_ratio": 0.0,
+  "decision": "human",
+  "decision_reasons": [
+    "критерий 'context': метки [\"evidence_partial\"] — механике нечем подтвердить суждение"
+  ],
+  "judged_at": "2026-12-20T10:36:09.922754768+03:00"
+}

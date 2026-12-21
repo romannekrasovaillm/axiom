@@ -108,11 +108,71 @@ def build_checks(d: dict) -> tuple[dict, list[str]]:
     return checks, failed
 
 
+def leak_hygiene_check(root: Path) -> dict:
+    """Гигиена утечки eval→претрейн (L4): вердикт training/check_eval_leak.py.
+
+    Читает training/results/eval_leak_gate.json; без него проверка не пройдена (гейт не молчит).
+    """
+    p = root / "training/results/eval_leak_gate.json"
+    if not p.exists():
+        return {"value": None, "threshold": "<=0 док. с >20% k-грамм (вне exclude_roles)", "passed": False,
+                "note": "eval_leak_gate.json нет — запусти python3 training/check_eval_leak.py"}
+    d = json.loads(p.read_text(encoding="utf-8"))
+    s = d.get("summary") or {}
+    excluded = set(d.get("excluded_roles") or [])
+    n_leaked_gated = sum(v.get("n_leaked", 0) for k, v in (s.get("slices") or {}).items()
+                         if k not in excluded)
+    return {
+        "value": n_leaked_gated,
+        "value_all_slices": s.get("n_leaked"),
+        "threshold": "<=0 док. с >%s k-грамм (вне exclude_roles=%s)" % (s.get("leak_threshold"), sorted(excluded)),
+        "passed": bool(d.get("passed")),
+        "failed_roles": d.get("failed_roles") or [],
+        "inputs": [{"path": str(p.relative_to(root)), "sha256": sha(p)}],
+    }
+
+
+def eval_stand_hygiene_check(root: Path, d: dict, allow_legacy: bool) -> dict:
+    """ADR-024/025: предсказания сняты на стенде с восстановленными fixtures (carve-out) и в IEEE fp32.
+
+    Файлы без полей fixtures_sha256 / matmul_precision сняты до 2026-12-18 (default GPU, без доказательства
+    состояния стенда); для исторических данных — --allow-legacy-eval (PASS с пометкой legacy_allowed).
+    """
+    sha = d.get("inputs_sha256") or {}
+    carve = list((sha.get("model_predictions") or {}).keys())
+    ext = list((sha.get("ext_model_predictions") or {}).keys())
+    if not carve:
+        return {"value": None, "threshold": "score JSON с inputs_sha256 (ADR-023) и файлы с fixtures_sha256/matmul_precision",
+                "passed": bool(allow_legacy), "legacy_allowed": bool(allow_legacy),
+                "note": "в score-JSON нет inputs_sha256 — предсказания сняты до ADR-023; пересканируй hybrid_router_score.py"}
+    no_fix = [f for f in carve if not _json_field(root / f, "fixtures_sha256")]
+    no_prec = [f for f in carve + ext if _json_field(root / f, "matmul_precision") is None]
+    precs = sorted({str(_json_field(root / f, "matmul_precision")) for f in carve + ext} - {"None"})
+    strict_ok = not no_fix and not no_prec and set(precs) <= {"highest"}
+    return {
+        "value": {"matmul_precision": precs, "n_without_fixtures_sha": len(no_fix), "n_without_precision": len(no_prec)},
+        "threshold": "carve-out: fixtures_sha256 есть; все: matmul_precision=highest (ADR-024/025)",
+        "passed": bool(strict_ok or allow_legacy),
+        "legacy_allowed": bool(allow_legacy and not strict_ok),
+        "missing_fixtures_sha256": no_fix[:6],
+        "missing_matmul_precision": no_prec[:6],
+    }
+
+
+def _json_field(path: Path, field: str):
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get(field)
+    except Exception:
+        return None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Гейт D7 (ADR-021): router.mode=hybrid допускается только при passed=1")
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--score-json", default="", help="сохранённый JSON гибрида v2 (иначе — запустить скоринг --final-3seed)")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
+    ap.add_argument("--allow-legacy-eval", action="store_true",
+                    help="исторические предсказания без fixtures_sha256/matmul_precision не считаются нарушением (ADR-024/025)")
     a = ap.parse_args(argv)
     root = Path(a.root)
 
@@ -131,6 +191,12 @@ def main(argv=None) -> int:
 
     d = json.load(open(score_path))
     checks, failed = build_checks(d)
+    checks["leak_hygiene"] = leak_hygiene_check(root)
+    if not checks["leak_hygiene"]["passed"]:
+        failed = failed + ["leak_hygiene"]
+    checks["eval_stand_hygiene"] = eval_stand_hygiene_check(root, d, a.allow_legacy_eval)
+    if not checks["eval_stand_hygiene"]["passed"]:
+        failed = failed + ["eval_stand_hygiene"]
     passed = 1 if not failed else 0
     out = {
         "gate": "D7/ADR-021",

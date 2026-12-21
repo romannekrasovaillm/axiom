@@ -1,0 +1,25 @@
+{
+  "held_out": true,
+  "independent": true,
+  "manifest_held_out": true,
+  "manifest_independent": true,
+  "manifest_schema": "axiom/r5-source-split/v1",
+  "overlap": {
+    "pair_a_normalized_text_with_train": 0,
+    "pair_source_families": 0,
+    "pair_source_files": 0,
+    "pair_source_record_ids": 0
+  },
+  "package_dir": "/home/roman/jev-slm/artifacts/r5-source-disjoint-v1",
+  "pair_split_mismatches": 0,
+  "pair_split_outside_heldout": 0,
+  "pair_splits": {
+    "dev": 446,
+    "test": 40
+  },
+  "pairs_count": 486,
+  "reasons": [],
+  "schema": "axiom/r5-mirror-independence-audit/v1",
+  "status": "PASS",
+  "zero_overlap_proof_present": true
+}

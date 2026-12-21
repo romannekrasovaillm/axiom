@@ -1,0 +1,35 @@
+{
+  "confidence": 0.331,
+  "confidence_basis": {
+    "evidence_coverage": 0.75,
+    "judges_agree": true,
+    "norm_stdev": 0.118,
+    "note": "уверенность механики в суждении, не вероятность правоты",
+    "position_sensitive": false,
+    "qualification_factor": 0.5,
+    "qualified": false,
+    "samples_stdev": 0.471
+  },
+  "decision": "human",
+  "escalation": {
+    "reasons": [
+      "решение рубрики human: критерий 'context': метки [\"evidence_not_found\"] — механике нечем подтвердить суждение; критерий 'alternatives': метки [\"evidence_not_found\"] — механике нечем подтвердить суждение",
+      "уверенность 0.33 ниже 0.50"
+    ],
+    "to_human": true
+  },
+  "evidence": [],
+  "fitness_function": "arch195m_production_frontier_plan_ru",
+  "mode": "design",
+  "provenance": {
+    "author_model": "k3.1-pro-highspeed",
+    "judge_model": "deepseek-flash",
+    "standing": "рубрика arch195m_production_frontier_plan_ru не найдена в каталоге — допуск не проверить"
+  },
+  "recommended_action": "[inferred] действий не требуется",
+  "rubric_version": "sha256:unknown",
+  "schema": "spine/agentic-verdict/v1",
+  "score": 0.803,
+  "subject": "artifacts/kimi-k31-highspeed-swarm/production-frontier-plan.md",
+  "violated_criteria": []
+}

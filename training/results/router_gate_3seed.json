@@ -2,7 +2,7 @@
  "gate": "D7/ADR-021",
  "criterion": "3 сида ckpt1658: на каждом срезе не хуже max(rules, model) в CI95; вред<=2 на 131; abstain>=0.80 на >=30 (carve-out 18 + расширенный eval_ext 17 = 35; eval_ext >=0.80); трудный срез >=+5 п.п. над правилами на >=30, CI без нуля; 3 сида",
  "passed": 1,
- "generated_at": "2026-12-16T23:23:29Z",
+ "generated_at": "2026-12-18T12:25:22Z",
  "failed": [],
  "checks": {
   "seeds>=3": {
@@ -67,6 +67,19 @@
    "value": 0.667,
    "threshold": "<=2",
    "passed": true
+  },
+  "leak_hygiene": {
+   "value": 0,
+   "value_all_slices": 15,
+   "threshold": "<=0 док. с >0.2 k-грамм (вне exclude_roles=['decide_next_step'])",
+   "passed": true,
+   "failed_roles": [],
+   "inputs": [
+    {
+     "path": "training/results/eval_leak_gate.json",
+     "sha256": "5c46bbf18f7b9c04b70cc7d27b986b3f2851461a98265700dfde91a2d5428359"
+    }
+   ]
   }
  },
  "group": "explicit",

@@ -1,0 +1,15 @@
+[Unit]
+Description=Arch Spine router model server (configs/router-shadow.yaml on 127.0.0.1:8794)
+After=default.target
+
+[Service]
+WorkingDirectory=/home/roman/jev-slm
+Environment=PYTHONPATH=/home/roman/jev-slm/packages/archspine-router/src
+Environment=XLA_PYTHON_CLIENT_PREALLOCATE=false
+Environment=XLA_PYTHON_CLIENT_MEM_FRACTION=0.08
+ExecStart=/bin/bash -c 'NV=$(ls -d /home/roman/miniconda3/lib/python3.*/site-packages/nvidia | head -1); L=""; for d in "$NV"/*/lib "$NV"/*/lib64; do [ -d "$d" ] && L="$L:$d"; done; export LD_LIBRARY_PATH="${L#:}"; exec /home/roman/venv-axiom-0112cpu-py312/bin/python -m archspine_router.model_server --config configs/router-shadow.yaml --repo-root /home/roman/jev-slm --host 127.0.0.1 --port 8794 --preload >> /home/roman/jev-slm/training/results/archspine-router-model-shadow.log 2>&1'
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

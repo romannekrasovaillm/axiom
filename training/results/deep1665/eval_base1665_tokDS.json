@@ -1,0 +1,1064 @@
+{
+ "n": 131,
+ "acc": 0.0,
+ "acc_as_scored": 0.0,
+ "n_think": 0,
+ "by_role": {
+  "r2_call": "0/100",
+  "r4_findings": "0/16",
+  "r9_contract": "0/15"
+ },
+ "rows": [
+  {
+   "id": "traj/train/033/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/031/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/002/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/024/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/026/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/018/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/026/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/002/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/011/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/004/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/008/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/014/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/036/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/017/C#s3",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|assistant|>\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|"
+  },
+  {
+   "id": "r2/train/022/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/024/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/003/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/009/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/036/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/001/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/000/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/027/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/013/distractor/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/037/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/013/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/029/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/000/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/025/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/017/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/021/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/010/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/039/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/022/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/039/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/022/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/034/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/014/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/012/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/027/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/010/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/028/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/011/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/002/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/028/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/001/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/024/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/026/C#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/005/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/011/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/022/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/022/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/009/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/012/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/020/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/007/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/019/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/011/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/017/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/028/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/008/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/014/distractor/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/017/C#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/019/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/028/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/034/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/013/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/027/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/004/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/027/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/010/B#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/008/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/013/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/019/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/024/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/007/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/024/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|"
+  },
+  {
+   "id": "r2/train/007/distractor/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/015/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/033/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|"
+  },
+  {
+   "id": "r2/train/031/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/022/mode_status",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/009/A#s2",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|\n|assistant|"
+  },
+  {
+   "id": "r2/train/005/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/010/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\nВсё остальное, кроме того, что в каждом сообщении есть:\n\n- **Счётчики**: `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_file_length.rs` (`src/tools/check_file_length.rs`), `src/tools/check_"
+  },
+  {
+   "id": "traj/train/034/B#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/025/abstain",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/026/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/006/spine_lint",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/028/fitness_check",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r2/train/021/adr_registry",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "traj/train/006/A#s1",
+   "role": "r2_call",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r4/train/022/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>"
+  },
+  {
+   "id": "r4/train/024/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r4/train/018/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision"
+  },
+  {
+   "id": "r4/train/007/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\n  \"issues\": [\n    {\n      \"file\": \"~/spine-bank/docs/adr/ADR-169-granica-polnomochiya-bez-ruchnogo-vvoda.md\",\n      \"line\": \"ADR-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169: spine-169"
+  },
+  {
+   "id": "r4/train/029/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision"
+  },
+  {
+   "id": "r4/train/021/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\n  \"issues\": [\n    {\n      \"file\": \"~/spine-bank/docs/adr/ADR-001-s.md\",\n      \"line\": 15,\n      \"message\": \"повторное определение AD-902 (первое — строка 3)\",\n      \"rule\": \"dup_ad_id\",\n      \"severity\": \"error\"\n    }\n  ],\n  \"passed\": false,\n  \"summary\": \"spine: 1 находок (error: 1, warn: 0)\",\n  \"tool\": \"model_validate\"\n}\n\nФайл (нумерация строк):\n   1→# ARCHITECTURE-SPINE — учебные архитектурные инварианты\n   2→\n   3→## AD-902. Синтетическое правило 2\n   4→- Binds: CMP-A и CMP-B\n   5→- Prevents: расхождение блока 3\n   6→- Rule: `test -f docs/adr/ADR-002-s.md`\n   7→- [ADOPTED]\n   8→\n   9→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение блока 3\n   18→- Rule: `test -f docs/adr/ADR-002-s.md`\n   19→- [ADOPTED]\n   16→\n   17→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение"
+  },
+  {
+   "id": "r4/train/008/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\n  \"issues\": [\n    {\n      \"file\": \"~/spine-bank/docs/adr/ADR-001-s.md\",\n      \"line\": 5,\n      \"message\": \"ADR-001: «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001» — «ADR-001"
+  },
+  {
+   "id": "r4/train/029/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>\n<user>"
+  },
+  {
+   "id": "r4/train/005/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision"
+  },
+  {
+   "id": "r4/train/035/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r4/train/012/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision\n\n### Decision"
+  },
+  {
+   "id": "r4/train/009/registry",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Decision\n\n**Decision.** `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/mod.rs:5-6` — `src/webui/"
+  },
+  {
+   "id": "r4/train/032/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\n  \"issues\": [\n    {\n      \"file\": \"~/spine-bank/docs/adr/ADR-001-s.md\",\n      \"line\": 15,\n      \"message\": \"повторное определение AD-902 (первое — строка 3)\",\n      \"rule\": \"dup_ad_id\",\n      \"severity\": \"error\"\n    }\n  ],\n  \"passed\": false,\n  \"summary\": \"spine: 1 находок (error: 1, warn: 0)\",\n  \"tool\": \"model_validate\"\n}\n\nФайл (нумерация строк):\n   1→# ARCHITECTURE-SPINE — учебные архитектурные инварианты\n   2→\n   3→## AD-902. Синтетическое правило 2\n   4→- Binds: CMP-A и CMP-B\n   5→- Prevents: расхождение блока 3\n   6→- Rule: `test -f docs/adr/ADR-002-s.md`\n   7→- [ADOPTED]\n   8→\n   9→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение блока 3\n   18→- Rule: `test -f docs/adr/ADR-002-s.md`\n   19→- [ADOPTED]\n   16→\n   17→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение"
+  },
+  {
+   "id": "r4/train/006/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\n  \"issues\": [\n    {\n      \"file\": \"ARCHITECTURE-SPINE.md\",\n      \"line\": 6,\n      \"message\": \"AD-902: пустое обязательное поле 'Rule'\",\n      \"rule\": \"empty_field\",\n      \"severity\": \"error\"\n    }\n  ],\n  \"passed\": false,\n  \"summary\": \"spine: 1 находок (error: 1, warn: 0)\",\n  \"tool\": \"model_validate\"\n}\n\nФайл (нумерация строк):\n   1→# ARCHITECTURE-SPINE — учебные архитектурные инварианты\n   2→\n   3→## AD-902. Синтетическое правило 2\n   4→- Binds: CMP-A и CMP-B\n   5→- Prevents: расхождение блока 3\n   6→- Rule: `test -f docs/adr/ADR-003-s.md`\n  13→- [ADOPTED]\n  14→\n15→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение блока 3\n   18→- Rule: `test -f docs/adr/ADR-003-s.md`\n  19→- [ADOPTED]\n  20→\n21→## AD-902. Синтетическое правило 2\n   16→- Binds: CMP-A и CMP-B\n   17→- Prevents: расхождение блока 3\n   18→- Rule: `test -f docs/adr"
+  },
+  {
+   "id": "r4/train/013/lint",
+   "role": "r4_findings",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|\n|"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/007",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/004",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\nВерифицирую и вливаю в модель.\n\n## Обоснование\n\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/021",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/035",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\nВерифицирую и вливаю в модель.\n\n## Обоснование\n\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **"
+  },
+  {
+   "id": "r9/train/015",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/000",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/031",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\nВерифицирую и вливаю в контекст.\n\n## Обоснование\n\n- **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n- **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n- **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n\n## Следующий шаг\n\n1. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n2. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n3. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n4. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n\n## Следующий шаг\n\n1. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n2. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n3. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n4. **Синтетическое решение с явными маркерами.** Верифицирую и вливаю в контекст.\n\n## Следующий шаг\n\n1. **Синтетическое решение с явными маркерами.** Вери"
+  },
+  {
+   "id": "r9/train/023",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/022",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas"
+  },
+  {
+   "id": "r9/train/014",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/032",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas_context>\n<canvas"
+  },
+  {
+   "id": "r9/train/017",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Допущения\n\n```yaml\nassumptions:\n  - id: AS-1\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-2\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-3\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-4\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op: \"<\", value: 200 }\n    review_by: 2027-05-16\n  - id: AS-5\n    statement: \"Пиковая нагрузка < 200 RPS\"\n    kind: measurable\n    source: metrics/payments_rps.json#/p99_rps\n    threshold: { op"
+  },
+  {
+   "id": "r9/train/011",
+   "role": "r9_contract",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n\n## Решение\n\nВерифицирую и вливаю в модель.\n\n## Обоснование\n\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n- **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n3. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n4. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n\n## Следующий шаг\n\n1. **Синтетическое решение:** модель должна быть привязана к коду, а не к тексту.\n2. **"
+  }
+ ],
+ "pkl": "results/deep1665/ax199-base1665.pkl",
+ "wall_s": 198.1,
+ "prefill": ""
+}

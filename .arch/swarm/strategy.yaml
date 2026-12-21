@@ -1,0 +1,2 @@
+schema: spine/swarm-strategy/v1
+strategy: self-organizing

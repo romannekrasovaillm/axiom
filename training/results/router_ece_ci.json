@@ -1,0 +1,233 @@
+{
+ "schema": "router-ece-ci/v1",
+ "generated_at": "2026-12-18T18:37:58Z",
+ "method": {
+  "bootstrap": "percentile, resample rows with replacement",
+  "n_boot": 5000,
+  "seed": 1337,
+  "ece_bins": 10,
+  "ece_target": 0.05
+ },
+ "slices": {
+  "dev": {
+   "n": 39,
+   "source": "/home/roman/jev-slm/training/results/router_calibration.json",
+   "noul": {
+    "before": {
+     "ece": {
+      "point": 0.104603,
+      "ci_low": 0.0254,
+      "ci_high": 0.204061,
+      "n": 39,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 3113
+     },
+     "brier": {
+      "point": 0.091632,
+      "ci_low": 0.016476,
+      "ci_high": 0.190632,
+      "n": 39,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.897436,
+      "ci_low": 0.794872,
+      "ci_high": 0.974359,
+      "n": 39,
+      "n_boot": 5000
+     }
+    },
+    "after_T": {
+     "ece": {
+      "point": 0.108568,
+      "ci_low": 0.058258,
+      "ci_high": 0.197731,
+      "n": 39,
+      "n_boot": 5000,
+      "verdict_vs_target": "fail",
+      "n_for_halfwidth_0.01": 1897
+     },
+     "brier": {
+      "point": 0.075344,
+      "ci_low": 0.02199,
+      "ci_high": 0.144422,
+      "n": 39,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.897436,
+      "ci_low": 0.794872,
+      "ci_high": 0.974359,
+      "n": 39,
+      "n_boot": 5000
+     }
+    },
+    "T": 3.6075
+   },
+   "confidence": {
+    "before": {
+     "ece": {
+      "point": 0.094876,
+      "ci_low": 0.01944,
+      "ci_high": 0.196379,
+      "n": 39,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 3053
+     },
+     "brier": {
+      "point": 0.089747,
+      "ci_low": 0.013995,
+      "ci_high": 0.188997,
+      "n": 39,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.897436,
+      "ci_low": 0.794872,
+      "ci_high": 0.974359,
+      "n": 39,
+      "n_boot": 5000
+     }
+    },
+    "after_T": {
+     "ece": {
+      "point": 0.087414,
+      "ci_low": 0.042452,
+      "ci_high": 0.173145,
+      "n": 39,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 1666
+     },
+     "brier": {
+      "point": 0.066477,
+      "ci_low": 0.01345,
+      "ci_high": 0.133833,
+      "n": 39,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.897436,
+      "ci_low": 0.794872,
+      "ci_high": 0.974359,
+      "n": 39,
+      "n_boot": 5000
+     }
+    },
+    "T": 3.6841
+   }
+  },
+  "holdout": {
+   "n": 47,
+   "source": "/home/roman/jev-slm/training/results/router_calibration_holdout.json",
+   "noul": {
+    "before": {
+     "ece": {
+      "point": 0.104249,
+      "ci_low": 0.043343,
+      "ci_high": 0.197354,
+      "n": 47,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 2788
+     },
+     "brier": {
+      "point": 0.093424,
+      "ci_low": 0.033209,
+      "ci_high": 0.164569,
+      "n": 47,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.87234,
+      "ci_low": 0.765957,
+      "ci_high": 0.957447,
+      "n": 47,
+      "n_boot": 5000
+     }
+    },
+    "after_T": {
+     "ece": {
+      "point": 0.100649,
+      "ci_low": 0.064172,
+      "ci_high": 0.17789,
+      "n": 47,
+      "n_boot": 5000,
+      "verdict_vs_target": "fail",
+      "n_for_halfwidth_0.01": 1520
+     },
+     "brier": {
+      "point": 0.067082,
+      "ci_low": 0.032097,
+      "ci_high": 0.106247,
+      "n": 47,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.87234,
+      "ci_low": 0.765957,
+      "ci_high": 0.957447,
+      "n": 47,
+      "n_boot": 5000
+     }
+    },
+    "T": 3.6075
+   },
+   "confidence": {
+    "before": {
+     "ece": {
+      "point": 0.114366,
+      "ci_low": 0.037633,
+      "ci_high": 0.203569,
+      "n": 47,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 3236
+     },
+     "brier": {
+      "point": 0.101049,
+      "ci_low": 0.030694,
+      "ci_high": 0.183604,
+      "n": 47,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.87234,
+      "ci_low": 0.765957,
+      "ci_high": 0.957447,
+      "n": 47,
+      "n_boot": 5000
+     }
+    },
+    "after_T": {
+     "ece": {
+      "point": 0.062513,
+      "ci_low": 0.0264,
+      "ci_high": 0.148276,
+      "n": 47,
+      "n_boot": 5000,
+      "verdict_vs_target": "undecided",
+      "n_for_halfwidth_0.01": 1746
+     },
+     "brier": {
+      "point": 0.077845,
+      "ci_low": 0.02355,
+      "ci_high": 0.144232,
+      "n": 47,
+      "n_boot": 5000
+     },
+     "accuracy": {
+      "point": 0.87234,
+      "ci_low": 0.765957,
+      "ci_high": 0.957447,
+      "n": 47,
+      "n_boot": 5000
+     }
+    },
+    "T": 3.6841
+   }
+  }
+ }
+}

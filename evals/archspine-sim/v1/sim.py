@@ -116,6 +116,11 @@ def _is_json(t: str) -> bool:
 
 def verify_r4(task: dict, pred) -> dict:
     repo = fixture_repo(task)
+    if not repo.is_dir():
+        # fail-closed (2026-12-18): без fixture-репозитория цитаты проверить нельзя — это сломанный
+        # стенд, а не ошибка модели; молчаливое quotes=False занижало r4 даже на эталоне (0/16).
+        raise RuntimeError(f"fixture {task.get('fixture')!r} отсутствует: {repo}; восстанови: "
+                           "python3 evals/archspine-sim/v1/restore_fixtures.py")
     if not isinstance(pred, list):
         return {"ok": False, "level": "L1", "checks": {"format_list": False}, "evidence": {}}
     checks = {"ids": True, "quotes": True, "comments": True, "severity": True, "set": False}

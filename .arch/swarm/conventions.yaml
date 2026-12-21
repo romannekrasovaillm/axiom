@@ -1,0 +1,40 @@
+schema: spine/swarm-conventions/v1
+practices:
+- id: practice-1
+  text: 'E4 looped stack (источник Nanbeige4.3-3B, ADR-012 D3/D6): когда нужно добавить ёмкость внутри AD-1, сначала проверь повторный проход существующих слоёв, а не новые параметры. num_loops=2 удваивает эффективную глубину при нулевом приросте параметров; цена — ×2 вычислений/латентности. Обязательно: (1) тумблер в конфиге num_loops/input_injection, off побитово равен baseline; (2) KV-кэш по слотам (loop_idx, layer_idx) — иначе тихая порча контекста на сервинге; (3) RoPE-позиции внутри каждого прохода начинаются с 0; (4) вердикт только через accept_e4: loss при равных вычислениях не хуже dense и p95 ≤ 800 мс (AS-3). Реализация и smoke: src/xp_nanbeige/loop.py, loop_torch.py, e4_smoke.py; тесты 49 ok.'
+  context: finding-1
+  from: claude-code
+  team: implementation
+  adopted_by: []
+  formed_at: 2026-12-10T18:58:15.963212733+03:00
+  status: active
+- id: practice-2
+  text: 'E5 sequence-level OPD (источник Nanbeige4.3, ADR-012 D3/D5/D6): если словарь учителя не совпадает с нашим (AD-9), token-level KL запрещён — учитель отдаёт только скаляр по последовательности (logprob / reverse-KL advantage, опционально pairwise win prob), никогда не token ids. Контракт держи сигнатурой: TeacherScore содержит только числа. Студент генерирует группы ответов, advantage = score − group mean, loss = −weight·mean(advantage·judge_weight·logP студента на его токенах); учитель frozen и не в графе. Приём — accept_e5: ECE не растёт и согласие с золотым набором +≥2 п.п.; учитель строго в периметре (локальный apache-2.0 33B). Реализация: src/xp_nanbeige/distill.py, distill_torch.py; loss и границы покрыты тестами.'
+  context: finding-1
+  from: claude-code
+  team: implementation
+  adopted_by: []
+  formed_at: 2026-12-10T18:58:16.380807873+03:00
+  status: active
+- id: practice-3
+  text: 'Статический adoption-probe (src/audit/nanbeige_adoption_probe.py): перед замером абляции проверяй, что тумблер реально вызывается в training loop, а не только читается из YAML — soft_targets контрпример: датасет грузится, loss не меняется. Для Muon проверяй RMS обновления ≈0,2, а не буквальный множитель: 0,2*max(m,n) после NS-ортогонализации даёт 0,2*sqrt(max), т.е. 22,6–59,9× на матрицах configs/model. Для E4/E5 различай delivery (packages/slm) и incubator (src/**), иначе «внедрено» смешивает каркас и поставку. Раннер E1 проверяй по команде из ранбука: если файла нет, числа невоспроизводимы. Probe без torch: 8 проверок, exit 1 на fail, self-tests 4/4.'
+  context: finding-2,finding-3,finding-4,finding-5,finding-6,finding-7
+  from: qwen-code
+  adopted_by: []
+  formed_at: 2026-12-10T19:01:43.599605034+03:00
+  status: active
+- id: practice-4
+  text: 'Sequence-level OPD при разных токенизаторах (студент 49152, учитель 166144): (1) сравнивай log p(sequence) только в натах/битах на UTF-8 байт, а не суммой по токенам — суммы log-prob несравнимы между токенизациями, более длинная токенизация механически даёт более отрицательную сумму, и advantage смещён; (2) advantage считай как stop_gradient(log p_T − log p_S): без detach в градиент входит лишний член ∇log p_S·log p_S, и цель перестаёт быть reverse-KL/OPD. Проверка stub-тестами: per-byte инвариантность к двум токенизациям одного распределения и градиент при фиксированном A. Контекст: finding-10, q-3, отчёт §6.2-6.3.'
+  context: finding-10 (Axiom/Nanbeige E4/E5), q-3; отчёт src/audit/axiom-nanbeige-now.md §6.2-6.3
+  from: claude-code
+  adopted_by: []
+  formed_at: 2026-12-11T21:10:39.958444291+03:00
+  status: active
+- id: practice-5
+  text: 'Практики для Axiom looped (по приоритету), 0 GPU-ч. P0: loop.boundary_norm="intermediate" до матрицы ADR-091 (net/model.py _forward_looped; R1 в feat/loops-research). Внешняя нормировка сейчас только на входе прохода, ||s_t||/||x||=3.24; триггер A2 ADR-091 уже выполнен, plan.yaml фиксирует none. Теория: arXiv 2604.15259 — recall без внешней нормировки не даёт input-dependent неподвижных точек. Шаг: CPU forward A/B на ckpt-1730 (8x1024), затем 40 шагов после освобождения GB10. Метрика: dCE(k=2) <= 0, сжатие ||s_{t+1}-s_t|| (AD-5, относительно). P1: CPU-диагностика в tools/eval_looped_k.py — ||s_t||/||x||, ||s_{t+1}-s_t||, попарный cos s_k между seq (коллапс), согласованность top-1 роутера MoE между проходами (ADR-090 Negative: TBPTL-1 не связывает роутинг); прогон на keep/1900/2100/2300 — гейт стадии 2 + офлайн-прокси R3 (не начат). 2–3 ч кода. P1: вариант D (только Recall) раньше B в priority ADR-091 — изолирует ядро без слота cross-loop AttnRes; та же смета (~1.8 GB10-ч/64 шага/seed); D>=+3 п.п. -> AttnRes не усложнять; D=0, B>0 -> активен AttnRes. P2 (условная): loop.share_routing — повтор top-1 первого прохода, без параметров, если P1 даст согласованность <~0.5; вместо LoRA-адаптеров (arXiv 2610.40325). P3: internal recall — запасная абляция, если B=0 при коллапсе состояний. НЕ применимо к arch195m: nGPT/NVFP4 (2605.06067; нужен ngpt.enabled, AS-6=OFF; минимальный валидированный гибрид 400M/600M [ТРЕБУЕТ ПРОВЕРКИ]); «Training nGPT» — на arXiv не найдено [ТРЕБУЕТ ПРОВЕРКИ], рецепт Dory §3 для 4B не переносим; PLT (2610.40325) — декод не узкое место, блокер self-speculative; LoopFormer (2602.11451) — shortcut-consistency противоречит гипотезе ADR-091 при k=2; FLT-рестройка и k>=3 — отложены ADR-091/R3. Подготовил sa-20261220-170430-05-3353367-2, опубликовано родителем.'
+  context: 'Поддержка коллеги: Axiom looped (arch195m), ADR-091, looped-r5; GB10 занят — только CPU-шаги'
+  from: jev-slm-roy
+  adopted_by: []
+  formed_at: 2026-12-20T17:21:07.645154776+03:00
+  status: active
+conventions: []

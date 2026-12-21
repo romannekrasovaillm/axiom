@@ -1,0 +1,50 @@
+schema: spine/swarm-profiles/v1
+profiles:
+- id: kimi-e0-parity
+  adapter: kimi-code
+  role: implementation
+  acceptance: repository_gate
+  model: kimi-k3.1
+  auth_source: cli
+  allow_paths:
+  - artifacts/kimi-k31-highspeed-swarm/direct-control/remote-swarm/parity/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 1800
+- id: kimi-runtime-guard
+  adapter: kimi-code
+  role: adversarial
+  acceptance: repository_gate
+  model: kimi-k3.1
+  auth_source: cli
+  allow_paths:
+  - artifacts/kimi-k31-highspeed-swarm/direct-control/remote-swarm/runtime-guard/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 1800
+- id: kimi-budget-flops
+  adapter: kimi-code
+  role: integration
+  acceptance: repository_gate
+  model: kimi-k3.1
+  auth_source: cli
+  allow_paths:
+  - artifacts/kimi-k31-highspeed-swarm/direct-control/remote-swarm/budget-flops/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 1800
+- id: kimi-calibration
+  adapter: kimi-code
+  role: spine
+  acceptance: repository_gate
+  model: kimi-k3.1
+  auth_source: cli
+  allow_paths:
+  - artifacts/kimi-k31-highspeed-swarm/direct-control/remote-swarm/calibration/**
+  max_concurrent_runs: 1
+  budgets:
+    timeout_secs: 3600
+    idle_timeout_secs: 1800

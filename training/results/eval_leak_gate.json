@@ -1,0 +1,204 @@
+{
+ "gate": "eval_leak/L4",
+ "eval_data": "/home/roman/jev-slm/training/data/sft_carveout.jsonl",
+ "k": 12,
+ "streams": [
+  "J",
+  "S",
+  "D",
+  "K",
+  "R"
+ ],
+ "by_stream": {
+  "J": {
+   "files": 1,
+   "hashes": 77791221,
+   "doc_hit_ngrams": 4941
+  },
+  "S": {
+   "files": 2,
+   "hashes": 170532842,
+   "doc_hit_ngrams": 0
+  },
+  "D": {
+   "files": 2,
+   "hashes": 121249770,
+   "doc_hit_ngrams": 0
+  },
+  "K": {
+   "files": 1,
+   "hashes": 96657397,
+   "doc_hit_ngrams": 0
+  },
+  "R": {
+   "files": 3,
+   "hashes": 188022751,
+   "doc_hit_ngrams": 0
+  }
+ },
+ "excluded_roles": [
+  "decide_next_step"
+ ],
+ "summary": {
+  "n_docs": 146,
+  "leak_threshold": 0.2,
+  "n_leaked": 15,
+  "mean_hit_frac": 0.0861,
+  "max_hit_frac": 0.8378,
+  "slices": {
+   "decide_next_step": {
+    "n": 15,
+    "n_with_hit": 15,
+    "n_leaked": 15,
+    "mean_hit_frac": 0.725,
+    "max_hit_frac": 0.8378
+   },
+   "r2_call": {
+    "n": 100,
+    "n_with_hit": 8,
+    "n_leaked": 0,
+    "mean_hit_frac": 0.0061,
+    "max_hit_frac": 0.1148
+   },
+   "r4_findings": {
+    "n": 16,
+    "n_with_hit": 16,
+    "n_leaked": 0,
+    "mean_hit_frac": 0.0548,
+    "max_hit_frac": 0.1019
+   },
+   "r9_contract": {
+    "n": 15,
+    "n_with_hit": 13,
+    "n_leaked": 0,
+    "mean_hit_frac": 0.0142,
+    "max_hit_frac": 0.0305
+   }
+  }
+ },
+ "top_docs": [
+  {
+   "i": 142,
+   "role": "decide_next_step",
+   "id": "dns/train/029",
+   "hit_frac": 0.8378
+  },
+  {
+   "i": 144,
+   "role": "decide_next_step",
+   "id": "dns/train/000",
+   "hit_frac": 0.8249
+  },
+  {
+   "i": 135,
+   "role": "decide_next_step",
+   "id": "dns/train/032",
+   "hit_frac": 0.7868
+  },
+  {
+   "i": 139,
+   "role": "decide_next_step",
+   "id": "dns/train/010",
+   "hit_frac": 0.7868
+  },
+  {
+   "i": 133,
+   "role": "decide_next_step",
+   "id": "dns/train/015",
+   "hit_frac": 0.7844
+  },
+  {
+   "i": 143,
+   "role": "decide_next_step",
+   "id": "dns/train/011",
+   "hit_frac": 0.7844
+  },
+  {
+   "i": 131,
+   "role": "decide_next_step",
+   "id": "dns/train/036",
+   "hit_frac": 0.7329
+  },
+  {
+   "i": 140,
+   "role": "decide_next_step",
+   "id": "dns/train/016",
+   "hit_frac": 0.7275
+  },
+  {
+   "i": 141,
+   "role": "decide_next_step",
+   "id": "dns/train/025",
+   "hit_frac": 0.7275
+  },
+  {
+   "i": 132,
+   "role": "decide_next_step",
+   "id": "dns/train/028",
+   "hit_frac": 0.7231
+  },
+  {
+   "i": 145,
+   "role": "decide_next_step",
+   "id": "dns/train/031",
+   "hit_frac": 0.6972
+  },
+  {
+   "i": 137,
+   "role": "decide_next_step",
+   "id": "dns/train/017",
+   "hit_frac": 0.6691
+  },
+  {
+   "i": 134,
+   "role": "decide_next_step",
+   "id": "dns/train/002",
+   "hit_frac": 0.627
+  },
+  {
+   "i": 138,
+   "role": "decide_next_step",
+   "id": "dns/train/008",
+   "hit_frac": 0.5838
+  },
+  {
+   "i": 136,
+   "role": "decide_next_step",
+   "id": "dns/train/020",
+   "hit_frac": 0.5811
+  },
+  {
+   "i": 90,
+   "role": "r2_call",
+   "id": "traj/train/009/A#s2",
+   "hit_frac": 0.1148
+  },
+  {
+   "i": 104,
+   "role": "r4_findings",
+   "id": "r4/train/007/lint",
+   "hit_frac": 0.1019
+  },
+  {
+   "i": 14,
+   "role": "r2_call",
+   "id": "traj/train/017/C#s3",
+   "hit_frac": 0.0987
+  },
+  {
+   "i": 102,
+   "role": "r4_findings",
+   "id": "r4/train/035/lint",
+   "hit_frac": 0.0829
+  },
+  {
+   "i": 110,
+   "role": "r4_findings",
+   "id": "r4/train/035/lint",
+   "hit_frac": 0.0829
+  }
+ ],
+ "passed": true,
+ "failed_roles": [],
+ "how": "python3 training/check_eval_leak.py"
+}

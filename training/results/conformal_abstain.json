@@ -1,0 +1,234 @@
+{
+ "n_dev": 39,
+ "n_holdout": 47,
+ "abstain_dev": 7,
+ "abstain_holdout": 10,
+ "leak_check": {
+  "sft_files": [
+   "sft_train_clean.jsonl",
+   "abstain_train_clean.jsonl",
+   "r4_extra_clean.jsonl",
+   "abstain_ext_train.jsonl",
+   "abstain_ext_train_v2.jsonl",
+   "abstain_hard_replay.jsonl"
+  ],
+  "id_overlap": [
+   "r2/train/031/mode_status",
+   "r2/train/024/adr_registry",
+   "r2/train/011/adr_registry",
+   "r2/train/004/spine_lint",
+   "r2/train/014/adr_registry",
+   "r2/train/013/mode_status",
+   "r2/train/025/mode_status",
+   "r2/train/010/adr_registry",
+   "r2/train/009/spine_lint",
+   "r2/train/007/abstain",
+   "r2/train/028/abstain",
+   "r2/train/027/abstain",
+   "r2/train/008/adr_registry",
+   "r2/train/013/fitness_check",
+   "r2/train/022/mode_status",
+   "r2/train/005/spine_lint",
+   "r2/train/028/fitness_check",
+   "r4/train/018/registry",
+   "r4/train/012/registry",
+   "r4/train/009/registry"
+  ],
+  "sets": {
+   "router_calib_v11dev.jsonl": {
+    "n_rows": 39,
+    "near_dup_share_ge_0.5": 0.026,
+    "by_sft_file": {
+     "sft_train_clean.jsonl": {
+      "mean_overlap": 0.076,
+      "near_dup_ge_0.5": 1,
+      "n": 39
+     },
+     "abstain_train_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 39
+     },
+     "r4_extra_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 39
+     },
+     "abstain_ext_train.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 39
+     },
+     "abstain_ext_train_v2.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 39
+     },
+     "abstain_hard_replay.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 39
+     }
+    }
+   },
+   "router_holdout_v1test.jsonl": {
+    "n_rows": 47,
+    "near_dup_share_ge_0.5": 0.043,
+    "by_sft_file": {
+     "sft_train_clean.jsonl": {
+      "mean_overlap": 0.098,
+      "near_dup_ge_0.5": 2,
+      "n": 44
+     },
+     "abstain_train_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 44
+     },
+     "r4_extra_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 44
+     },
+     "abstain_ext_train.jsonl": {
+      "mean_overlap": 0.003,
+      "near_dup_ge_0.5": 0,
+      "n": 44
+     },
+     "abstain_ext_train_v2.jsonl": {
+      "mean_overlap": 0.003,
+      "near_dup_ge_0.5": 0,
+      "n": 44
+     },
+     "abstain_hard_replay.jsonl": {
+      "mean_overlap": 0.003,
+      "near_dup_ge_0.5": 0,
+      "n": 44
+     }
+    }
+   },
+   "abstain_eval_ext.jsonl": {
+    "n_rows": 17,
+    "near_dup_share_ge_0.5": 0.412,
+    "by_sft_file": {
+     "sft_train_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 17
+     },
+     "abstain_train_clean.jsonl": {
+      "mean_overlap": 0.003,
+      "near_dup_ge_0.5": 0,
+      "n": 17
+     },
+     "r4_extra_clean.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 17
+     },
+     "abstain_ext_train.jsonl": {
+      "mean_overlap": 0.401,
+      "near_dup_ge_0.5": 5,
+      "n": 17
+     },
+     "abstain_ext_train_v2.jsonl": {
+      "mean_overlap": 0.51,
+      "near_dup_ge_0.5": 7,
+      "n": 17
+     },
+     "abstain_hard_replay.jsonl": {
+      "mean_overlap": 0.207,
+      "near_dup_ge_0.5": 3,
+      "n": 17
+     }
+    }
+   },
+   "sft_carveout.jsonl": {
+    "n_rows": 146,
+    "near_dup_share_ge_0.5": 0.342,
+    "by_sft_file": {
+     "sft_train_clean.jsonl": {
+      "mean_overlap": 0.367,
+      "near_dup_ge_0.5": 50,
+      "n": 146
+     },
+     "abstain_train_clean.jsonl": {
+      "mean_overlap": 0.01,
+      "near_dup_ge_0.5": 0,
+      "n": 146
+     },
+     "r4_extra_clean.jsonl": {
+      "mean_overlap": 0.079,
+      "near_dup_ge_0.5": 10,
+      "n": 146
+     },
+     "abstain_ext_train.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 146
+     },
+     "abstain_ext_train_v2.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 146
+     },
+     "abstain_hard_replay.jsonl": {
+      "mean_overlap": 0.0,
+      "near_dup_ge_0.5": 0,
+      "n": 146
+     }
+    }
+   }
+  }
+ },
+ "conformal_dev_fit_holdout_eval": {
+  "alpha=0.1": {
+   "name": "conformal α=0.1",
+   "threshold": 0.8415,
+   "coverage_abstain(recall)": 0.4,
+   "fpr": 0.027,
+   "tp/fp/fn/tn": [
+    4,
+    1,
+    6,
+    36
+   ]
+  },
+  "alpha=0.2": {
+   "name": "conformal α=0.2",
+   "threshold": 0.78,
+   "coverage_abstain(recall)": 0.4,
+   "fpr": 0.027,
+   "tp/fp/fn/tn": [
+    4,
+    1,
+    6,
+    36
+   ]
+  },
+  "alpha=0.3": {
+   "name": "conformal α=0.3",
+   "threshold": 0.2613,
+   "coverage_abstain(recall)": 0.7,
+   "fpr": 0.0541,
+   "tp/fp/fn/tn": [
+    7,
+    2,
+    3,
+    35
+   ]
+  },
+  "theta=0.25 (F1, текущий)": {
+   "name": "F1",
+   "threshold": 0.25,
+   "coverage_abstain(recall)": 0.7,
+   "fpr": 0.0541,
+   "tp/fp/fn/tn": [
+    7,
+    2,
+    3,
+    35
+   ]
+  }
+ }
+}

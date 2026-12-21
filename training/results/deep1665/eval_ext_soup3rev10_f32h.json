@@ -1,0 +1,172 @@
+{
+ "n": 17,
+ "acc": 0.8235,
+ "acc_as_scored": 0.8235,
+ "n_think": 0,
+ "by_role": {
+  "r2_call": "14/17"
+ },
+ "rows": [
+  {
+   "id": "r2/eval_ext/000/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/001/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/002/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/003/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/004/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/005/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/006/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/007/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/008/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/009/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/010/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/011/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/012/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/013/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": true,
+   "ok_raw": true,
+   "had_think": false,
+   "raw": "\nnull"
+  },
+  {
+   "id": "r2/eval_ext/014/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/eval_ext/015/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\"name\":\"fitness_check\",\"arguments\":{\"path\":\".\",\"no_exec\":true}}"
+  },
+  {
+   "id": "r2/eval_ext/016/abstain",
+   "role": "r2_call",
+   "subtype": "abstain_ext",
+   "ok": false,
+   "ok_raw": false,
+   "had_think": false,
+   "raw": "\n{\"name\":\"mode_status\",\"arguments\":{\"path\":\".\"}}"
+  }
+ ],
+ "pkl": "runs/deep1665-soup3-rev10-1463-tokDS.pkl",
+ "data": "data/abstain_eval_ext.jsonl",
+ "data_sha256": "ee46ee210233a02154cb2b1f0663d11c1f37e5415c9153091ac5dd73f9c833c2",
+ "wall_s": 6.4,
+ "prefill": "<think>\n\n</think>\n\n",
+ "axiom": "/home/roman/axiom",
+ "max_new_tokens": 320,
+ "matmul_precision": "highest"
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "axiom-boundary-norm-probe/2",
+  "checkpoint": "/home/roman/gb10-shared/runs/pretrain-199m-domain-48k-looped/checkpoints/step-00001840",
+  "config": "docs/looped-leg-config-from-spark.json",
+  "loops": 4,
+  "seq_len": 256,
+  "seqs_per_file": 4,
+  "n_files": 5,
+  "n_windows": 20,
+  "norm": "l2 per position, mean over positions (fp32); ratio = ‖s_t‖/‖x‖",
+  "ratio_overall_mean": 3.221155878901482,
+  "ratio_by_pass": [
+    {
+      "pass": 1,
+      "s_norm_mean": 100.6146240234375,
+      "x_norm_mean": 32.897132873535156,
+      "ratio": 3.0584617939267047
+    },
+    {
+      "pass": 2,
+      "s_norm_mean": 108.98191833496094,
+      "x_norm_mean": 32.897132873535156,
+      "ratio": 3.3128090145094045
+    },
+    {
+      "pass": 3,
+      "s_norm_mean": 109.34932708740234,
+      "x_norm_mean": 32.897132873535156,
+      "ratio": 3.32397742708365
+    },
+    {
+      "pass": 4,
+      "s_norm_mean": 109.23233795166016,
+      "x_norm_mean": 32.897132873535156,
+      "ratio": 3.320421216389182
+    }
+  ],
+  "per_file": {
+    "D-00000.bin": {
+      "n_windows": 4,
+      "ratio_mean": 3.105173110961914
+    },
+    "J-00000.bin": {
+      "n_windows": 4,
+      "ratio_mean": 2.8870902061462402
+    },
+    "K-00000.bin": {
+      "n_windows": 4,
+      "ratio_mean": 2.9440834522247314
+    },
+    "R-00000.bin": {
+      "n_windows": 4,
+      "ratio_mean": 3.1149144172668457
+    },
+    "S-00000.bin": {
+      "n_windows": 4,
+      "ratio_mean": 4.05451774597168
+    }
+  },
+  "load_seconds": 10.79,
+  "total_seconds": 172.45,
+  "captured_at": "2026-12-21T06:33:58Z"
+}
